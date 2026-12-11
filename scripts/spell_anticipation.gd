@@ -2,7 +2,14 @@ extends RefCounted
 # Lift the free casting arm during gathering, then settle to the exact source
 # release. The book-support arm and the rest of each private clip stay intact.
 const Pose=preload("res://scripts/skeletal_pose.gd")
-const VELA_PREPARATION="VelaTendsTheLight"
+const PREPARATIONS={
+ "vela":{"clip":"VelaTendsTheLight","duration":.45,
+  "positions":[Vector3(-.104,-.094,.020),Vector3(.073,.133,-.012)],
+  "rotations":[Vector3(.17,-.27,-.12),Vector3(-.11,.16,.13)]},
+ "tarin":{"clip":"TarinReadsTheWind","duration":.49,
+  "positions":[Vector3(-.160,.016,.036),Vector3(.138,-.064,.041)],
+  "rotations":[Vector3(.08,.18,-.42),Vector3(-.07,-.08,.29)]},
+}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var path=NodePath("Armature/Skeleton3D:upperarm_l");var bone=rig.find_bone("upperarm_l")
@@ -40,7 +47,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  rig.force_update_all_bone_transforms()
  return ""
 
-static func install_vela(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary) -> String:
+static func install_preparation(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary,id: String) -> String:
+ var style=PREPARATIONS[id]
  var source=player.get_animation(mapping.clip)
  var clip=source.duplicate(true)
  var arm=[]
@@ -48,32 +56,32 @@ static func install_vela(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictio
  for label in ["upperarm_l","lowerarm_l","hand_l"]:
   var bone=rig.find_bone(label)
   var track=clip.find_track(NodePath("Armature/Skeleton3D:"+label),Animation.TYPE_ROTATION_3D)
-  if bone<0 or track<0:return "Vela’s casting preparation needs her free arm."
+  if bone<0 or track<0:return style.clip+" needs its free-arm rotation tracks."
   arm.append(bone);tracks.append(track)
   for index in range(clip.track_get_key_count(track)-1,-1,-1):clip.track_remove_key(track,index)
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
- var folded=vela_arm_offset(player,rig,mapping,arm,.30,Vector3(-.104,-.094,.020),Vector3(.17,-.27,-.12))
- var raised=vela_arm_offset(player,rig,mapping,arm,.65,Vector3(.073,.133,-.012),Vector3(-.11,.16,.13))
+ var gathered=casting_arm_offset(player,rig,mapping,arm,.30,style.positions[0],style.rotations[0])
+ var opened=casting_arm_offset(player,rig,mapping,arm,.65,style.positions[1],style.rotations[1])
  for frame in range(61):
   var phase=frame/60.0
   var time=lerpf(mapping.from,mapping.to,phase)
   for index in arm.size():
    var delta: Quaternion
-   if phase<.30:delta=Quaternion.IDENTITY.slerp(folded[index],smoothstep(0.0,.30,phase))
-   elif phase<.65:delta=folded[index].slerp(raised[index],smoothstep(.30,.65,phase))
-   else:delta=raised[index].slerp(Quaternion.IDENTITY,smoothstep(.65,1.0,phase))
+   if phase<.30:delta=Quaternion.IDENTITY.slerp(gathered[index],smoothstep(0.0,.30,phase))
+   elif phase<.65:delta=gathered[index].slerp(opened[index],smoothstep(.30,.65,phase))
+   else:delta=opened[index].slerp(Quaternion.IDENTITY,smoothstep(.65,1.0,phase))
    var original=source.rotation_track_interpolate(tracks[index],time)
    clip.rotation_track_insert_key(tracks[index],time,(original*delta).normalized())
  player.stop()
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(VELA_PREPARATION,clip)!=OK:return "Could not install Vela’s casting preparation."
- mapping.clip=VELA_PREPARATION
- mapping.duration=.45
+ if player.get_animation_library("").add_animation(style.clip,clip)!=OK:return "Could not install "+style.clip+"."
+ mapping.clip=style.clip
+ mapping.duration=style.duration
  return ""
 
-static func vela_arm_offset(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary,arm: Array,phase: float,offset: Vector3,palm_roll: Vector3) -> Array[Quaternion]:
+static func casting_arm_offset(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary,arm: Array,phase: float,offset: Vector3,palm_roll: Vector3) -> Array[Quaternion]:
  player.play(mapping.clip,0);player.seek(lerpf(mapping.from,mapping.to,phase),true,true);player.pause()
  var source: Array[Quaternion]=[]
  for bone in arm:source.append(rig.get_bone_pose_rotation(bone))

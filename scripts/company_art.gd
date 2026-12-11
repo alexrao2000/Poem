@@ -63,7 +63,7 @@ var staff_motion_id=""
 var ranger_recovery=false
 var ari_draw=false
 var ivo_treatment=false
-var vela_preparation=false
+var cast_preparation=""
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
@@ -234,7 +234,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  ari_draw=id=="ari" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  ivo_treatment=id=="ivo" and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff"
- vela_preparation=id=="vela" and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic"
+ cast_preparation=id if SpellAnticipation.PREPARATIONS.has(id) and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic" else ""
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
@@ -284,7 +284,7 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if motion.noor_casting:
   poses.windup.duration=.44
   poses.critical_windup.duration=.52
- if vela_preparation:return SpellAnticipation.install_vela(player,rig,poses.windup)
+ if not cast_preparation.is_empty():return SpellAnticipation.install_preparation(player,rig,poses.windup,cast_preparation)
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
  if ari_draw:return rig.get_node("WeaponHand/Bow").install_ari_draw(player,poses)
  if not mounted_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_mounted_preparation(player,poses,mounted_preparation)

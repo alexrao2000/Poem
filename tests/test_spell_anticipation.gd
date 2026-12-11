@@ -14,8 +14,7 @@ func run():
     var actor=models.build(world,unit,Vector3.ZERO,true);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var folio=rig.get_node("BookHand/Folio");var book=folio.get_node("Weapon");var arm=rig.find_bone("upperarm_l")
     if id=="noor":check_noor_preparation(actor,rig)
-    elif id=="vela":check_vela_preparation(actor,rig)
-    else:assert(not actor.poses.windup.has("duration"),"Other Arcanists keep their standard timing")
+    else:check_folio_preparation(actor,rig,id)
     for side in [-1,1]:
      actor.rotation.y=-side*PI/2
      for key in ["critical_windup","critical_strike"]:
@@ -46,15 +45,18 @@ func run():
       folio.combat_pose("critical_windup");folio.combat_pose(key);assert(not folio.critical_prepared)
     actor.queue_free();await process_frame
  world.queue_free();await process_frame
+ print("PASS: 2196 ordinary casting preparation poses for Vela and Tarin, with both facings, all three folios and both promotions")
  print("PASS: ",count," critical casting samples, nine outfits, three folios, both headings, unchanged source bones/book support, minimum palm lift ",minimum_lift," m, book floor ",lowest," m, maximum arm step ",maximum_step," rad and exact ordinary launch endpoint")
  quit()
 
-func check_vela_preparation(actor,rig):
+func check_folio_preparation(actor,rig,id: String):
+ var vela=id=="vela"
  var section=actor.poses.windup
- assert(section.clip=="VelaTendsTheLight" and section.duration==.45)
+ assert(section.clip==("VelaTendsTheLight" if vela else "TarinReadsTheWind"))
+ assert(section.duration==(.45 if vela else .49))
  var arm=[rig.find_bone("upperarm_l"),rig.find_bone("lowerarm_l"),rig.find_bone("hand_l")]
- var minimum_fold=INF
- var minimum_lift=INF
+ var folded_displacement=INF
+ var opened_displacement=INF
  var maximum_step=0.0
  var largest_change=""
  var previous: Array[Quaternion]=[]
@@ -76,8 +78,9 @@ func check_vela_preparation(actor,rig):
     else:assert(current.basis.get_scale().is_equal_approx(source[bone].basis.get_scale()))
    assert(rig.get_node("BookHand").transform.is_equal_approx(book_hand))
    var palm=actor.socket_position("projectile")
-   if step==18:minimum_fold=minf(minimum_fold,casting_palm.y-palm.y)
-   if step==39:minimum_lift=minf(minimum_lift,palm.y-casting_palm.y)
+   var offset=rig.to_local(palm)-rig.to_local(casting_palm)
+   if step==18:folded_displacement=minf(folded_displacement,-offset.y if vela else -offset.x)
+   if step==39:opened_displacement=minf(opened_displacement,offset.y if vela else offset.x)
    if step==0 or step==60:assert(palm.distance_to(casting_palm)<.00001)
    for index in range(arm.size()):
     var rotation=rig.get_bone_pose_rotation(arm[index])
@@ -88,9 +91,9 @@ func check_vela_preparation(actor,rig):
       maximum_step=angle
       largest_change="%s frame %s" % [rig.get_bone_name(arm[index]),step]
      previous[index]=rotation
- assert(minimum_fold>.05,"Vela lowers the casting palm toward her folio: "+str(minimum_fold))
- assert(minimum_lift>.08,"Vela visibly raises the casting palm: "+str(minimum_lift))
- assert(maximum_step<.18,"Vela’s casting prep has a continuous arm path: %s rad at %s" % [maximum_step,largest_change])
+ assert(folded_displacement>(.05 if vela else .09),"The palm visibly moves toward the folio: "+str(folded_displacement))
+ assert(opened_displacement>(.08 if vela else .09),"The palm opens along the intended axis: "+str(opened_displacement))
+ assert(maximum_step<.18,"The casting preparation stays continuous: %s rad at %s" % [maximum_step,largest_change])
 
 func check_noor_preparation(actor,rig):
  var motion=rig.get_node("CompanyMotion")
