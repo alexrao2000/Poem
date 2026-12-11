@@ -921,6 +921,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  if theme=="harbor" and field_setting=="standard":context.harbor_estuary=true
+ if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
  if theme=="engine":context.engine_feed=game.Anchors.feed_ratio(game)
  if field_setting==Storybook.SETTING:
   var attacker_tile=game.terrain(game.pos(a))
@@ -1757,11 +1758,13 @@ func battle_landscape(parent,center,context={}):
  elif harbor_estuary:
   HarborCoast.arena_horizon(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
-  ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
+  var painted_pass=context.get("windscar_saddle",false)
+  if painted_pass:PassEscarpment.arena_horizon(self,parent,center)
+  else:ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
    var basalt_shelves=setting=="night_beacon"
-   var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.24,1),basalt_shelves)
+   var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.0 if painted_pass else 1.24,1),basalt_shelves)
    if basalt_shelves:
     var basalt=NightSignal.basalt_paint()
     slope.material_override=basalt

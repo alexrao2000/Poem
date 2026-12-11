@@ -201,3 +201,12 @@ static func arena_scree(scenery,parent: Node3D,center: Vector3):
    rock.name="WindscarScree_%s_%d"%["West" if cluster<0 else "East",index]
    rock.scale=Vector3(radius*1.30,radius*.39,radius*.77)
    rock.rotation=Vector3(.12*sin(index*1.19),index*.70,.14*cos(index*1.84))
+
+static func arena_horizon(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",preload("res://assets/art/windscar-saddle.webp"))
+ paint.set_shader_parameter("horizon",.61)
+ paint.set_shader_parameter("vertical_span",.82)
+ paint.set_shader_parameter("panorama_offset",.105)
+ scenery.painted_horizon(parent,center,paint,48.0,56.0,-7.8).name="WindscarSaddle"

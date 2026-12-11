@@ -203,6 +203,9 @@ func verify_approaches(field: Node3D,game,scenery):
  var arena=Node3D.new();root.add_child(arena)
  var context=scenery.combat_context(game,{"x":4,"y":1},{"x":6,"y":1})
  scenery.battle_landscape(arena,center,context)
+ var background=arena.get_node("WindscarSaddle")
+ assert(context.windscar_saddle and background.material_override.get_shader_parameter("skyline")==load("res://assets/art/windscar-saddle.webp"))
+ assert(not arena.has_node("ArenaRidge0") and arena.has_node("PassEscarpment") and not field.has_node("WindscarSaddle"))
  var rocks=arena.find_children("WindscarScree*","MeshInstance3D",false,false)
  assert(rocks.size()==16 and not arena.has_node("PassApproaches"))
  for rock in rocks:
