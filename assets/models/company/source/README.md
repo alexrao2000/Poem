@@ -30,7 +30,7 @@ Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerc
 
 Oren’s unpromoted Knight selects `OrenBridgeArmor`. The skinned breastplate and overlapping pauldrons replace their generic armor, and the scarf folds around the collar and breastplate. His shield, cape, lance and lower armor use their established attachments. Both Knight promotions and class transfers select the standard company costume.
 
-Ivo’s unpromoted Warden selects `IvoInfirmaryClothes`. The shoulders carry his violet stole, and the leather strap ends at a pelvis-bound medicine pouch with a bottle and lavender. The outfit uses the existing robe hem and staff attachment. Luminary and Wayfarer use the standard company costume.
+Ivo’s unpromoted Warden selects `IvoInfirmaryClothes`. The shoulders carry his violet stole, and the leather strap ends at a pelvis-bound medicine pouch with a bottle and lavender. The outfit uses the existing robe hem and staff attachment. Luminary and Wayfarer use the standard company costume. All three revised outfits share his wavy fringe and nape curls, fitted to the existing head joint and face texture.
 
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 

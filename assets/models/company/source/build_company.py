@@ -215,6 +215,49 @@ def jory_hair(art, skull, fixed):
                    skull(end + .009, tip - .06, .025)], .0042, .0039, "Hair", fixed, 1.025)
 
 
+def ivo_waves(art, skull, fixed):
+    """Lay the medic's loose fringe and nape over the sculpted scalp."""
+    for side, count in [(-1, 8), (1, 6)]:
+        for index in range(count):
+            t = index / (count - 1)
+            root = .47 + .37 * t
+            tip = side * lerp(.25, 1.64, t)
+            fall = lerp(.157, .113, t) + .012 * math.cos(index * 1.9)
+            path = [
+                skull(.240 - .022 * t, root, .007) + Vector((0, 0, .019)),
+                skull(.228 - .033 * t, side * (.19 + .82 * t), .023) + Vector((0, 0, .014)),
+                skull(.197 - .021 * t, tip + side * .16, .024),
+                skull(fall + .021, tip + side * .12, .024),
+                skull(fall, tip - side * (.10 + .11 * math.sin(index)), .015),
+            ]
+            tone = .92 + .12 * math.sin(index * 2.25) ** 2
+            lock(art, path, .012 + .004 * t, .0051, "Hair", fixed, tone)
+            ridgeline = [point + Vector((side * .002, -.004, .003)) for point in path[1:]]
+            lock(art, ridgeline, .0036, .0019, "Hair", fixed, tone + .12)
+
+    for index in range(11):
+        t = index / 10
+        angle = lerp(1.57, TAU - 1.66, t)
+        end = .060 + .017 * math.cos(index * 2.21)
+        wave = .20 * math.sin(index * 2.61)
+        path = [
+            skull(.227 - .013 * math.cos(index), angle - .28, .006) + Vector((0, 0, .011)),
+            skull(.180, angle + .14 + wave, .019),
+            skull(.121, angle + .24, .023),
+            skull(end + .020, angle - .03 - wave, .024),
+            skull(end, angle - .15 + wave, .018),
+        ]
+        lock(art, path, .0148, .0056, "Hair", fixed, .87 + .15 * math.sin(index * 2.0) ** 2)
+    for side in (-1, 1):
+        for index in range(2):
+            angle = side * (1.07 + .22 * index)
+            end = .093 - .011 * index
+            lock(art, [skull(.161, angle, .019), skull(.130, angle + side * .16, .025),
+                       skull(end, angle - side * .08, .024),
+                       skull(end + .005, angle - side * .26, .018)],
+                 .0046, .0030, "Hair", fixed, .96 + .08 * index)
+
+
 def scalp_coils(art, skull, fixed, hair_edge, fullness=1.0):
     """Lay small overlapping coils against the scalp."""
     counts = (24, 21, 17, 13, 8, 4)
@@ -2424,6 +2467,7 @@ def make_head(bone,entry,gender):
     tem=entry["id"]=="recruit_tem"
     linnet=entry["id"]=="recruit_linnet"
     arden=entry["id"]=="recruit_arden"
+    ivo=entry["id"]=="ivo"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -2490,6 +2534,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.185,.010,.19,0
         if arden:
             hairline,volume,part,strands=.158,.004,.05,0
+        if ivo:
+            hairline,volume,part,strands=.180,.025,.17,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -2504,14 +2550,19 @@ def make_head(bone,entry,gender):
                 p=skull(z,a,.006+volume*.40*(1-t)+.0015*groove)+Vector((0,0,volume*(.24+.72*t)))
                 dye=.94+.105*math.sin(a*8+t*2.8)+.038*groove
                 if sable:dye=.93+.041*math.cos(a*7+t*3)+.017*groove
+                if ivo:
+                    wave=a*13 + 7*t + 1.4*math.sin(a*3 - t*6)
+                    ridge=math.cos(wave)*.0045*math.sin(math.pi*t)**.55
+                    p+=Vector((math.sin(a),-math.cos(a),.55))*ridge
+                    dye=.88+.096*math.cos(wave)+.058*math.cos(wave*2-.79)+.085*math.cos(a*4+t*8)
                 if hair_style=="braided_bun":
                     wave=math.cos(a*18-t*8+.9*math.sin(a*4))
                     p+=Vector((math.sin(a),-math.cos(a),.24))*(.0022*wave*(1-t*.55))
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden:
-            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.006))
+        if arden or ivo:
+            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
@@ -2601,6 +2652,8 @@ def make_head(bone,entry,gender):
              "HairTie",fixed,sides=20)
     if jory:
         jory_hair(art,skull,fixed)
+    elif ivo:
+        ivo_waves(art,skull,fixed)
     elif sable:
         sable_coils(art,skull,point,fixed,hair_edge)
     elif arden:
@@ -2847,6 +2900,7 @@ def generate(entry):
     if identity=="regent_guard":palette["Plume"]="e4d7bf"
     if identity=="vael":palette["SurveySeam"]="3a2d4a"
     if identity=="the_binder":palette.update({"SurveySeam":"56354B","ScarfStripe":"822f35","SilverHair":"afa39b"})
+    if identity=="ivo":palette["Hair"]="3a2e28"
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)
