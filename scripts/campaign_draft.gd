@@ -306,6 +306,7 @@ func load_roads_between_template():
   if scene.has("route_key"):scene.position=site_position(valley_index,scene)
  valley.opening=survey.opening
  valley.closing=survey.closing
+ valley.outcomes=survey.outcomes
  valley.phase_scenes=survey.phase_scenes
  data.chapters[index_for("chapter_12")].outcomes.append(survey.engine_opening)
  var expansion=JSON.parse_string(FileAccess.get_file_as_string("res://data/common_charter.json"))

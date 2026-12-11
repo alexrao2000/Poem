@@ -775,6 +775,7 @@ func landmark(parent,p,kind,roof_variant=-1,map_site=Vector2.INF,vented=false):
   sail.set_meta("boat_site",site)
   sail.configure(Vector2(1.3,1.4),Color("dcd4b9"),false,site.x*.71+site.y*.37)
   harbor_rigging(parent,p)
+ elif kind=="survey_stake":survey_stake(parent,p)
  elif kind=="camp":
   GreywoodShelter.build(self,parent,p,.72)
  elif kind=="crane":
@@ -795,6 +796,23 @@ func landmark(parent,p,kind,roof_variant=-1,map_site=Vector2.INF,vented=false):
   var ruin=mesh(parent,RuinedColumns.mesh(),p,Vector3.ONE,Fortification.material())
   ruin.name="RuinMasonry"
   ruin.set_meta("static_batch",true)
+
+func survey_stake(parent: Node3D,point: Vector3,proportion=1.0) -> Node3D:
+ var post=Node3D.new()
+ post.name="CopperSurveyStake";post.position=point;post.scale=Vector3.ONE*proportion
+ parent.add_child(post,true)
+ var stone=Color("77726b")
+ var copper=Color("b87549")
+ var groove=Color("50362b")
+ cylinder(post,Vector3(0,.042,0),.084,.147,stone,.121).name="StoneCollar"
+ cylinder(post,Vector3(0,.333,0),.58,.087,Color("544434"),.078).name="OakPost"
+ cylinder(post,Vector3(0,.528,0),.038,.09,Color("634c37")).name="IronBand"
+ cylinder(post,Vector3(0,.639,0),.113,.099,copper,.117).name="CopperCap"
+ cylinder(post,Vector3(0,.700,0),.022,.123,Color("d89557")).name="CapLip"
+ cylinder(post,Vector3(0,.714,0),.012,.106,copper.lightened(.14)).name="CapFace"
+ for x in [-.049,0.0,.049]:
+  block(post,Vector3(x,.722,0),Vector3(.012,.006,.117 if x==0.0 else .078),groove).name="SurveyCut"
+ return post
 
 func harbor_rigging(parent: Node3D,point: Vector3):
  for line in HarborBoat.RIGGING:
@@ -908,6 +926,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="river" and earlier_site.get("landmarks",[]).any(func(item):return item.kind=="tollhouse"):
   tollhouse_x=-6.3
  for item in game.info().get("landmarks",[]):
+  if item.kind=="survey_stake":continue
   if theme=="harbor" and item.kind=="boat" and tile!="=" and not harbor_quayside:continue
   var site=Vector2(item.position[0],item.position[1])
   var delta=site-midpoint

@@ -260,6 +260,18 @@
       ]
     }
   ],
+  "outcomes": [
+    {
+      "at": "opening",
+      "chapter": "chapter_04",
+      "event": "attendance_roll",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The horn keeper lays the Hallow roll beside the chart. The copper marks on the back match all five stakes on the Abbey road. Her finger stops where the road divides for the city."},
+        {"speaker": "lyra", "text": "That was the road below the granary. We can put a company on it before the horn sounds."}
+      ]
+    }
+  ],
   "engine_opening": {
     "at": "opening",
     "chapter": "chapter_13",

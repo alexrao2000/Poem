@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Valley=preload("res://scripts/world_map_battle.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
@@ -32,6 +33,11 @@ func run():
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  var boarded=field.get_node("FieldBarrier_granary_screen")
  assert(boarded.position==Vector3(12,.015,8) and boarded.get_child_count()>3)
+ var stakes=field.find_children("CopperSurveyStake*","Node3D",false,false)
+ assert(stakes.size()==5)
+ for index in stakes.size():
+  assert(stakes[index].position.is_equal_approx(Vector3(3+index*5,0,15.65)))
+  assert(stakes[index].get_node("CopperCap") is MeshInstance3D)
 
  assert(game.Barriers.strike(game,mara,site.id).left==1 and mara.acted and game.terrain(breach)=="#")
  var partial=Rules.new(edition.content)
@@ -85,6 +91,7 @@ func verify_gallery(game,edition):
  var restored=Rules.new(edition.content)
  assert(restored.import_code(game.export_code("battle"))=="battle")
  assert(restored.terrain(gate)=="p" and restored.story_seen==game.story_seen)
+ verify_atlas_marks(restored,edition)
  assert(restored.rewind.use(restored) and restored.terrain(gate)=="#" and restored.turn==2)
  assert(restored.pos(unit(restored,"rook"))==Vector2i(22,13) and not unit(restored,"rook").acted)
  game.begin_enemy_phase()
@@ -99,6 +106,26 @@ func verify_gallery(game,edition):
  assert(game.enemy_waves.size()==1 and game.enemy_waves[0].unit.name=="Bell stair sentry")
  game.next_player_turn()
  assert(game.enemy_waves.is_empty() and unit(game,"enemy_7").name=="Bell stair sentry")
+
+func verify_atlas_marks(reading,edition: Dictionary):
+ var abbey=reading.info()
+ var reached=reading.story_seen
+ var scenery=Scenery.new()
+ var table=Node3D.new()
+ root.add_child(table)
+ for index in [11,25]:
+  var game=Rules.new(edition.content)
+  Draft.prepare_playtest(game,edition.settings,index,Rules.DEFAULT_COMBAT_SEED,0)
+  game.start_battle()
+  var ordinary=game.Outcomes.lines(edition.story,index,"opening",[])
+  var recalled=game.Outcomes.lines(edition.story,index,"opening",reached)
+  assert(recalled.size()==ordinary.size()+2 and recalled[-2].text.contains("copper"))
+  Valley.build_landmarks(table,game,scenery)
+  var surveyed=Valley.route_tile(abbey.route_position,game.board_size())
+  var marker=table.get_node("ValleyLandmarks/Landmark_%d_%d/CopperSurveyStake"%[surveyed.x,surveyed.y])
+  assert(marker.get_node("CopperCap") is MeshInstance3D)
+  table.get_node("ValleyLandmarks").free()
+ table.free()
 
 func verify_grate(game,edition: Dictionary):
  assert(Debug.start(game,"greywood_kiln_lamp",Rules.DEFAULT_COMBAT_SEED))

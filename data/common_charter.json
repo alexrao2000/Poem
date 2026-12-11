@@ -3059,6 +3059,10 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_04", "event": "attendance_roll", "seen": true, "lines": [
+          {"speaker": "esme", "text": "The copper mark is still here. We used to count those stakes from the count room, with our eyes down against the rain.", "when_absent": [{"speaker": "narrator", "text": "The nurse finds the Abbey’s copper mark on the chart. She learned to count those stakes with her eyes down against the rain."}]},
+          {"speaker": "lyra", "text": "Put the roll beside it. The council has room to put the names back."}
+        ]},
         {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "ferry": "pilots_ferry", "lines": [
           {"speaker": "narrator", "text": "The Lantern Quay pilots answer the last name on their manifest with a green flag. Their boat is waiting at the south berth of the mill stream. From the far bank, a footpath climbs straight to the east stair."}
         ]},

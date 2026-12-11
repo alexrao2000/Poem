@@ -8,6 +8,7 @@ const Orders=preload("res://scripts/war_table_orders.gd")
 const CharterSteps=preload("res://scripts/charter_steps.gd")
 const SURVEY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
 const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const CHART_HOLD_SECONDS=.65
 const REVEAL_SECONDS=1.75
 const WIDTH=24
 const HEIGHT=16
@@ -335,10 +336,13 @@ static func build_landmarks(parent: Node3D,game,scenery):
  var dimensions: Vector2i=game.board_size()
  var sites=reached_places(game.content.chapters,game.chapter,dimensions)
  var models={}
+ var survey_tiles={}
  for chapter in game.content.chapters.slice(0,game.chapter):
   if chapter.place.is_empty() or chapter.get("presentation","")=="valley_table":continue
   var point=route_tile(chapter.route_position,dimensions)
   models[point]=LOCATION_MODELS.get(chapter.environment,"")
+  if chapter.get("landmarks",[]).any(func(item):return item.kind=="survey_stake"):
+   survey_tiles[point]=true
  var objective=game.objective_position() if game.info().objective=="seize" else Vector2i(-1,-1)
  if objective.x>=0 and not sites.has(objective):sites[objective]=[]
  var brass=Color("e1c58a")
@@ -347,13 +351,16 @@ static func build_landmarks(parent: Node3D,game,scenery):
   var terrain="o" if tile==objective else game.terrain(tile)
   if terrain in ["#","~"]:continue
   var model=models.get(tile,"") if tile!=objective and terrain not in ["o","+"] else ""
-  if model.is_empty() and terrain not in LANDMARK_TERRAINS:continue
+  if model.is_empty() and terrain not in LANDMARK_TERRAINS and not survey_tiles.has(tile):continue
   if model.is_empty():model=terrain
   var marker=Node3D.new()
   marker.name="Landmark_%d_%d"%[tile.x,tile.y]
   marker.set_meta("tile",tile);marker.set_meta("terrain",terrain);marker.set_meta("model",model)
   marker.position=Vector3(tile.x-.375,.003,tile.y+.375);group.add_child(marker)
   scenery.block(marker,Vector3(0,.013,0),Vector3(.181,.025,.169),Color("694938")).name="Footing"
+  if survey_tiles.has(tile):
+   var offset=Vector3(0,.023,0) if model in [".","p"] else Vector3(.148,0,.05)
+   scenery.survey_stake(marker,offset,.30)
   match model:
    "=":
     for x in [-.057,.057]:
@@ -561,6 +568,7 @@ static func play_reveal(navigation,game,world: Node3D,actors: Array,hint: Contro
  viewport.size_changed.connect(resize)
  apply_frame.call(0.0,false)
  var motion=world.create_tween()
+ motion.tween_interval(CHART_HOLD_SECONDS)
  motion.tween_method(apply_frame.bind(true),0.0,1.0,REVEAL_SECONDS)
  while motion.is_running() and not skip.call():await world.get_tree().process_frame
  if motion.is_running():motion.kill()

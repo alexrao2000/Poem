@@ -1319,6 +1319,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d0b5a8c3a42bbb37e426a6b69e04ff8067e88f34a3bac9bed50301f1bf261880")
 		roads_between_template.content.prior_charter_signatures.push_front("afb4623b4c1e9b7f5e29ec081197122ccac0d75abaf096663931c03963af67c8")
 		roads_between_template.content.prior_charter_signatures.push_front("ff021ad20410780ada9edfdd3f1be74dc5f39996926c4ae361f1c238ec5440f5")
+		roads_between_template.content.prior_charter_signatures.push_front("9b8c468b23a19e98ccc10d1ce3398b56c9b9044b10ac1b6d2d6dc6236cfa4ed4")
 		var beacon_index=draft.index_for("beacon")
 		var beacon=roads_between_template.content.chapters[beacon_index]
 		var earlier_road=beacon.map.duplicate()

@@ -585,8 +585,8 @@ func capture_tile(app,point: Vector2i):
 func verify_landmark_footing(landmarks: Node3D):
  for marker in landmarks.get_children():
   var tile=marker.get_meta("tile")
-  for mesh in marker.get_children():
-   var bounds=(marker.transform*mesh.transform)*mesh.get_aabb()
+  for mesh in marker.find_children("*","MeshInstance3D",true,false):
+   var bounds=(marker.get_parent().global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
    assert(bounds.position.y>0 and bounds.end.y<.25)
    assert(bounds.position.x>tile.x-.5 and bounds.end.z<tile.y+.5)
    assert(Vector2(tile.x-bounds.end.x,bounds.position.z-tile.y).length()>.39)

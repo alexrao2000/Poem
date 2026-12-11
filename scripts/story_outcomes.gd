@@ -14,7 +14,7 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const Surrender=preload("res://scripts/field_surrender.gd")
 const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
-const BRANCH_LIMIT=24
+const BRANCH_LIMIT=32
 const ENCOUNTER_LIMIT=8
 
 static func bridge_tiles(value) -> Array:
