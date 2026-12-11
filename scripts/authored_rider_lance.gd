@@ -1,4 +1,7 @@
 extends "res://scripts/authored_lance.gd"
+## Elian collects his mount and lifts the lance before lowering it into the shared thrust.
+const ELIAN_PREPARATION="ElianCollectsTheReins"
+const GRIP_PATH="Armature/Skeleton3D/WeaponHand/Grip:"
 var rein_pad=Vector3.ZERO
 var slump=0.0
 var couch=0.0
@@ -43,6 +46,31 @@ func configure_animations(player: AnimationPlayer) -> String:
   if track>=0:animation.remove_track(track)
   track=animation.add_track(Animation.TYPE_POSITION_3D);animation.track_set_path(track,path);animation.track_insert_key(track,0,seat)
  return ""
+
+func install_elian_preparation(player: AnimationPlayer,poses: Dictionary) -> String:
+ var source=player.get_animation(poses.windup.clip)
+ var clip=source.duplicate(true)
+ var lift_track=clip.find_track(NodePath(GRIP_PATH+"lift"),Animation.TYPE_VALUE)
+ if lift_track<0:return "Elian’s mounted preparation needs a lance lift track."
+ for index in range(clip.track_get_key_count(lift_track)-1,-1,-1):clip.track_remove_key(lift_track,index)
+ var raise_track=clip.add_track(Animation.TYPE_VALUE)
+ clip.track_set_path(raise_track,NodePath(GRIP_PATH+"rider_finish"))
+ var brace_track=clip.add_track(Animation.TYPE_VALUE)
+ clip.track_set_path(brace_track,NodePath("../Mount:brace"))
+ for frame in range(61):
+  var phase=frame/60.0
+  var time=lerpf(poses.windup.from,poses.windup.to,phase)
+  var collection=smoothstep(0.0,.32,phase)*(1.0-smoothstep(.39,.86,phase))
+  var raise_weight=smoothstep(0.0,.29,phase)*(1.0-smoothstep(.33,.60,phase))
+  clip.track_insert_key(lift_track,time,smoothstep(.21,1.0,phase))
+  clip.track_insert_key(raise_track,time,raise_weight*.89)
+  clip.track_insert_key(brace_track,time,Vector3(.105,-.031,-.059)*collection)
+ if player.get_animation_library("").add_animation(ELIAN_PREPARATION,clip)!=OK:
+  return "Could not install Elian’s mounted preparation."
+ poses.windup.clip=ELIAN_PREPARATION
+ poses.windup.duration=.47
+ return ""
+
 func combat_pose(key: String):
  super("evade" if key=="evade_recover" else key);slump=0.0;rider_pose=key
  if key not in ["strike","recover"]:couch=0.0
