@@ -976,10 +976,19 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 		toggle.text="Event completed";toggle.button_pressed=condition.seen
 		toggle.tooltip_text="Compare the two outcomes of this earlier event."
 		controls.add_child(toggle);toggle.toggled.connect(draw_arena)
+		button_in(controls,"Play this state",func():
+			test_editor_crossing(preview_game.chapter,condition.token,toggle.button_pressed,view_state)).name="EditorPlayCrossingState"
 	draw_arena.call(condition.get("seen",false))
 	var back=button_in(controls,"Return to editor [Esc]",close_model_view)
 	back.name="EditorArenaReturn"
 	back.grab_focus()
+
+func test_editor_crossing(chapter_index: int,token: String,completed: bool,view_state: Dictionary):
+	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
+	if not issue.is_empty():show_notice(issue);return
+	preview_return=Callable()
+	start_campaign_preview(campaign_draft.compile(),chapter_index,false,"chapter",campaign_playtest_setup,
+		{"token":token,"completed":completed,"editor_view":view_state})
 
 func open_editor_reveal_preview():
 	if screen!="campaign_editor" or campaign_editor.level().presentation!="valley_table":return
@@ -1511,11 +1520,15 @@ func title_chronicles() -> Dictionary:
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
-func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={}):
+func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={},opening_event: Dictionary={}):
 	var prefix="valley-front-" if return_to=="route" else "campaign-playtest-"
 	if return_to=="chapter":
 		prefix="battle-test-%d-"%start
-		compiled.content.authoring_signature=(prefix+compiled.content.authoring_signature).sha256_text()
+		var signature: String=compiled.content.authoring_signature
+		if not opening_event.is_empty():
+			prefix="crossing-test-%d-"%start
+			signature="%s|%s|%s"%[signature,opening_event.token,opening_event.completed]
+		compiled.content.authoring_signature=(prefix+signature).sha256_text()
 		compiled.content.section_starts=[0,start] if start>0 else [0]
 	var preview=Rules.new(compiled.content)
 	var seed_value=int(setup.seed) if setup.get("fixed_seed",false) else -1
@@ -1528,8 +1541,10 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 	if resume and existing.is_empty():
 		show_notice("No playtest has been saved for this version.");return
 	enter_campaign_preview(preview,compiled.story,path,return_to)
+	if not opening_event.is_empty():campaign_preview.editor_view=opening_event.editor_view
 	if resume:await load_campaign();return
 	CampaignDraftModel.prepare_playtest(game,compiled.settings,start,seed_value,pressure,return_to!="route")
+	if opening_event.get("completed",false):game.story_seen.append(opening_event.token)
 	if return_to=="route":carry_valley_company(campaign_preview.game)
 	if return_to=="title":
 		assign_run_id();select_score_theme();score_director.play()
@@ -1577,6 +1592,7 @@ func close_campaign_preview():
 	if context.return=="route":
 		make_map();show_campaign_route()
 	elif context.return=="title":show_title()
+	elif context.has("editor_view"):restore_editor_after_preview(campaign_editor_return,context.editor_view)
 	else:show_campaign_editor(campaign_editor_return)
 
 func add_valley_route_action(frame: Control):

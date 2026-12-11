@@ -14,6 +14,8 @@ In **Story → Linked chapters**, **Events used here** lists the battlefield eve
 
 Choose **Preview crossing** on a linked bridge to see that square’s close-up arena. The preview opens with the state that satisfies the rule. Switch **Event completed** to compare the other outcome. For the Pale lock crossing, open **The Roads We Keep** and find the weights cupboard in **Events used here**. Return with Escape to keep your chapter, scroll position and draft.
 
+Choose **Play this state** to open the battle’s war council with that event completed or missed. Both outcomes use the same Rules and Playtest setup as **Play chapter**, with separate autosaves for each crossing state. Use **Return to editor** in camp or in the battle menu to resume the chapter and Story tab you were editing.
+
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 
 Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.
