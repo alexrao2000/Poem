@@ -1858,11 +1858,13 @@ func show_formation():
 	var objective_key="Teal: exits" if evacuation else "Gold: objective"
 	var legend_text="Dark tiles: unscouted · !: threatened start · "+objective_key if board.fog_active else "!: threatened start · "+objective_key+" · Red: inspected / pale red: all foes"
 	var legend=label_in(legend_row,legend_text,15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	legend.name="FormationMapLegend"
 	var all_reach=CheckButton.new();all_reach.name="FormationAllReach"
 	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
 	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var refresh=func():
 		if forward!=null:forward.set_pressed_no_signal(board.forward_deployment)
+		if focus_starts!=null:focus_starts.set_pressed_no_signal(board.focus_starts)
 		if approach_choice!=null:
 			var route=board.preview_rules.deployment_approach().get("token","")
 			for index in range(approach_choice.item_count):
@@ -1871,6 +1873,10 @@ func show_formation():
 		var previous_view=inspector.visible
 		inspector.visible=inspecting;slot_list.visible=not inspecting
 		if inspecting:inspector.inspect(board.preview_rules,enemy)
+		legend.text=legend_text
+		if not board.patrol_stops.is_empty():
+			legend.text="Small diamonds mark patrol stops."
+			if true in board.patrol_stops.values():legend.text+=" Filled marks the next stop."
 		var ids=board.contacts.map(func(contact):return contact.id)
 		if ids!=enemy_choice.get_meta("contacts",[]) or enemy_choice.item_count==0:
 			enemy_choice.set_meta("contacts",ids)

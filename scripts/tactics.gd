@@ -352,11 +352,11 @@ func patrol_target_index(game,unit: Dictionary) -> int:
  var next=int(unit.patrol_next)
  return (next+1)%route.size() if game.Winch.point(route[next])==game.pos(unit) else next
 
-func scouted_patrol_stops(game,unit: Dictionary) -> Dictionary:
+func scouted_patrol_stops(game,unit: Dictionary,opening_sight=null) -> Dictionary:
  if unit.team!="enemy" or unit.hp<=0 or unit.get("ai")!="sentry" or not unit.has("patrol_route"):return {}
  if not unit.get("carried_by","").is_empty():return {}
  var limited=game.Fog.active(game)
- var seen=game.Fog.sight(game) if limited else {}
+ var seen=opening_sight if opening_sight!=null else game.Fog.sight(game) if limited else {}
  if limited and not seen.has(game.pos(unit)):return {}
  var next=patrol_target_index(game,unit)
  var stops={}

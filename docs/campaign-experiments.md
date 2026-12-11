@@ -93,6 +93,8 @@ Position choices carry forward to the next chapter’s numbered starting tiles. 
 
 With **Fog and scouting** enabled, the map shades tiles outside the draft formation’s opening sight. Moving a Ranger between starting tiles updates sight immediately, including the enemy picker and the **Scouted reach** overlay. Apply the formation to open the battle with the sight shown in the preview.
 
+Inspect a sentry to see small gold diamonds for their patrol stops. The filled diamond marks the next stop. In fog, the sentry and each stop need to be in the draft formation’s opening sight. If an inspected enemy is outside **Focus starting tiles**, the map opens back out to show where they are.
+
 ## Complete combat scene starters
 
 In Debug tools, choose **Stage a combat encounter**. Eight starters cover sword, lance, bow, staff healing, axe, magic, duelist and mounted combat across village, river, abbey, harbor, mountain, observatory and furnace settings. The selected ally and marked target are already in range; press **Enter** to preview an attack and **Enter** again to confirm. Healing takes one Enter press. The initial tactical view stays clear of forecast portraits.

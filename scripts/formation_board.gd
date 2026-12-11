@@ -17,6 +17,8 @@ const DECK_DARK=Color("524435")
 const DECK_FILL=Color("c39c63")
 const INK_WATER=Color("665876")
 const INK_STROKE=Color("dfad7f")
+const PATROL_EDGE=Color("4e2b21")
+const PATROL_GOLD=Color("ffda89")
 var chapter={}
 var draft=[]
 var defaults=[]
@@ -35,6 +37,7 @@ var foes: Array[Button]=[]
 var inspected_id=""
 var inspected_exit=Vector2i(-1,-1)
 var danger={}
+var patrol_stops={}
 var show_all_reach=false
 var all_danger={}
 var tactics=preload("res://scripts/tactics.gd").new()
@@ -97,7 +100,9 @@ func inspected_unit() -> Dictionary:
 
 func inspect_enemy(id: String):
  inspected_id=id;selected=-1
- if inspected_unit().is_empty():inspected_id=""
+ var enemy=inspected_unit()
+ if enemy.is_empty():inspected_id=""
+ elif focus_starts and not map_area.has_point(preview_rules.pos(enemy)):focus_starts=false
  refresh();changed.emit()
 
 func set_all_reach(enabled: bool):
@@ -160,6 +165,7 @@ func refresh():
   for enemy in contacts:all_danger.merge(tactics.threatened_tiles(preview_rules,enemy))
  var inspected=inspected_unit()
  danger=tactics.threatened_tiles(preview_rules,inspected) if not inspected.is_empty() else {}
+ patrol_stops=tactics.scouted_patrol_stops(preview_rules,inspected,opening_sight) if not inspected.is_empty() else {}
  for index in range(slots.size()):
   var unit=units.get(draft[index],{})
   slots[index].set_pressed_no_signal(index==selected)
@@ -284,6 +290,8 @@ func _draw():
   if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:
   if map_area.has_point(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.34))
+ for tile in patrol_stops:
+  if map_area.has_point(tile):draw_patrol_stop(tile,patrol_stops[tile])
  for enemy in enemy_markers:
   var tile=Vector2i(enemy.position[0],enemy.position[1])
   if not map_area.has_point(tile):continue
@@ -298,3 +306,12 @@ func _draw():
   if objective==inspected_exit:
    draw_arc(center,cell_size*.66,0,TAU,24,Color("1b3438"),4,true)
    draw_arc(center,cell_size*.66,0,TAU,24,Color("fff2bf"),2,true)
+
+func draw_patrol_stop(tile: Vector2i,next: bool):
+ var center=map_position(tile)+Vector2.ONE*cell_size*.71
+ var radius=maxf(2.3,cell_size*.20)
+ var outline=PackedVector2Array([center+Vector2.UP*radius,center+Vector2.RIGHT*radius,center+Vector2.DOWN*radius,center+Vector2.LEFT*radius])
+ if next:draw_colored_polygon(outline,PATROL_GOLD)
+ outline.append(outline[0])
+ draw_polyline(outline,PATROL_EDGE,2.4,true)
+ draw_polyline(outline,PATROL_GOLD,1.15,true)
