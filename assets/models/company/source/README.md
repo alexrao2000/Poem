@@ -30,6 +30,8 @@ Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerc
 
 Faye’s unpromoted Ranger selects `FayeWoodlandClothes`. Her green mantle, sewn branch motifs, carrying strap and shoulder guards follow the existing Ranger joints. Sharpshooter and Pathfinder use the standard costume. All three share the new braid, feather pin and original face map.
 
+Ari’s unpromoted Ranger selects `AriFalconerClothes` with a hemmed teal mantle, a linen scarf and a leather harness with a brass falcon pin. Sharpshooter and Pathfinder keep their costumes. His curls and sewn hood carry through all three outfits.
+
 Oren’s unpromoted Knight selects `OrenBridgeArmor`. The skinned breastplate and overlapping pauldrons replace their generic armor, and the scarf folds around the collar and breastplate. His shield, cape, lance and lower armor use their established attachments. Both Knight promotions and class transfers select the standard company costume.
 
 Rook’s unpromoted Knight selects `RookAbbeyArmor`. The nicked breastplate, layered blue scarf and pewter clasps move with his torso while the overlapping upper plates move with his shoulders. The shield, lance and lower armor use their existing mounts. Both promotions keep their standard costumes and share the cropped waves, silver temples and short beard.

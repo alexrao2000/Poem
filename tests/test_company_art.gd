@@ -152,6 +152,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   if base:
    assert(not rig.get_node("PortraitCostume").visible)
    assert("Linen" in materials and "ScarfStripe" in materials and "Fur" in materials)
+ if id=="ari":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume").mesh
+  var head=rig.get_node("CompanyHead").mesh
+  var clothes=range(costume.get_surface_count()).map(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0))
+  var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("FalconBrass" in clothes)==base and layer.identity.cloak.anchor.visible!=base)
+  assert("Hood" in hair and "CurlGlint" in hair)
+  if base:assert("Mantle" in clothes and "Feather" in clothes and "LinenSeam" in clothes)
  if id=="faye":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")

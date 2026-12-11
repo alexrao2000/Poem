@@ -29,6 +29,7 @@ const BASE_OUTFITS={
  "una":["Rider","UnaEmbassyCoat"],
  "elian":["Rider","ElianOfficerArmor"],
  "sera":["Ranger","SeraRoadClothes"],
+ "ari":["Ranger","AriFalconerClothes"],
  "faye":["Ranger","FayeWoodlandClothes"],
  "oren":["Knight","OrenBridgeArmor"],
  "rook":["Knight","RookAbbeyArmor"],
