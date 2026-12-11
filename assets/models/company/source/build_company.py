@@ -2016,6 +2016,126 @@ def arden_padded_jack(art, neck, waist, torso, spine):
     art.rings(folded,lambda i,j:"Linen" if i==8 else "Leather",False)
 
 
+def ivo_infirmary_clothes(art, neck, waist, chest, torso, spine, collar_weight):
+    """Fit Ivo's linen collar, embroidered stole and traveling infirmary kit."""
+    def front(x, z):
+        for lower, upper in zip(torso, torso[1:]):
+            center, width, depth = lower
+            top, top_width, top_depth = upper
+            if z <= top[2]:
+                t = max(0, (z - center[2]) / (top[2] - center[2]))
+                radius = lerp(width, top_width, t)
+                angle = min(.98, abs(x) / radius)
+                return lerp(center[1], top[1], t) - lerp(depth, top_depth, t) * math.sqrt(1 - angle * angle)
+        return neck.y - .054
+
+    # A standing collar opens into a V in front. Each band has a gold edge.
+    collar = []
+    for index in range(12):
+        t = index / 11
+        row = []
+        for column in range(41):
+            u = column / 40
+            angle = lerp(.62, TAU - .62, u)
+            opening = abs(2 * u - 1) ** 7
+            point = Vector((lerp(.091, .065, t) * math.sin(angle),
+                            neck.y - lerp(.096, .067, t) * math.cos(angle),
+                            neck.z + lerp(-.071, .049, t) - .058 * opening))
+            row.append((point, collar_weight(point), (u, t), .92 + .10 * math.cos(angle * 9 + t * 5)))
+        collar.append(row)
+    art.rings(collar, lambda i, j: "Thread" if i in (1, 9) or j in (0, 39) else "Linen", False)
+
+    # The center of the stole sits across the nape. The two front lengths
+    # follow the chest separately with extra clearance over the belt.
+    nape = []
+    for index in range(10):
+        t = index / 9
+        row = []
+        for column in range(45):
+            u = column / 44
+            angle = lerp(1.02, TAU - 1.02, u)
+            point = Vector((lerp(.073, .142, t) * math.sin(angle),
+                            neck.y - lerp(.078, .114, t) * math.cos(angle),
+                            neck.z + lerp(.023, -.078, t) + .009 * math.sin(angle * 4)))
+            row.append((point, spine(point), (u, t), .91 + .13 * math.cos(angle * 8 + t * 4)))
+        nape.append(row)
+    art.rings(nape, lambda i, j: "Thread" if i in (1, 8) else "Mantle", False, True)
+
+    for side in (-1, 1):
+        stole = []
+        for index in range(27):
+            t = index / 26
+            row = []
+            for column in range(11):
+                u = column / 10
+                x = side * (lerp(.071, chest * .50, smooth(0, .72, t)) + (.056 + .021 * t) * u)
+                z = lerp(neck.z - .047, waist - .091 - .023 * (side > 0), t)
+                fold = .010 * math.sin(math.pi * u) + .005 * math.sin(t * 15 + 4 * u)
+                y = front(x, z) - .024 - fold - .023 * smooth(.67, 1, t)
+                point = Vector((x, y, z))
+                row.append((point, spine(point), (u, t), .89 + .12 * math.sin(7 * u + 5 * t)))
+            stole.append(row)
+        art.rings(stole, lambda i, j: "Thread" if j in (0, 9) or i in (23, 25) else "Mantle",
+                  False, side > 0)
+        stem = [row[5][0] + Vector((0, -.004, 0)) for row in stole[4:23]]
+        lock(art, stem, .0027, .0014, "Thread", spine, density=1)
+        for index in range(0, len(stem) - 2, 3):
+            root = stem[index + 2]
+            for sign in (-1, 1):
+                tip = stem[index] + Vector((.025 * sign, .001, .003))
+                lock(art, [root, root.lerp(tip, .62) + Vector((.004 * sign, -.003, 0)), tip],
+                     .0041, .0015, "Thread", spine)
+
+    strap = []
+    for index in range(24):
+        t = index / 23
+        row = []
+        for column in range(9):
+            u = column / 8
+            x = lerp(-chest * .81, chest * .84, t) + .043 * (u - .5)
+            z = lerp(neck.z - .071, waist - .051, t) + .018 * (u - .5)
+            point = Vector((x, front(x, z) - .057 - .006 * math.sin(math.pi * u), z))
+            row.append((point, spine(point), (u, t), .91 + .12 * math.sin(math.pi * u)))
+        strap.append(row)
+    art.rings(strap, lambda i, j: "Thread" if j in (0, 7) else "Leather", False, True)
+    buckle = strap[5][4][0] + Vector((0, -.009, 0))
+    corners = [buckle + Vector((x, 0, z)) for x, z in [(-.025, .008), (.012, .026), (.026, -.007), (-.012, -.025)]]
+    for index, corner in enumerate(corners):
+        lock(art, [corner, corners[(index + 1) % 4]], .0048, .0039, "Thread", spine)
+    lock(art, [buckle + Vector((-.017, -.003, -.010)), buckle + Vector((.010, -.004, .017))],
+         .0034, .003, "Thread", spine)
+
+    bag = strap[-1][4][0] + Vector((-.010, -.012, -.063))
+    def kit_skin(_point):
+        return weights("pelvis", "pelvis")
+
+    tube(art, [(bag + Vector((0, 0, z)), x, y) for z, x, y in
+               [(-.056,.010,.010),(-.051,.051,.028),(-.039,.064,.032),
+                (.021,.065,.033),(.040,.055,.028),(.048,.009,.006)]],
+         lambda i, j: "SurveySeam" if i in (0, 3) else "Leather", kit_skin, sides=24, fold=.0018)
+    lacing = [bag + Vector((x, -.036, z)) for x, z in
+              [(-.046,.022),(-.023,.010),(0,.025),(.022,.010),(.044,.023)]]
+    lock(art, lacing, .0034, .0028, "Thread", kit_skin)
+    bottle = bag + Vector((-.046, -.035, .066))
+    tube(art, [(bottle + Vector((0, 0, z)), x, y) for z, x, y in
+               [(-.039,.009,.009),(-.036,.019,.015),(.011,.018,.014),
+                (.022,.011,.010),(.032,.010,.009),(.036,.009,.009)]],
+         lambda i, j: "SurveySeam" if i >= 3 else "MedicineGlass", kit_skin, sides=16)
+    for z in (-.022, .002):
+        tube(art, [(bottle + Vector((0, 0, z + dz)), .020, .016) for dz in (-.003, .003)],
+             "Leather", kit_skin, sides=16)
+    stem_base = bag + Vector((.022, -.029, .036))
+    for index in range(5):
+        tip = stem_base + Vector(((index - 2) * .016, -.010, .077 + .014 * (index % 3)))
+        lock(art, [stem_base, stem_base.lerp(tip, .52), tip], .0025, .0020, "HerbStem", kit_skin)
+        for fraction in (.36, .53):
+            point = stem_base.lerp(tip, fraction)
+            leaf = point + Vector((.015 * (-1 if (index + int(fraction * 10)) % 2 else 1), -.001, .014))
+            lock(art, [point, point.lerp(leaf, .54), leaf], .0044, .0030, "HerbStem", kit_skin)
+        buds = [stem_base.lerp(tip, fraction) for fraction in (.68, .82, .95, 1.08)]
+        lock(art, buds, .0057, .0040, "Lavender", kit_skin, density=3)
+
+
 def make_outfit(bone,entry,gender):
     art=Mesh()
     job=entry["job"]
@@ -2079,7 +2199,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -2227,6 +2347,8 @@ def make_outfit(bone,entry,gender):
         sera_road_clothes(art,neck,chest,depth,spine,collar_weight)
     elif identity=="oren_bridge":
         oren_bridge_armor(art,neck,chest,depth,waist,spine)
+    elif identity=="ivo_infirmary":
+        ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -2747,6 +2869,12 @@ def generate(entry):
                         "Thread":"c7ab78","Pants":"383e47"}
         bridge=make_outfit(bone,{**entry,"id":"oren_bridge","quilt":bridge_palette["Quilt"]},gender)
         fittings.append(bridge.object("OrenBridgeArmor",armature,bridge_palette,image))
+    if identity=="ivo":
+        kit_palette={**palette,"Cloth":"dfd4b7","Linen":"efe3c8","Trim":"bba987","Mantle":"80639e",
+                     "Thread":"ddbf7d","Leather":"785740","SurveySeam":"a08262",
+                     "MedicineGlass":"809d9c","HerbStem":"6a7844","Lavender":"8b68ad"}
+        infirmary=make_outfit(bone,{**entry,"id":"ivo_infirmary"},gender)
+        fittings.append(infirmary.object("IvoInfirmaryClothes",armature,kit_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head

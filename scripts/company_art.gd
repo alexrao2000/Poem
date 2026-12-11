@@ -23,7 +23,12 @@ const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
-const BASE_OUTFITS={"bram":["Rider","BramRidingClothes"],"sera":["Ranger","SeraRoadClothes"],"oren":["Knight","OrenBridgeArmor"]}
+const BASE_OUTFITS={
+ "bram":["Rider","BramRidingClothes"],
+ "sera":["Ranger","SeraRoadClothes"],
+ "oren":["Knight","OrenBridgeArmor"],
+ "ivo":["Warden","IvoInfirmaryClothes"],
+}
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 
 static var looks: Dictionary={}
@@ -149,6 +154,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")
   if clasp!=null:clasp.hide()
+  var stole=rig.get_node_or_null("WardenStoleAnchor")
+  if stole!=null:stole.hide()
   if id=="bram" and is_instance_valid(identity.armor):
    for plate in identity.armor.anchors:plate.hide()
   if id=="oren" and is_instance_valid(identity.armor):
