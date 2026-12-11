@@ -160,6 +160,10 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var head_materials=range(head.mesh.get_surface_count()).map(func(slot):return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("MedallionIvory" in materials)==base and "SeaGlass" in head_materials)
   assert(layer.identity.cloak.anchor.visible and rig.get_node("TailoredRobe").visible)
+ if id=="kest":
+  var helmet=rig.get_node("CompanyHead")
+  var surfaces=range(helmet.mesh.get_surface_count()).map(func(slot):return helmet.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(["KestBrass","Faceplate","VisorSlit","Plume"].all(func(finish_name):return finish_name in surfaces))
  if id=="recruit_jory" and unit.get("promotion","").is_empty():
   assert(layer.identity.armor.anchors.size()==5 and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible),"Jory’s fitted base coat supplies the visible rider outfit")
  if id=="recruit_sable" and unit.get("promotion","").is_empty():

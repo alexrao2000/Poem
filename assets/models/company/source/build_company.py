@@ -90,8 +90,8 @@ class Mesh:
         mesh.color_attributes.new(name="Paint",type="FLOAT_COLOR",domain="CORNER")
         keys=list(dict.fromkeys(self.styles))
         for key in keys:
-            roughness={"Steel":.46,"Faceplate":.54,"Thread":.59,"Hair":.78,"Jewel":.42}.get(key,.90)
-            metal={"Steel":.38,"Faceplate":.26,"Thread":.27,"Jewel":.12}.get(key,0)
+            roughness={"Steel":.46,"Faceplate":.54,"KestBrass":.49,"Thread":.59,"Hair":.78,"Jewel":.42}.get(key,.90)
+            metal={"Steel":.38,"Faceplate":.26,"KestBrass":.39,"Thread":.27,"Jewel":.12}.get(key,0)
             mesh.materials.append(material(key,colors[key],image if key=="CompanyFace" else None,
                                            roughness,metal))
         slots={key:i for i,key in enumerate(keys)}
@@ -1339,12 +1339,106 @@ def crested_plume(art,point,fixed,plume_pose,sweep=0.0):
                   point(t*.048,.195+sweep,.138),point(t*.041,.185+sweep,.030+.087*abs(t))],
              .0115,.009,"Plume",plume_pose,.76+.072*(i%4))
 
+def kest_helmet(art, skull, point, fixed, plume_pose):
+    """Forge the lobed brow, narrow slit, hinged cheeks and pale horsehair."""
+    crown=[]
+    for band in range(26):
+        t=band/25
+        row=[]
+        for column in range(90):
+            u=column/90
+            angle=TAU*u
+            face=max(0,math.cos(angle))
+            z=lerp(.020+.127*face**2,.243,t)
+            p=skull(z,angle,.038-.016*t+.003*math.sin(t*6.1)**2)+Vector((0,.008*t,.010+.012*t))
+            hammered=.84+.11*math.cos(angle*4.4+t*8)+.062*math.cos(angle*47-t*42)
+            row.append((p,fixed(p),(u,t),hammered))
+        crown.append(row)
+    art.rings(crown,lambda i,j:"KestBrass" if i in (0,2) else "Steel")
+
+    def visor_limits(angle):
+        face=max(0,math.cos(angle))
+        lip=face**14
+        chin=.035+.012*abs(math.sin(angle))-.023*lip
+        brow=.174+.106*lip
+        return chin,brow
+
+    def visor(t, angle, lift=0.0):
+        face=max(0,math.cos(angle))
+        chin,brow=visor_limits(angle)
+        z=lerp(chin,brow,t)
+        # The narrow prow stands clear of the nose and casts across the lower edge.
+        thickness=.044+.027*face**5+.019*face**14+.006*math.sin(t*math.pi)
+        return skull(min(z,.243),angle,thickness+lift)+Vector((0,-.009,max(0,z-.243)))
+    rows=[]
+    width=84
+    for i in range(34):
+        row=[]
+        for j in range(width+1):
+            u=j/width
+            angle=lerp(-1.56,1.56,u)
+            chin,brow=visor_limits(angle)
+            slit=(.129-.023*max(0,math.cos(angle))**3-chin)/(brow-chin)
+            if i<=14:t=lerp(0,slit-.051,i/14)
+            elif i<=19:t=slit+[-.037,-.027,.023,.034,.043][i-15]
+            else:t=lerp(slit+.043,1,(i-19)/14)
+            p=visor(t,angle)
+            dye=.81+.095*math.cos(angle*7.8+t*8)+.065*math.sin(j*1.92+t*143)
+            row.append((p,fixed(p),(u,t),dye))
+        rows.append(row)
+    def visor_plate(row,column):
+        if row==16:return "VisorSlit"
+        if row in (0,15,17,32) or column in (0,width-1):return "KestBrass"
+        return "Faceplate"
+    art.rings(rows,visor_plate,wrapped=False)
+    for first,last in [(0.0,.319),(.390,1.0)]:
+        ridge=[visor(lerp(first,last,i/17),0,.006) for i in range(18)]
+        lock(art,ridge,.0065,.003,"KestBrass",fixed,density=2)
+
+    for side in (-1,1):
+        hinge=skull(.137,side*1.23,.055)+Vector((side*.006,-.007,0))
+        def wheel(radius, depth):
+            return [hinge+Vector((side*depth,radius*math.cos(a),radius*math.sin(a)))
+                    for a in (TAU*i/28 for i in range(29))]
+        for radius,depth in [(.021,.003),(.016,.007),(.007,.011)]:
+            lock(art,wheel(radius,depth),.0035,.0020,"KestBrass", fixed,density=1)
+        for index in range(5):
+            t=index*.048
+            crest=visor(.74+t,side*.35,.006)
+            along=visor(.81+t*.48,side*.45,.003)
+            lock(art,[crest,along,visor(.77+t*.83,side*.58,.006)],.0024,.0016,"KestBrass",fixed)
+            lock(art,[crest,visor(.80+t*.45,side*.24,.007)],.0019,.0015,"KestBrass",fixed)
+
+    tube(art,[(point(0,.014,z),w,d) for z,w,d in
+              [(-.087,.127,.107),(-.078,.136,.115),(-.053,.118,.103),
+               (-.044,.114,.097),(-.039,.118,.100),(-.006,.104,.093),
+               (.002,.101,.092),(.010,.095,.088)]],
+         lambda i,j:"KestBrass" if i in (0,3,6) else "VisorSlit" if i==2 else "Steel",plume_pose,sides=46)
+    tube(art,[(point(0,.063,z),w,d) for z,w,d in
+              [(.259,.022,.035),(.278,.034,.051),(.292,.035,.049),(.304,.028,.036)]],
+         lambda i,j:"KestBrass" if i in (0,2) else "Steel",fixed,sides=24)
+    for i in range(42):
+        lateral=2*i/41-1
+        k=abs(lateral)
+        strand=[
+            point(lateral*.028,.052,.287),
+            point(lateral*.053,.059,.351-.016*k),
+            point(lateral*.065,.107,.374-.026*k),
+            point(lateral*.077,.172,.326-.024*k),
+            point(lateral*.076,.221,.212+.020*k),
+            point(lateral*.069,.236,.063+.031*k),
+            point(lateral*.056,.234,-.059+.058*k+.012*math.cos(i*2.6)),
+        ]
+        lock(art,strand,.010+.0028*math.sin(i*2.1)**2,.008,
+             "Plume",plume_pose,.72+.21*math.sin(i*2.19)**2,density=5)
+
+
 def closed_helmet(art,skull,point,fixed,plume_pose,identity):
     river_helmet(art,skull,fixed,"tollhouse")
     visor=[]
-    highs={"kest":.210,"regent_guard":.209,"imperial_knight":.208}
+    highs={"regent_guard":.209,"imperial_knight":.208}
     heights=(.028,.043,.070,.100,.113,.124,.142,.176,highs.get(identity,.196))
-    angle_drop={"kest":.021,"mal":.006,"flint":.003,"regent_guard":.018,"imperial_knight":.016}.get(identity,.012)
+    angle_drop={"mal":.006,"flint":.003,"regent_guard":.018,"imperial_knight":.016}.get(identity,.012)
     for i,h in enumerate(heights):
         row=[]
         for j in range(51):
@@ -1359,13 +1453,8 @@ def closed_helmet(art,skull,point,fixed,plume_pose,identity):
         pin=skull(.129,side*1.15,.046)
         tube(art,[(pin+Vector((0,0,z)),size,size) for z,size in [(-.016,.007),(0,.011),(.016,.007)]],
              "Thread",fixed,sides=14)
-    sweep={"kest":.077,"mal":.021,"flint":.093,"regent_guard":.063,"imperial_knight":.077}.get(identity,0.0)
+    sweep={"mal":.021,"flint":.093,"regent_guard":.063,"imperial_knight":.077}.get(identity,0.0)
     crested_plume(art,point,fixed,plume_pose,sweep)
-    if identity=="kest":
-        for side in (-1,1):
-            ridge=[skull(.166+.022*math.sin(t*math.pi),side*lerp(.16,1.02,t),.043)+Vector((0,-.007,0))
-                   for t in (i/14 for i in range(15))]
-            lock(art,ridge,.0028,.0016,"Thread",fixed)
     if identity=="mal":
         for side in (-1,1):
             for i in range(7):
@@ -3481,7 +3570,9 @@ def make_head(bone,entry,gender):
                     lock(art,[point(.003*side,-.090,.074),point(.018*side,-.084,.071),
                               point(.032*side,-.072,.063),point(.041*side,-.063,.052)],
                          .008,.005,"Hair",fixed,.94)
-    if helmet and entry["id"] in {"renn","kest","mal","flint","regent_guard","imperial_knight"}:
+    if helmet and entry["id"]=="kest":
+        kest_helmet(art,skull,point,fixed,hair_pose)
+    elif helmet and entry["id"] in {"renn","mal","flint","regent_guard","imperial_knight"}:
         closed_helmet(art,skull,point,fixed,hair_pose,entry["id"])
     elif helmet and entry["id"]=="orr":
         marshal_helmet(art,skull,point,fixed,hair_pose)
@@ -3649,7 +3740,7 @@ def generate(entry):
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
-    if identity=="kest":palette.update({"Faceplate":"484750","Plume":"ded0b4"})
+    if identity=="kest":palette.update({"Faceplate":"484750","Plume":"e2d4b9","KestBrass":"c49a62"})
     if identity=="mal":palette.update({"Faceplate":"70635a","Plume":"753239"})
     if identity=="sen":palette["SurveySeam"]="252e4c"
     if identity=="flint":palette.update({"Faceplate":"433b41","Plume":"672934"})
