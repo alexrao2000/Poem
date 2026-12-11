@@ -3183,6 +3183,15 @@
           ]
         },
         {
+          "at": "closing", "chapter": "council_roads", "event": "pilots_ferry", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The pilot brings the ferry list back with a grease mark across the last line. A Ward orderly added the names of three people he carried down the stair. He signed beside them in his own hand."},
+            {"speaker": "recruit_jory", "text": "Leave a copy under the stone on the boat. When someone comes down looking, the next pilot can tell them who’s already home.", "when_absent": [
+              {"speaker": "narrator", "text": "The pilot puts a copy under the stone on the thwart. When someone comes down looking, the next crew can tell them who’s already home."}
+            ]}
+          ]
+        },
+        {
           "at": "opening", "chapter": "archive", "event": "@press_broken", "seen": true,
           "lines": [
             {"speaker": "narrator", "text": "A sheet comes up from the archive with the ink still wet. Every other line sits crooked. The printers took the type out of Brann’s broken carriage and pulled this copy by hand."},
