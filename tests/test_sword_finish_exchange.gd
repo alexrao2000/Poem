@@ -42,6 +42,7 @@ func observe(node):
  var winners=actors.filter(func(value):return value.pose_name=="victory_flourish")
  assert(winners.size()==1 and actors.any(func(value):return value.pose_name=="down"),"Only the surviving revised fighter flourishes")
  seen+=1;var winner=winners[0];var driver=winner.model.get_node("Rig/Armature/Skeleton3D/SwordFinish")
+ if mode=="silas":assert(winner.player.assigned_animation=="SilasChecksTheRoad")
  assert(driver.active)
  if mode=="skip_flourish":app.skip_combat=true;return
  while winner.pose_name=="victory_flourish":

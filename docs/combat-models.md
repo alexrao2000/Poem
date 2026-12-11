@@ -20,6 +20,8 @@ Oren brings his shield forward before setting the lance. He shifts through his f
 
 Nell slips her lead foot outward and lowers the sword before stepping into her ordinary cut. Her rear boot stays planted until contact. Duelist, Sword Dancer and Oathkeeper use the same feint.
 
+Silas lowers his sword, checks the road past his opponent and returns to guard with both boots planted. The camera closes on Silas for the gesture before widening for the map return. Duelist, Sword Dancer and Oathkeeper use the same finish with each of his four swords, including the estoc. Select **Finishing flourish** in the model viewer to replay it.
+
 Meret and Linnet have separate staff animations with their base and advanced outfits. Meret leans toward the patient and holds her free hand low with an open palm. Linnet raises their free hand and traces a short sign before bringing it back toward their chest. Both plant their feet and keep the staff in its supporting hand. They hold the final gesture until the recipient’s seal opens, then lower the free hand through the recovery. The model viewer’s Heal action plays the full sequence.
 
 For ordinary healing between grounded allies, Meret and Linnet get a close three-quarter shot that keeps the free hand and staff crown visible. The flash stays on the caster through its release. The camera cuts to the recipient when the seal opens and their health rises, then widens to include both allies. Meret turns her palm down in reassurance, while Linnet brings the sign back to their collar.

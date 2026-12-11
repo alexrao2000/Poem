@@ -77,6 +77,7 @@ var mounted_preparation=""
 var axe_preparation=""
 var arden_motion=false
 var oren_preparation=false
+var silas_finish=false
 var arden_uses_estoc=false
 var arden_uses_lamplight=false
 var critical=false
@@ -249,6 +250,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  oren_preparation=id=="oren" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
+ silas_finish=sword and id=="silas" and unit.get("job","")=="Duelist"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
  mounted_preparation=id if RiderLance.PREPARATIONS.has(id) and unit.get("weapon","")=="lance" and model.has_node("Mount") else ""
@@ -292,6 +294,10 @@ func configure_animations(player: AnimationPlayer) -> String:
  return Cut.configure(player,rig,sword_preparation) if passing_cut else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
+ if silas_finish:
+  var finish=rig.get_node("SwordFinish")
+  motion.authored_clips.append(finish.SILAS_FINISH)
+  return finish.install_silas_finish(player,poses)
  if oren_preparation:
   var lance=rig.get_node("WeaponHand/Grip")
   motion.authored_clips.append(lance.OREN_GUARD)

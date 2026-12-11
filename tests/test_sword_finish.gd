@@ -42,6 +42,48 @@ func run():
       assert(not driver.active and driver.lift==0,"Leaving the flourish restores ordinary equipment behavior")
     actor.queue_free();await process_frame
  assert(peak_lift>.085 and peak_lift<.12,"The actual wrist makes the intended restrained blade lift")
+ await verify_silas(world,models,rules)
  world.queue_free();await process_frame
  print("PASS: ",count," sword finish samples, 18 base/promoted outfits, four blades, both headings, weapon floor ",lowest," m, wrist lift ",peak_lift," m, fixed bone lengths, continuous arm motion and reset on every other pose")
  quit()
+
+func verify_silas(world,models,rules):
+ var silas=rules.roster.filter(func(unit):return unit.id=="silas")[0].duplicate(true)
+ silas.team="player"
+ for promotion in ["","sword_dancer","oathkeeper"]:
+  silas.promotion=promotion
+  for item in ["iron_sword","dueling_sword","tempered_sword","estoc"]:
+   silas.item=item
+   var actor=models.build(world,silas,Vector3.ZERO,true)
+   assert(actor!=null and models.models.issues.is_empty())
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var driver=rig.get_node("SwordFinish");var grip=rig.get_node("WeaponHand/Grip")
+   var head=rig.find_bone("Head")
+   var feet=["ball_l","ball_r"].map(func(name_value):return rig.find_bone(name_value))
+   var cache=Vertices.prepare(actor).filter(func(entry):return grip.is_ancestor_of(entry[0]))
+   var finish=actor.poses.victory_flourish
+   assert(finish.clip=="SilasChecksTheRoad" and is_equal_approx(finish.duration,.65))
+   for facing in [-PI*.5,PI*.5]:
+    actor.rotation.y=facing
+    actor.pose("victory_flourish",.65).kill()
+    actor.player.stop();actor.player.play(finish.clip,0.0)
+    actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+    var original_head=rig.get_bone_global_pose(head).basis.get_rotation_quaternion()
+    var original_tip=actor.weapon_trail_points()[1].y
+    var original_feet=feet.map(func(foot):return rig.get_bone_global_pose(foot).origin)
+    var lowest_tip=original_tip
+    for frame in 34:
+     actor.player.seek(finish.to*frame/33.0,true,true);actor.refresh_skeleton()
+     for index in feet.size():
+      var drift=rig.get_bone_global_pose(feet[index]).origin.distance_to(original_feet[index])
+      assert(drift<.004,"Silas’s feet stay planted (%s %s, frame %d, %f m)"%[promotion,item,frame,drift])
+     lowest_tip=minf(lowest_tip,actor.weapon_trail_points()[1].y)
+     assert(Vertices.minimum(actor,cache)>.1,"The lowered blade stays above the ground")
+    assert(original_tip-lowest_tip>.40)
+    actor.player.seek(.40,true,true);actor.refresh_skeleton()
+    assert(rig.get_bone_global_pose(head).basis.get_rotation_quaternion().angle_to(original_head)>.43,"Silas looks beyond the defeated foe")
+    actor.player.seek(finish.to,true,true);actor.refresh_skeleton()
+    actor.pose("victory",.28).kill()
+    assert(not driver.active and driver.lift==0.0)
+   actor.queue_free();await process_frame
+ print("PASS: Silas lowers four swords and turns his head across both facings and three fitted outfits, with planted feet, weapon clearance and clean victory reset")
