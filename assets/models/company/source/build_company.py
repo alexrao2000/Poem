@@ -5129,6 +5129,94 @@ def bodice_front_y(torso, x, z, fallback):
     return fallback
 
 
+def imperial_reader_mantle(art, neck, chest, depth, waist, torso, spine, collar_weight):
+    """Set the reader's standing collar, shoulder cloth and brass fastening."""
+    collar = []
+    for row in range(13):
+        t = row/12
+        band = []
+        for column in range(37):
+            u = column/36
+            a = lerp(.29,TAU-.29,u)
+            radius = lerp(.075,.064,t) + .006*smooth(.79,1,t)
+            p = Vector((radius*math.sin(a),neck.y-(radius-.004)*math.cos(a),
+                        neck.z+lerp(-.036,.055,t)-.014*t*max(0,math.cos(a))))
+            band.append((p,collar_weight(p),(u,t),.91+.11*t))
+        collar.append(band)
+    art.rings(collar,lambda i,j:"Thread" if i==11 or j in (0,35) else "Trim",False)
+
+    def mantle_point(t, a):
+        front = max(0,math.cos(a))
+        folds = .010*math.sin(a*8-t*7)*math.sin(t*math.pi)
+        width = lerp(.071,chest*1.22,t) + folds
+        length = lerp(.071,depth*(1.27+.17*front),t) + folds
+        drop = .116+.138*front+.060*max(0,-math.cos(a))
+        return Vector((width*math.sin(a),neck.y-length*math.cos(a),
+                       neck.z+.006-t*drop+.013*t*math.cos(a*4)))
+
+    cloak = []
+    for row in range(22):
+        t = row/21
+        panel = []
+        opening = lerp(.34,.64,t)
+        for column in range(57):
+            u = column/56
+            a = lerp(opening,TAU-opening,u)
+            p = mantle_point(t,a)
+            upper = "upperarm_l" if p.x>=0 else "upperarm_r"
+            arm = .52*smooth(chest*.78,chest*1.19,abs(p.x))
+            dye = .93+.12*math.sin(a*7-t*9)+.06*math.cos(a*16+t*13)
+            panel.append((p,weights("spine_03",upper,arm),(u,t),dye))
+        cloak.append(panel)
+    art.rings(cloak,lambda i,j:"Thread" if i==19 or j in (1,54) else
+              "ScarfStripe" if i>=18 or j in (0,2,53,55) else "Mantle",False,True)
+
+    def front(x, z, relief):
+        return Vector((x,bodice_front_y(torso,x,z,neck.y-.055)-relief,z))
+
+    facing = []
+    for row in range(19):
+        t = row/18
+        section = []
+        for column in range(11):
+            u = column/10
+            x = lerp(-1,1,u)*lerp(.043,.048,smooth(0,.47,t))
+            z = lerp(neck.z-.045,waist-.005,t)
+            p = front(x,z,.013+.004*math.sin(u*math.pi*3)**2)
+            section.append((p,spine(p),(u,t),.96+.10*math.sin(u*math.pi*6)))
+        facing.append(section)
+    art.rings(facing,lambda i,j:"Thread" if j in (0,9) else "ScarfStripe" if j in (1,8) else "Trim",False)
+
+    clasp = mantle_point(.87,.68)
+    fastenings = []
+    for side in (-1,1):
+        center = Vector((side*clasp.x,clasp.y-.010,clasp.z))
+        fastenings.append(center)
+        medallion = []
+        for row,(radius,lift) in enumerate(((.001,.010),(.018,.012),(.024,.007),(.029,.002))):
+            ring = []
+            for column in range(24):
+                a = TAU*column/24
+                relief = .003*math.cos(a*8) if row==1 else 0
+                p = center+Vector((radius*math.sin(a),-lift-relief,radius*math.cos(a)))
+                ring.append((p,weights("spine_03","spine_03"),(column/24,row/3),.89+.15*math.cos(a*8)))
+            medallion.append(ring)
+        art.rings(medallion,lambda i,j:"Thread" if i!=1 else "BurnishedBrass")
+
+    chain = []
+    for index in range(19):
+        t = index/18
+        p = fastenings[0].lerp(fastenings[1],t)
+        fall = math.sin(t*math.pi)
+        p -= Vector((0,.032*fall+.010,.043*fall))
+        chain.append(p)
+    clasp_weight = lambda p:weights("spine_03","spine_03")
+    lock(art,chain,.0033,.0030,"BurnishedBrass",clasp_weight,density=1)
+    for p in chain[1:-1:2]:
+        lock(art,[p+Vector((-.005,0,.003)),p+Vector((0,-.003,-.004)),p+Vector((.005,0,.003))],
+             .0024,.0017,"Thread",clasp_weight,density=2)
+
+
 def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Drape Esme's ivory veil and woven stole around her abbey bell."""
     def front(x, z, relief=.012):
@@ -5670,7 +5758,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -5710,6 +5798,7 @@ def make_outfit(bone,entry,gender):
             if identity=="maelin_hospice":return "LinenSeam" if i==9 else "Trim" if i in (7,8) else "Cloth"
             if identity=="vela_lamp":return "Leather" if i>=8 else "Trim" if i==7 else "Linen"
             if identity=="noor_observatory":return "DressBinding" if i in (6,8) else "Cloth"
+            if identity=="imperial_arcanist" and i>=7:return "Thread" if i==8 else "ScarfStripe"
             if identity=="ari_falconer":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
             if identity=="sera_road":return "Trim" if i>=7 else "Quilt"
             if identity=="tarin_observatory":return "Trim" if i>=8 else "Linen"
@@ -5908,6 +5997,8 @@ def make_outfit(bone,entry,gender):
         maelin_hospice_clothes(art,neck,chest,torso,spine)
     elif identity=="noor_observatory":
         noor_observatory_robes(art,neck,chest,depth,waist,spine)
+    elif identity=="imperial_arcanist":
+        imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="vela_lamp":
         vela_lightkeeper_clothes(art,neck,chest,depth,waist,spine)
     elif identity=="hale_furnace":
@@ -6528,7 +6619,8 @@ def generate(entry):
     if identity=="cale":palette["SurveySeam"]="414531"
     if identity=="olt":palette.update({"Cloth":"704153","Trim":"535c71","Mantle":"67748a","SurveySeam":"515d74","Thread":"baa074","Leather":"593d35","ScarfStripe":"95473e"})
     if identity=="ash":palette["SurveySeam"]="633857"
-    if identity=="imperial_arcanist":palette.update({"Hood":"674964","SurveySeam":"936883","Thread":"d4ad77"})
+    if identity=="imperial_arcanist":palette.update({"Hood":"674964","SurveySeam":"936883","Thread":"d4ad77",
+        "Mantle":"633e58","Trim":"553549","ScarfStripe":"805c6b","BurnishedBrass":"ac8258"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
