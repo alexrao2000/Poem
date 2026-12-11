@@ -1302,6 +1302,100 @@ def jory_courier_coat(art, neck, chest, depth, waist, spine, collar_weight):
     lock(art, [(a+d)*.5, (b+c)*.5], .0049, .0041, "Thread", spine)
 
 
+def bram_riding_clothes(art, neck, chest, depth, waist, spine, collar_weight):
+    """Fit the portrait's folded wool mantle, open collar and leather straps."""
+    collar = []
+    for index in range(11):
+        lift = index / 10
+        row = []
+        for column in range(33):
+            u = column / 32
+            angle = lerp(.57, TAU - .57, u)
+            point = Vector((lerp(.062, .101, lift) * math.sin(angle),
+                            neck.y - lerp(.064, .092, lift) * math.cos(angle),
+                            neck.z - .052 + lift * (.114 - .057 * max(0, math.cos(angle)))))
+            row.append((point, collar_weight(point), (u, lift), .84 + .15 * lift + .08 * math.cos(angle * 5)))
+        collar.append(row)
+    art.rings(collar, "Linen", False, True)
+
+    def wool(t, angle):
+        front = max(0, math.cos(angle))
+        back = max(0, -math.cos(angle))
+        side = abs(math.sin(angle))
+        waves = .011 * math.sin(11 * angle + 7 * t) * math.sin(math.pi * t)
+        sweep = (chest * (1.21 + .37 * side) + waves) * t
+        return Vector(((.069 * (1 - t) + sweep) * math.sin(angle),
+                       neck.y - (lerp(.079, depth * (1.20 + .19 * front + .24 * back), t) + waves) * math.cos(angle),
+                       neck.z + .026 - t * (.154 + .128 * side + .055 * front + .106 * back)
+                       + .012 * math.sin(3 * angle + t * 5) * t))
+
+    def wool_skin(point):
+        rise = smooth(neck.z - .025, neck.z + .027, point.z)
+        blend = .56 * smooth(chest * .70, chest * 1.46, abs(point.x)) * (1 - rise)
+        pose = {joint: value * (1 - blend) for joint, value in spine(point).items()}
+        pose["upperarm_l" if point.x > 0 else "upperarm_r"] = blend
+        return pose
+
+    mantle = []
+    for index in range(21):
+        t = index / 20
+        row = []
+        for column in range(55):
+            u = column / 54
+            angle = lerp(.52, TAU - .52, u)
+            point = wool(t, angle)
+            pigment = .89 + .11 * math.cos(t * 17 + angle * 5) + .045 * math.sin(angle * 21 - t * 7)
+            row.append((point, wool_skin(point), (u, t), pigment))
+        mantle.append(row)
+    art.rings(mantle, lambda i, j: "SurveySeam" if i in (16, 19) else "Mantle", False, True)
+
+    pins = []
+    for side in (-1, 1):
+        angle = side * .70
+        center = wool(.80, angle) + Vector((0, -.018, .012))
+        pins.append(center)
+        disc = []
+        for index, (radius, relief) in enumerate([(.001, .008), (.020, .007), (.027, .009), (.032, .002)]):
+            row = []
+            for column in range(32):
+                turn = TAU * column / 32
+                point = center + Vector((radius * math.sin(turn), -relief, radius * math.cos(turn)))
+                row.append((point, spine(point), (column / 32, index / 3), .86 + .12 * math.sin(turn * 3)))
+            disc.append(row)
+        art.rings(disc, lambda i, j: "Leather" if i == 1 else "Thread")
+        for spoke in range(6):
+            turn = TAU * spoke / 6
+            stroke = Vector((math.sin(turn), 0, math.cos(turn)))
+            lock(art, [center + stroke * .008 + Vector((0, -.011, 0)),
+                       center + stroke * .021 + Vector((0, -.011, 0))], .0021, .0018, "Thread", spine)
+    for layer in (0, 1):
+        turns = []
+        for index in range(28):
+            t = index / 27
+            point = pins[0].lerp(pins[1], t)
+            point.y -= .017 + .013 * math.sin(math.pi * t)
+            point.z -= .028 * math.sin(math.pi * t) + .004 * math.cos(t * TAU * 9 + layer * math.pi)
+            turns.append(point)
+        lock(art, turns, .0038, .0035, "Thread" if layer == 0 else "Leather", spine, density=1)
+
+    strap = []
+    for index in range(25):
+        t = index / 24
+        row = []
+        for column in range(9):
+            u = column / 8
+            point = Vector((chest * lerp(-.76, .52, t) + (u - .5) * .047,
+                            .018 - depth * (.77 + .33 * math.sin(math.pi * t)) - .011 * math.sin(math.pi * u),
+                            lerp(neck.z - .100, waist - .020, t) + .019 * (.5 - u)))
+            row.append((point, spine(point), (u, t), .79 + .17 * math.sin(math.pi * u)))
+        strap.append(row)
+    art.rings(strap, lambda i, j: "Thread" if j in (0, 7) else "Leather", False)
+    center = strap[16][4][0] + Vector((0, -.009, 0))
+    corners = [center + Vector((x, 0, z)) for x, z in [(-.025, .012), (.017, .025), (.028, -.012), (-.014, -.025)]]
+    for index, point in enumerate(corners):
+        lock(art, [point, corners[(index+1) % 4]], .0052, .0045, "Thread", spine)
+
+
 def sable_lamellar(art, neck, chest, depth, waist, spine):
     """Sable's teal flood-watch plates overlap and fasten with brass-colored ties."""
     rise = (neck.z - waist - .062) / 6
@@ -1775,6 +1869,7 @@ def make_outfit(bone,entry,gender):
             (.79,.040*flare,.037*flare),(1.016,.030*flare,.028*flare)])
         exposed=job=="Corsair"
         def sleeve_material(i,j):
+            if identity=="bram_riding":return "Leather" if i>=8 else "Linen"
             if identity=="recruit_arden":return "Leather" if i>=8 else "Quilt"
             if identity in {"recruit_tem","recruit_linnet"}:return "Linen"
             if identity=="recruit_sable" and i in (5, 6, 7):return "Linen"
@@ -1884,6 +1979,8 @@ def make_outfit(bone,entry,gender):
         linnet_reader_layers(art,neck,chest,depth,waist,spine)
     elif identity=="recruit_arden":
         arden_padded_jack(art,neck,waist,torso,spine)
+    elif identity=="bram_riding":
+        bram_riding_clothes(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -2386,13 +2483,19 @@ def generate(entry):
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)
     head=make_head(bone,entry,gender).object("CompanyHead",armature,palette,image)
+    fittings=[body,head]
+    if identity=="bram":
+        riding_palette={**palette,"Cloth":"866549","Mantle":"758365","SurveySeam":"9b9672",
+                        "Linen":"d6caba","Leather":"8d694c","Thread":"c7a575","Pants":"514d41"}
+        riding=make_outfit(bone,{**entry,"id":"bram_riding"},gender)
+        fittings.append(riding.object("BramRidingClothes",armature,riding_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in (armature,head,body):obj.select_set(True)
+    for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head
     bpy.ops.export_scene.gltf(filepath=str(OUT/f"{identity}.glb"),export_format="GLB",use_selection=True,
         export_materials="EXPORT",export_animations=False,export_skins=True,
         export_all_vertex_colors=False,export_vertex_color="ACTIVE")
-    print(f"ART {identity}: {len(head.data.vertices)+len(body.data.vertices)} vertices",flush=True)
+    print(f"ART {identity}: {sum(len(fitting.data.vertices) for fitting in fittings)} vertices",flush=True)
 
 entries=json.loads((WORK/"identities.json").read_text())
 entries["lyra_promotion"]={**entries["lyra"],"id":"lyra_promotion"}

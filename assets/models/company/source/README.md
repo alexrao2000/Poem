@@ -24,6 +24,8 @@ swift assets/models/company/source/landmarks.swift build/review/company-art/port
 
 Godot extracts each embedded face texture on import. Keep the generated GLBs, face PNGs and Godot import settings together.
 
+Bram’s unpromoted Rider selects the `BramRidingClothes` mesh in his GLB. Its wool mantle and leather harness use the same hand, torso and shoulder joints as his original outfit. The GLB also includes the standard costume for promotions and class transfers.
+
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 
 Godot builds the animated head beside that sculpt. The cheek, muzzle, and lip share a single painted surface. The ears, low-profile eyes and bridle follow the head joint. Jory’s coat palette adds a forehead blaze, and the bit rings meet the existing rein sockets. The head and tack can be edited in `scripts/mount_head.gd` and `scripts/mount_visuals.gd`.

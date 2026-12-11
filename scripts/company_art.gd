@@ -118,8 +118,11 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="lyra" and not use_lyra:id="lyra_promotion"
  var parts=read_parts(id)
  if parts.is_empty():return false
+ var bram_clothes=id=="bram" and unit.job=="Rider" and str(unit.get("promotion","")).is_empty() and parts.any(func(part):return part.name=="BramRidingClothes")
  var ready=[]
  for part in parts:
+  if part.name=="BramRidingClothes" and not bram_clothes:continue
+  if part.name=="CompanyCostume" and bram_clothes:continue
   var skin=Skin.new()
   for joint in part.joints:
    var bone=rig.find_bone(joint)
@@ -137,6 +140,11 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="olt":
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
+ if bram_clothes:
+  identity.cloak.anchor.hide()
+  if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
+  if is_instance_valid(identity.armor):
+   for plate in identity.armor.anchors:plate.hide()
  if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard"]:rig.get_node("KnightCuirass").hide()
  if id in ["dame_vey","mal"]:rig.get_node("KnightFauld").hide()
  if id=="recruit_jory" and unit.job=="Rider" and str(unit.get("promotion","")).is_empty() and is_instance_valid(identity.armor):
@@ -154,7 +162,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  skin_shade.set_shader_parameter("skin_tint",Color(looks[id].skin))
  for entry in ready:
   var part=entry.part
-  var mesh=MeshInstance3D.new();mesh.name=part.name
+  var mesh=MeshInstance3D.new();mesh.name="CompanyCostume" if part.name=="BramRidingClothes" else part.name
   mesh.mesh=part.mesh;mesh.skin=entry.skin;mesh.skeleton=NodePath("..")
   mesh.extra_cull_margin=.42
   for slot in part.costume:mesh.set_surface_override_material(slot,part.costume[slot])
