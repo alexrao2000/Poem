@@ -36,6 +36,7 @@ const BASE_OUTFITS={
  "galen":["Warden","GalenGardenClothes"],
  "mara":["Corsair","MaraRiverCoat"],
  "dax":["Corsair","DaxQuayClothes"],
+ "hale":["Corsair","HaleFurnaceClothes"],
  "tarin":["Arcanist","TarinObservatoryCoat"],
  "vela":["Arcanist","VelaLightkeeperClothes"],
  "noor":["Arcanist","NoorObservatoryRobes"],
