@@ -5273,6 +5273,26 @@ def imperial_warden_vestments(art, neck, chest, waist, torso, spine, collar_weig
         art.rings(rings,lambda i,j:"BurnishedBrass" if i==1 else "Thread")
 
 
+def gallery_ranger_scarf(art, neck, depth):
+    """Fold the red face scarf down over the back of the collar."""
+    wrap = []
+    for index in range(18):
+        t = index/17
+        section = []
+        for column in range(48):
+            a = TAU*column/48
+            front = max(0,math.cos(a))
+            pleat = math.cos(t*TAU*2.7+a*1.3)
+            width = lerp(.111,.064,t)+.004*pleat
+            thickness = lerp(depth*(.61+.35*front),.065,t)+.004*pleat
+            z = neck.z+lerp(-.106,.048,t)-.030*front*(1-t)+.014*math.sin(a-.38)*(1-t)
+            p = Vector((width*math.sin(a),neck.y-thickness*math.cos(a),z))
+            pose = weights("spine_03","neck_01",smooth(.41,.95,t))
+            section.append((p,pose,(column/48,t),.92+.13*pleat))
+        wrap.append(section)
+    art.rings(wrap,lambda i,j:"Trim" if i in (2,7,13) else "ScarfStripe")
+
+
 def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Drape Esme's ivory veil and woven stole around her abbey bell."""
     def front(x, z, relief=.012):
@@ -6058,6 +6078,8 @@ def make_outfit(bone,entry,gender):
         imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_warden":
         imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
+    elif identity=="imperial_ranger":
+        gallery_ranger_scarf(art,neck,depth)
     elif identity=="vela_lamp":
         vela_lightkeeper_clothes(art,neck,chest,depth,waist,spine)
     elif identity=="hale_furnace":
@@ -6548,7 +6570,7 @@ def make_head(bone,entry,gender):
         officer_mask(art,skull,fixed,entry["id"]=="voss")
     elif enemy_headgear and entry["job"] in {"Vanguard","Duelist","Ranger"}:
         mask=[]
-        hunter=entry["id"]=="cale"
+        hunter=entry["id"] in {"cale","imperial_ranger"}
         height=15 if hunter else 7
         for i in range(height+1):
             t=i/height;row=[]
@@ -6562,6 +6584,8 @@ def make_head(bone,entry,gender):
         art.rings(mask,lambda i,j:"Thread" if i==height-1 else "Mask",False)
     if entry["id"] in {"cale","ash","sen","vael"}:
         lined_hood(art,point,hair_pose,entry["id"]!="cale")
+    elif entry["id"]=="imperial_ranger":
+        lined_hood(art,point,hair_pose,False,.026)
     elif entry["id"]=="the_binder":
         lined_hood(art,point,hair_pose,True,.047)
         for index in range(-3,4):
@@ -6682,6 +6706,8 @@ def generate(entry):
         "Mantle":"633e58","Trim":"553549","ScarfStripe":"805c6b","BurnishedBrass":"ac8258"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f",
         "Trim":"713c43","ScarfStripe":"9a6f65","Linen":"e7ddc8","LinenSeam":"c1b39d","BurnishedBrass":"ac8159"})
+    if identity=="imperial_ranger":palette.update({"Hood":"645b40","SurveySeam":"887853","Mask":"7c3d3c",
+        "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
     if identity=="kest":palette.update({"Faceplate":"484750","Plume":"e2d4b9","KestBrass":"c49a62"})
