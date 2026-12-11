@@ -11,6 +11,13 @@ func _initialize():call_deferred("run")
 func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
+func water_phase(material: ShaderMaterial,point: Vector2) -> Vector2:
+ var flow: Vector2=material.get_shader_parameter("flow_direction")
+ var scale: Vector2=material.get_shader_parameter("wave_scale")
+ var shift=material.get_shader_parameter("sample_shift")
+ if shift is Vector2:point+=shift
+ return Vector2(point.dot(Vector2(flow.y,-flow.x)),point.dot(flow))*scale
+
 func check_split_docks(game,scenery):
  var west={"x":18,"y":10};var east={"x":21,"y":10}
  var campaign=game.save_data("battle").duplicate(true)
@@ -23,6 +30,18 @@ func check_split_docks(game,scenery):
  var channel=stage.get_node("HarborChannel")
  var water=stage.get_node("ArenaWater")
  assert(is_equal_approx(water.position.y,-.24))
+ var map_water=scenery.water_material("harbor_mist" if scenery.has_harbor_mist(game) else "harbor")
+ var arena_center=Vector2(center.x,center.z)
+ for line in [[west,east],[{"x":17,"y":7},{"x":17,"y":10}]]:
+  for direction in [-1.0,1.0]:
+   var context=scenery.combat_context(game,line[0],line[1],direction)
+   var paint=scenery.harbor_arena_water(context,center)
+   var axis: Vector2=context.harbor_water_axis
+   var across=Vector2(-axis.y,axis.x)
+   assert(paint!=map_water and paint.shader==map_water.shader)
+   for local in [Vector2.ZERO,Vector2(-3.5,1.7),Vector2(3.1,-2.0)]:
+    var marked: Vector2=context.harbor_water_center+axis*local.x+across*local.y
+    assert(water_phase(paint,arena_center+local).distance_to(water_phase(map_water,marked))<.00002)
  for side in [-1,1]:
   var pier=channel.get_node("LeftPier" if side<0 else "RightPier")
   var boards=pier.find_children("ArenaDeck*","MeshInstance3D",true,false)
@@ -262,5 +281,10 @@ func verify_quay_lamp_scene(game,scenery,dax: Dictionary,knight: Dictionary,open
  assert(stage.has_node("GlassHarborEstuary") and stage.has_node("HarborBreakwater"))
  var lamp=stage.find_child("HarborSignal",true,false)
  assert(lamp.get_meta("signal_open")==opened and lamp.get_node("SignalLens").material_override.emission_enabled==opened)
- assert(stage.get_node("ArenaWater").material_override==world.get_node("MapWater").material_override)
+ var arena_water=stage.get_node("ArenaWater").material_override
+ var map_water=world.get_node("MapWater").material_override
+ assert(arena_water.shader==map_water.shader)
+ for parameter in ["deep_color","crest_color","wave_scale","wave_speed","crest_strength"]:
+  assert(arena_water.get_shader_parameter(parameter)==map_water.get_shader_parameter(parameter))
+ assert(water_phase(arena_water,Vector2(35,0)).is_equal_approx(water_phase(map_water,context.harbor_water_center)))
  world.free();stage.free()
