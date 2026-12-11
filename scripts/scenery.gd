@@ -916,6 +916,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if theme=="harbor" and field_setting=="standard":context.harbor_estuary=true
  if theme=="engine":context.engine_feed=game.Anchors.feed_ratio(game)
  if field_setting==Storybook.SETTING:
   var attacker_tile=game.terrain(game.pos(a))
@@ -1464,7 +1465,8 @@ func separate_village_houses(backdrop: Array) -> Array:
 func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",under_canopy=false):
  # A soft cross-light keeps silhouettes distinct in dark arenas and under the trees.
  # Other arena geometry stays under the chapter lighting.
- if not under_canopy and theme not in ["observatory","furnace"] and setting!="night_beacon":return
+ var coastal=theme=="harbor" and setting=="standard"
+ if not under_canopy and not coastal and theme not in ["observatory","furnace"] and setting!="night_beacon":return
  var figure_layer=1<<19
  for actor in actors:
   for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
@@ -1478,6 +1480,10 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
   fill.light_color=Color("ebf1f1")
   fill.light_energy=.38
   fill.rotation_degrees=Vector3(-19,15,0)
+ elif coastal:
+  fill.light_color=Color("e3eaf1")
+  fill.light_energy=.29
+  fill.rotation_degrees=Vector3(-19,16,0)
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
@@ -1522,6 +1528,7 @@ func battle_landscape(parent,center,context={}):
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
+ var harbor_estuary=context.get("harbor_estuary",false)
  var harbor_signal=context.get("harbor_signal",{})
  var harbor_mist=context.get("harbor_mist",false)
  var surface=1 if stretcher_crossing else maxi(0,MapGround.surface_for(tile,theme))
@@ -1556,8 +1563,9 @@ func battle_landscape(parent,center,context={}):
     KingsroadHoist.build_landing(self,parent,bank_center+Vector3(-5.02,0,ROAD_CANAL_NEAR),1.18)
   elif mill_race:UnlockedMill.arena_race(self,parent,center,paint)
   elif village_stream_direction!=0:CinderfordStream.arena(self,parent,center,paint,village_stream_direction)
+  elif harbor_estuary:HarborCoast.arena_inner_shore(self,parent,center,paint,water_material("harbor_mist" if harbor_mist else "harbor"))
   else:ground(parent,center,Vector2(70,70),0,paint).name="ArenaGround"
- else:
+ elif not (harbor_estuary and wooden_floor):
   if theme=="observatory":
    StarfallTerrain.build_arena(self,parent,center-Vector3(0,.065,0))
    ground(parent,center+Vector3(0,-.06,5.0),Vector2(70,42),3).name="ObservatoryTerrace"
@@ -1581,7 +1589,7 @@ func battle_landscape(parent,center,context={}):
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
    water=HarborSignal.twilight_water(center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,strength)
-  var plane=plane_shape(Vector2(RiverBank.ARENA_WIDTH,60 if wooden_floor else 40))
+  var plane=plane_shape(Vector2(92,78) if harbor_estuary and wooden_floor else Vector2(RiverBank.ARENA_WIDTH,60 if wooden_floor else 40))
   var water_depth=-12.0 if wooden_floor else -23.0 if river else -22.0
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
@@ -1606,7 +1614,7 @@ func battle_landscape(parent,center,context={}):
   var at=center+Vector3(harbor_signal.side*3.80,0,-2.04 if wooden_floor else -3.1)
   HarborSignal.build(self,parent,at,HarborSignal.ARENA_SCALE,false,harbor_signal.lit)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
-  HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0)
+  HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0,harbor_estuary)
  if river:
   if context.get("pale_weir",false):CharterLandscape.painted_weir(self,parent,center)
   var chain_near=-2.02 if wooden_floor else RiverBank.ARENA_NEAR_START+.50
@@ -1658,7 +1666,7 @@ func battle_landscape(parent,center,context={}):
     var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
     if cinderford_bridge:market_site.x=CinderfordStream.bridge_bank(market_site.x)
     CinderfordMarket.build(self,parent,center+market_site,1.4)
-  elif not harbor_quayside:
+  elif not harbor_quayside and not harbor_estuary:
    var sites=[]
    for i in range(28 if theme=="forest" or tile=="f" else 17):
     var site=Vector3(-20+(i*11)%41,base,tree_line-(i%4)*3)
@@ -1742,6 +1750,8 @@ func battle_landscape(parent,center,context={}):
   ReedTollhouse.painted_flats(self,parent,center)
  elif context.get("greywood_horizon",false):
   GreywoodShelter.painted_horizon(self,parent,center)
+ elif harbor_estuary:
+  HarborCoast.arena_horizon(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":

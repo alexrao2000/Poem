@@ -92,6 +92,10 @@ func run():
  assert(context.landmarks.any(func(item):return item.kind=="crane"))
  var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3(35,0,0),context)
  assert(arena.find_child("HarborCargoCrane",true,false)!=null)
+ assert(context.harbor_estuary and arena.has_node("GlassHarborEstuary"))
+ var estuary=arena.get_node("GlassHarborEstuary")
+ assert(estuary.material_override.get_shader_parameter("skyline")==preload("res://assets/art/glass-harbor-estuary.webp"))
+ assert(arena.has_node("ArenaWater") and not world.has_node("GlassHarborEstuary"))
 
  assert(game.Treasure.open_chest(game,nell,site) and nell.acted)
  var reopened=Node3D.new();world.add_child(reopened)
@@ -171,6 +175,7 @@ func verify_quay_lamp_scene(game,scenery,dax: Dictionary,knight: Dictionary,open
  var context=scenery.combat_context(game,dax,knight)
  assert(context.harbor_signal.lit==opened and context.harbor_quay and context.harbor_mist)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ assert(stage.has_node("GlassHarborEstuary") and stage.has_node("HarborBreakwater"))
  var lamp=stage.find_child("HarborSignal",true,false)
  assert(lamp.get_meta("signal_open")==opened and lamp.get_node("SignalLens").material_override.emission_enabled==opened)
  assert(stage.get_node("ArenaWater").material_override==world.get_node("MapWater").material_override)

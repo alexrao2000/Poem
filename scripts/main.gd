@@ -5872,6 +5872,7 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mi
 	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
 	next.clouds=Color(.78,.86,.92,.42) if harbor_mist else CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
 	var palette_setting="harbor_mist" if harbor_mist else setting
+	if not harbor_mist and arena and theme=="harbor" and setting=="standard":palette_setting="glass_harbor_estuary"
 	var palette=BattlefieldLighting.resolve(theme,palette_setting,authored) if authored is Dictionary else battlefield_palette(theme,palette_setting)
 	if not palette.is_empty():
 		next.color=Color(palette.sun);next.energy=palette.energy;next.ambient=palette.ambient

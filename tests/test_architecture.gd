@@ -311,6 +311,9 @@ func verify_abbey_vigil():
   elif unit.team=="enemy":unit.hp=0
  game.commit_casualties()
  assert(game.trials.credits==3 and AbbeyVigil.lamp_count(game)==0,"The vigil begins at the next arrival")
+ # Greywood’s reserve patrols keep the defense active after the first force falls.
+ game.turn=game.info().turn_limit
+ game.next_player_turn()
  assert(game.result()=="victory")
  game.finish_chapter();game.start_battle()
  var restored=Rules.new()
@@ -1732,7 +1735,14 @@ func verify_harbor_quay():
    assert(is_equal_approx(harbor_wall.position.y,water.position.y))
    assert((harbor_wall.transform*harbor_wall.mesh.get_aabb()).end.z<center.z-16)
   if context==inland:
-   assert(water==null and deck==null and floor.mesh.size==Vector2(70,70))
+   assert(water==null and deck==null and floor.mesh.get_aabb().size.x==70)
+   var distant_water=arena.get_node("HarborWaterBeyondWarehouses")
+   var bank=floor.transform*floor.mesh.get_aabb()
+   var estuary=distant_water.transform*distant_water.mesh.get_aabb()
+   var shingle=arena.get_node("HarborShingleBeyondWarehouses")
+   var tide=shingle.transform*shingle.mesh.get_aabb()
+   assert(tide.position.z<estuary.end.z and tide.end.z>bank.position.z and bank.position.z<center.z-16)
+   assert(bank.end.z>=center.z+35,"The inland road keeps ground under the entire fighting lane")
    assert(is_equal_approx(floor.position.y,center.y) and floor.material_override.get_shader_parameter("blend_edges"))
   elif context==pier:
    assert(deck!=null and water!=null and is_equal_approx(water.position.y,center.y-.055))

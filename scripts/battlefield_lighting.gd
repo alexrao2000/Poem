@@ -26,6 +26,7 @@ const SCENERY={
  "charter_steps":{"sun":"f4d8af","energy":.92,"ambient":.61,"top":"6d7a91","horizon":"c4b9a7","haze":.23},
  "print_room":{"sun":"e2e7e5","energy":.91,"ambient":.64,"top":"818e99","horizon":"a4a9a1","haze":.11},
  "grain_yard":{"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19},
+ "glass_harbor_estuary":{"sun":"f8dcc1","energy":.83,"ambient":.62,"top":"8593ae","horizon":"acafbd","haze":.33},
  "harbor_mist":{"sun":"e6d8ca","energy":.72,"ambient":.69,"top":"657788","horizon":"bec5c7","haze":.72},
  "lantern_quay":{"sun":"e8aa7d","energy":.71,"ambient":.62,"top":"233654","horizon":"717b96","haze":.34},
  "lowwater_camp":{"sun":"d5dbd5","energy":.77,"ambient":.60,"top":"6b8193","horizon":"afc4bd","haze":.35},

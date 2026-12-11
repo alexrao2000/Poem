@@ -3,10 +3,40 @@ extends RefCounted
 const Banks=preload("res://scripts/river_bank.gd")
 const Stone=preload("res://scripts/fortification.gd")
 const WET=["~","="]
+const ESTUARY=preload("res://assets/art/glass-harbor-estuary.webp")
+const ARENA_SHORE=-18.0
 const PROFILE=[Vector2(-1.38,-.02),Vector2(-.67,.095),Vector2(-.25,.060),Vector2(0,0),Vector2(.31,-.11)]
 const ROCK_COLORS=[Color("666d54"),Color("777967"),Color("858376"),Color("686b60")]
 
 static var shingle_paint: ShaderMaterial
+
+static func arena_horizon(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",ESTUARY)
+ paint.set_shader_parameter("horizon",.606)
+ paint.set_shader_parameter("vertical_span",.76)
+ scenery.painted_horizon(parent,center,paint,45.0,55.0,-8.0).name="GlassHarborEstuary"
+
+static func arena_inner_shore(scenery,parent: Node3D,center: Vector3,ground_paint: Material,water: Material):
+ const COLUMNS=56
+ if ground_paint==null:ground_paint=scenery.ground_material(0)
+ var strips=[
+  {"name":"HarborWaterBeyondWarehouses","paint":water,"depth":[-74,.09],"height":[-.12,-.12],"shore":[false,true]},
+  {"name":"HarborShingleBeyondWarehouses","paint":scenery.ground_material(2),"depth":[-.18,.59],"height":[-.139,-.005],"shore":[true,true]},
+  {"name":"ArenaGround","paint":ground_paint,"depth":[.54,35],"height":[0,0],"shore":[true,false]},
+ ]
+ for strip in strips:
+  var vertices=PackedVector3Array();var uvs=PackedVector2Array()
+  for row in 2:
+   for column in COLUMNS+1:
+    var x=lerpf(-35.0,35.0,float(column)/COLUMNS)
+    var z=float(strip.depth[row])
+    if strip.shore[row]:z+=ARENA_SHORE+1.10*sin(x*.18)+.49*cos(x*.35+.74)
+    vertices.append(Vector3(x,strip.height[row],z));uvs.append(Vector2(center.x+x,center.z+z))
+  var mesh=scenery.mesh(parent,Banks.grid_mesh(vertices,uvs,COLUMNS,1),center,Vector3.ONE,strip.paint)
+  mesh.name=strip.name
+  mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func wet_suffix(game,first: Vector2i,step: Vector2i,count: int) -> int:
  var first_wet=count

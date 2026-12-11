@@ -14,12 +14,19 @@ const SHADES=[Color("606970"),Color("747a77"),Color("888981"),
  Color("727875"),Color("5c666c"),Color("505c64")]
 
 static var stone_mesh: ArrayMesh
+static var estuary_stone: StandardMaterial3D
 
 static func map_site(board: Vector2i) -> Vector3:
  return MAP_SITE+Vector3((board.x-14)*.5,0,board.y-10)
 
-static func build(scenery,parent: Node3D,site: Vector3,size: float,heading: float):
- var wall=scenery.mesh(parent,shape(),site,Vector3.ONE*size,preload("res://scripts/trail_lanterns.gd").paint())
+static func build(scenery,parent: Node3D,site: Vector3,size: float,heading: float,estuary=false):
+ var paint=preload("res://scripts/trail_lanterns.gd").paint()
+ if estuary:
+  if estuary_stone==null:
+   estuary_stone=paint.duplicate()
+   estuary_stone.albedo_color=Color("a9aeb6")
+  paint=estuary_stone
+ var wall=scenery.mesh(parent,shape(),site,Vector3.ONE*size,paint)
  wall.name="HarborBreakwater";wall.rotation.y=heading
  wall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  wall.set_meta("static_batch",true)
