@@ -80,7 +80,13 @@ func skin_panel(mesh: MeshInstance3D,rig: Skeleton3D,group: Node3D):
      var point=rest*(points[a]*blend.x+points[b]*blend.y+points[c]*blend.z)
      point.y+=lift;point.z*=depth_fit
      var leg=smoothstep(.06,.5,waist-point.y)*.65;var lower=0.0;var side=smoothstep(-.08,.08,point.x)
-     if Costume.looks[id].has("sash"):
+     if id=="wayfarer":
+      # Follow the robe under the sash and give it room to lie over the folds.
+      var drop=clampf((waist-point.y)/(waist-.23),0.0,1.0)
+      leg=smoothstep(.08,.55,drop);lower=smoothstep(.55,1.0,drop)*.85
+      side=1.0 if point.x>=0 else 0.0
+      point.z+=lerpf(.057,.095,smoothstep(.0,.46,drop))
+     elif Costume.looks[id].has("sash"):
       leg=smoothstep(0,.32,waist-point.y);lower=smoothstep(.4,.65,waist-point.y)*.35
      surface.set_bones(PackedInt32Array([0,1,2,3 if point.x>=0 else 4]));surface.set_weights(PackedFloat32Array([1-leg,leg*(1-lower)*side,leg*(1-lower)*(1-side),leg*lower]))
      surface.set_uv(uv[a]*blend.x+uv[b]*blend.y+uv[c]*blend.z);surface.add_vertex(point)
