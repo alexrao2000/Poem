@@ -4,6 +4,7 @@ extends RefCounted
 const APRON_SIZE = Vector2(196, 144)
 const RockForms = preload("res://scripts/rock_forms.gd")
 const Masonry = preload("res://scripts/fortification.gd")
+const Escarpment = preload("res://scripts/pass_escarpment.gd")
 const RIM_WIDTH = 48.0
 const RIM_DEPTH = [0.0, 1.0, 2.15, 3.1, 4.85, 6.6, 9.4, 12.8]
 const RIM_HEIGHT = [0.0, .24, .9, 1.02, 2.18, 1.97, .83, 0.0]
@@ -16,6 +17,7 @@ const GARDEN_STONE = Color("887e69")
 const COPING = Color("b3a485")
 const BRONZE = Color("8c734e")
 const WARM_GLASS = Color("ffe0a1")
+const VALLEY = preload("res://assets/art/starfall-valley.webp")
 
 static var scree: ArrayMesh
 static var broken_slate: ArrayMesh
@@ -113,18 +115,30 @@ static func build_map(scenery, parent: Node3D, center: Vector3, board: Vector2i)
    Vector3(board.x*.593,.32,board.y+.3),Vector3(board.x-.05,.37,board.y*.715),Vector3(5.1,.36,-1.17),Vector3(5.57,.23,-1.36)]:
   place_rock(scenery, parent, Vector3(site.x,center.y,site.z), site.y)
 
-static func build_arena(scenery, parent: Node3D, center: Vector3):
+static func build_arena(scenery, parent: Node3D, center: Vector3, painted: bool):
  place_apron(scenery, parent, center)
- place_rim(scenery, parent, center+Vector3(-2,0,-16.2), Vector3(1.42,1.85,1.35), 0)
+ var shelf = place_rim(scenery, parent, center+Vector3(-2,0,-16.2), Vector3(1.42,1.85,1.35), 0)
+ if painted:
+  shelf.scale.y = .87
+  shelf.material_override = Escarpment.slate_finish(scenery.atlas)
  for site in [Vector3(-14.1,.86,-11.3),Vector3(-12.9,.48,-11.5),Vector3(-7.7,.66,-13.8),
    Vector3(-2.3,.33,-14.3),Vector3(7.7,.67,-12.4),Vector3(8.6,.47,-12.95),Vector3(14.2,.8,-10.35)]:
   place_rock(scenery, parent, center+Vector3(site.x,0,site.z), site.y)
 
-static func place_rim(scenery, parent: Node3D, origin: Vector3, size: Vector3, yaw: float):
+static func painted_valley(scenery, parent: Node3D, center: Vector3):
+ var paint = ShaderMaterial.new()
+ paint.shader = preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline", VALLEY)
+ paint.set_shader_parameter("horizon", .632)
+ paint.set_shader_parameter("vertical_span", .52)
+ scenery.painted_horizon(parent, center, paint, 48.0, 56.0, -12.0).name = "StarfallValley"
+
+static func place_rim(scenery, parent: Node3D, origin: Vector3, size: Vector3, yaw: float) -> MeshInstance3D:
  var rock = scenery.mesh(parent, rim(), origin, size, material())
  rock.name = "StarfallBrokenSlate"
  rock.rotation.y = yaw
  rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ return rock
 
 static func place_rock(scenery, parent: Node3D, origin: Vector3, radius: float):
  var variant = RockForms.variant_at(origin)

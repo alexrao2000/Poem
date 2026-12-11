@@ -1031,6 +1031,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    var side=(Vector2(compositor)-midpoint).dot(axis)
    context.scribe_press_x=clampf(side,-2.4,2.4)+(-3.0 if side<0 else 3.0)
  if theme=="observatory" and not tabletop:
+  context.starfall_valley=field_setting=="standard" and source.get("place","")=="Starfall" and not context.get("scheduled_rain",false)
   var log_tile=StarfallTerrain.log_point(game.info())
   if StarfallTerrain.in_garden(Vector2i(roundi(midpoint.x),roundi(midpoint.y)),log_tile):
    var grille=StarfallTerrain.garden_site(game.info(),"east_grille")
@@ -1600,7 +1601,7 @@ func battle_landscape(parent,center,context={}):
   else:ground(parent,center,Vector2(70,70),0,paint).name="ArenaGround"
  elif not (harbor_estuary and wooden_floor):
   if theme=="observatory":
-   StarfallTerrain.build_arena(self,parent,center-Vector3(0,.065,0))
+   StarfallTerrain.build_arena(self,parent,center-Vector3(0,.065,0),context.get("starfall_valley",false))
    ground(parent,center+Vector3(0,-.06,5.0),Vector2(70,42),3).name="ObservatoryTerrace"
   else:
    var outer_paint=ground_material(0,true) if rain_soaked else null
@@ -1783,6 +1784,8 @@ func battle_landscape(parent,center,context={}):
   ReedTollhouse.painted_flats(self,parent,center)
  elif context.get("greywood_horizon",false):
   GreywoodShelter.painted_horizon(self,parent,center)
+ elif context.get("starfall_valley",false):
+  StarfallTerrain.painted_valley(self,parent,center)
  elif harbor_estuary:
   HarborCoast.arena_horizon(self,parent,center)
  elif kingsroad_valley:

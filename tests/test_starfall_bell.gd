@@ -37,6 +37,8 @@ func run():
 
  var scenery=Scenery.new();scenery.batching_enabled=false
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ assert(field.get_node_or_null("StarfallValley")==null)
+ verify_painted_valley(scenery,game,noor,sen,false)
  game.Bells.fixtures(scenery,field,game)
  var fixture=field.get_node("TideBell_calibration_bell")
  assert(Vector2(fixture.position.x,fixture.position.z).distance_to(Vector2(point))<.5)
@@ -56,6 +58,24 @@ func run():
  print("PASS: expanded Starfall court, calibration bell, east grille shortcut, mirror log and Reddeep opening, outer stair relief and portable save")
  quit()
 
+func verify_painted_valley(scenery,game,actor,foe,garden: bool):
+ var context=scenery.combat_context(game,actor,foe)
+ assert(context.starfall_valley and context.has("starfall_garden")==garden)
+ var arena=Node3D.new();root.add_child(arena)
+ arena.position=Vector3(9.0,0.0,-4.0)
+ var center=Vector3(26.0,.07,1.0)
+ scenery.battle_landscape(arena,center,context)
+ var view=arena.get_node("StarfallValley") as MeshInstance3D
+ var skyline=view.material_override.get_shader_parameter("skyline") as Texture2D
+ assert(skyline.get_width()==2*skyline.get_height())
+ assert(view.material_override.get_shader_parameter("arena_center")==arena.to_global(center))
+ var slate=arena.get_node("StarfallBrokenSlate") as MeshInstance3D
+ assert(arena.get_node("ObservatoryTerrace")!=null and slate.scale.y<1.0)
+ assert(slate.material_override.get_shader_parameter("slate_atlas")==scenery.atlas)
+ assert(arena.get_node_or_null("ArenaRidge0")==null)
+ assert(arena.has_node("GardenArcade")==garden and arena.has_node("ObservatoryColumnShaft")!=garden)
+ arena.free()
+
 func verify_outer_galleries(edition):
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"starfall_east_grille",472019))
@@ -67,6 +87,8 @@ func verify_outer_galleries(edition):
  var north_stair=Vector2i(22,3)
  var grille=game.site_events_at(lever)[0]
  var log_site=game.site_events_at(log_tile)[0]
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ verify_painted_valley(scenery,game,{"x":24,"y":5},{"x":24,"y":2},true)
  game.trials.flags.engineering=false
  assert(game.site_events_at(lever).is_empty() and log_site in game.site_events_at(log_tile))
  assert(game.terrain(gate)=="#" and game.reachable(noor,{},8).get(north_stair)==6)
