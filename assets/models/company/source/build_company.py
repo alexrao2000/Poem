@@ -1891,6 +1891,113 @@ def oren_shoulder(art, upper, elbow, shoulder_radius, sleeve, side):
             art.rings(button, "Thread", reverse=True)
 
 
+def tarin_observatory_coat(art, neck, chest, depth, spine):
+    """Raise the observatory collar and fasten its chart-embroidered mantle."""
+    collar = []
+    for index in range(15):
+        t = index / 14
+        row = []
+        for column in range(49):
+            u = column / 48
+            angle = lerp(.66, TAU - .66, u)
+            back = (1 - math.cos(angle)) * .5
+            flare = math.sin(t * math.pi * .55)
+            point = Vector(((.073 + .052 * flare) * math.sin(angle),
+                            neck.y - (.072 + .040 * flare) * math.cos(angle),
+                            neck.z - .084 + t * (.163 + .018 * back)))
+            tone = .91 + .11 * math.cos(angle * 7 + t * 5)
+            row.append((point,spine(point),(u,t),tone))
+        collar.append(row)
+    art.rings(collar,lambda i,j:"Thread" if i in (1,13) or j in (0,47) else "Trim",False)
+
+    def shoulder(point):
+        reach = .36 * smooth(chest * .83, chest * 1.38, abs(point.x))
+        pose = {joint: weight * (1 - reach) for joint, weight in spine(point).items()}
+        pose["upperarm_l" if point.x > 0 else "upperarm_r"] = reach
+        return pose
+
+    def mantle(t, angle, raise_by=0.0):
+        ripple = .008 * math.sin(7 * angle + 8 * t) * math.sin(math.pi * t)
+        width = lerp(.087,chest*1.42,t) + ripple
+        depth_span = lerp(.086,depth*1.39,t) + ripple
+        dropping = .23 + .051 * abs(math.sin(angle)) + .05 * max(0,-math.cos(angle))
+        return Vector(((width + raise_by) * math.sin(angle),
+                       neck.y - (depth_span + raise_by) * math.cos(angle),
+                       neck.z - .051 - t*dropping + .014*math.sin(angle*4)*t))
+
+    fabric = []
+    edge = .70
+    for index in range(23):
+        t = index / 22
+        row = []
+        for column in range(57):
+            u = column / 56
+            angle = lerp(edge,TAU-edge,u)
+            point = mantle(t,angle)
+            row.append((point,shoulder(point),(u,t),.91+.13*math.cos(t*8+angle*7)))
+        fabric.append(row)
+    art.rings(fabric,lambda i,j:"SurveySeam" if i==19 else "Thread" if i==21 or j in (0,55) else "Mantle",False,True)
+    for direction in [-1,1]:
+        for angle,radius in [(1.07,1.0),(1.48,.63)]:
+            center=.69
+            axis=angle*direction
+            star=[]
+            for index in range(17):
+                phase=TAU*index/16
+                length=radius*(1.0 if index%2==0 else .43)
+                star.append(mantle(center+.13*math.cos(phase)*length,
+                                   axis+.19*math.sin(phase)*length,.006))
+            lock(art,star,.0024,.0017,"Thread",shoulder,density=1)
+        stitches = [mantle(.70 + .065*math.sin(index*.71),direction*(.76+index*.068),.005)
+                    for index in range(15)]
+        lock(art,stitches,.0020,.0015,"Thread",shoulder)
+
+    cravat = []
+    for index in range(18):
+        t = index / 17
+        row = []
+        for column in range(15):
+            u = column / 14
+            fold = .010 * math.cos(3.4 * u * TAU + t * 3)
+            point = Vector(((u-.5)*lerp(.103,.177,t)+.012*t,
+                            neck.y-lerp(.077,.165,t)-fold,
+                            neck.z + .020 - t * .313 + .031*(2*u-1)**2))
+            row.append((point,spine(point),(u,t),.91+.12*math.cos(3.4*u*TAU+t*3)))
+        cravat.append(row)
+    art.rings(cravat,lambda i,j:"SurveySeam" if i==16 else "Linen",False,True)
+    knot=Vector((.013,neck.y-.089,neck.z-.034))
+    lock(art,[knot+Vector((-.021,0,.013)),knot+Vector((0,-.014,0)),knot+Vector((.020,0,-.017))],
+         .021,.012,"Linen",spine)
+
+    pins=[]
+    for side in (-1,1):
+        center=mantle(.52,side*.89)+Vector((0,-.015,0))
+        pins.append(center)
+        rim=[]
+        for radius,relief in [(.001,.007),(.021,.006),(.026,.010),(.031,.003)]:
+            row=[]
+            for index in range(24):
+                angle=TAU*index/24
+                point=center+Vector((radius*math.sin(angle),-relief,radius*math.cos(angle)))
+                row.append((point,shoulder(point),(index/24,radius/.031),.94+.09*math.cos(angle*3)))
+            rim.append(row)
+        art.rings(rim,lambda i,j:"Trim" if i==0 else "Thread")
+        for angle in (0,math.pi*.25,math.pi*.50,math.pi*.75):
+            ray=Vector((.018*math.sin(angle),0,.018*math.cos(angle)))
+            enamel=center+Vector((0,-.011,0))
+            lock(art,[enamel-ray,enamel,enamel+ray],.0024,.0018,"Thread",shoulder)
+    for length in (.062,.107):
+        chain=[]
+        for index in range(23):
+            t=index/22
+            sag=math.sin(math.pi*t)
+            chain.append(pins[0].lerp(pins[1],t)+Vector((0,-.058*sag,-length*sag)))
+        for point in chain[1:-1:2]:
+            link=[point+Vector((.007*math.sin(a),.003*math.cos(a),.005*math.cos(a))) for a in (TAU*i/9 for i in range(10))]
+            lock(art,link,.0018,.0016,"Thread",shoulder,density=1)
+        lock(art,chain,.0023,.0021,"Thread",shoulder,.88,density=1)
+
+
 def meret_surgeon_coat(art, neck, chest, depth, waist, spine, collar_weight):
     collar = []
     for index in range(8):
@@ -2345,6 +2452,7 @@ def make_outfit(bone,entry,gender):
         def sleeve_material(i,j):
             if identity=="bram_riding":return "Leather" if i>=8 else "Linen"
             if identity=="sera_road":return "Trim" if i>=7 else "Quilt"
+            if identity=="tarin_observatory":return "Trim" if i>=8 else "Linen"
             if identity=="recruit_arden":return "Leather" if i>=8 else "Quilt"
             if identity in {"recruit_tem","recruit_linnet"}:return "Linen"
             if identity=="recruit_sable" and i in (5, 6, 7):return "Linen"
@@ -2466,6 +2574,8 @@ def make_outfit(bone,entry,gender):
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="mara_river":
         mara_captains_coat(art,neck,chest,depth,waist,spine,collar_weight)
+    elif identity=="tarin_observatory":
+        tarin_observatory_coat(art,neck,chest,depth,spine)
     elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -3009,6 +3119,11 @@ def generate(entry):
                        "Thread":"c9a267","Boot":"593e2a"}
         coat=make_outfit(bone,{**entry,"id":"mara_river","quilt":river_palette["Quilt"]},gender)
         fittings.append(coat.object("MaraRiverCoat",armature,river_palette,image))
+    if identity=="tarin":
+        observatory_palette={**palette,"Cloth":"46577c","Trim":"304366","Mantle":"4b6084","Pants":"3d4867",
+                             "SurveySeam":"a78e63","Thread":"cbb17e","Linen":"e5d7bc","Leather":"755840"}
+        coat=make_outfit(bone,{**entry,"id":"tarin_observatory"},gender)
+        fittings.append(coat.object("TarinObservatoryCoat",armature,observatory_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head
