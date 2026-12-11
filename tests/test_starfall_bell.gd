@@ -55,6 +55,9 @@ func run():
  assert(copy.living("enemy")[0].hp==sen.hp and copy.site_scene_token(station) in copy.story_seen)
  var closing=copy.Outcomes.lines(edition.story,8,"closing",copy.story_seen)
  assert("first copy went to the valleys" in closing[-1].text)
+ var lost_reader=Survivors.resolve(closing,["noor"])
+ assert(lost_reader.any(func(line):return "bell again to bring the messengers" in line.text))
+ assert(not lost_reader.any(func(line):return "Noor copied" in line.text))
  field.queue_free();await process_frame
  verify_outer_galleries(edition)
  verify_dispatch({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))

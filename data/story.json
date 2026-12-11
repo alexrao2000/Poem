@@ -914,34 +914,34 @@
       "opening": [
         {
           "speaker": "noor",
-          "text": "The engine is not making sunlight. It is drawing heat from the land and storing it above the capital.",
+          "text": "Look through the arches. The brass pointer is aimed at Cinderford. The engine is taking heat from the valley and holding it above the capital.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "The observatory records are clear: the engine draws heat out of the valley and stores it above the capital."
+              "text": "The dial points to Cinderford. It tells the Crown where to draw heat. Every mark on it is a village."
             }
           ],
           "expression": "concerned"
         },
         {
           "speaker": "tarin",
-          "text": "That cannot continue. The valley would freeze, then burn when the containment fails.",
+          "text": "The wells freeze while the reservoir fills. If its casing splits, all that heat comes down on the city at once.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "If the containment fails, everything the engine has taken will fall back on the city."
+              "text": "The villages lose their heat. If the reservoir splits, the capital takes all of it in a single night."
             }
           ],
           "expression": "concerned"
         },
         {
           "speaker": "galen",
-          "text": "The roots below my monastery are already warm in winter.",
+          "text": "I found frost in the abbey seed room at noon. Outside, the buried pipe was hot enough to steam through the soil.",
           "expression": "concerned"
         },
         {
           "speaker": "lyra",
-          "text": "Can we stop it here?",
+          "text": "Can we turn the draw off from here?",
           "requires": [
             "noor"
           ],
@@ -949,11 +949,11 @@
         },
         {
           "speaker": "noor",
-          "text": "The observatory controls its aim. Break that control first. Then I can find the anchors.",
+          "text": "Sen holds the meridian court. Take it, and I can close the intake long enough to find the anchors.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "This observatory controls the engine’s aim. Break that control, then find its remaining anchors."
+              "text": "Sen holds the controls in the meridian court. We take the court, close the intake and find the anchors."
             }
           ],
           "expression": "resolute"
@@ -962,18 +962,18 @@
       "closing": [
         {
           "speaker": "noor",
-          "text": "Three anchors. One in the furnace, two under the palace. We can reach them.",
+          "text": "The intake is closed. Follow the line Sen marked in red. One anchor in the furnace at Reddeep, two under the palace.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "The records show three anchors: one in the furnace and two under the palace. We can reach them."
+              "text": "The intake is closed. Sen’s chart marks one anchor at Reddeep and two under the palace. Leave the chart open for the apprentices."
             }
           ],
           "expression": "resolute"
         },
         {
           "speaker": "galen",
-          "text": "Then I will pack more seeds.",
+          "text": "Then I’ll pack more seed. We lost the first lot to the frost.",
           "expression": "reassuring"
         },
         {
@@ -1008,7 +1008,7 @@
           {"speaker": "noor", "expression": "somber", "text": "They charged the observatory for every hour in this book. Every hour charged to us was one the millers lost. I want both accounts read aloud before anyone seals the archive.", "when_absent": [{"speaker": "lyra", "text": "Read the millers’ hours beside the observatory’s. Leave the cabinet open until both copies have gone down the hill."}]}
         ]},
         {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it."}
+          {"speaker": "narrator", "requires": ["noor"], "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it.", "when_absent": [{"speaker": "narrator", "text": "The company rang the calibration bell again to bring the messengers up. The first copy went to the valleys whose names were in it."}]}
         ]},
         {"at": "closing", "event": "@ally_talk_apprentice_stair", "seen": true, "lines": [
           {"speaker": "galen", "expression": "somber", "text": "Before we go, prop open the herb-room door. If they get here ahead of us, I want them to be able to find their shears.", "when_absent": [{"speaker": "narrator", "text": "The herb-room door was left propped open. On the bench lay two pairs of freshly sharpened shears."}]}
