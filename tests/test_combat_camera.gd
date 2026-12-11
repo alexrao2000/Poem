@@ -105,6 +105,7 @@ func run():
  verify_mixed_weapon_pair()
  verify_adjacent_caster_pair()
  verify_adjacent_lance_pair()
+ verify_mounted_melee_pair()
  await verify_roster_framing()
  verify_bow_orbits()
  verify_ranged_preparation("bow")
@@ -283,6 +284,44 @@ func verify_adjacent_lance_pair():
    assert(safe.has_point(camera.unproject_position(caster.position+Vector3.UP*1.8)))
  viewport.free()
  print("PASS: a mounted lance and adjacent caster stay framed in both orientations, including the reply and compact view")
+
+func verify_mounted_melee_pair():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var camera=Camera3D.new();viewport.add_child(camera);camera.current=true
+ var director=Director.new();viewport.add_child(director)
+ var rider=Director.ImportedRider.new();viewport.add_child(rider)
+ rider.kind="lance";rider.model=rider;rider.set_meta("company_art","una")
+ var guard=WeaponFigure.new();viewport.add_child(guard);guard.model=guard;guard.kind="lance"
+ for side in [-1,1]:
+  guard.position=Vector3(35+side*2,0,0)
+  rider.position=guard.position-Vector3(side*1.65,0,0)
+  director.configure(camera,[rider,guard],false,false)
+  var baseline=director.frame_for(rider.position,guard.position,"windup",false,true,"lance")
+  var throw=director.frame_for(rider.position,guard.position,"release",true,true,"lance")
+  director.configure(camera,[rider,guard],false,true)
+  assert(director.frame_for(rider.position,guard.position,"release",true,true,"lance")==throw)
+  var close=director.frame_for(rider.position,guard.position,"windup",false,true,"lance")
+  assert(close.anchor.distance_to(close.focus)<baseline.anchor.distance_to(baseline.focus)*.90)
+  for size in [Vector2i(1440,900),Vector2i(720,640),Vector2i(720,960)]:
+   viewport.size=size
+   var safe=Rect2(12,15,size.x-24,size.y*.84)
+   director.establish(rider.position,guard.position,false,true)
+   for reply in [false,true]:
+    var attacker=rider if not reply else guard
+    var defender=guard if not reply else rider
+    for phase in ["approach","windup","release","impact"]:
+     var shot=director.shot(attacker.position,defender.position,phase,false,true,.20,"lance")
+     shot.pause()
+     for step in range(5):
+      shot.custom_step(.04);director.apply_frame()
+      assert(camera.position.z>0 and director.keep_lance_pair)
+      for point in [rider.position+Vector3.LEFT*1.22,rider.position+Vector3.RIGHT*1.14,
+       rider.position+Vector3.UP*2.85,guard.position,guard.position+Vector3.UP*1.96]:
+       assert(safe.has_point(camera.unproject_position(point)),"Both sides of the mounted melee remain in frame throughout the shot")
+   var critical=director.frame_for(rider.position,guard.position,"windup",false,true,"lance",true)
+   assert(critical.anchor.distance_to(critical.focus)>close.anchor.distance_to(close.focus))
+ viewport.free()
+ print("PASS: closer mounted melee, lance counter framing from both sides, and unaltered ranged spear camera")
 
 func verify_shield_throw():
  var viewport=SubViewport.new();root.add_child(viewport)

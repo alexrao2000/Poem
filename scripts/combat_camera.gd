@@ -33,6 +33,7 @@ var mixed_melee_pair=false
 var adjacent_sword_and_caster=false
 var studied_sword: Node3D
 var lance_rider: Node3D
+var mounted_melee_pair=false
 var keep_lance_pair=false
 var company_models=false
 var archers_in_scene=false
@@ -53,6 +54,11 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  mixed_melee_pair=kinds.size()==2 and kinds.any(func(kind):return kind in SHORT_MELEE) and kinds.any(func(kind):return kind in POLEARMS)
  studied_sword=null
  lance_rider=null;keep_lance_pair=false
+ mounted_melee_pair=false
+ var adjacent_pair=adjacent_on_map and not staff_exchange and kinds.size()==2
+ var mounted_melee=adjacent_pair and kinds.all(func(kind):return kind in SHORT_MELEE or kind in POLEARMS)
+ var mounted_caster=adjacent_pair and ("magic" in kinds or "staff" in kinds)
+ var mounted_count=0
  company_models=false
  archers_in_scene=false;keep_ranged_pair=false
  for actor in subjects:
@@ -60,8 +66,11 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
   var model=actor.get("model") if is_instance_valid(actor) else null
   if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
   if model is Node3D and model.has_meta("company_art"):company_models=true
-  if adjacent_on_map and not staff_exchange and kinds.size()==2 and ("magic" in kinds or "staff" in kinds):
-   if actor is ImportedRider and actor.kind=="lance" and model is Node3D and model.has_meta("company_art"):lance_rider=actor
+  if actor is ImportedRider:
+   mounted_count+=1
+   if (mounted_melee or mounted_caster) and actor.kind=="lance" and model is Node3D and model.has_meta("company_art"):lance_rider=actor
+ mounted_melee_pair=mounted_melee and mounted_count==1 and is_instance_valid(lance_rider)
+ if mounted_melee and not mounted_melee_pair:lance_rider=null
  adjacent_sword_and_caster=adjacent_on_map and is_instance_valid(studied_sword) and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
@@ -94,6 +103,7 @@ func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
 
 func follows_lance_pair(phase: String,ranged: bool,mounted: bool,weapon: String) -> bool:
  if not mounted or not is_instance_valid(lance_rider):return false
+ if mounted_melee_pair:return not ranged and phase in ["wide","approach","windup","release","impact"]
  if phase=="wide":return true
  if phase not in ["approach","windup","release","impact"]:return false
  return weapon=="magic" if ranged else weapon=="lance"
@@ -237,7 +247,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   return {"anchor":aim+Vector3(direction*2.10,.47,4.68),"focus":aim,"lens":43.0}
  if follows_lance_pair(phase,ranged,mounted,weapon):
   var rider_attacks=weapon=="lance" or (phase=="wide" and lance_rider.position.is_equal_approx(attacker))
-  return lance_pair_frame(attacker,defender,phase,rider_attacks)
+  if mounted_melee_pair:rider_attacks=not lance_rider.position.is_equal_approx(defender)
+  var frame=lance_pair_frame(attacker,defender,phase,rider_attacks)
+  if mounted_melee_pair and critical and phase=="windup":frame.anchor=frame.focus+(frame.anchor-frame.focus)*1.14
+  return frame
  if adjacent_sword_and_caster and phase=="wide" and not mounted:
   return studied_frame(attacker,defender,phase)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
@@ -557,10 +570,13 @@ func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
   if not is_instance_valid(subject) or not subject.visible:continue
   var weight=1.0 if keep_group else subject_coverage[mini(index,1)]
   if is_zero_approx(weight):continue
-  var center=subject.global_position+Vector3.UP*extent.y-shot_anchor
+  var bounds=extent
+  if mounted_melee_pair and keep_lance_pair and not keep_group and not subject is ImportedRider:
+   bounds=Vector3(.88,1.04,.40)
+  var center=subject.global_position+Vector3.UP*bounds.y-shot_anchor
   # The farthest corner of a world-space box is the sum of its half-extents
   # along each side plane. Back away just enough to clear the nearer edge.
-  var clearance=maxf(left.dot(center)+left.abs().dot(extent),right.dot(center)+right.abs().dot(extent))
+  var clearance=maxf(left.dot(center)+left.abs().dot(bounds),right.dot(center)+right.abs().dot(bounds))
   if staff_exchange and subject.has_method("socket_position"):
    # A fallen patient can lie beyond the standing body envelope.
    for socket in ["gaze","projectile"] if subject.get("kind")=="staff" else ["gaze"]:
