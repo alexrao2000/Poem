@@ -7,6 +7,8 @@ uniform float radius;
 uniform float horizon;
 uniform float vertical_span;
 uniform float panorama_offset;
+uniform vec3 grass_tint = vec3(0.84, 0.89, 0.88);
+uniform vec2 fade_depth = vec2(23.0, 39.0);
 varying vec3 world_position;
 
 void vertex() {
@@ -17,9 +19,9 @@ void fragment() {
 	vec2 grass_uv = abs(fract(world_position.xz * 0.25) * 2.0 - 1.0) * 0.496 + 0.002;
 	vec3 grass = texture(atlas, grass_uv).rgb;
 	float luminance = dot(grass, vec3(0.299, 0.587, 0.114));
-	grass = mix(vec3(luminance), grass, 0.72) * vec3(0.84, 0.89, 0.88);
+	grass = mix(vec3(luminance), grass, 0.72) * grass_tint;
 	vec3 position = world_position - arena_center;
-	float fade = smoothstep(23.0, 39.0, -position.z);
+	float fade = smoothstep(fade_depth.x, fade_depth.y, -position.z);
 	ALBEDO = grass * (1.0 - fade);
 	ROUGHNESS = 1.0;
 	if (fade > 0.0) {

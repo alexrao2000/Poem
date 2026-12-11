@@ -1063,6 +1063,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="road" and field_setting=="standard" and source.get("place","")=="Kingsroad" and not context.get("scheduled_rain",false):
   context.kingsroad_valley=true
   context.lighting=KingsroadLandscape.ARENA_LIGHT.merged(context.lighting,true)
+ if theme=="aqueduct" and not tabletop and field_setting=="standard" and source.get("place","")=="Old Aqueduct" and not context.get("scheduled_rain",false):
+  context.aqueduct_headwaters=true
+  context.lighting=AqueductReservoir.HEADWATER_LIGHT.merged(context.lighting,true)
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
@@ -1322,7 +1325,7 @@ func abbey_belfry(parent: Node3D,anchor: Vector3,size: float):
   var roof=block(tower,Vector3(side*.395,3.22,0),Vector3(.96,.108,1.48),Color("586670"))
   roof.name="BelfryRoof";roof.rotation.z=-side*.44
 
-func aqueduct_gallery(parent: Node3D,center: Vector3,water_height: float):
+func aqueduct_gallery(parent: Node3D,center: Vector3,water_height: float,painted_headwaters: bool):
  var gallery=Node3D.new();gallery.name="AqueductGallery";gallery.position=center+Vector3(0,0,-8.4);parent.add_child(gallery)
  var masonry=detail_material(3)
  for x in range(-12,13,4):
@@ -1340,7 +1343,7 @@ func aqueduct_gallery(parent: Node3D,center: Vector3,water_height: float):
   fall.name="AqueductSpill";fall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var shelf=ground(parent,center+Vector3(0,0,-17),Vector2(40,14),3)
  shelf.name="AqueductFarWalk"
- AqueductReservoir.build_arena_bank(self,parent,center,water_height)
+ AqueductReservoir.build_arena_bank(self,parent,center,water_height,painted_headwaters)
  AqueductWheel.new().build(self,parent,gallery.position+Vector3(-6,water_height,1.18),1.15,0.0)
 
 static func spill_point(u: float,t: float) -> Vector3:
@@ -1746,7 +1749,7 @@ func battle_landscape(parent,center,context={}):
   if context.has("greywood_lamp"):
    var lamp=context.greywood_lamp
    GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp.x,0,-6.35),1.7,lamp.lowered)
- if theme=="aqueduct":aqueduct_gallery(parent,center,water_level)
+ if theme=="aqueduct":aqueduct_gallery(parent,center,water_level,context.get("aqueduct_headwaters",false))
  if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
  if context.has("scribe_press_x"):
   ReadingDesks.press_shelter(self,parent,center+Vector3(context.scribe_press_x,.01,-5.16),1.4,.17)

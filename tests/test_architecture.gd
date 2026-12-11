@@ -1063,7 +1063,7 @@ func verify_aqueduct_gallery():
  var scenery=Scenery.new();scenery.batching_enabled=false
  var game=Rules.new();game.chapter=7
  var context=scenery.combat_context(game,{"x":5,"y":5},{"x":6,"y":5})
- assert(context.environment=="aqueduct" and context.terrain=="p" and context.landmarks.size()==2)
+ assert(context.environment=="aqueduct" and context.terrain=="p" and context.landmarks.size()==2 and context.aqueduct_headwaters)
  var center=Vector3(35,0,0)
  var viewport=SubViewport.new();viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
  var camera=Camera3D.new();viewport.add_child(camera);camera.current=true
@@ -1142,6 +1142,12 @@ func verify_aqueduct_gallery():
   var bank=arena.get_node("AqueductGalleryBank")
   var grass=bank.get_node("GrassyBank")
   var shore=bank.get_node("WetShore")
+  var headwaters=arena.get_node("AqueductHeadwaters") as MeshInstance3D
+  var skyline=headwaters.material_override.get_shader_parameter("skyline") as Texture2D
+  assert(skyline.get_width()==2*skyline.get_height() and grass.material_override.get_shader_parameter("skyline")==skyline)
+  assert(grass.material_override.get_shader_parameter("radius")==headwaters.mesh.top_radius)
+  assert(grass.material_override.get_shader_parameter("arena_center")==center and headwaters.material_override.get_shader_parameter("arena_center")==center)
+  assert(shore.material_override==scenery.ground_material(2))
   assert(is_equal_approx(bank.position.y+preload("res://scripts/aqueduct_reservoir.gd").WATER_LEVEL,water.position.y))
   assert(bank.position.z<gallery.position.z and grass.global_position==shore.global_position)
   assert(bank.find_children("ConiferCrown*","MeshInstance3D",true,false).size()==15)

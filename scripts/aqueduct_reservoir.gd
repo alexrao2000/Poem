@@ -6,6 +6,9 @@ const MapSurface = preload("res://scripts/map_surface.gd")
 const WATER_LEVEL = -.085
 const HALF_LENGTH = 38.0
 const ROWS = 60
+const HEADWATERS = preload("res://assets/art/aqueduct-headwaters.webp")
+const HEADWATER_LIGHT={"sun":"d9e6e5","energy":.78,"ambient":.63,"top":"8ea6bc","horizon":"adbdb8","haze":.31}
+const HEADWATER_RADIUS=52.0
 const MUD = [Vector2(0,-.19), Vector2(.42,-.071), Vector2(.91,.045)]
 const GRASS = [Vector2(.91,.045), Vector2(2.4,.19), Vector2(4.7,.42),
  Vector2(8.2,.60), Vector2(14.0,.42), Vector2(37.0,.22)]
@@ -35,11 +38,11 @@ static func bank_mesh(side: int,grass: bool) -> ArrayMesh:
  banks[key] = surface
  return surface
 
-static func apply_bank_surfaces(scenery,bank: Node3D,side: int,scale_axes: Vector3):
+static func apply_bank_surfaces(scenery,bank: Node3D,side: int,scale_axes: Vector3,grass_material: Material=null):
  var mud = scenery.mesh(bank,bank_mesh(side,false),Vector3.ZERO,scale_axes,scenery.ground_material(2))
  mud.name = "WetShore"
  mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var grass = scenery.mesh(bank,bank_mesh(side,true),Vector3.ZERO,scale_axes,scenery.ground_material(0))
+ var grass = scenery.mesh(bank,bank_mesh(side,true),Vector3.ZERO,scale_axes,grass_material if grass_material!=null else scenery.ground_material(0))
  grass.name = "GrassyBank"
  grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -154,13 +157,30 @@ static func add_approach_track(scenery,bank: Node3D,side: int,scale_axes: Vector
  track.name = "ApproachTrack"
  track.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-static func build_arena_bank(scenery,parent: Node3D,center: Vector3,water_height: float):
+static func build_arena_bank(scenery,parent: Node3D,center: Vector3,water_height: float,painted_headwaters: bool):
  var bank = Node3D.new()
  bank.name = "AqueductGalleryBank"
  bank.position = center+Vector3(0,water_height-WATER_LEVEL,-10.4)
  bank.rotation.y = PI*.5
  parent.add_child(bank)
- apply_bank_surfaces(scenery,bank,1,Vector3.ONE)
+ var distant_grass: ShaderMaterial
+ if painted_headwaters:
+  var paint=ShaderMaterial.new()
+  paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+  distant_grass=ShaderMaterial.new()
+  distant_grass.shader=preload("res://assets/shaders/kingsroad-pasture.gdshader")
+  for material in [paint,distant_grass]:
+   material.set_shader_parameter("skyline",HEADWATERS)
+   material.set_shader_parameter("horizon",.646)
+   material.set_shader_parameter("vertical_span",.67)
+   material.set_shader_parameter("panorama_offset",-.01)
+  scenery.painted_horizon(parent,center,paint,HEADWATER_RADIUS,61.0,-9.0).name="AqueductHeadwaters"
+  distant_grass.set_shader_parameter("atlas",scenery.atlas)
+  distant_grass.set_shader_parameter("arena_center",parent.to_global(center))
+  distant_grass.set_shader_parameter("radius",HEADWATER_RADIUS)
+  distant_grass.set_shader_parameter("grass_tint",Vector3(.76,.85,.86))
+  distant_grass.set_shader_parameter("fade_depth",Vector2(24,40))
+ apply_bank_surfaces(scenery,bank,1,Vector3.ONE,distant_grass)
  var trees = []
  for index in 15:
   var lateral = -24.0+index*3.36+(index%3-1)*.44
