@@ -354,6 +354,8 @@ func inspect(game,point: Vector2i,selected=null):
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
  dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty() or not paper_passage.is_empty()
  if known:
+  if folio and symbol=="~" and game.Winch.blotted_ink_at(game,point):
+   detail.text+="\nThe painted road washed away"
   var ink_deadline=game.Winch.ink_deadline_at(game,point)
   if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline
   var bank_deadline=game.Fog.bank_light_at(game,point)

@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Leave a trace of the washed road.** Erased and faded Folio roads leave small stains at the ends of the span when the company can see them. Inspect the ink pool to read what happened. Import [after the ink washed away](build/review/ink-road-stains/after-the-ink-washed-away.txt), move Lyra south to the near well, and choose **Redraw ink road**. [Compare the stain and redrawn road](build/review/ink-road-stains/washed-and-redrawn.jpg). Verified the browser redraw and Phase Recall, older transfer codes, fog and terrain-card behavior, and three focused suites.
+
 - **Let the canal fog spill beyond the banks.** At Pale Weir and Needle Weir, the fog fades over the off-board fields and channels. [Compare both weirs before and after](build/review/canal-fog-rim/the-weirs-in-fog.jpg). Verified both browser maps, the two older battle saves, the clear view with Fog off, exact scouting masks, and four focused suites.
 
 - **Plan against sentry patrols before deployment.** **Positions** marks the inspected sentry’s visible stops and fills the next one. Choosing an enemy outside **Focus starting tiles** opens the map out again. Import [planning at the toll](build/review/formation-patrol-stops/planning-at-the-toll.txt) for [the East bridge bow’s full circuit](build/review/formation-patrol-stops/the-full-circuit.png). Open [the Folio scouting draft](build/review/formation-patrol-stops/scouting-the-first-page.campaign.json) in the editor, play the chapter, and swap Sera into slot one to [reveal the keeper and two of his four stops](build/review/formation-patrol-stops/sight-on-the-first-page.jpg). Verified both views at 1152 × 720 and 720 × 640, including untouched camp state, and four focused suites.

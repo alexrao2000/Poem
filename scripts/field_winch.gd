@@ -144,6 +144,13 @@ static func blot_token(index: int,site: Dictionary) -> String:
 static func deck_open(index: int,site: Dictionary,seen: Array) -> bool:
  return "site_scene_%d_%s"%[index,site.id] in seen and blot_token(index,site) not in seen
 
+static func ink_was_blotted(game,site: Dictionary) -> bool:
+ return blot_token(game.chapter,site) in game.story_seen
+
+static func blotted_ink_at(game,tile: Vector2i) -> bool:
+ return game.info().get("site_scenes",[]).any(func(site):
+  return site.has("floodgate") and ink_was_blotted(game,site) and spans_tile(site,tile))
+
 static func pressed_token(index: int,site: Dictionary) -> String:
  return "%s%d_%s"%[PRESSED_PREFIX,index,site.id]
 

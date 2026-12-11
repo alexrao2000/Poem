@@ -117,6 +117,10 @@ static func build(scenery,parent: Node3D,game):
      scenery.block(blotter,Vector3(0,.060,0),Vector3(.29,.046,.21),Color("ebd4a3"))
      scenery.block(blotter,Vector3(0,.085,0),Vector3(.17,.010,.11),ROAD.darkened(.20))
      blotter.set_meta("scouting_tile",bank)
+   elif Winch.ink_was_blotted(game,site):
+    var span=Winch.water_span(site)
+    blot_stain(scenery,parent,game,site,span[0],tile,"Near")
+    blot_stain(scenery,parent,game,site,span[-1],Winch.far_bank(site),"Far")
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
   elif game.Flood.is_ink(game.info()) and site.id==game.Flood.stop_scene(game.info()):
@@ -526,6 +530,25 @@ static func road_marks(site: Dictionary,span: Array[Vector2i],index: int) -> Arr
 static func road_pigment(site: Dictionary) -> Color:
  var default_color=SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
  return Winch.INK_PIGMENTS.get(site.floodgate.get("ink_pigment",""),default_color)
+
+static func blot_stain(scenery,parent: Node3D,game,site: Dictionary,tile: Vector2i,bank: Vector2i,end: String):
+ if game.terrain(tile)!="~":return
+ var toward_bank=Vector2(bank-tile).normalized()
+ var side=toward_bank.orthogonal()
+ var shore=Vector2(tile)+toward_bank*.45
+ var pigment=Color("9b8183").lerp(road_pigment(site),.30)
+ var stroke=SurfaceTool.new();stroke.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for index in 5:
+  var base=shore+side*(index-2)*.079
+  var tip=base-toward_bank*(.13+.040*((index*2)%4))+side*.018
+  var left=base-side*.022
+  var right=base+side*.024
+  triangle(stroke,Vector3(left.x,.014,left.y),Vector3(right.x,.014,right.y),Vector3(tip.x,.014,tip.y),pigment.darkened(absf(index-2)*.05))
+ var label="InkStain_%s_%s"%[site.id,end]
+ ink_mesh(scenery,parent,stroke,label)
+ var stain=parent.get_node(label)
+ stain.set_meta("scouting_tile",tile)
+ if site.has(Winch.DISCOVER_FROM):stain.set_meta("ink_clue",site[Winch.DISCOVER_FROM])
 
 static func arena_crossing(game,defender: Vector2i,attacker: Vector2i) -> Dictionary:
  var sites=game.info().get("site_scenes",[])
