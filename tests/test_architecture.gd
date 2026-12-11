@@ -2047,6 +2047,8 @@ func verify_crown_passage(scenery,masonry):
  var distant=scenery.combat_context(game,{"x":2,"y":4},{"x":3,"y":4})
  assert(near.raised_gate and not distant.raised_gate)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),near)
+ assert(near.crown_approach and distant.crown_approach and not field.has_node("CrownApproachSkyline"))
+ verify_crown_skyline(stage,Vector3(35,0,0))
  var other=stage.get_node("CastleGate")
  assert(other.get_node("GateMasonry").mesh==gate.get_node("GateMasonry").mesh)
  var paint=gate.get_node("GateMasonry").material_override
@@ -2081,6 +2083,29 @@ func verify_crown_passage(scenery,masonry):
  field.queue_free();stage.queue_free();viewport.queue_free();await process_frame
  print("PASS: Crown Approach’s shared passage fits both tactical lanes, preserves separately moving standards and remains visible in three tactical projections")
  print("PASS: Crown Approach shares painted stone across map and arena masonry, with three cached colors, through static batching")
+
+func verify_crown_skyline(stage: Node3D,center: Vector3):
+ var painting=stage.get_node("CrownApproachSkyline") as MeshInstance3D
+ var material=painting.material_override as ShaderMaterial
+ var texture=material.get_shader_parameter("skyline") as Texture2D
+ assert(texture.get_width()==2*texture.get_height() and texture.get_width()>1500)
+ assert(material.get_shader_parameter("arena_center")==center and painting.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+ var apron=stage.get_node("CityApron").material_override as ShaderMaterial
+ for parameter in ["skyline","arena_center","horizon","vertical_span","panorama_offset"]:
+  assert(apron.get_shader_parameter(parameter)==material.get_shader_parameter(parameter))
+ var road=stage.get_node("InnerGateRoad")
+ var pavers=road.find_children("StreetTread*","MeshInstance3D",false,false)
+ var risers=road.find_children("StreetRiser*","MeshInstance3D",false,false)
+ assert(pavers.size()==5 and risers.size()==5)
+ var edge=(road.get_node("InnerGatePaving").transform*road.get_node("InnerGatePaving").mesh.get_aabb()).position.z
+ for index in range(5):
+  var tread=pavers[index]
+  var bounds=risers[index].transform*risers[index].mesh.get_aabb()
+  assert(is_equal_approx(bounds.end.z,edge) and is_equal_approx(tread.position.y,bounds.end.y+.003))
+  edge=bounds.position.z
+ assert(road.find_children("StreetLampGlass*","MeshInstance3D",false,false).size()==2)
+ assert(not gate_obstructs(stage.get_node("CastleGate"),center+Vector3(0,1.1,0),center+Vector3(0,1.1,-12)))
+ print("PASS: Crown Approach skyline outside the moving gate, five contiguous stone steps and two lamps through its open center")
 
 func gate_obstructs(gate: Node3D,start: Vector3,finish: Vector3) -> bool:
  for child in gate.get_children():

@@ -38,6 +38,7 @@ const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
 const AbbeyInfirmary=preload("res://scripts/abbey_infirmary.gd")
+const CrownApproach=preload("res://scripts/crown_approach_scenery.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Storybook=preload("res://scripts/storybook_field.gd")
 const ABBEY_COURT_BACK_ROW=1
@@ -1110,6 +1111,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    context.raised_gate=(game.info().objective=="seize" and point==game.objective_position()) or not earlier_site.is_empty()
   else:
    context.raised_gate=midpoint.distance_to(Vector2(Fortification.MAP_GATE_SITE.x,Fortification.MAP_GATE_SITE.z))<=4.0
+   context.crown_approach=field_setting=="standard" and source.get("place","")=="Crown Approach"
  if theme=="furnace" and tile!="=":
   context.slag_cart=midpoint.distance_to(Vector2(ReddeepCart.MAP_SITE.x,ReddeepCart.MAP_SITE.z))<=3.3
  if is_finite(tollhouse_x):context.tollhouse_x=tollhouse_x
@@ -1795,7 +1797,8 @@ func battle_landscape(parent,center,context={}):
   if context.has("mosaic_yaw") and tile in ["p","+"]:
    AbbeyMosaic.build(self,parent,center+AbbeyMosaic.ARENA_SITE,AbbeyMosaic.ARENA_SCALE,context.mosaic_yaw)
  if theme=="castle":
-  Fortification.build_castle_wall(self,parent,center+Vector3(0,0,-9),context.get("raised_gate",false))
+  Fortification.build_castle_wall(self,parent,center+Vector3(0,0,CrownApproach.GATE_DEPTH),context.get("raised_gate",false))
+  if context.get("crown_approach",false):CrownApproach.build(self,parent,center)
  elif theme=="observatory" and context.has("starfall_garden"):
   StarfallTerrain.garden_arena(self,parent,center,context.starfall_garden)
  elif theme=="observatory":
