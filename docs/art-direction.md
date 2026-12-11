@@ -23,6 +23,8 @@ The sword exchange now uses a planted rear foot, a passing step, and a short hit
 
 A three-tile longbow shot opens a wider arena lane than a two-tile shot. The arrow’s flight, camera move and target reaction stay aligned through the extra travel.
 
+If the window changes shape during the map cut, the held view keeps both sprites at the same scale. Ink fills any area the held image cannot cover without clipping a fighter. The aperture opens from the resized map image toward the live arena.
+
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
 ### Mill Gate’s far bank

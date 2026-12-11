@@ -21,6 +21,11 @@ var subject_bounds_source: Callable
 var motion: Tween
 var map_snapshot: SubViewport
 var map_frame: TextureRect
+var captured_view_size=Vector2.ZERO
+var captured_focus=Vector2.ZERO
+var captured_subjects=Rect2()
+var captured_image=Rect2()
+var match_held_frame=false
 var streaks=true
 var revealing=false
 var ink=INK
@@ -32,6 +37,7 @@ func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subje
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  focal_source=source
  subject_bounds_source=subject_bounds
+ resized.connect(fit_held_frame)
  if folio:
   var paper=ShaderMaterial.new()
   paper.shader=FOLIO_CUT;material=paper
@@ -73,28 +79,53 @@ func keep_scene_frame(camera: Camera3D,with_aperture: bool):
  still.add_child(shot)
  shot.global_transform=camera.global_transform
  shot.make_current()
- var pivot=projected_focus()/size.max(Vector2.ONE)
- var bounds: Rect2=subject_bounds_source.call() if subject_bounds_source.is_valid() else Rect2()
- var captured_size=size.max(Vector2.ONE)
+ captured_view_size=size.max(Vector2.ONE)
+ captured_focus=projected_focus()
+ captured_subjects=subject_bounds_source.call() if subject_bounds_source.is_valid() else Rect2()
  # Camera ownership changes during the hold, so continue to frame the map pair.
- focal_source=func():return pivot*size
- subject_bounds_source=func():return Rect2(bounds.position/captured_size*size,bounds.size/captured_size*size)
+ focal_source=func():return captured_image.position+captured_focus*captured_image.size/captured_view_size
+ subject_bounds_source=func():return Rect2(captured_image.position+captured_subjects.position*captured_image.size/captured_view_size,
+  captured_subjects.size*captured_image.size/captured_view_size)
  map_snapshot=still
+ fit_held_frame()
  await RenderingServer.frame_post_draw
  map_frame=TextureRect.new()
  map_frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
  map_frame.texture=still.get_texture()
  map_frame.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
- map_frame.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+ map_frame.stretch_mode=TextureRect.STRETCH_SCALE
  add_child(map_frame)
  map_frame.z_as_relative=false
  map_frame.z_index=0
  map_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- if with_aperture:
-  # The opaque first frame compiles the aperture before it opens.
-  var aperture=ShaderMaterial.new()
-  aperture.shader=COMBAT_APERTURE
-  map_frame.material=aperture
+ # Keep the same sampling rectangle for the image, fighters and transition.
+ # The opaque first frame also compiles the aperture before it opens.
+ var aperture=ShaderMaterial.new()
+ aperture.shader=COMBAT_APERTURE
+ aperture.set_shader_parameter("frame_ink",ink)
+ map_frame.material=aperture
+ match_held_frame=with_aperture
+ fit_held_frame()
+
+static func retained_frame_rect(view: Vector2,source: Vector2,subjects: Rect2) -> Rect2:
+ var factor=maxf(view.x/source.x,view.y/source.y)
+ if subjects.has_area():
+  var margin=Vector2(18,18)*(view/source).min(Vector2.ONE)
+  var span=(view-2.0*margin).max(Vector2.ONE)
+  factor=minf(factor,minf(span.x/subjects.size.x,span.y/subjects.size.y))
+  var center=(view-source*factor)*.5
+  return Rect2(center.clamp(margin-subjects.position*factor,view-margin-subjects.end*factor),source*factor)
+ return Rect2((view-source*factor)*.5,source*factor)
+
+func fit_held_frame():
+ if not is_instance_valid(map_snapshot):return
+ var view=size.max(Vector2.ONE)
+ captured_image=retained_frame_rect(view,captured_view_size,captured_subjects)
+ if is_instance_valid(map_frame):
+  var origin=captured_image.position/view
+  var span=captured_image.size/view
+  map_frame.material.set_shader_parameter("frame_rect",Vector4(origin.x,origin.y,span.x,span.y))
+ queue_redraw()
 
 func close_map_frame():
  motion=create_tween()
@@ -103,21 +134,23 @@ func close_map_frame():
  discard_map_frame()
 
 func can_match_map_frame() -> bool:
- return is_instance_valid(map_frame) and map_frame.material is ShaderMaterial
+ return is_instance_valid(map_frame) and match_held_frame
 
 func reveal_through_frame(source: Callable,duration=ARENA_REVEAL_SECONDS):
  # Open the held image around the incoming scene's tracked focus.
+ var outgoing=focal_source
  var start=projected_focus()/size.max(Vector2.ONE)
  var aperture=map_frame.material as ShaderMaterial
  aperture.set_shader_parameter("edge_color",cool_streak.lerp(warm_streak,.28))
  aperture.set_shader_parameter("focus",start)
  revealing=true;focal_source=source
  motion=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
- motion.tween_method(open_arena_aperture.bind(aperture,start,progress),0.0,1.0,duration)
+ motion.tween_method(open_arena_aperture.bind(aperture,outgoing,start,progress),0.0,1.0,duration)
  await motion.finished
  discard_map_frame()
 
-func open_arena_aperture(weight: float,aperture: ShaderMaterial,start: Vector2,initial_shade: float):
+func open_arena_aperture(weight: float,aperture: ShaderMaterial,outgoing: Callable,start: Vector2,initial_shade: float):
+ if outgoing.is_valid():start=outgoing.call()/size.max(Vector2.ONE)
  var destination=projected_focus()/size.max(Vector2.ONE)
  aperture.set_shader_parameter("focus",start.lerp(destination,weight))
  aperture.set_shader_parameter("opening",weight)
@@ -126,6 +159,7 @@ func open_arena_aperture(weight: float,aperture: ShaderMaterial,start: Vector2,i
 func discard_map_frame():
  if is_instance_valid(map_frame):map_frame.hide();map_frame.queue_free();map_frame=null
  if is_instance_valid(map_snapshot):map_snapshot.queue_free();map_snapshot=null
+ match_held_frame=false
 
 func begin_conceal(with_streaks: bool):
  if motion and motion.is_valid():motion.kill()

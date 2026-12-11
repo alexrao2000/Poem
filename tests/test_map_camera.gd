@@ -95,6 +95,11 @@ func offscreen_combat_zoom():
  var count=0;var offscreen=0;var widened=0
  for sample in [["lyra","iron_sword"],["oren","javelin"],["sera","longbow"]]:
   var setup=app.debug_session.start_recruit_encounter(app.game,sample[0],"",sample[1],5)
+  if sample[1]=="longbow":
+   var archer=app.game.units.filter(func(unit):return unit.id==setup.actor)[0]
+   var target=app.game.units.filter(func(unit):return unit.id==setup.target)[0]
+   archer.x=18;archer.y=10;target.x=21;target.y=10
+   assert(app.game.terrain(app.game.pos(archer))=="=" and app.game.terrain(app.game.pos(target))=="=")
   app.make_map();app.show_battle();await process_frame
   var first=app.unit_nodes[setup.actor];var second=app.unit_nodes[setup.target];var subjects=[first,second]
   var focus=(first.position+second.position)*.5
@@ -408,9 +413,14 @@ func verify_resized_longbow_approach(app,viewport: SubViewport):
   assert(not setup.is_empty())
   app.make_map();app.show_battle();await process_frame
   app.camera.size=9.4;app.camera.position+=Vector3(4,0,-3)
-  var subjects=[app.unit_nodes[setup.actor],app.unit_nodes[setup.target]]
   var attacker=app.game.units.filter(func(unit):return unit.id==setup.actor)[0]
   var target=app.game.units.filter(func(unit):return unit.id==setup.target)[0]
+  # The wide east-west line needs extra room in portrait. The default
+  # harbor encounter is north-south and already fits at the closest zoom.
+  attacker.x=18;attacker.y=10;target.x=21;target.y=10
+  app.refresh_pieces()
+  var subjects=[app.unit_nodes[setup.actor],app.unit_nodes[setup.target]]
+  assert(app.game.can_attack(attacker,target) and app.game.distance(attacker,target)==3)
   var original=app.map_navigation.capture_view()
   var saved=app.game.save_data("battle").duplicate(true)
   var proof={"resized":false,"framed":false}
@@ -616,7 +626,9 @@ func run():
   if app.ui.get_node_or_null("CombatPlayback")!=null:check_details(app,false)
   var veil=app.ui.get_node_or_null("CombatTransition")
   if veil!=null:
-   assert(veil.ink.is_equal_approx(expected_ink),"The actual map and arena fade keep the battlefield's dusk tint")
+   var current_horizon=app.environment.sky.sky_material.sky_horizon_color
+   var wanted=Transition.INK.lerp(current_horizon.darkened(.81),.52) if app.stage.visible else expected_ink
+   assert(veil.ink.is_equal_approx(wanted),"The fade follows the map or arena horizon while each owns the scene")
    checked_tint[0]=true
    if not handoff[0] and veil.progress>=.5 and veil.progress<=.62 and frame.encloses(nav.combat_bounds(subjects)):
     visible_before_cut[0]=true

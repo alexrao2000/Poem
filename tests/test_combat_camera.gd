@@ -145,6 +145,7 @@ func run():
  verify_focused_reveal(host,veil)
  await verify_scene_aperture(host,Transition.FRAMED_APERTURE,Transition.ARENA_REVEAL_SECONDS)
  await verify_scene_aperture(host,0.0,.25)
+ await verify_retained_combat_resize(host)
  host.queue_free();await process_frame
  print("PASS: camera framing, axis continuity, mounted framing, impact settling, transition coverage and cleanup")
  quit()
@@ -158,6 +159,7 @@ func verify_scene_aperture(host: Control,shade: float,duration: float):
  assert(not veil.can_match_map_frame())
  var aperture=ShaderMaterial.new();aperture.shader=Transition.COMBAT_APERTURE
  veil.map_frame.material=aperture
+ veil.match_held_frame=true
  assert(veil.can_match_map_frame())
  var held=veil.map_frame
  veil.reveal_through_frame(func():return Vector2(820,460),duration)
@@ -173,6 +175,42 @@ func verify_scene_aperture(host: Control,shade: float,duration: float):
  await process_frame
  assert(veil.map_frame==null and veil.progress==0.0 and not veil.can_match_map_frame())
  print("PASS: the aperture follows the incoming camera and releases its held frame at duration ",duration)
+
+func verify_retained_combat_resize(host: Control):
+ var veil=Transition.new()
+ veil.configure(host)
+ veil.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+ var source=Vector2(1440,900)
+ veil.captured_view_size=source
+ veil.captured_focus=Vector2(730,423)
+ veil.captured_subjects=Rect2(385,190,650,420)
+ veil.map_snapshot=SubViewport.new();veil.add_child(veil.map_snapshot)
+ veil.map_frame=TextureRect.new();veil.add_child(veil.map_frame)
+ var aperture=ShaderMaterial.new();aperture.shader=Transition.COMBAT_APERTURE
+ veil.map_frame.material=aperture;veil.match_held_frame=true
+ veil.focal_source=func():return veil.captured_image.position+veil.captured_focus*veil.captured_image.size/source
+ veil.size=source;veil.fit_held_frame()
+ assert(veil.captured_image==Rect2(Vector2.ZERO,source))
+ veil.reveal_through_frame(func():return Vector2(320,420),.25)
+ veil.motion.pause()
+ for dimensions in [Vector2(720,960),Vector2(520,960),Vector2(1280,560)]:
+  veil.size=dimensions;veil.fit_held_frame()
+  var image=veil.captured_image
+  var factor=image.size/source
+  var pair=Rect2(image.position+veil.captured_subjects.position*factor,veil.captured_subjects.size*factor)
+  assert(is_equal_approx(factor.x,factor.y) and Rect2(Vector2.ZERO,dimensions).grow(-6).encloses(pair))
+  var sample=aperture.get_shader_parameter("frame_rect")
+  assert(Vector2(sample.x,sample.y).is_equal_approx(image.position/dimensions))
+  assert(Vector2(sample.z,sample.w).is_equal_approx(image.size/dimensions))
+ veil.motion.custom_step(.125)
+ var center=aperture.get_shader_parameter("focus")
+ var outgoing=(veil.captured_image.position+veil.captured_focus*veil.captured_image.size/source)/veil.size
+ var incoming=veil.projected_focus()/veil.size
+ assert(center.is_equal_approx(outgoing.lerp(incoming,.5)))
+ veil.motion.custom_step(.126)
+ await process_frame
+ assert(veil.map_frame==null and veil.map_snapshot==null)
+ print("PASS: three aspect changes retain both sprites at uniform scale and move the aperture with the retained frame")
 
 func verify_mixed_weapon_pair():
  var viewport=SubViewport.new();root.add_child(viewport)
