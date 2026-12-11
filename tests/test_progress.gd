@@ -117,6 +117,7 @@ func verify_rewards(app):
     var reward=Reward.new();reward.configure(host,change_for(unit,leveled),app.portraits.get_dialogue_portrait(unit.id),app.game.class_name_for(unit),app.game.MAX_LEVEL,app.profiles[unit.id].growth_quote)
     await process_frame;await process_frame
     assert(Rect2(Vector2.ZERO,host.size).encloses(reward.get_rect()),"Reward stays within every tested viewport")
+    assert(is_equal_approx(reward.meter.size.y,14.0) and reward.meter.get_rect().end.y<=reward.experience.position.y,"The bar clears its experience label.")
     for child in reward.content.get_children():
      assert(Rect2(Vector2.ZERO,reward.content.size).encloses(child.get_rect()),"Portrait, values and controls fit the reward panel")
      if child is Label:assert(child.get_visible_line_count()==child.get_line_count() and child.size.x>=child.get_minimum_size().x,"Names, classes and numeric stats remain readable")
@@ -131,7 +132,10 @@ func verify_rewards(app):
   elif case=="multiple":change.unit.level=4;change.xp_gain=245
   var reward=Reward.new();reward.configure(host,change,app.portraits.get_dialogue_portrait(change.unit.id),"Vanguard")
   var initial_position=reward.position
-  var cues=[0];reward.begin(func():cues[0]+=1)
+  var cues=[0]
+  reward.begin(func():
+   cues[0]+=1
+   assert(reward.meter.value==0 and reward.meter_flash.modulate.a>.70,"The amber flash and cue share the exact XP rollover."))
   reward.appearance.custom_step(.08)
   assert(reward.entrance>0 and reward.entrance<1 and reward.position.y<initial_position.y,"Reward settles upward with a short fade")
   host.size+=Vector2(40,20);reward.arrange()
@@ -141,6 +145,7 @@ func verify_rewards(app):
   await reward.motion.finished;await create_timer(.2).timeout
   assert(is_equal_approx(reward.entrance,1) and is_equal_approx(reward.modulate.a,1),"Card finishes entering independently of the XP count")
   assert(cues[0]==(1 if reward.leveled else 0),"Only a level rollover plays the growth cue")
+  assert(is_zero_approx(reward.meter_flash.modulate.a),"The meter settles without a residual flash.")
   assert(reward.meter.value==(100 if case=="limit" else change.unit.xp),"Meter settles on resolved XP, including the level limit")
   if case=="limit":assert(reward.experience.text=="LEVEL LIMIT REACHED")
   for key in reward.rows:
