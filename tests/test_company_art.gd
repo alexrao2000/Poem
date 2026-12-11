@@ -119,6 +119,13 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    assert("Lavender" in materials and "HerbStem" in materials and "Mantle" in materials and "Thread" in materials)
    assert(not rig.get_node("WardenStoleAnchor").visible)
    assert(rig.get_node("WeaponHand/Staff").equipped==unit.item)
+ if id=="mara":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume")
+  var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("ScarfStripe" in materials)==base and layer.identity.cloak.anchor.visible!=base)
+  if base:
+   assert("Mantle" in materials and "Leather" in materials and "Linen" in materials)
  if id=="recruit_jory" and unit.get("promotion","").is_empty():
   assert(layer.identity.armor.anchors.size()==5 and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible),"Jory’s fitted base coat supplies the visible rider outfit")
  if id=="recruit_sable" and unit.get("promotion","").is_empty():

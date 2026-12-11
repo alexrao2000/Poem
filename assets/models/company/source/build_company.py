@@ -1311,10 +1311,11 @@ def field_caster_hood(art,point,pose,veil):
 
 def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
     harbor=identity=="fennel"
+    broad_collar=harbor or identity=="mara_river"
     def collar_point(t,a):
         flare=math.sin(t*math.pi*.50)
         back=1-max(0,math.cos(a))
-        return Vector(((.075+(.050 if harbor else .027)*flare)*math.sin(a),
+        return Vector(((.075+(.050 if broad_collar else .027)*flare)*math.sin(a),
                        neck.y-(.069+.031*flare)*math.cos(a),
                        neck.z-.056+t*(.107+.039*back)))
     collar=[]
@@ -1351,7 +1352,7 @@ def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
                 points=[collar_point(.37+ripple*.147+.054*math.sin(i*.55),side*lerp(.62,1.61,i/10))
                         +Vector((0,-.005,0)) for i in range(11)]
                 lock(art,points,.0024,.0017,"Thread",spine,.98)
-    else:
+    elif identity!="mara_river":
         # Layer the tied cloth so its knot catches the light when he turns.
         for side in (-1,1):
             lock(art,[(.018*side,-depth*1.23,neck.z-.091),
@@ -1359,6 +1360,76 @@ def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
                       (.082*side,-depth*1.18,neck.z-.208),
                       (.093*side,-depth*1.13,neck.z-.267)],
                  .028,.009,"Trim",spine,.87)
+
+def mara_captains_coat(art, neck, chest, depth, waist, spine, collar_weight):
+    """Wind a gold scarf under Mara’s open river coat and fit the laced front."""
+    corsair_officer_coat(art,neck,chest,depth,waist,spine,"mara_river")
+    cloth = []
+    for index in range(24):
+        t = index / 23
+        row = []
+        for column in range(44):
+            u = column / 44
+            angle = TAU * u
+            front = max(0, math.cos(angle - .17))
+            fold = .007 * math.sin(t * 16 + 3.2 * angle) * (.42 + .58 * front)
+            width = lerp(.054, .087, t) + fold
+            radius = lerp(.063, depth * (1.17 + .21 * front), t) + fold
+            point = Vector((width * math.sin(angle) + .016 * front * t,
+                            lerp(neck.y, .015, t) - radius * math.cos(angle),
+                            neck.z + .008 - t * (.057 + .158 * front ** 3) + t * .012 * math.sin(angle * 3)))
+            neck_hold = 1 - smooth(.05,.26,t)
+            pose = {joint: weight * (1 - neck_hold) for joint, weight in spine(point).items()}
+            pose.update({joint: weight * neck_hold for joint, weight in collar_weight(point).items()})
+            tone = .88 + .13 * math.sin(t * 16 + 3.2 * angle) + .039 * math.cos(angle * 11)
+            row.append((point,pose,(u,t),tone))
+        cloth.append(row)
+    art.rings(cloth, lambda i,j:"ScarfStripe" if i in (20,22) else "Mantle", reverse=True)
+
+    tail = []
+    for index in range(25):
+        t = index / 24
+        row = []
+        for column in range(13):
+            u = column / 12
+            width = lerp(.076,.115,t) * lerp(1.0,.76,smooth(.70,1,t))
+            ripple = math.sin(math.pi * u + t * 6)
+            point = Vector((lerp(.053,.168,t) + (u - .5) * width + .019 * math.sin(t*4.1),
+                            .012 - depth * (1.26 - .22 * t) - .013 * ripple - .016 * t,
+                            lerp(neck.z - .143,waist - .123,t) + smooth(.72,1,t) * .047 * abs(2*u-1)))
+            row.append((point,spine(point),(u,t),.88+.16*ripple+.061*math.cos(u*13+t*4)))
+        tail.append(row)
+    art.rings(tail,lambda i,j:"ScarfStripe" if j in (0,11) or i in (21,23) else "Mantle",False,True)
+    for point, _, _, _ in tail[-1][1:-1:2]:
+        lock(art,[point,point+Vector((.004,-.003,-.013)),point+Vector((.008,-.001,-.021))],
+             .0023,.0018,"Thread",spine)
+
+    shirt = []
+    for index in range(15):
+        t = index / 14
+        row = []
+        for column in range(13):
+            u = column / 12
+            x = lerp(.083,.028,t) * (2*u-1)
+            z = lerp(neck.z-.173,waist+.010,t)
+            point = Vector((x,.015-depth*(1.13-.16*t)-.006*math.sin(u*math.pi),z))
+            row.append((point,spine(point),(u,t),.88+.15*math.cos(u*9+t*3)))
+        shirt.append(row)
+    art.rings(shirt,lambda i,j:"Leather" if j in (0,11) else "Linen",False,True)
+    for index in range(4,13,2):
+        high,low=shirt[index],shirt[index+2]
+        for left,right in [(1,11),(11,1)]:
+            top=high[left][0]+Vector((0,-.011,0))
+            bottom=low[right][0]+Vector((0,-.011,0))
+            lock(art,[top,top.lerp(bottom,.50)+Vector((0,-.006,0)),bottom],.0048,.0028,"Leather",spine)
+
+    for side in (-1,1):
+        for z in [neck.z-.090,neck.z-.204]:
+            button=Vector((side*chest*.83,.015-depth*1.06,z))
+            ring = [button+Vector((.012*math.sin(a),-.006,.012*math.cos(a))) for a in (TAU*j/14 for j in range(15))]
+            lock(art,ring,.004,.003,"Thread",spine,density=1)
+            lock(art,[button+Vector((-.007,-.009,-.004)),button+Vector((.008,-.009,.006))],
+                 .0036,.003,"Thread",spine)
 
 def jory_courier_coat(art, neck, chest, depth, waist, spine, collar_weight):
     """Fold an open riding collar over the neck cloth and attach the dispatch strap."""
@@ -2228,6 +2299,7 @@ def make_outfit(bone,entry,gender):
     # kit supplies equipment, promotion layers, capes, armor and long robes.
     if job not in {"Warden","Arcanist","Rider"}:
         short={"Ranger":.126,"Corsair":.10,"Knight":.14,"Vanguard":.195,"Duelist":.22}[job]
+        if identity=="mara_river":short=.219
         for side in (-1,1):
             rows=[]
             for i in range(9):
@@ -2242,7 +2314,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -2288,8 +2360,8 @@ def make_outfit(bone,entry,gender):
         if identity=="recruit_meret" and side=="l":
             wrap=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*(r-.04)) for t,r in [(.25,1.03),(.28,1.034),(.37,.994),(.41,.97)]])
             tube(art,wrap,lambda i,j:"ScarfStripe" if i==1 and j in (5,9,13) else "Linen",sleeve,plane="x",sides=20,fold=.0018)
-        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road"}:
-            hunter=identity in {"cale","sera_road"}
+        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road","mara_river"}:
+            hunter=identity in {"cale","sera_road","mara_river"}
             def cap_point(t,angle,relief=0):
                 center=a.lerp(b,lerp(-.14,.42 if hunter else .49,t))
                 size=shoulder_rx*(.89+(.32 if hunter else .42)*math.sin(t*math.pi*.79))+relief
@@ -2392,6 +2464,8 @@ def make_outfit(bone,entry,gender):
         oren_bridge_armor(art,neck,chest,depth,waist,spine)
     elif identity=="ivo_infirmary":
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
+    elif identity=="mara_river":
+        mara_captains_coat(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -2929,6 +3003,12 @@ def generate(entry):
                      "MedicineGlass":"809d9c","HerbStem":"6a7844","Lavender":"8b68ad"}
         infirmary=make_outfit(bone,{**entry,"id":"ivo_infirmary"},gender)
         fittings.append(infirmary.object("IvoInfirmaryClothes",armature,kit_palette,image))
+    if identity=="mara":
+        river_palette={**palette,"Cloth":"786b60","Trim":"61564b","Quilt":"695d54","Pants":"5e5145",
+                       "Mantle":"d6a150","ScarfStripe":"a97835","Linen":"e4d4b2","Leather":"856045",
+                       "Thread":"c9a267","Boot":"593e2a"}
+        coat=make_outfit(bone,{**entry,"id":"mara_river","quilt":river_palette["Quilt"]},gender)
+        fittings.append(coat.object("MaraRiverCoat",armature,river_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head

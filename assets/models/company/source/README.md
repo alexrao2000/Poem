@@ -32,6 +32,8 @@ Oren’s unpromoted Knight selects `OrenBridgeArmor`. The skinned breastplate an
 
 Ivo’s unpromoted Warden selects `IvoInfirmaryClothes`. The shoulders carry his violet stole, and the leather strap ends at a pelvis-bound medicine pouch with a bottle and lavender. The outfit uses the existing robe hem and staff attachment. Luminary and Wayfarer use the standard company costume. All three revised outfits share his wavy fringe and nape curls, fitted to the existing head joint and face texture.
 
+Mara’s unpromoted Corsair selects `MaraRiverCoat`. The brass-edged coat collar, wrapped scarf and laced linen front follow her torso, and the fitted leather shoulders follow her arms through the axe swing. Stormbreaker and Trailguard use the standard company costume.
+
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 
 Godot builds the animated head beside that sculpt. The cheek, muzzle, and lip share a single painted surface. The ears, low-profile eyes and bridle follow the head joint. Jory’s coat palette adds a forehead blaze, and the bit rings meet the existing rein sockets. The head and tack can be edited in `scripts/mount_head.gd` and `scripts/mount_visuals.gd`.

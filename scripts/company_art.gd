@@ -28,6 +28,7 @@ const BASE_OUTFITS={
  "sera":["Ranger","SeraRoadClothes"],
  "oren":["Knight","OrenBridgeArmor"],
  "ivo":["Warden","IvoInfirmaryClothes"],
+ "mara":["Corsair","MaraRiverCoat"],
 }
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 
