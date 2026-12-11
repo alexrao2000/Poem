@@ -1651,13 +1651,24 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
       if span==chosen:bridge.select(bridge.item_count-1)
      if beat.has("bridge") and bridge.selected==0:
       bridge.add_item("Missing crossing");bridge.select(bridge.item_count-1);bridge.set_item_disabled(bridge.selected,true)
+     field_label(panel,"Bridge ready at deployment",bridge)
+     var crossing_name=line_edit(beat.get("bridge_name",""),"Optional name on the map",Draft.Outcomes.BRIDGE_NAME_LIMIT,func(value):
+      if not beat.has("bridge"):return
+      if value.strip_edges().is_empty():beat.erase("bridge_name")
+      else:beat.bridge_name=value
+      changed())
+     crossing_name.name="OutcomeBridgeName"+str(index)
+     var crossing_controls=row(panel)
+     field_label(crossing_controls,"Crossing name",crossing_name)
+     crossing_controls.visible=beat.has("bridge")
      bridge.item_selected.connect(func(value):
-      if value==0:beat.erase("bridge")
+      if value==0:
+       beat.erase("bridge");beat.erase("bridge_name");crossing_name.text=""
       else:
        var tiles=spans[value-1].map(func(tile):return [tile.x,tile.y])
        beat.bridge=tiles[0] if tiles.size()==1 else tiles
+      crossing_controls.visible=beat.has("bridge")
       changed())
-     field_label(panel,"Bridge ready at deployment",bridge)
     var ferries=Draft.Rules.Ferries.sites(record.level)
     if not ferries.is_empty() or beat.has("ferry"):
      var names={"":"None"}

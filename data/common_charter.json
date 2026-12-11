@@ -3130,10 +3130,10 @@
           {"speaker": "narrator", "text": "Kes reaches the landing with the baby inside his coat. The lamp keeper has wrapped her in the clean half of an apron. The letters dried folded together. Only the first address comes away intact."},
           {"speaker": "lyra", "text": "Put that address at the head of the register. We can start with one door."}
         ]},
-        {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
+        {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "bridge_name": "Mill stream planks", "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
         ]},
-        {"at": "opening", "chapter": "measures", "event": "survey_cupboard", "seen": true, "bridge": [[28, 18], [28, 19], [28, 20]], "lines": [
+        {"at": "opening", "chapter": "measures", "event": "survey_cupboard", "seen": true, "bridge": [[28, 18], [28, 19], [28, 20]], "bridge_name": "Pale lock footbridge", "lines": [
           {"speaker": "narrator", "text": "The Pale lock crews worked by lantern on the three footings marked in the night clerk’s survey. By morning their planks reached the south-bank road."},
           {"speaker": "lyra", "text": "Put a company on the lock stair. If we can cross there, so can Vey."}
         ]},
@@ -3145,7 +3145,7 @@
           {"speaker": "narrator", "text": "Marta’s correction reaches the surgeons before they put their first cart in the ford. The lead surgeon puts a pole down and finds water above the axle. He turns the chests back to the high road."},
           {"speaker": "lyra", "text": "Give the bridge watch the same reading. If they’re all coming by the high road, it will be the sixth bell before the first cart gets here."}
         ]},
-        {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "lines": [
+        {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "bridge_name": "Reed carters’ bridge", "lines": [
           {"speaker": "narrator", "text": "At Reed, a carter lays the copper proof on the bank and feels for the beam sockets with his thumb. By dawn the cart bridge is back over the west channel."},
           {"speaker": "lyra", "text": "Cross there for the north bank. Leave the old bridge free for the wagons."}
         ]},

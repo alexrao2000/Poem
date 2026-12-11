@@ -680,6 +680,8 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("bridge"):
     var span=Outcomes.bridge_tiles(beat.bridge)
     if span.size()>Rules.Winch.MAX_SPAN or not span.all(point_valid):return "Choose one to six water tiles for the promised bridge."
+   if beat is Dictionary and beat.has("bridge_name") and (not beat.has("bridge") or not valid_text(beat.bridge_name,Outcomes.BRIDGE_NAME_LIMIT)):
+    return "Choose a bridge and keep its name to %d characters."%Outcomes.BRIDGE_NAME_LIMIT
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."

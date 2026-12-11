@@ -19,6 +19,7 @@ const SITE_EVENT_PREFIXES=[RAISED_DECK,ReserveOrders.LATE_EVENT,"@detained_",
  "@raid_","@post_raided_"]
 const BRANCH_LIMIT=32
 const ENCOUNTER_LIMIT=8
+const BRIDGE_NAME_LIMIT=48
 
 static func bridge_tiles(value) -> Array:
  if value is Array and not value.is_empty() and value[0] is Array:return value
@@ -26,8 +27,11 @@ static func bridge_tiles(value) -> Array:
 
 static func add_promised_bridge(level: Dictionary,beat: Dictionary,source: String):
  if not level.has("promised_bridges"):level.promised_bridges=[]
+ var name=beat.get("bridge_name","").strip_edges()
  for tile in bridge_tiles(beat.bridge):
-  level.promised_bridges.append({"token":source,"seen":beat.seen,"position":tile.duplicate()})
+  var crossing={"token":source,"seen":beat.seen,"position":tile.duplicate()}
+  if not name.is_empty():crossing.name=name
+  level.promised_bridges.append(crossing)
 
 static func add_forward_approach(level: Dictionary,beat: Dictionary,source: String):
  var approach=beat.approach.merged({"token":source,"seen":beat.seen}).duplicate(true)

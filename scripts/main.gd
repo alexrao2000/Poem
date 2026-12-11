@@ -1427,6 +1427,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("a1d204d34f5d2e3dd830c701f27e46e8fad6b4f73780711f13d340660561b957")
 		roads_between_template.content.prior_charter_signatures.push_front("90eea999170b90cda77fadba13fa4b40dbe157aed15ebd708b55a686dcc65ec3")
 		roads_between_template.content.prior_charter_signatures.push_front("8a738a24886d5d868359533f9122dfd904f31b3406f431704755d217d4e8cb80")
+		roads_between_template.content.prior_charter_signatures.push_front("06d40b4a464493bb5123a34e3fd455205986e6a7a0648f28fbb46a400895747b")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2361,9 +2362,16 @@ func show_battle(presentation_sight=null):
 	battle_hint=label_in(bottom,"",14,Color("eddfbd"))
 	battle_hint.autowrap_mode=TextServer.AUTOWRAP_OFF;battle_hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	terrain_card=TerrainCard.new();terrain_card.configure(ui)
+	var crossings=ValleyBattle.crossing_landmarks(game)
+	terrain_card.crossing_names=crossings.names
 	if game.info().get("presentation","")=="valley_table":
 		terrain_card.show_survey=true
 		terrain_card.places=ValleyBattle.reached_places(game.content.chapters,game.chapter,game.board_size())
+		for tile in crossings.landmarks:
+			var found: Array=terrain_card.places.get(tile,[])
+			for title in crossings.landmarks[tile]:
+				if title not in found:found.append(title)
+			terrain_card.places[tile]=found
 	var inspected=game.pos(selected) if selected!=null else game.pos(game.living("player")[0]) if not game.living("player").is_empty() else Vector2i.ZERO
 	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected,selected)
 	if field_map_enabled:add_field_map()
@@ -2975,7 +2983,7 @@ func update_side(presentation_sight=null):
 			var next=button_in(landmarks,"Next landmark [L]",focus_next_landmark,busy or game.phase!="player")
 			next.name="NextLandmark";next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			var index=button_in(landmarks,"Index",show_battle_menu.bind(true),busy or game.phase!="player")
-			index.name="OpenLandmarkIndex";index.tooltip_text="Choose a landmark from an earlier chapter."
+			index.name="OpenLandmarkIndex";index.tooltip_text="Find reached places and named crossings."
 		if terrain_card.show_survey:
 			button_in(side,"Atlas [V]",open_battle_atlas.bind("OpenBattleAtlas"),busy or game.phase!="player").name="OpenBattleAtlas"
 	if save_failed and game.action_saves:button_in(side,"Retry autosave",retry_action_save,busy)

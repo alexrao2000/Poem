@@ -445,6 +445,27 @@ static func reached_places(chapters: Array,chapter_index: int,dimensions: Vector
   if chapter.place not in places[tile]:places[tile].append(chapter.place)
  return places
 
+static func crossing_landmarks(game) -> Dictionary:
+ var names={}
+ var spans={}
+ for bridge in game.info().get("promised_bridges",[]):
+  var title=bridge.get("name","")
+  if title.is_empty() or (bridge.token in game.story_seen)!=bridge.seen:continue
+  var tile=Vector2i(bridge.position[0],bridge.position[1])
+  if game.terrain(tile)!="=":continue
+  if not names.has(tile):names[tile]=[]
+  if title not in names[tile]:names[tile].append(title)
+  var crossing=[bridge.token,title]
+  if not spans.has(crossing):spans[crossing]=[]
+  if tile not in spans[crossing]:spans[crossing].append(tile)
+ var landmarks={}
+ for crossing in spans:
+  var tiles=spans[crossing]
+  var middle: Vector2i=tiles[int(tiles.size()*.5)]
+  if not landmarks.has(middle):landmarks[middle]=[]
+  if crossing[1] not in landmarks[middle]:landmarks[middle].append(crossing[1])
+ return {"names":names,"landmarks":landmarks}
+
 static func default_route_arena(chapter: Dictionary) -> bool:
  # Resolve this in presentation so existing authored campaign signatures stay valid.
  return ROUTE_ARENAS.get(chapter.get("place",""),"")==chapter.get("environment","village")

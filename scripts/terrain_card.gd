@@ -22,6 +22,7 @@ var last_sighting: Label
 var staff_reach: Dictionary={}
 var show_survey=false
 var places: Dictionary={}
+var crossing_names: Dictionary={}
 var tile=Vector2i(-1,-1)
 var signal_preview: Array
 
@@ -205,7 +206,11 @@ func inspect(game,point: Vector2i,selected=null):
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
- place.text=" · ".join(places.get(point,[]))
+ var labels: Array=places.get(point,[]).duplicate()
+ if symbol=="=":
+  for title in crossing_names.get(point,[]):
+   if title not in labels:labels.append(title)
+ place.text=" · ".join(labels)
  if game.Evac.active(game):
   for gate in game.info().exits:
    if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
