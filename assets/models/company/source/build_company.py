@@ -2755,30 +2755,52 @@ def closed_helmet(art,skull,point,fixed,plume_pose,identity):
                 tube(art,[(point_rivet+Vector((0,0,z)),r,r) for z,r in [(-.004,.003),(0,.005),(.004,.003)]],
                      "Thread",fixed,sides=8)
 
-def marshal_helmet(art,skull,point,fixed,plume_pose):
+def marshal_helmet(art,skull,point,fixed,plume_pose,imperial=False):
     river_helmet(art,skull,fixed,"marshal")
-    crested_plume(art,point,fixed,plume_pose,.049)
+    crested_plume(art,point,fixed,plume_pose,.076 if imperial else .049)
+
+    def peak(t,a,relief=0.0):
+        swell=max(0,math.cos(a))
+        bottom=.130+.018*abs(a)/1.33
+        top=.184+.026*swell**4
+        if imperial:
+            bottom+=.004-.016*swell**12
+            top+=.021*swell**19+.008*abs(math.sin(a))
+        z=lerp(bottom,top,t)
+        return skull(z,a,.050-.022*t+.014*swell**8+relief)+Vector((0,-.004,.007))
+
     brow=[]
     for i in range(13):
         t=i/12
         row=[]
         for j in range(41):
             a=lerp(-1.33,1.33,j/40)
-            swell=max(0,math.cos(a))
-            z=lerp(.130+.018*abs(a)/1.33,.184+.026*swell**4,t)
-            p=skull(z,a,.050-.022*t+.014*swell**8)+Vector((0,-.004,.007))
+            p=peak(t,a)
             row.append((p,fixed(p),(j/40,t),.84+.15*math.cos(a*7+t*5)))
         brow.append(row)
     art.rings(brow,lambda i,j:"Thread" if i in (0,3,11) else "Steel",wrapped=False)
     for side in (-1,1):
+        if imperial:
+            wing=[peak(t,side*a,.0038) for t,a in ((.28,.47),(.36,.66),(.55,.87),(.74,1.04),(.91,1.22))]
+            lock(art,wing,.0028,.0017,"BurnishedBrass",fixed,density=2)
+            for feather in range(5):
+                u=feather/4
+                t=.35+.42*u
+                angle=.62+.51*u
+                quill=[peak(t,side*angle,.0046),
+                       peak(t+.055,side*(angle+.064),.0048),
+                       peak(t+.130,side*(angle+.040),.0038),
+                       peak(t+.169,side*(angle+.013),.0027)]
+                lock(art,quill,.0022+.00045*u,.0014,"Thread",fixed)
         plate=[]
         for i in range(12):
             t=i/11
             row=[]
             for j in range(18):
                 u=j/17
-                a=side*lerp(.86+.135*(1-t),1.47,u)
-                z=lerp(.045+.017*u,.163,t)
+                start=.76+.116*(1-t) if imperial else .86+.135*(1-t)
+                a=side*lerp(start,1.47,u)
+                z=lerp((.026 if imperial else .045)+.017*u,.163,t)
                 p=skull(z,a,.029+.011*math.sin(u*math.pi))
                 row.append((p,fixed(p),(u,t),.85+.12*math.cos(u*6+t*7)))
             plate.append(row)
@@ -2788,6 +2810,13 @@ def marshal_helmet(art,skull,point,fixed,plume_pose):
             p=skull(.147-.014*i,side*1.15,.045)
             tube(art,[(p+Vector((0,0,z)),w,w) for z,w in [(-.004,.004),(0,.007),(.004,.004)]],
                  "Thread",fixed,sides=8)
+        if imperial:
+            for i in range(10):
+                a=side*lerp(1.59,3.12,i/9)
+                length=.047+.031*math.sin(i*.39)
+                strand=[skull(.166,a,.019),skull(.112,a+side*.14,.030),
+                        skull(.072,a+side*.10,.022),skull(length,a+side*.16,.016)]
+                lock(art,strand,.008,.0054,"Hair",fixed,.83+.032*(i%4))
 
 def officer_mask(art,skull,fixed,vented):
     def plate(t,a,relief=0):
@@ -6690,7 +6719,7 @@ def make_outfit(bone,entry,gender):
         imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_warden":
         imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
-    elif identity=="imperial_vanguard":
+    elif identity in {"imperial_vanguard","imperial_rider"}:
         imperial_vanguard_wrap(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_duelist":
         imperial_duelist_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight)
@@ -7171,8 +7200,8 @@ def make_head(bone,entry,gender):
         kest_helmet(art,skull,point,fixed,hair_pose)
     elif helmet and entry["id"] in {"renn","mal","flint","regent_guard","imperial_knight"}:
         closed_helmet(art,skull,point,fixed,hair_pose,entry["id"])
-    elif helmet and entry["id"]=="orr":
-        marshal_helmet(art,skull,point,fixed,hair_pose)
+    elif helmet and entry["id"] in {"orr","imperial_rider"}:
+        marshal_helmet(art,skull,point,fixed,hair_pose,entry["id"]=="imperial_rider")
     elif helmet:
         # A swept brow and padded steel cheek guards leave eyes visible.
         helm=[]
@@ -7349,6 +7378,9 @@ def generate(entry):
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
     if identity=="imperial_corsair":palette.update({"Hair":"463730","WrapWool":"763a34","WrapHem":"59312c",
         "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
+    if identity=="imperial_rider":palette.update({"Steel":"9295a1","Thread":"c4aa75",
+        "BurnishedBrass":"b39869","Plume":"873e39","Hair":"372d29","Trim":"773c43",
+        "ScarfStripe":"56333a","Leather":"71523d"})
     if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
         "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
         "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})

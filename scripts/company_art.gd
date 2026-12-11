@@ -198,7 +198,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if id in ["oren","rook","petra"] and is_instance_valid(identity.armor):
    for plate in identity.armor.anchors:
     if plate.name=="KnightCuirass" or str(plate.name).begins_with("KnightShoulder"):plate.hide()
- if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard","imperial_vanguard"]:
+ if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard","imperial_vanguard","imperial_rider"]:
   var cuirass=rig.get_node_or_null("KnightCuirass")
   if cuirass!=null:cuirass.hide()
  if id in ["dame_vey","mal"]:rig.get_node("KnightFauld").hide()

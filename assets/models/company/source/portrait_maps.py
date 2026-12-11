@@ -49,6 +49,8 @@ def crop_portraits():
         region = [index%4*w+8,index//4*h+8,w-16,h-16]
         entries[id] = {"id":id, "team":"enemy", "job":job, **army[job],
                        "portrait":{"path":path, "region":region}, "critical_focus":[.59,.27]}
+        if job == "Rider":
+            entries[id]["mirror_near_face"] = True
     for id, p in entries.items():
         portrait = p["portrait"]
         image = Image.open(ROOT / portrait["path"][6:]).convert("RGBA")

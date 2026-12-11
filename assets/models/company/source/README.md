@@ -115,6 +115,8 @@ The ordinary Imperial Duelist wears an embossed leather face covering, tied hair
 
 The ordinary Imperial Corsair wears a red scarf, crossed leather straps and a low hair knot. The loose hair at the neck follows the upper spine and the beard uses the existing head joint. Rebuild with `imperial_corsair` and its shipped face texture, then fit the fall curve for `--company Corsair imperial_corsair`.
 
+The ordinary Imperial Rider wears an open helm with engraved wings, a swept red crest, and the Imperial cuirass and scarf. The face bake uses the near eye and cheek from the portrait on both sides of the head. Rebuild with `imperial_rider`, then fit its on-foot fall curve with `--company Rider imperial_rider`. The mounted outfit uses the seated defeat animation.
+
 ```sh
 godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
   -- "$PWD/build/review/commander-sprite-bake"
