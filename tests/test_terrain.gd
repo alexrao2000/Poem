@@ -274,6 +274,7 @@ func run():
    app.preview_route(Vector2i(x,y))
    assert(app.terrain_card.heading.text==app.game.terrain_profile(Vector2i(x,y)).name.to_upper(),"Mouse route preview updates terrain even without a selection")
  app.preview_route(Vector2i(-1,-1));assert(not app.terrain_card.visible,"Off-board pointer hides stale terrain")
+ await verify_staff_preview(app)
  var a=app.game.units[0];var b=app.game.living("enemy")[0];a.x=8;a.y=4;b.x=9;b.y=4
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})
  assert(not app.terrain_card.visible,"Combat returns each tactical panel to its prior visibility")
@@ -288,6 +289,48 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: nine terrain profiles across twelve maps, real movement/cover/healing values, cursor readout and visibility restoration")
  quit()
+
+func verify_staff_preview(app):
+ var game=app.game
+ game.death_door=true
+ var healer=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ var patient=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ var carrier=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var origin=game.pos(healer)
+ var targets=[origin+Vector2i.LEFT,origin+Vector2i.RIGHT,origin+Vector2i.UP,origin+Vector2i.DOWN]
+ var tile=targets.filter(func(point):return game.travel_cost(patient,game.terrain(point))>0 and game.at(point)==null)[0]
+ game.FieldAssists.place(game,patient,tile)
+ patient.hp=patient.max_hp-4
+ app.selected=healer
+ var before=game.save_data("battle")
+ app.preview_route(tile)
+ assert(app.terrain_card.recovery.visible and app.terrain_card.recovery.text=="Oren · %d → %d HP"%[patient.hp,patient.max_hp])
+ await process_frame;await process_frame
+ assert(app.terrain_card.size.y<160,"Showing a one-line forecast keeps the terrain card compact")
+ assert(game.save_data("battle")==before,"The recovery readout leaves HP, equipment and seed unchanged")
+ assert(game.heal(healer,patient) and patient.hp==patient.max_hp,"Ordinary treatment matches the capped preview")
+ healer.acted=false
+ patient.hp=0
+ game.DeathDoor.fall(game,patient)
+ app.cursor_tile=origin
+ app.preview_route(origin)
+ app.move_map_cursor(tile-origin)
+ var recovery=game.healing_amount(healer,patient)
+ var message="Revive Oren · %d HP"%recovery
+ assert(app.terrain_card.recovery.visible and app.terrain_card.recovery.text==message,"The map cursor previews revival")
+ game.FieldAssists.place(game,carrier,tile)
+ assert(game.DeathDoor.rescue(game,carrier,patient))
+ app.terrain_card.inspect(game,tile,healer)
+ assert(app.terrain_card.recovery.text==message,"The carrier’s tile previews the carried patient")
+ app.terrain_card.set_recovery_preview(game,tile,healer,false)
+ assert(not app.terrain_card.recovery.visible,"Unscouted tiles reveal no patients")
+ assert(game.heal(healer,patient) and patient.hp==recovery and patient.acted and not game.DeathDoor.downed(patient))
+ app.terrain_card.inspect(game,tile,healer)
+ assert(not app.terrain_card.recovery.visible,"A spent healer offers no treatment")
+ app.selected=null
+ game.death_door=false
+ game.start_battle()
+ app.preview_route(Vector2i(-1,-1))
 
 func verify_ridges():
  var ridges=preload("res://scripts/arena_ridges.gd")

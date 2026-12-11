@@ -133,6 +133,8 @@ The war council marks recovering recruits and previews their actual starting HP;
 
 Gold target tiles identify adjacent allies a selected non-staff unit can rescue; staff targets remain green. The end-phase button warns how many uncarried allies will bleed out, with their names on hover. Carrying or healing them clears the warning. No extra confirmation is added.
 
+With a ready healer selected, point to a green tile or move the map cursor there to see the patient’s HP after treatment. The terrain card marks a downed patient with **Revive**, including when an ally is carrying them.
+
 If a carrier falls with no free adjacent tile, both allies remain at that position. A two-person badge opens a chooser with each ally's health or bleed-out countdown. Escape or **Return to battle** keeps the current selection and movement. Standing allies take precedence for ordinary tile occupancy; the chooser still reaches the patient underneath. The first revival can stand at the shared position. If another ally is already standing there, a second revival needs a free adjacent tile and appears there with its action spent. If no tile is free, healing consumes nothing; rescue remains available, including from the same tile. A healed carried ally can still remain safely carried until a drop is possible. Triage explains a blocked revival and offers reachable revival actions alongside rescue.
 
 Selected units show carrying, recovery and active sacrifice openings in one compact status line. Hover it for the effective carrying movement, bonus duration and recovery explanation.

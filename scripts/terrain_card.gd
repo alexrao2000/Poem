@@ -17,6 +17,7 @@ var scouting: Label
 var returning_fog: Label
 var command: Label
 var staff_warning: Label
+var recovery: Label
 var staff_reach: Dictionary={}
 var show_survey=false
 var places: Dictionary={}
@@ -61,7 +62,12 @@ func configure(parent: Control):
  staff_warning=Label.new();staff_warning.name="TerrainStaffWarning";staff_warning.hide()
  staff_warning.add_theme_font_size_override("font_size",13);staff_warning.add_theme_color_override("font_color",Color("315775"))
  column.add_child(staff_warning)
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ recovery=Label.new();recovery.name="TerrainRecoveryPreview";recovery.hide()
+ recovery.add_theme_font_size_override("font_size",14);recovery.add_theme_color_override("font_color",Color("31584e"))
+ recovery.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(recovery)
+ # Hidden labels have no container layout until they are shown.
+ recovery.size.x=custom_minimum_size.x-get_theme_stylebox("panel").get_minimum_size().x
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning,recovery]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_command_preview(message: String):
  var changed=command.text!=message
@@ -79,6 +85,24 @@ func update_staff_warning():
  var changed=staff_warning.text!=message
  staff_warning.text=message
  staff_warning.visible=not message.is_empty()
+ if changed:reset_size()
+
+func set_recovery_preview(game,point: Vector2i,healer,known: bool):
+ var lines=PackedStringArray()
+ if known and healer!=null and healer.get("team","")=="player" and healer.get("weapon","")=="staff" and game.can_act(healer):
+  var patients=game.occupants(point)
+  var carrier=game.at(point)
+  var passenger=game.DeathDoor.passenger(game,carrier) if carrier!=null and carrier.team=="player" else null
+  if passenger!=null:patients.append(passenger)
+  for patient in patients:
+   if not game.can_heal(healer,patient):continue
+   var healed=game.healing_amount(healer,patient)
+   if game.DeathDoor.downed(patient):lines.append("Revive %s · %d HP"%[patient.name,healed])
+   else:lines.append("%s · %d → %d HP"%[patient.name,patient.hp,patient.hp+healed])
+ var message="\n".join(lines)
+ var changed=recovery.text!=message
+ recovery.text=message
+ recovery.visible=not message.is_empty()
  if changed:reset_size()
 
 func set_scouting_preview(lit: int,shadow=0,uncertain=false,landings=0):
@@ -109,10 +133,13 @@ func inspect(game,point: Vector2i,selected=null):
  set_command_preview("")
  signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
- if not visible:return
+ if not visible:
+  set_recovery_preview(game,point,null,false)
+  return
  var limited=game.Fog.active(game)
  var seen=game.Fog.sight(game) if limited else {}
  var known=not limited or seen.has(point)
+ set_recovery_preview(game,point,selected,known)
  var charted=game.scouted_ground.has(point)
  var symbol: String=game.terrain(point) if known else game.scouted_ground.get(point,game.info().map[point.y][point.x])
  var terrain: Dictionary=game.terrain_profile(point) if known else game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])

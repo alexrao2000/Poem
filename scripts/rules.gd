@@ -1094,9 +1094,12 @@ func can_heal(a: Dictionary,b: Dictionary) -> bool:
 	var reach=1 if b.get("carried_by","")==a.id or (DeathDoor.downed(b) and pos(a)==pos(b)) else distance(a,b)
 	return not Press.part(b) and can_act(a) and a.weapon=="staff" and friendly(a,b) and a.id!=b.id and (b.hp>0 or DeathDoor.downed(b)) and b.hp<b.max_hp and in_weapon_range(a,reach) and DeathDoor.can_recover(self,b)
 
+func healing_amount(healer: Dictionary,patient: Dictionary) -> int:
+	return mini(int(patient.max_hp-patient.hp),healing_power(healer))
+
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
-	b.hp=mini(b.max_hp,b.hp+healing_power(a));DeathDoor.recover(self,b);a.acted=true
+	b.hp+=healing_amount(a,b);DeathDoor.recover(self,b);a.acted=true
 	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,2)
 	if a.team=="player":award_xp(a,30)
 	supports.earn(self,a)
