@@ -81,6 +81,21 @@ def victory(sample_rate=22050):
     return mix * np.clip((duration - time) / .17, 0, 1) * (.47 / np.max(np.abs(mix)))
 
 
+def flood_rush(sample_rate=22050):
+    duration = .76
+    time = np.arange(round(duration * sample_rate)) / sample_rate
+    noise = np.random.default_rng(18234).normal(size=len(time))
+    low_window = np.hanning(83)
+    high_window = np.hanning(9)
+    rumble = np.convolve(noise, low_window / low_window.sum(), mode="same")
+    spray = np.convolve(noise, high_window / high_window.sum(), mode="same") - rumble
+    swell = np.sin(np.pi * np.minimum(time / .71, 1)) ** 2
+    ripples = .57 + .25 * np.sin(time * 59) + .18 * np.cos(time * 103)
+    breaking = np.exp(-((time - .22) / .12) ** 2)
+    sound = (.40 * rumble + .19 * spray * ripples + .14 * spray * breaking) * swell
+    return sound * (.49 / np.max(np.abs(sound)))
+
+
 def legacy_vigil(voice, sample_rate):
     sound = np.zeros(round(1.52 * sample_rate))
     # A descending harp line settles on a low string note.
@@ -100,7 +115,8 @@ def legacy_vigil(voice, sample_rate):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    effects = {"guard": guard, "cutin": cutin, "levelup": levelup, "approach": approach, "victory": victory}
+    effects = {"guard": guard, "cutin": cutin, "levelup": levelup, "approach": approach,
+               "victory": victory, "flood-rush": flood_rush}
     parser.add_argument("--effect", choices=[*effects, "all"], default="all")
     args = parser.parse_args()
     for name, generate in effects.items():

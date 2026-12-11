@@ -134,7 +134,7 @@ static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
  arrow(surface,landing,course,.15,.069,color)
  return finish(parent,surface,"FerryRoutePreview")
 
-static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=false,flow=Vector2i.DOWN) -> Array:
+static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=false,flow=Vector2i.DOWN,directional=false) -> Array:
  var crests=[]
  var wash=Color(.18,.62,.68,.65) if not folio else Color(.19,.09,.26,.84)
  var edge=Color("d4f2e8") if not folio else Color("c890ad")
@@ -143,12 +143,27 @@ static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=
   for i in 8:
    var a=Vector3(-.48+.12*i,0,.032*cos(i*PI/2))
    var b=Vector3(-.48+.12*(i+1),0,.032*cos((i+1)*PI/2))
-   quad(surface,[a,b,b+Vector3.BACK*.19,a+Vector3.BACK*.19],wash)
-   ribbon(surface,a,b,.022,.002,edge)
+   if directional:
+    var shoulder=Vector3.UP*.061-Vector3.BACK*.04
+    quad(surface,[a,b,b+shoulder,a+shoulder],Color(.40,.78,.79,.78))
+    a+=shoulder;b+=shoulder
+    for layer in 3:
+     var offset=Vector3.BACK*(.12+layer*.13)-Vector3.UP*(.032+layer*.014)
+     var foam=a-offset
+     var wake=b-offset
+     quad(surface,[foam,wake,wake-Vector3.BACK*.14,foam-Vector3.BACK*.14],Color(.33,.64,.68,.50-.13*layer))
+     if (i+layer)%3!=0:ribbon(surface,foam,wake,.014,.003,Color(.74,.93,.90,.55-.13*layer))
+    ribbon(surface,a,b,.036,.011,edge)
+   else:
+    quad(surface,[a,b,b+Vector3.BACK*.19,a+Vector3.BACK*.19],wash)
+    ribbon(surface,a,b,.022,.002,edge)
   var crest=finish(parent,surface,"SurgeCrest")
   crest.position=Vector3(point.x,float(elevation.call(point))+.095,point.y)-Vector3(flow.x,0,flow.y)*.42
   crest.rotation.y=atan2(flow.x,flow.y)
   crests.append(crest)
+ if directional and not crests.is_empty():
+  var fading_ink=ink.duplicate()
+  for crest in crests:crest.material_override=fading_ink
  return crests
 
 static func steam_marks(parent: Node3D,points: Array,imminent: bool,elevation: Callable):

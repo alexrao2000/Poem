@@ -73,9 +73,36 @@ func run():
  editor.edit_tile(Vector2i(7,7),false);assert(Vector2i(7,7) in game.Flood.points(level.flood))
  await verify_upper_sluice(app,copy,content)
  await verify_alternate_opening(app,copy,content)
+ await verify_current_presentation(app,content)
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
  print("PASS: two-bank flood forecast, both armies, exposed and carried units, nonlethal damage, checkpoints on both sides of the surge, editor brush, map ripples and phase warning")
  quit()
+
+func verify_current_presentation(app,content):
+ var game=Rules.new(content)
+ var debug=preload("res://scripts/debug_experiments.gd")
+ for skip in [false,true]:
+  assert(debug.start(game,"pale_tailrace_brake",Rules.DEFAULT_COMBAT_SEED))
+  app.game=game;app.make_map();app.show_battle()
+  app.busy=true;app.phase_skip=false
+  var wide=app.map_navigation.capture_view()
+  var hint=app.battle_hint.text
+  game.begin_enemy_phase();game.next_player_turn()
+  assert(game.last_surge.shifts.size()==2)
+  var settled=game.save_data("battle").duplicate(true)
+  if skip:skip_current_during_pan(app)
+  await app.present_surge(game.last_surge)
+  await process_frame
+  assert(not app.skip_combat and app.map_navigation.capture_view()==wide and app.battle_hint.text==hint)
+  for shift in game.last_surge.shifts:
+   assert(app.unit_nodes[shift.id].position==app.map_position(shift.to))
+  assert(app.markers.get_node_or_null("SurgeCrest")==null and game.save_data("battle")==settled)
+  app.busy=false
+ print("PASS: ordinary and skipped current presentations restore the tactical camera and land both allies on the committed tiles")
+
+func skip_current_during_pan(app):
+ await create_timer(.06).timeout
+ app.skip_combat=true
 
 func check_enemy_footing(content):
  var game=Rules.new(content);game.chapter=13;game.start_battle()

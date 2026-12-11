@@ -249,7 +249,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory","flood-rush"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -4702,22 +4702,57 @@ func present_surge(surge: Dictionary,prior_sight=null):
 	var tiles=game.Flood.known_points(game) if ink else surge.tiles
 	if prior_sight!=null:tiles=tiles.filter(func(tile):return prior_sight.has(tile))
 	var flow=game.Flood.current(game.info())
-	if flow==Vector2i.ZERO:flow=Vector2i.DOWN
-	var crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink,flow)
+	var directional=flow!=Vector2i.ZERO
+	if not directional:flow=Vector2i.DOWN
 	var slides=surge.get("shifts",[]).filter(func(shift):
 		var unit=game.at(shift.to)
 		return unit_nodes.has(shift.id) and (prior_sight==null or (unit!=null and unit.team=="player") or (prior_sight.has(shift.from) and prior_sight.has(shift.to))))
-	if crests.is_empty() and slides.is_empty():return
-	var wash=create_tween().set_parallel(true)
+	if tiles.is_empty() and slides.is_empty():return
+	skip_combat=false
+	var forecast_marks=markers.get_node_or_null("FloodMarks") if directional else null
+	var restore_marks=is_instance_valid(forecast_marks) and forecast_marks.visible
+	if restore_marks:forecast_marks.hide()
+	var wide={}
+	var frame=map_navigation.safe_rect().grow(-52)
+	var hint_before=battle_hint.text
+	if directional and not slides.is_empty() and frame.has_area():
+		wide=map_navigation.capture_view()
+		battle_hint.text="Tab · Skip the current";arrange_battle_hint()
+		var figures=slides.map(func(shift):return unit_nodes[shift.id])
+		map_navigation.focus_subjects(figures,frame,11.5,.32)
+		await combat_wait(map_navigation.motion)
+	var crests=[]
+	if not skip_combat:
+		crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink,flow,directional)
+	var wash=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 	var travel=Vector3.UP if steam else Vector3(flow.x,0,flow.y)
+	var distance=1.12 if directional else .72
+	var sweep_time=.66 if directional else .55
 	for crest in crests:
-		wash.tween_property(crest,"position",crest.position+travel*.72,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		wash.tween_property(crest,"position",crest.position+travel*distance,sweep_time)
+	if directional and not crests.is_empty():
+		wash.tween_property(crests[0].material_override,"albedo_color:a",0.0,.24).set_delay(.44)
+		play_sfx("flood-rush")
 	for shift in slides:
 		var figure=unit_nodes[shift.id]
-		wash.tween_property(figure,"position",map_position(shift.to),.37).set_delay(.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await wash.finished
+		var start=map_position(shift.from);var landing=map_position(shift.to)
+		var step=MapSurface.crossing(start,landing)
+		wash.tween_method(func(progress: float):
+			var foot=start.lerp(step,progress*2.0) if progress<.5 else step.lerp(landing,(progress-.5)*2.0)
+			figure.position=foot+Vector3.UP*(.11*sin(progress*PI)),
+			0.0,1.0,.42).set_delay(.14).set_ease(Tween.EASE_IN_OUT)
+	await combat_wait(wash)
+	for shift in slides:unit_nodes[shift.id].position=map_position(shift.to)
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()
+	if not wide.is_empty():
+		var close=map_navigation.capture_view()
+		if not skip_combat:await combat_wait(map_navigation.return_from_combat(close,wide,.27))
+		map_navigation.apply_return(1.0,close,wide)
+		map_navigation.stop()
+		battle_hint.text=hint_before;arrange_battle_hint()
+	if restore_marks and is_instance_valid(forecast_marks):forecast_marks.show()
+	skip_combat=false
 
 func arrived_reserves(pending: Array) -> Array:
 	return pending.filter(func(wave):return wave.unit in game.units and wave.unit.hp>0)
