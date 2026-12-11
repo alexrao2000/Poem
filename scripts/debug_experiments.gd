@@ -265,6 +265,7 @@ const SETUPS=[
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"harbor_sling_bridge","title":"The porters’ sling bridge","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The porters used the freight orders from Kingsroad to tie a bridge across the gap. Nell has reached the crosswalk. The Eastern firewatch is due this enemy phase.","steps":"Move Nell east across the sling bridge. Sera can challenge the guard from the crosswalk. Send Dax to the barrels on the southern unloading stage and wait to collect field tonics and release the flour."},
  {"id":"harbor_quay_lamps","title":"A light on the market quay","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Dax has reached the lantern on the market quay. Fog hides Admiral Vale and the longbow on the loft. The second quay lamp is beside the bonded stores.","steps":"Move Dax one square east onto the lamp and choose Wait. Take Sera along the same path to challenge the knight beside the lantern."},
+ {"id":"harbor_breakwater","title":"Before the relief sees the light","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","hard_campaign","tactical_rewind"],"rules":"Dax is by the breakwater ferry at the south landing. The Mole relief is due on enemy phase eight. A keeper stands at the far end of the stone walk.","steps":"Take the ferry with Dax. On the next player phase, have him finish an action at the mole signal to turn the relief back. Nell can call the boat back, or use Phase Recall to restore the first landing."},
  {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"greywood_kiln_lamp","title":"The lamp under the eaves","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign"],"rules":"Ivo is near the high lamp at the east creek. The Kiln relief follows it on this enemy phase. A watcher with a Longbow stands beyond the upper crossing.","steps":"Have Ivo read the order in the lamp shelter. Watch for the Creek watch when the lower window lights. Sera can move onto the bridge and take a three-tile shot. Try leaving the lamp high to see the relief cross."},
@@ -1078,15 +1079,20 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(site):return site.id=="outer_pier_coffer" and site.has("chest")):return false
  if id=="harbor_quay_lamps":
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Glass Harbor" or level.deployment<4 or level.map.size()!=19 or level.map[0].length()!=29:return false
+  if level.place!="Glass Harbor" or level.deployment<4 or Vector2i(level.map[0].length(),level.map.size()) not in [Vector2i(29,19),Vector2i(36,23)]:return false
   if not ["dax","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="market_quay_lamp" and site.get("signal_light",false)):return false
  if id in ["harbor_sling_bridge","dock_casting_axe"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Glass Harbor" or level.map.size()!=19 or level.map[0].length()!=29 or level.deployment<4:return false
+  if level.place!="Glass Harbor" or level.deployment<4 or Vector2i(level.map[0].length(),level.map.size()) not in [Vector2i(29,19),Vector2i(36,23)]:return false
   if not ["nell","dax","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"freight_orders")):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="bonded_freight" and site.get("refill_tonics",false)):return false
+ if id=="harbor_breakwater":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Glass Harbor" or level.map.size()!=23 or level.map[0].length()!=36 or level.deployment<4:return false
+  if not ["dax","nell","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not game.Ferries.sites(level).any(func(site):return site.id=="breakwater_ferry"):return false
  if id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Greywood" or level.deployment<4:return false
@@ -1571,6 +1577,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="hallow_infirmary":game.deployed=["lyra","esme","rook","oren"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
  if id=="harbor_quay_lamps":game.deployed=["lyra","dax","sera","ivo"]
+ if id=="harbor_breakwater":game.deployed=["lyra","dax","nell","sera"]
  if id in ["harbor_sling_bridge","dock_casting_axe"]:
   game.deployed=["lyra","nell","sera","dax"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"freight_orders"))
@@ -2020,6 +2027,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
    if member.id=="dax":member.potions=0
+ elif id=="harbor_breakwater":
+  var placements={"lyra":Vector2i(23,16),"dax":Vector2i(25,17),"nell":Vector2i(24,17),"sera":Vector2i(32,14)}
+  game.turn=7;game.phase="enemy";game.bring_in_enemy_waves();game.phase="player"
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="greywood_wheel":
   var placements={"lyra":Vector2i(1,10),"oren":Vector2i(2,8),"sera":Vector2i(3,7),"ivo":Vector2i(3,6)}
   game.turn=2;game.phase="enemy";game.bring_in_enemy_waves()

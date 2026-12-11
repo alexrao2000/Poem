@@ -634,6 +634,10 @@ func landscape(parent,game):
    AbbeyInfirmary.build(self,parent,Vector3(refuge.x,0,refuge.y+1.08))
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
+  var mole=HarborCoast.mole_signal(game.info())
+  if not mole.is_empty():
+   var tile=game.Winch.point(mole.position)
+   HarborCoast.build_mole_signal(self,parent,Vector3(tile.x+.38,MapSurface.height_at(game,tile),tile.y+.42),.85,game.site_scene_seen(mole))
   var signals=NightSignal.stations(game.info()) if harbor_mist else []
   if signals.is_empty():HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
   for signal_site in signals:
@@ -995,6 +999,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="harbor" and not tabletop and has_harbor_mist(game):
   context.harbor_mist=true
   context.harbor_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
+ if theme=="harbor" and not tabletop:
+  var mole=HarborCoast.mole_signal(game.info())
+  if not mole.is_empty():
+   var offset=Vector2(game.Winch.point(mole.position))-midpoint
+   if offset.length_squared()<=28.0:context.mole_signal={"x":clampf(offset.dot(axis)*1.6+1.4,-5.7,5.7),"raised":game.site_scene_seen(mole)}
  if lowwater:
   var landing=Vector2(game.objective_position())-midpoint
   if tabletop or landing.length()<4.0:context.lowwater_landing_x=0.0 if tabletop else clampf(landing.dot(axis),-2,2)
@@ -1176,6 +1185,9 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
   if original!=null and counterpart!=null:counterpart.seek_phase(original.phase)
   AbbeyVigil.transfer(source,destination)
  elif theme=="harbor":
+  var original_signal=source.get_node_or_null("MoleSignal/StormFlag")
+  var arena_signal=destination.get_node_or_null("MoleSignal/StormFlag")
+  if original_signal!=null and arena_signal!=null:arena_signal.seek_phase(original_signal.phase)
   var flock=destination.get_node_or_null("AmbientDrift/HarborGulls")
   if flock!=null:flock.update_from_clock()
   var originals=boat_sails(source)
@@ -1686,6 +1698,12 @@ func battle_landscape(parent,center,context={}):
   HarborSignal.build(self,parent,at,HarborSignal.ARENA_SCALE,false,harbor_signal.lit)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0,harbor_estuary)
+ if context.has("mole_signal"):
+  var mole=context.mole_signal
+  var position=center+Vector3(mole.x,0,-3.1)
+  if wooden_floor:
+   block(parent,position+Vector3(0,-.12,0),Vector3(2.08,.24,1.70),detail_material(3)).name="MoleSignalPier"
+  HarborCoast.build_mole_signal(self,parent,position,1.32,mole.raised)
  if river:
   if context.get("pale_weir",false):CharterLandscape.painted_weir(self,parent,center)
   var chain_near=-2.02 if wooden_floor else RiverBank.ARENA_NEAR_START+.50

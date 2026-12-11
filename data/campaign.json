@@ -1617,29 +1617,33 @@
         }
       ],
       "map": [
-        "f..ppppppppppppp...ff.ffhhhff",
-        "...ppp###pppppp###p.fppp###ff",
-        "..+ppp###pppppp###p..ppp###p.",
-        "...pppppppppoppppppp.ppppppp.",
-        "...pppppppppppppp+pp.ppp++pp.",
-        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
-        "...~=~~~+~~~=~~~~=~~~~~~=~~=~",
-        "...~=~~~=~~~=~~pppp~~~~~=~~=~",
-        ".ff~=~~~=~~~=~~p+pp~~~~~=ppp~",
-        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
-        "...~================~=======~",
-        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
-        "...pp=~~=~~~=~~~~=~~~~~~=~~=~",
-        "...~~~~~~~~~=~~~~=~~~~~ppp~=~",
-        "...~~~~~~~~~~~~~~~~~~~~ppp~=~",
-        ".f.~~~~~~~~~~~~~~~~~~~~~=~~=~",
-        ".h.~~~~~~~~~~~~~~~~~~~~ppppp~",
-        "...~~~~~~~~~~~~~~~~~~~~p+p~~~",
-        "f..~~~~~~~~~~~~~~~~~~~~~~~~~~"
+        "f..ppppppppppppp...ff.ffhhhffffpp..f",
+        "...ppp###pppppp###p.fppp###ffpppp#ff",
+        "..+ppp###pppppp###p..ppp###p.p##pppf",
+        "...pppppppppoppppppp.ppppppp.pppppp.",
+        "...pppppppppppppp+pp.ppp++pp.pppppp.",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~~~~==~~",
+        "...~=~~~+~~~=~~~~=~~~~~~=~~=~~~~==~~",
+        "...~=~~~=~~~=~~pppp~~~~~=~~=~~~~=~~~",
+        ".ff~=~~~=~~~=~~p+pp~~~~~=ppp~~~~==~~",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~~~~=~~~",
+        "...~================~============~~~",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~~~~=~~~",
+        "...pp=~~=~~~=~~~~=~~~~~~=~~=~~~~=~~~",
+        "...~~~~~~~~~=~~~~=~~~~~ppp~=~~~~ppp~",
+        "...~~~~~~~~~~~~~~~~~~~~ppp~=~~~~ppp~",
+        ".f.~~~~~~~~~~~~~~~~~~~~~=~~=~~~~p#p~",
+        ".h.~~~~~~~~~~~~~~~~~~~~ppppp~~~~ppp~",
+        "...~~~~~~~~~~~~~~~~~~~~p+p~~~~~~+pp~",
+        "f..~~~~~~~~~~~~~~~~~~~~~~~~~~~~pppp~",
+        "...~~~~~~~~~~~~~~~~~~~~~~~~~~~~pp+p~",
+        "f..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ppp~",
+        "...~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~p~~",
+        "f..~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 10,
+      "enemy_count": 11,
       "environment": "harbor",
       "objective_position": [
         12,
@@ -1755,9 +1759,10 @@
           "job": "Ranger",
           "ai": "sentry",
           "item": "recurve"
-        }
+        },
+        {"position": [34, 14], "name": "Breakwater keeper", "job": "Knight", "ai": "guard", "item": "javelin"}
       ],
-      "tactical_brief": "Clear the warehouses and the six piers. With fog on, finish an action at either quay lamp to reveal a five-tile radius. The north road reaches the east docks, and the Kingsroad freight orders open the sling bridge. Find the impounded flour at the south landing. The crane watch carries the cargo coffer key.",
+      "tactical_brief": "Clear the warehouses, piers and outer mole. With fog on, finish an action at either quay lamp to reveal a five-tile radius. The north road reaches the east docks, and the Kingsroad freight orders open the sling bridge. Find the impounded flour at the south landing. The crane watch carries the cargo coffer key. The breakwater ferry crosses from the south landing to the outer mole.",
       "site_scenes": [
         {
           "id": "market_quay_lamp",
@@ -1787,6 +1792,26 @@
           "lines": [
             {"speaker": "dax", "expression": "somber", "text": "Here’s the flour. The Crown pulled the flour sacks off the wagons and put them in tar barrels. Look for the slanting cut in each lid.", "when_absent": [{"speaker": "lyra", "text": "The slanting cuts mark the barrels with flour in them. Get the porters before the tide comes in."}]},
             {"speaker": "vela", "expression": "reassuring", "text": "Send the marked barrels to the road camp. Leave the bandages and field tonics where our company can reach them.", "when_absent": [{"speaker": "lyra", "text": "Keep the bandages and tonics here. Send the marked barrels to the road camp."}]}
+          ]
+        },
+        {
+          "id": "breakwater_ferry",
+          "position": [25, 17],
+          "ferry": {"name": "breakwater ferry", "other_berth": [32, 17]},
+          "lines": [
+            {"speaker": "dax", "expression": "reflective", "text": "There was room for eight in this boat when the watch turned the docks out. My brother took the load past the point, came back for another, and left before I could catch his sleeve.", "when_absent": [{"speaker": "lyra", "text": "The rail is polished where people held on. Someone made more than one trip in this boat."}]},
+            {"speaker": "narrator", "text": "The old pilot’s oar is still tied under the thwarts. It knocks twice against the landing."}
+          ]
+        },
+        {
+          "id": "mole_watch_signal",
+          "position": [33, 19],
+          "stop_reserve": "Mole relief",
+          "lines": [
+            {"speaker": "dax", "expression": "resolute", "text": "Stand the storm flag out over the water. The next watch has orders to turn back if they see it. Leave the harbor lamp burning for the boats behind them.", "when_absent": [{"speaker": "lyra", "text": "Set the storm flag. The relief watches this mast before they set foot on the pier. Keep the harbor lamp lit."}]}
+          ],
+          "late_lines": [
+            {"speaker": "narrator", "text": "The relief has already passed the tower. The watch bell is still ringing, but the harbor lamp has been put out. A pilot on the landing asks if she can light it."}
           ]
         }
       ],
@@ -1820,9 +1845,10 @@
         {"kind": "freight_barrels", "position": [24.52, 16.57]}
       ],
       "hard_enemies": [
-        {"position": [27, 7], "name": "Eastern firewatch", "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 5, "arrival_phase": "enemy"}
+        {"position": [27, 7], "name": "Eastern firewatch", "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 5, "arrival_phase": "enemy"},
+        {"position": [32, 7], "name": "Mole relief", "job": "Vanguard", "ai": "pursue", "item": "estoc", "arrival_turn": 8, "arrival_phase": "enemy"}
       ],
-      "hard_brief": "The Eastern firewatch comes down the outer pier during enemy phase five. Watch the gaps between the docks when it starts casting."
+      "hard_brief": "The Eastern firewatch comes down the outer pier during enemy phase five. Watch the gaps between the docks when it starts casting. The Mole relief follows on phase eight unless the outer signal turns it back."
     },
     {
       "id": 6,

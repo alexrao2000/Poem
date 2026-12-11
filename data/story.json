@@ -658,6 +658,12 @@
         ]},
         {"at": "closing", "event": "bonded_freight", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "The carters took the marked barrels. They know an old track into Windscar, too narrow for a company. Ask about it when you see the empty carts.", "when_absent": [{"speaker": "lyra", "text": "The flour is already on the road. The carters say we can follow their old track when the empty carts come back."}]}
+        ]},
+        {"at": "closing", "event": "mole_watch_signal", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The storm flag turns the relief away. The keeper listens past the quiet of the outer steps for a second crew. At last she hears three taps from a harbor pilot and brings the lamp down herself."}
+        ]},
+        {"at": "closing", "event": "@late_visit_mole_watch_signal", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The pilot lights the wick for the boats still outside. She stays on the steps until the last pilot answers by name."}
         ]}
       ],
       "closing": [
@@ -794,6 +800,9 @@
         ]},
         {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": false, "lines": [
           {"speaker": "narrator", "text": "The guides count their bread out for the interpreters. A carter asks them how long the grain can last. The youngest guide unties his sack and adds it to the pile."}
+        ]},
+        {"at": "opening", "chapter": "chapter_06", "event": "breakwater_ferry", "seen": true, "lines": [
+          {"speaker": "dax", "expression": "reassuring", "text": "A pilot tied my brother’s oar to the boat rack. He can ask for it back when he comes through. I’ve told her to charge him for the rope.", "when_absent": [{"speaker": "narrator", "text": "The pilot has put the worn oar in her rack. She ties a fresh length of rope to it, in case its owner comes back in the dark."}]}
         ]},
         {"at": "closing", "event": "@exchange_commander_vela", "seen": true, "lines": [
           {"speaker": "vela", "expression": "resolute", "text": "Put in the lamp keeper’s account. He wrote down the time they came for his spare wick and the name of the soldier who carried it up the ravine.", "when_absent": [{"speaker": "lyra", "text": "Keep the lamp keeper’s account with Vela’s notes. She found the name of the soldier who carried the false light up the ravine."}]}

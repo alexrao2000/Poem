@@ -2,6 +2,7 @@ extends RefCounted
 ## Continue the two open sides of a harbor beyond the battle grid.
 const Banks=preload("res://scripts/river_bank.gd")
 const Stone=preload("res://scripts/fortification.gd")
+const Cloth=preload("res://scripts/wind_cloth.gd")
 const WET=["~","="]
 const ESTUARY=preload("res://assets/art/glass-harbor-estuary.webp")
 const ARENA_SHORE=-18.0
@@ -9,6 +10,31 @@ const PROFILE=[Vector2(-1.38,-.02),Vector2(-.67,.095),Vector2(-.25,.060),Vector2
 const ROCK_COLORS=[Color("666d54"),Color("777967"),Color("858376"),Color("686b60")]
 
 static var shingle_paint: ShaderMaterial
+
+static func mole_signal(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="mole_watch_signal" and site.get("stop_reserve","")=="Mole relief":return site
+ return {}
+
+static func build_mole_signal(scenery,parent: Node3D,position: Vector3,size: float,raised: bool):
+ var stand=Node3D.new();stand.name="MoleSignal";stand.position=position
+ stand.scale=Vector3.ONE*size;stand.set_meta("dynamic",true);parent.add_child(stand)
+ var stone=Stone.wall_paint(Color("85857a"));var oak=Color("694e3a");var brass=Color("a68c58")
+ scenery.block(stand,Vector3(0,.11,0),Vector3(.75,.23,.62),stone).name="MoleFooting"
+ scenery.cylinder(stand,Vector3(0,1.15,0),2.22,.082,oak,.051).name="MoleMast"
+ scenery.block(stand,Vector3(0,1.73,0),Vector3(.85,.078,.093),oak).name="MoleCrossarm"
+ scenery.block(stand,Vector3(.31,1.18,.033),Vector3(.018,1.07,.021),brass).name="MoleHalyard"
+ scenery.cylinder(stand,Vector3(.31,.657,.033),.075,.086,brass).name="MoleCleat"
+ var wind=Cloth.new();stand.add_child(wind)
+ wind.position=Vector3(.308,1.73,.04)
+ wind.configure(Vector2(.61,.42),Color("b36342"),true,3.2)
+ wind.material.set_shader_parameter("emblem",false)
+ wind.name="StormFlag";wind.visible=raised
+ return stand
+
+static func refresh_mole(parent: Node3D,game,site: Dictionary):
+ var flag=parent.get_node_or_null("MoleSignal/StormFlag")
+ if flag!=null:flag.visible=game.site_scene_token(site) in game.story_seen
 
 static func arena_horizon(scenery,parent: Node3D,center: Vector3):
  var paint=ShaderMaterial.new()

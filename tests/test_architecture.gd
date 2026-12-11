@@ -92,7 +92,7 @@ func run():
    world.queue_free();arena.queue_free();await process_frame;cases+=1
  assert(cases>0 and game.rng.state==state,"Architecture never consumes gameplay RNG")
  await verify_cloth()
- print("PASS: arched castle gate/portcullis, tiered fountain basins/jets, seven shared fortified towers, battlement/deck rays, three cached roofs, 204 gable intersections, ",cases," house identities, 21 pinned map-cloth placements, bounded motion parameters and cleanup")
+ print("PASS: arched castle gate/portcullis, tiered fountain basins/jets, seven shared fortified towers, battlement/deck rays, three cached roofs, 204 gable intersections, ",cases," house identities, 22 pinned map-cloth placements, bounded motion parameters and cleanup")
  quit()
 
 func verify_ruined_columns():
@@ -1563,6 +1563,7 @@ func verify_cloth():
   var expected_flags=0;var expected_sails=0
   for row in game.info().map:expected_flags+=row.count("o")
   if game.info().environment=="castle":expected_flags+=2
+  if not scenery.HarborCoast.mole_signal(game.info()).is_empty():expected_flags+=1
   for landmark in game.info().landmarks:
    if landmark.kind=="belfry":expected_flags+=1
    if landmark.kind=="tower" and game.info().environment=="road":expected_flags+=1
@@ -1577,8 +1578,8 @@ func verify_cloth():
   flags+=expected_flags;sails+=expected_sails
   var references=pieces.map(func(piece):return weakref(piece));world.queue_free();await process_frame
   for reference in references:assert(reference.get_ref()==null,"Cloth resources release with their map")
- assert(flags==18 and sails==3 and game.rng.state==state,"All campaign cloth is bounded and independent of gameplay RNG")
- assert(shapes.size()==5 and private_materials.size()==flags+sails,"Campaign cloth shares five shapes with private materials for each piece")
+ assert(flags==19 and sails==3 and game.rng.state==state,"All campaign cloth is bounded and independent of gameplay RNG")
+ assert(shapes.size()==6 and private_materials.size()==flags+sails,"Campaign cloth shares six shapes with private materials for each piece")
  var original_meshes=Cloth.cloth_meshes.duplicate()
  for n in range(Cloth.MAX_CACHED_MESHES+3):
   Cloth.mesh_for(Vector2(3+n*.13,.52),true)
