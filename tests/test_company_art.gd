@@ -323,8 +323,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    var painted_jewel=range(head.mesh.get_surface_count()).any(func(surface):
     return head.mesh.surface_get_material(surface).resource_name=="Jewel")
    assert(head.visible and painted_jewel,"The visible commander portrait keeps its jeweled circlet")
+ if id=="yuna":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume").mesh
+  var head=rig.get_node("CompanyHead").mesh
+  assert(range(costume.get_surface_count()).any(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0)=="PalaceGold")==base)
+  assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="PalaceGold"))
+  if base:assert(not layer.identity.cloak.anchor.visible)
  check_motion(actor,layer,id)
- if unit.job=="Corsair":check_fall(actor,id)
+ if unit.job=="Corsair" or id=="yuna":check_fall(actor,id)
  if verify_poses:
   if unit.weapon=="sword" and unit.item!="estoc":
    assert(actor.poses.windup.clip==(ArdenMotion.CLIP if id=="recruit_arden" else Cut.CLIP))
@@ -1066,7 +1073,10 @@ func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")
  actor.model.get_node("Identity").hair_motion.update(0,"down",2)
  var surfaces=Vertices.prepare(actor,func(material):
-  return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+  if material is not ShaderMaterial:return true
+  var shader=material.shader.resource_path
+  if shader.ends_with("cape_floor.gdshader"):return false
+  return not (shader.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
  var mapping=actor.poses.down
  actor.player.stop()
  actor.player.play(mapping.clip,0.0)

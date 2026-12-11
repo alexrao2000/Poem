@@ -41,6 +41,7 @@ const BASE_OUTFITS={
  "vela":["Arcanist","VelaLightkeeperClothes"],
  "noor":["Arcanist","NoorObservatoryRobes"],
  "nell":["Duelist","NellCourierCoat"],
+ "yuna":["Duelist","YunaPalaceJacket"],
  "esme":["Warden","EsmeAbbeyClothes"],
 }
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
