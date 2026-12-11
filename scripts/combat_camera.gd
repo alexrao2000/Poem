@@ -164,6 +164,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=(attacker+defender)*.5+Vector3.UP*(1.18 if mounted else .90)
   var radius=maxf(6.10 if mounted else 4.65,attacker.distance_to(defender)*1.35)
   return {"anchor":aim+Vector3(signf(defender.x-attacker.x)*radius*.21,1.38 if mounted else 1.20,radius),"focus":aim,"lens":44.0}
+ if phase=="drive_back":
+  var aim=attacker.lerp(defender,.55)+Vector3.UP*(1.24 if mounted else .94)
+  var radius=maxf(5.85 if mounted else 4.45,attacker.distance_to(defender)*1.45)
+  return {"anchor":aim+Vector3(signf(defender.x-attacker.x)*radius*.16,.94 if mounted else .74,radius),"focus":aim,"lens":45.0}
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)

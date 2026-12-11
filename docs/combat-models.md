@@ -24,6 +24,8 @@ Rook sets the shield across his body before a surviving physical hit and rolls h
 
 Hale lowers the head of his held axe or hammer after a decisive blow, glances down and brings it back into carry over two planted feet. A three-quarter shot keeps the weapon and the ground beneath it visible. Corsair, Stormbreaker and Trailguard share the gesture for six held weapons, including the Faultline axe. Select **Finishing flourish** in the model viewer to replay it.
 
+After a successful **Drive Back**, the camera pans toward the defender’s landing while the attacker holds guard. The defender backs away and settles into guard before the map returns. The shot follows foot and mounted fighters in the same lane and leaves room for both at narrow widths.
+
 Nell slips her lead foot outward and lowers the sword before stepping into her ordinary cut. Her rear boot stays planted until contact. Duelist, Sword Dancer and Oathkeeper use the same feint.
 
 Yuna pivots out of an incoming strike while her rear foot holds. She lets the weapon pass, brings her lead foot back and resets her blade before a possible reply. The melee camera rises to show the crossing blades and footwork. Duelist, Sword Dancer and Oathkeeper use the step with all six swords. Select **Evasion** in the model viewer to replay it.

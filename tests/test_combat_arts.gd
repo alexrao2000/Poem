@@ -371,7 +371,7 @@ func check_drive_back():
   assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(LANDING).id==foe.id)
   assert(saved.rewind.use(saved) and saved.at(DOOR).id==foe.id and saved.at(APPROACH).hp==actor.hp)
   var saw_shift=false;var requested_skip=false;var reached_cut=false;var cut_gap=0.0
-  var saw_thrust=false
+  var saw_thrust=false;var saw_settle=false
   var deadline=Time.get_ticks_msec()+16000
   while app.busy and Time.get_ticks_msec()<deadline:
    if mode=="map" and app.battle_hint.text.contains("Skip shove"):
@@ -392,12 +392,16 @@ func check_drive_back():
     var distance=pair[0].position.distance_to(pair[1].position)
     if is_zero_approx(cut_gap):cut_gap=distance
     saw_shift=saw_shift or distance>cut_gap+.65
+    if distance>cut_gap+.90 and pair[1].pose_name=="guard":
+     assert(pair[0].pose_name=="guard" and is_equal_approx(distance,cut_gap+.96))
+     saw_settle=true
     for fighter in pair:assert(frame.has_point(app.camera.unproject_position(fighter.position+Vector3.UP*.95)))
    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
    await process_frame
   assert(not app.busy and app.screen=="battle" and app.unit_nodes[foe.id].position.is_equal_approx(app.map_position(LANDING)))
   assert(reached_cut and requested_skip if mode=="skip" else saw_shift)
   assert(saw_thrust==(mode!="map"))
+  assert(saw_settle==(mode=="all"))
   var result=JSON.parse_string(JSON.stringify(game.save_data("battle")))
   if mode=="map":quick_result=result
   else:assert(result==quick_result)

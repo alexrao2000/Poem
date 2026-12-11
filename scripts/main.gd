@@ -5670,13 +5670,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		banner.dismiss(.16)
 		caption.show_line("DRIVE BACK","finish")
 		director.crossing_active=true
-		var retreat_view=director.shot(actor.position,defender.position,"lunge",false,mounted,.20)
-		if await combat_wait(retreat_view):
-			var displacement=stage.create_tween().set_parallel(true)
-			var landing=defender.position+Vector3(opening_direction*.96,0,0)
-			CombatSupportMotion.step(displacement,defender,landing,.34,0.0,true)
+		var landing=defender.position+Vector3(opening_direction*.96,0,0)
+		director.shot(actor.position,landing,"drive_back",false,mounted,.44)
+		actor.pose("guard",.20)
+		var displacement=stage.create_tween().set_parallel(true)
+		CombatSupportMotion.step(displacement,defender,landing,.40,.07,true)
+		if await combat_wait(displacement):
 			play_sfx("guard")
-			if await combat_wait(displacement):await combat_pause(.22)
+			if await combat_wait(defender.pose("guard",.18)):await combat_pause(.15)
 	elif not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:
