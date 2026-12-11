@@ -974,6 +974,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  if theme=="harbor" and field_setting=="standard":context.harbor_estuary=true
  if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
+ if theme=="mountain" and not tabletop and PassEscarpment.at_ravine(game.info(),midpoint):
+  context.ravine_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
  if theme=="engine":
   context.engine_feed=game.Anchors.feed_ratio(game)
   context.engine_boilers=not tabletop and EngineVault.near_boilers(game.info(),midpoint)
@@ -1640,6 +1642,8 @@ func battle_landscape(parent,center,context={}):
   CinderfordStream.bridge_arena(self,parent,center)
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
+  if context.has("ravine_neighborhood"):
+   paint=MapGround.neighborhood_material(context.ravine_neighborhood,center,atlas)
   if setting=="night_beacon":
    if context.has("beacon_neighborhood"):paint=MapGround.neighborhood_material(context.beacon_neighborhood,center,atlas)
    paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
@@ -1867,7 +1871,9 @@ func battle_landscape(parent,center,context={}):
   var painted_pass=context.get("windscar_saddle",false)
   if painted_pass:PassEscarpment.arena_horizon(self,parent,center)
   else:ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
-  if theme=="mountain":
+  if theme=="mountain" and context.has("ravine_neighborhood"):
+   PassEscarpment.arena_ravine(self,parent,center)
+  elif theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
    var basalt_shelves=setting=="night_beacon"
    var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.0 if painted_pass else 1.24,1),basalt_shelves)

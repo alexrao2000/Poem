@@ -10,6 +10,14 @@ const HEIGHTS=[0.0,.46,1.41,1.74,2.94,2.45,1.12,0.0]
 const BEACON_COLUMNS=72
 const BEACON_DEPTHS=[0.0,.55,1.05,1.55,2.10,2.42,2.93,3.52,3.83,4.37,5.35,6.65,8.35,9.40,10.5]
 const BEACON_HEIGHTS=[0.0,.11,.29,.77,.93,1.44,1.55,1.79,2.35,2.46,2.93,2.65,1.47,.66,0.0]
+const RAVINE_COLUMNS=72
+const RAVINE_CREST=10
+const RAVINE_STRATA=[
+ Vector2(0.0,0.0),Vector2(.14,-.25),Vector2(.29,-1.46),Vector2(.38,-1.76),
+ Vector2(.46,-1.86),Vector2(.57,-2.61),Vector2(.69,-2.98),Vector2(.76,-3.09),
+ Vector2(.88,-4.0),Vector2(.96,-4.55),Vector2(1.0,-5.25),Vector2(.58,-7.25),
+ Vector2(0.0,-9.15)
+]
 const PAINTS=[
  Color("757c77"),Color("687471"),Color("8a8f81"),Color("646f73"),
  Color("7c8584"),Color("707c7b"),Color("78817a"),
@@ -28,9 +36,11 @@ const TALUS_STONES=[
 static var shared_mesh: ArrayMesh
 static var beacon_mesh: ArrayMesh
 static var talus_mesh: ArrayMesh
+static var ravine_mesh: ArrayMesh
 static var approach_meshes={}
 static var shared_material: StandardMaterial3D
 static var slate_material: ShaderMaterial
+static var ravine_material: ShaderMaterial
 
 static func vertex(column: int,row: int,beacon=false) -> Vector3:
  var x=(float(column)/(BEACON_COLUMNS if beacon else COLUMNS)-.5)*WIDTH
@@ -210,3 +220,54 @@ static func arena_horizon(scenery,parent: Node3D,center: Vector3):
  paint.set_shader_parameter("vertical_span",.82)
  paint.set_shader_parameter("panorama_offset",.105)
  scenery.painted_horizon(parent,center,paint,48.0,56.0,-7.8).name="WindscarSaddle"
+
+static func at_ravine(level: Dictionary,midpoint: Vector2) -> bool:
+ if not has_approaches(level):return false
+ for site in level.get("site_scenes",[]):
+  if site.id=="ravine_waylamp":return midpoint.y>=site.position[1]-1.5
+ return false
+
+static func ravine_cliff_mesh() -> ArrayMesh:
+ if ravine_mesh!=null:return ravine_mesh
+ var surface=SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for column in range(RAVINE_COLUMNS):
+  for ledge in range(RAVINE_STRATA.size()-1):
+   var a=ravine_point(column,ledge)
+   var b=ravine_point(column+1,ledge)
+   var c=ravine_point(column+1,ledge+1)
+   var d=ravine_point(column,ledge+1)
+   var variation=.5+.5*sin(column*.31+ledge*1.41)
+   var color=PAINTS[(ledge+2)%PAINTS.size()].lerp(Color("777164"),variation*.51)
+   var damp=smoothstep(.25,1.0,sin(column*.51+ledge*.27))
+   color=color.lerp(Color("4d575b"),damp*.28)
+   face(surface,a,b,c,color)
+   face(surface,a,c,d,color.darkened(.033))
+ ravine_mesh=surface.commit()
+ return ravine_mesh
+
+static func ravine_point(column: int,ledge: int) -> Vector3:
+ var x=(float(column)/RAVINE_COLUMNS-.5)*WIDTH
+ var layer: Vector2=RAVINE_STRATA[ledge]
+ # The lower track looks out through a notch between close slate shoulders.
+ var notch=exp(-pow((x+2.1)/4.8,2.0))
+ var taper=smoothstep(0.0,5.5,WIDTH*.5-absf(x))
+ var crown=(4.85-3.25*notch+.40*cos(x*.62)+.24*sin(x*1.29))*taper
+ var fault=sin(x*.37+ledge*.47)*.34+sin(x*1.24+ledge*.19)*.25
+ var split=smoothstep(.05,.94,layer.x)*(sin(x*1.62+ledge*.32)*.14+cos(x*3.96+ledge*.78)*.045)
+ return Vector3(x+layer.x*.26*sin(ledge*.85+x*.45),maxf(-.11,layer.x*crown+split-.08),layer.y+fault)
+
+static func arena_ravine(scenery,parent: Node3D,center: Vector3):
+ var origin=center+Vector3(0,0,-7.3)
+ if ravine_material==null:
+  ravine_material=slate_finish(scenery.atlas).duplicate() as ShaderMaterial
+  ravine_material.set_shader_parameter("ravine_weathering",true)
+ var cliff=scenery.mesh(parent,ravine_cliff_mesh(),origin,Vector3.ONE,ravine_material)
+ cliff.name="WindscarRavineWall"
+ cliff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ cliff.set_meta("static_batch",true)
+ for column in [12,19,49,56,61]:
+  var shelf=ravine_point(column,RAVINE_CREST)
+  var base=origin+shelf+Vector3(0,-.12,-.22)
+  scenery.battle_tree(parent,base,column*13,1.75+.15*(column%3),"mountain")
+ add_talus(parent,origin+Vector3(.62,.11,.70),ravine_material)
