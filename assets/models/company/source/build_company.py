@@ -503,6 +503,107 @@ def vey_armor(art, neck, chest, depth, waist, spine):
         folds.append(row)
     art.rings(folds, lambda i, j: "ScarfStripe" if i in (10, 14) else "Linen", reverse=True)
 
+def oren_bridge_armor(art, neck, chest, depth, waist, spine):
+    """Worked steel and a deep blue collar shaped from Oren's portrait."""
+    outline = [
+        (waist-.038, .82, .96), (waist-.023, .87, 1.03),
+        (waist+.024, .81, 1.02), (waist+.081, .85, 1.08),
+        (lerp(waist, neck.z, .48), .95, 1.15), (lerp(waist, neck.z, .66), .99, 1.23),
+        (neck.z-.105, 1.04, 1.18), (neck.z-.077, .99, 1.02),
+        (neck.z-.063, .79, .86),
+    ]
+
+    def steel(z, angle, relief=0):
+        width, reach = plate_dimensions(outline, z)
+        face = max(0, math.cos(angle))
+        keel = .012 * face**7
+        return Vector(((chest * width + .009 + relief) * math.sin(angle),
+                       .022 - (depth * reach + keel + relief) * math.cos(angle), z))
+
+    breastplate = []
+    for index, (z, _, _) in enumerate(outline):
+        ring = []
+        for column in range(56):
+            angle = TAU * column / 56
+            point = steel(z, angle)
+            dye = .91 + .12 * math.cos(angle * 4) + .055 * math.cos(angle * 19 + index * 2.1)
+            ring.append((point, spine(point), (column / 56, index / 8), dye))
+        breastplate.append(ring)
+    art.rings(breastplate, lambda i, j: "Thread" if i in (0, 7) else "Steel")
+
+    # Rolled ribs on the lower front catch light separately from the steel.
+    for row in range(2):
+        line = []
+        for index in range(37):
+            angle = lerp(-1.37, 1.37, index / 36)
+            z = waist + .027 + row * .064 + .057 * abs(math.sin(angle))
+            line.append(steel(z, angle, .007))
+        lock(art, line, .0030, .0025, "Thread", spine, .95, density=1)
+
+    collar = []
+    for row in range(16):
+        t = row / 15
+        ring = []
+        for column in range(42):
+            u = column / 41
+            a = lerp(.67, TAU - .67, u)
+            height = lerp(-.074, .062 - .052 * max(0, math.cos(a)), t)
+            point = Vector((lerp(.113, .090, t) * math.sin(a),
+                            lerp(.028, neck.y, t) - lerp(.114, .081, t) * math.cos(a),
+                            neck.z + height + .026 * t * max(0, -math.cos(a))))
+            ring.append((point, spine(point), (u, t), .88 + .12 * t + .07 * math.sin(a * 5)))
+        collar.append(ring)
+    art.rings(collar, lambda i, j: "Thread" if i in (0, 14) or j in (0, 40) else "Steel", False, True)
+
+    scarf = []
+    for row in range(23):
+        t = row / 22
+        ring = []
+        for column in range(48):
+            angle = TAU * column / 48
+            front = max(0, math.cos(angle - .12))
+            ripple = .009 * math.sin(TAU * (2.1 * t + .11 * math.cos(2 * angle)))
+            point = Vector(((lerp(.068, .123, t) + ripple) * math.sin(angle),
+                            lerp(neck.y, .018, t) - (lerp(.065, .113 + .059 * front, t) + ripple) * math.cos(angle),
+                            neck.z + .019 - t * (.042 + .168 * front ** 2)))
+            if front > .55 and point.z < outline[-1][0]:
+                width, _ = plate_dimensions(outline, point.z)
+                location = point.x / (chest * width + .009)
+                if abs(location) < .98:
+                    point.y = min(point.y, steel(point.z, math.asin(location), .011).y)
+            pose = weights("neck_01", "spine_03", smooth(.03, .55, t))
+            dye = .87 + .15 * math.sin(t * 18 + 2 * angle) + .06 * math.cos(angle * 17)
+            ring.append((point, pose, (column / 48, t), dye))
+        scarf.append(ring)
+    art.rings(scarf, lambda i, j: "ScarfStripe" if i in (8, 17) else "Linen", reverse=True)
+
+    harness = []
+    for row in range(22):
+        t = row / 21
+        z = lerp(neck.z-.127, waist-.025, t)
+        ring = []
+        for column in range(9):
+            u = column / 8
+            angle = lerp(-.76, -.37, t) + (u-.5) * .29
+            point = steel(z, angle, .016 + .006 * math.sin(math.pi * u))
+            ring.append((point, spine(point), (u, t), .89 + .11 * math.sin(math.pi * u)))
+        harness.append(ring)
+    art.rings(harness, lambda i, j: "SurveySeam" if j in (0, 7) else "Leather", False)
+    for row in (6, 16):
+        corners = [harness[row - 1][0][0], harness[row - 1][-1][0], harness[row + 1][-1][0], harness[row + 1][0][0]]
+        buckle = [point + Vector((0, -.007, 0)) for point in corners]
+        lock(art, buckle + [buckle[0]], .0035, .0028, "Thread", spine)
+
+    crest_z = lerp(waist, neck.z, .52)
+    stem = [steel(crest_z+z,.51+angle,.012) for z,angle in [(-.050,-.08),(-.019,-.04),(.018,.02),(.035,.09)]]
+    lock(art, stem, .0038, .0027, "Thread", spine)
+    for index in range(4):
+        start = stem[min(index, 2)]
+        side = -1 if index % 2 == 0 else 1
+        curl = [start, start + Vector((side*.017,-.007,.016)), start + Vector((side*.024,-.004,.031))]
+        lock(art, curl, .0050, .0022, "Thread", spine)
+
+
 def armored_mantle(art, neck, chest, depth, waist, spine, identity):
     levels = [(waist-.035,.87,1.03),(waist-.021,.90,1.08),
               (waist+.038,.84,1.08),(neck.z-.188,.92,1.15),
@@ -1642,6 +1743,40 @@ def sable_shoulder(art, a, b, shoulder_radius, sleeve, side):
             art.rings(rows,lambda i,j:"Thread" if i==0 else "Steel",False,side=="r")
 
 
+def oren_shoulder(art, upper, elbow, shoulder_radius, sleeve, side):
+    for layer in range(3):
+        guard = []
+        for row in range(12):
+            t = row / 11
+            center = upper.lerp(elbow, -.20 + layer * .188 + t * .32)
+            radius = shoulder_radius * (1.25 - .15 * layer) + .025 * math.sin(math.pi * t)
+            ring = []
+            for column in range(31):
+                u = column / 30
+                angle = lerp(.10, 3.66, u)
+                lip = radius + .006 * math.cos(u * math.pi * 2)
+                point = center + Vector((0, lip * math.cos(angle), lip * math.sin(angle)))
+                dye = .86 + .16 * math.sin(math.pi * u) + .06 * math.cos(angle * 15 + t * 8 + layer * 2)
+                ring.append((point, sleeve(point), (u, t), dye))
+            guard.append(ring)
+        art.rings(guard, lambda i, j: "Thread" if i in (0, 10) or j in (0, 29) else "Steel", False, side=="r")
+        for column in (8, 22):
+            rivet = guard[9][column][0]
+            angle = lerp(.10, 3.66, column / 30)
+            outward = Vector((0, math.cos(angle), math.sin(angle)))
+            along = Vector((0, -outward.z, outward.y))
+            button = []
+            for height, radius in ((.002, .006), (.006, .004), (.009, .001)):
+                ring = []
+                for index in range(10):
+                    turn = TAU * index / 10
+                    spread = Vector((math.cos(turn) * radius, 0, 0)) + along * math.sin(turn) * radius
+                    point = rivet + outward * height + spread
+                    ring.append((point, sleeve(point), (index / 10, height / .01), .94))
+                button.append(ring)
+            art.rings(button, "Thread", reverse=True)
+
+
 def meret_surgeon_coat(art, neck, chest, depth, waist, spine, collar_weight):
     collar = []
     for index in range(8):
@@ -1985,6 +2120,8 @@ def make_outfit(bone,entry,gender):
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
         if identity=="recruit_sable":
             sable_shoulder(art,a,b,shoulder_rx,sleeve,side)
+        if identity=="oren_bridge":
+            oren_shoulder(art,a,b,shoulder_rx,sleeve,side)
         if identity=="recruit_meret" and side=="l":
             wrap=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*(r-.04)) for t,r in [(.25,1.03),(.28,1.034),(.37,.994),(.41,.97)]])
             tube(art,wrap,lambda i,j:"ScarfStripe" if i==1 and j in (5,9,13) else "Linen",sleeve,plane="x",sides=20,fold=.0018)
@@ -2088,6 +2225,8 @@ def make_outfit(bone,entry,gender):
         bram_riding_clothes(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="sera_road":
         sera_road_clothes(art,neck,chest,depth,spine,collar_weight)
+    elif identity=="oren_bridge":
+        oren_bridge_armor(art,neck,chest,depth,waist,spine)
     elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -2602,6 +2741,12 @@ def generate(entry):
                       "Thread":"c3a470","Pants":"484b47","Fur":"e7debf"}
         road=make_outfit(bone,{**entry,"id":"sera_road","quilt":road_palette["Quilt"]},gender)
         fittings.append(road.object("SeraRoadClothes",armature,road_palette,image))
+    if identity=="oren":
+        bridge_palette={**palette,"Steel":"acafad","Cloth":"40495b","Quilt":"3b4a65","Linen":"384b70",
+                        "ScarfStripe":"293d64","Trim":"79848e","Leather":"775440","SurveySeam":"98714e",
+                        "Thread":"c7ab78","Pants":"383e47"}
+        bridge=make_outfit(bone,{**entry,"id":"oren_bridge","quilt":bridge_palette["Quilt"]},gender)
+        fittings.append(bridge.object("OrenBridgeArmor",armature,bridge_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head
