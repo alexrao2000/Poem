@@ -6,6 +6,8 @@ const MapSurface=preload("res://scripts/map_surface.gd")
 const Fortification=preload("res://scripts/fortification.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
 const WindCloth=preload("res://scripts/wind_cloth.gd")
+const Architecture=preload("res://scripts/architecture.gd")
+const Market=preload("res://scripts/cinderford_market.gd")
 const OAK=Color("5a4437")
 const IRON=Color("41494c")
 const BRASS=Color("b0985e")
@@ -15,6 +17,8 @@ const UPPER=Color("5a728c")
 const WARD=Color("694858")
 const OPEN_ANGLE=1.48
 const LEAVES=["GateLeafLeft","GateLeafRight"]
+const REGISTRY_ROOF_ROWS=[-.82,-.58,-.34,-.10,.21]
+static var registry_canvas: ArrayMesh
 
 static func passages(game) -> Dictionary:
  var gates={}
@@ -88,6 +92,7 @@ static func registry(scenery,parent: Node3D,at: Vector3,size: float,signed: bool
  desk.position=at;desk.scale=Vector3.ONE*size;desk.rotation.y=.13
  var stone=Fortification.wall_paint(Color("9b9689"))
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ registry_shelter(scenery,desk,stone,oak)
  scenery.block(desk,Vector3(0,.10,0),Vector3(1.20,.20,.79),stone).name="RegistryFooting"
  for x in [-.47,.47]:scenery.block(desk,Vector3(x,.46,0),Vector3(.13,.72,.54),stone)
  scenery.block(desk,Vector3(0,.80,0),Vector3(1.25,.096,.65),oak).name="RollCounter"
@@ -100,6 +105,39 @@ static func registry(scenery,parent: Node3D,at: Vector3,size: float,signed: bool
  var seal=scenery.cylinder(desk,Vector3(-.17,.903,.073),.024,.069,LOWER)
  seal.name="TownSeal";seal.visible=signed;seal.set_meta("dynamic",true)
  scenery.cylinder(desk,Vector3(.50,.913,.17),.118,.037,BRASS,.027)
+
+static func registry_shelter(scenery,desk: Node3D,stone,oak):
+ var shelter=Node3D.new();shelter.name="RegistryShelter";desk.add_child(shelter)
+ for side in [-1,1]:
+  var x=side*.66
+  scenery.block(shelter,Vector3(x,.084,-.68),Vector3(.24,.168,.26),stone).name="PostFooting"
+  scenery.block(shelter,Vector3(x,.865,-.68),Vector3(.103,1.43,.104),oak).name="OakPost"
+  scenery.timber_span(shelter,Vector3(x,.99,-.68),Vector3(x,1.36,.145),Vector2(.064,.066),oak).name="CantileverBrace"
+  scenery.timber_span(shelter,Vector3(x,1.63,-.78),Vector3(x,1.36,.19),Vector2(.073,.074),oak).name="Rafter"
+ scenery.block(shelter,Vector3(0,1.61,-.77),Vector3(1.55,.075,.095),oak).name="BackRail"
+ scenery.block(shelter,Vector3(0,1.35,.195),Vector3(1.55,.072,.088),oak).name="FrontRail"
+ scenery.mesh(shelter,registry_roof(),Vector3.ZERO,Vector3.ONE,Market.paint()).name="RegistryCanvas"
+
+static func registry_roof() -> ArrayMesh:
+ if registry_canvas!=null:return registry_canvas
+ var tool=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for stripe in range(7):
+  var left=lerpf(-.81,.81,stripe/7.0)
+  var right=lerpf(-.81,.81,(stripe+1)/7.0)
+  var paint=LOWER if stripe%2==0 else Color("c3b18c")
+  for row in range(1,REGISTRY_ROOF_ROWS.size()):
+   var back=REGISTRY_ROOF_ROWS[row-1];var front=REGISTRY_ROOF_ROWS[row]
+   var high=registry_roof_height(back);var low=registry_roof_height(front)
+   var corners=[Vector3(left,high,back),Vector3(right,high,back),Vector3(right,low,front),Vector3(left,low,front)]
+   Architecture.quad(tool,corners,Vector3(0,front-back,high-low).normalized(),paint.darkened(.027*((row+stripe)%3)))
+  var hem=[Vector3(left,1.39,.21),Vector3(right,1.39,.21),Vector3(right-.013,1.255,.231),Vector3(left+.013,1.255,.231)]
+  Architecture.quad(tool,hem,Vector3(0,.021,.135).normalized(),paint.darkened(.14))
+ registry_canvas=tool.commit()
+ return registry_canvas
+
+static func registry_roof_height(z: float) -> float:
+ var fraction=inverse_lerp(REGISTRY_ROOF_ROWS.front(),REGISTRY_ROOF_ROWS.back(),z)
+ return lerpf(1.69,1.39,fraction)-sin(fraction*PI)*.048
 
 static func map_streets(scenery,parent: Node3D,board: Vector2i):
  var cobbles=scenery.ground_material(1,true)
