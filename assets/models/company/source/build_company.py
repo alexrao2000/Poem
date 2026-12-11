@@ -1015,6 +1015,42 @@ def esme_silver_braid(art, skull, point, fixed, hair_pose):
         lock(art,drop,.0025,.0022,"Thread",fixed,1.08,density=1)
 
 
+def maelin_hospice_braid(art, skull, point, fixed, hair_pose):
+    """Comb the brow into a low plait and bring it over the right shoulder."""
+    for side, count in [(-1, 10), (1, 6)]:
+        for i in range(count):
+            t = i / (count - 1)
+            a = side * (.54 + 1.30 * t)
+            root = skull(.228 - .017 * t, .30 - .21 * t, .018)
+            front = skull(.188 - .021 * t, a * .61, .028)
+            wave = skull(.148 + .011 * math.cos(i), a, .019)
+            tip = skull(.082 + .040 * t, a + side * .26, .010)
+            tone = .85 + .24 * math.sin(i * 1.77) ** 2
+            lock(art, [root, front, wave, tip], .011 + .006 * t, .007, "Hair", fixed, tone)
+
+    center = curve([point(-.097,.030,.128), point(-.111,-.006,.062), point(-.123,-.054,-.017),
+                    point(-.117,-.112,-.083), point(-.102,-.144,-.162),
+                    point(-.106,-.154,-.234), point(-.095,-.146,-.298)], 8)
+    for strand in range(3):
+        path = []
+        for i, p in enumerate(center):
+            t = i / (len(center) - 1)
+            tangent = (center[min(i+1,len(center)-1)] - center[max(0,i-1)]).normalized()
+            side = tangent.cross(Vector((0,1,0))).normalized()
+            front = side.cross(tangent)
+            turn = TAU * (3.55 * t + strand / 3)
+            radius = lerp(.018, .010, t)
+            path.append(p + radius * (side * math.sin(turn) + front * .74 * math.cos(turn)))
+        lock(art, path, .017, .010, "Hair", hair_pose, .89 + .09 * strand, density=1)
+        ridge = [p + Vector((-.003,-.006,0)) for p in path[6:-7]]
+        lock(art, ridge, .004, .0025, "Hair", hair_pose, 1.11, density=1)
+    tie = center[38]
+    for height in (-.006, .001, .008):
+        tube(art, [(tie + Vector((0,0,height+z)), r, r * .89)
+                   for z,r in [(-.004,.016),(-.002,.019),(.002,.019),(.004,.016)]],
+             "HairTie", hair_pose, sides=16)
+
+
 def scalp_coils(art, skull, fixed, hair_edge, fullness=1.0, gray_temples=False):
     """Lay small overlapping coils against the scalp."""
     counts = (27, 24, 21, 16, 13, 9, 6) if gray_temples else (24, 21, 17, 13, 8, 4)
@@ -5124,6 +5160,76 @@ def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
               [(-.043,.0021),(-.040,.0049),(-.034,.0051),(-.029,.0018)]],"Thread",spine,sides=10)
 
 
+def maelin_hospice_clothes(art, neck, chest, torso, spine):
+    """Wrap layered indigo wool and a clasped linen shoulder shawl."""
+    scarf = []
+    for i in range(31):
+        t = i / 30
+        row = []
+        for j in range(72):
+            u = j / 72
+            a = TAU * u
+            face = max(0, math.cos(a))
+            # Diagonal folds rise around her right side and settle at the clasp.
+            fold_phase = TAU * (3.2 * t + .21 * math.sin(a - .64))
+            fold = .006 * math.cos(fold_phase)
+            x = (lerp(.129, .064, t) + fold) * math.sin(a)
+            z = neck.z + lerp(-.159, .029, t) + .045 * (1 - face) * (1 - t)
+            z += .013 * math.sin(a - .37) * math.sin(math.pi * t)
+            radius = lerp(.142, .067, t) + fold
+            y = neck.y - radius * math.cos(a)
+            if face > 0:
+                front = bodice_front_y(torso, x, z, neck.y - .054)
+                blend = 1 - smooth(.32, .71, t)
+                y = lerp(y, min(y, front - .012 + fold), blend * face)
+            p = Vector((x, y, z))
+            tone = .93 + .12 * math.cos(fold_phase) + .025 * math.cos(a * 19 + t * 31)
+            row.append((p, spine(p), (u, t), tone))
+        scarf.append(row)
+    art.rings(scarf, lambda i, j: "ScarfStripe" if i in (1, 10, 19, 28) else "Mantle")
+
+    def shawl_point(t, u):
+        angle = lerp(.27, 2.95, u)
+        fold = .010 * math.sin(u * TAU * 4 + t * 3) * smooth(.10, .84, t)
+        span = lerp(chest * .55, chest * 1.47, t) + fold
+        reach = lerp(.111, .157, t) + fold
+        z = neck.z + lerp(.013, -.199 + .048 * math.sin(angle), t)
+        z += .014 * math.sin(u * TAU * 3 + t * 2) * t
+        return Vector((span * math.sin(angle), neck.y - reach * math.cos(angle), z))
+
+    def shawl_skin(p):
+        arm = .68 * smooth(chest * .66, chest * 1.38, p.x)
+        skin = {joint: value * (1 - arm) for joint, value in spine(p).items()}
+        skin["upperarm_l"] = arm
+        return skin
+
+    shawl = []
+    for i in range(24):
+        t = i / 23
+        row = []
+        for j in range(47):
+            u = j / 46
+            p = shawl_point(t, u)
+            tone = .94 + .13 * math.sin(u * TAU * 4 + t * 3)
+            row.append((p, shawl_skin(p), (u, t), tone))
+        shawl.append(row)
+    art.rings(shawl, lambda i, j: "LinenSeam" if i == 21 or j in (0, 45) else "Linen", False, True)
+
+    clasp = shawl_point(.71, .22)
+    clasp.y = min(clasp.y, -.113) - .011
+    clasp_skin = shawl_skin(clasp)
+    plate = []
+    for radius, depth, rotation in [(.022, .004, 0), (.019, -.003, 0), (.014, -.005, 0),
+                                     (.010, -.006, math.pi / 4), (.001, -.006, math.pi / 4)]:
+        row = []
+        for corner in range(4):
+            a = TAU * corner / 4 + math.pi / 4 + rotation
+            p = clasp + Vector((radius * math.cos(a), depth, radius * math.sin(a)))
+            row.append((p, clasp_skin, (corner / 4, radius), 1.03 - .073 * corner))
+        plate.append(row)
+    art.rings(plate, lambda i, j: ("BrassShadow", "Thread", "BrassShadow", "Jewel")[i])
+
+
 def galen_garden_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Wrap linen and the embroidered garden mantle over the Warden's robe."""
     def front(x,z,relief):
@@ -5425,7 +5531,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -5462,6 +5568,7 @@ def make_outfit(bone,entry,gender):
             if identity=="yuna_palace":return "Linen" if i in (4,8) else "Cloth"
             if identity=="silas_watch":return "WarmPiping" if i in (3,8) else "CoatFacing" if i>=8 else "Cloth"
             if identity=="rhea_officer":return "Linen" if i in (4,8) else "Trim" if i in (0,3) else "Cloth"
+            if identity=="maelin_hospice":return "LinenSeam" if i==9 else "Trim" if i in (7,8) else "Cloth"
             if identity=="vela_lamp":return "Leather" if i>=8 else "Trim" if i==7 else "Linen"
             if identity=="noor_observatory":return "DressBinding" if i in (6,8) else "Cloth"
             if identity=="ari_falconer":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
@@ -5640,6 +5747,8 @@ def make_outfit(bone,entry,gender):
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="esme_abbey":
         esme_abbey_clothes(art,neck,waist,chest,torso,spine,collar_weight)
+    elif identity=="maelin_hospice":
+        maelin_hospice_clothes(art,neck,chest,torso,spine)
     elif identity=="noor_observatory":
         noor_observatory_robes(art,neck,chest,depth,waist,spine)
     elif identity=="vela_lamp":
@@ -5740,6 +5849,7 @@ def make_head(bone,entry,gender):
     elian=entry["id"]=="elian"
     ari=entry["id"]=="ari"
     esme=entry["id"]=="esme"
+    maelin=entry["id"]=="maelin"
     dax=entry["id"]=="dax"
     hale=entry["id"]=="hale"
     rook=entry["id"]=="rook"
@@ -5751,7 +5861,7 @@ def make_head(bone,entry,gender):
     una=entry["id"]=="una"
     cassian=entry["id"]=="cassian"
     rhea=entry["id"]=="rhea"
-    if esme or vela or noor or faye or una or cassian or petra or hale or yuna or ari:hair_style="short"
+    if esme or maelin or vela or noor or faye or una or cassian or petra or hale or yuna or ari:hair_style="short"
     if rhea:hair_style="short"
     if galen:hair_style="bald"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
@@ -5825,6 +5935,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.158,.004,.05,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
+        if maelin:
+            hairline,volume,part,strands=.179,.021,.27,0
         if nell:
             hairline,volume,part,strands=.185,.027,.16,0
         if yuna:
@@ -5994,6 +6106,8 @@ def make_head(bone,entry,gender):
         elian_silver_waves(art,skull,point,fixed,hair_pose)
     elif esme:
         esme_silver_braid(art,skull,point,fixed,hair_pose)
+    elif maelin:
+        maelin_hospice_braid(art,skull,point,fixed,hair_pose)
     elif faye:
         faye_woodland_hair(art,skull,point,fixed,hair_pose)
     elif noor:
@@ -6275,6 +6389,7 @@ def generate(entry):
     if identity=="vela":palette["SeaGlass"]="4e8790"
     if identity=="noor":palette.update({"Hair":"695477","AstrolabeBrass":"dcaf68","StarGlass":"6588c6"})
     if identity=="faye":palette.update({"Hair":"b18a55","HairTie":"496457","Leaf":"4d7256","LeafSpine":"91a07a","Feather":"eee3c9"})
+    if identity=="maelin":palette.update({"Hair":"47312b","HairTie":"9b4f3f"})
     if identity=="una":palette.update({"Pearl":"ece4c9","Hair":"643a2b"})
     if identity=="cassian":palette.update({"Hair":"c8ad7c","Ribbon":"29364d"})
     if identity=="rook":palette.update({"Hair":"514942","SilverHair":"a0988e"})
@@ -6378,6 +6493,13 @@ def generate(entry):
                        "SurveySeam":"72609a","Thread":"c4a25e","Leather":"9c7856","Pants":"645675","Boot":"6a5250"}
         habit=make_outfit(bone,{**entry,"id":"esme_abbey"},gender)
         fittings.append(habit.object("EsmeAbbeyClothes",armature,abbey_palette,image))
+    if identity=="maelin":
+        hospice_palette={**palette,"Cloth":"a14d3e","Trim":"773f37","Mantle":"303a52",
+                         "ScarfStripe":"3b4661","Linen":"e4d6b8","LinenSeam":"b9a483",
+                         "BrassShadow":"77553f","Thread":"c09a61","Jewel":"342c31",
+                         "Leather":"765044","Pants":"51434a","Boot":"583e32"}
+        clothes=make_outfit(bone,{**entry,"id":"maelin_hospice"},gender)
+        fittings.append(clothes.object("MaelinHospiceClothes",armature,hospice_palette,image))
     if identity=="vela":
         keeper_palette={**palette,"Cloth":"e6dac3","Mantle":"30686b","SurveySeam":"75948d",
                         "Thread":"c59c54","Leather":"79533c","Linen":"e8dfcd","SeaGlass":"529f9a",

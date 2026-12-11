@@ -117,6 +117,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   if base:
    var stole=rig.get_node_or_null("WardenStoleAnchor")
    assert("Linen" in materials and "Thread" in materials and (stole==null or not stole.visible))
+ if id=="maelin":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume").mesh
+  var fabrics=range(costume.get_surface_count()).map(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert("ScarfStripe" in fabrics if base else "ScarfStripe" not in fabrics)
+  if base:
+   assert("LinenSeam" in fabrics and "Jewel" in fabrics and not layer.identity.cloak.anchor.visible)
+  var head=rig.get_node("CompanyHead").mesh
+  assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="HairTie"))
  if id=="bram":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")

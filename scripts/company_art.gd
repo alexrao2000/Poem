@@ -51,6 +51,7 @@ const BASE_OUTFITS={
  "yuna":["Duelist","YunaPalaceJacket"],
  "silas":["Duelist","SilasWatchCoat"],
  "esme":["Warden","EsmeAbbeyClothes"],
+ "maelin":["Warden","MaelinHospiceClothes"],
 }
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 

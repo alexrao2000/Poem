@@ -72,6 +72,8 @@ Silas’s unpromoted Duelist selects `SilasWatchCoat`. The standing collar frame
 
 Esme’s unpromoted Warden selects `EsmeAbbeyClothes`. The veil blends from the head to the upper spine. The embroidered stole and bell pendant follow the torso, and the brass sleeve bands follow the arms. Both Warden promotions use the standard company costume. Her silver braid falls over her right shoulder, with the loose end weighted to the upper spine. The crown band and earrings follow the head joint in all three outfits.
 
+Maelin’s unpromoted Warden selects `MaelinHospiceClothes`. The folds in her indigo scarf follow the upper back. Her clasped linen shawl follows the chest and left arm. The loose end of her right-shoulder plait blends into the upper spine. Luminary and Wayfarer use the standard company costume and share her portrait face map and russet hair ties.
+
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 
 Godot builds the animated head beside that sculpt. The brow, cheek, muzzle and lip share a painted surface. The ears, low-profile eyes, forelock and bridle follow the head joint. Jory’s mount has a blaze and Bram’s has a shorter forehead star. The mane follows the crest and the tail has its own tapered locks. Edit the head in `scripts/mount_head.gd`, the hair in `scripts/mount_hair.gd` and the assembly in `scripts/mount_visuals.gd`.
