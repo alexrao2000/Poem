@@ -36,6 +36,8 @@ Mara’s unpromoted Corsair selects `MaraRiverCoat`. The brass-edged coat collar
 
 Dax’s unpromoted Corsair selects `DaxQuayClothes`, with a folded indigo scarf, brass buckles and doubled hemp line. Both straps follow his torso. Stormbreaker and Trailguard use the standard company costume. All three share his rounder shaved crown and full beard.
 
+Vela’s unpromoted Arcanist selects `VelaLightkeeperClothes`. The embroidered cape collar and lighthouse clasp follow the torso, and the long cape keeps its animation. The braid runs over her right shoulder and weights into the upper spine, with the gold circlet and sea-glass earrings following the head. Star Sage and Spellwarden use the standard costume with the same head.
+
 Tarin’s unpromoted Arcanist selects `TarinObservatoryCoat`. Its high indigo collar, folded linen, shoulder embroidery and linked chart clasps share the original torso and arm joints. His existing robe and folio remain in use. Star Sage and Spellwarden use the standard company costume.
 
 Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf, brass waymark, and leather dispatch harness. Both Duelist promotions use the standard company costume. All three outfits retain the original blue cape animation and share the asymmetric fringe and gold hoop fitted to the head joint.
