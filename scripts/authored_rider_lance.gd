@@ -1,6 +1,7 @@
 extends "res://scripts/authored_lance.gd"
-## Elian collects his mount and lifts the lance before lowering it into the shared thrust.
+## Company riders bring the lance into the same fitted thrust from distinct preparations.
 const ELIAN_PREPARATION="ElianCollectsTheReins"
+const BRAM_PREPARATION="BramSetsThePoint"
 const GRIP_PATH="Armature/Skeleton3D/WeaponHand/Grip:"
 var rein_pad=Vector3.ZERO
 var slump=0.0
@@ -47,28 +48,37 @@ func configure_animations(player: AnimationPlayer) -> String:
   track=animation.add_track(Animation.TYPE_POSITION_3D);animation.track_set_path(track,path);animation.track_insert_key(track,0,seat)
  return ""
 
-func install_elian_preparation(player: AnimationPlayer,poses: Dictionary) -> String:
+func install_mounted_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -> String:
+ var elian=id=="elian"
+ var name_value=ELIAN_PREPARATION if elian else BRAM_PREPARATION
  var source=player.get_animation(poses.windup.clip)
  var clip=source.duplicate(true)
  var lift_track=clip.find_track(NodePath(GRIP_PATH+"lift"),Animation.TYPE_VALUE)
- if lift_track<0:return "Elian’s mounted preparation needs a lance lift track."
+ if lift_track<0:return name_value+" needs a lance lift track."
  for index in range(clip.track_get_key_count(lift_track)-1,-1,-1):clip.track_remove_key(lift_track,index)
- var raise_track=clip.add_track(Animation.TYPE_VALUE)
- clip.track_set_path(raise_track,NodePath(GRIP_PATH+"rider_finish"))
+ var grip_track=clip.add_track(Animation.TYPE_VALUE)
+ clip.track_set_path(grip_track,NodePath(GRIP_PATH+("rider_finish" if elian else "couch")))
  var brace_track=clip.add_track(Animation.TYPE_VALUE)
  clip.track_set_path(brace_track,NodePath("../Mount:brace"))
  for frame in range(61):
   var phase=frame/60.0
   var time=lerpf(poses.windup.from,poses.windup.to,phase)
-  var collection=smoothstep(0.0,.32,phase)*(1.0-smoothstep(.39,.86,phase))
-  var raise_weight=smoothstep(0.0,.29,phase)*(1.0-smoothstep(.33,.60,phase))
-  clip.track_insert_key(lift_track,time,smoothstep(.21,1.0,phase))
-  clip.track_insert_key(raise_track,time,raise_weight*.89)
-  clip.track_insert_key(brace_track,time,Vector3(.105,-.031,-.059)*collection)
- if player.get_animation_library("").add_animation(ELIAN_PREPARATION,clip)!=OK:
-  return "Could not install Elian’s mounted preparation."
- poses.windup.clip=ELIAN_PREPARATION
- poses.windup.duration=.47
+  if elian:
+   var collection=smoothstep(0.0,.32,phase)*(1.0-smoothstep(.39,.86,phase))
+   var raise_weight=smoothstep(0.0,.29,phase)*(1.0-smoothstep(.33,.60,phase))
+   clip.track_insert_key(lift_track,time,smoothstep(.21,1.0,phase))
+   clip.track_insert_key(grip_track,time,raise_weight*.89)
+   clip.track_insert_key(brace_track,time,Vector3(.105,-.031,-.059)*collection)
+  else:
+   var settle=smoothstep(.09,.43,phase)*(1.0-smoothstep(.58,.94,phase))
+   var tuck=smoothstep(.10,.47,phase)*(1.0-smoothstep(.61,1.0,phase))
+   clip.track_insert_key(lift_track,time,smoothstep(.06,.68,phase))
+   clip.track_insert_key(grip_track,time,tuck*.87)
+   clip.track_insert_key(brace_track,time,Vector3(-.077,-.038,-.059)*settle)
+ if player.get_animation_library("").add_animation(name_value,clip)!=OK:
+  return "Could not install "+name_value+"."
+ poses.windup.clip=name_value
+ poses.windup.duration=.47 if elian else .42
  return ""
 
 func combat_pose(key: String):

@@ -6,14 +6,23 @@ func _initialize():
 func run():
  var world=Node3D.new();root.add_child(world)
  var rules=load("res://scripts/rules.gd").new()
- var elian=rules.roster.filter(func(member):return member.id=="elian")[0].duplicate(true)
- elian.team="player";elian.item="iron_lance"
  var models=load("res://scripts/debug_source_models.gd").new(["rider_male"])
+ for id in ["elian","bram"]:
+  var rider=rules.roster.filter(func(member):return member.id==id)[0].duplicate(true)
+  rider.team="player";rider.item="iron_lance"
+  await verify_mounted_preparation(world,models,rider)
+ world.queue_free();await process_frame
+ print("PASS: Elian’s raised lance and Bram’s low preparation, reins and hoof contact through 732 poses, and the exact fitted carry and thrust endpoints")
+ await super.run()
+
+func verify_mounted_preparation(world: Node3D,models,rider: Dictionary):
+ var elian=rider.id=="elian"
  for promotion in ["","outrider","iron_lancer"]:
-  elian.promotion=promotion
-  var actor=models.build(world,elian,Vector3.ZERO,true)
+  rider.promotion=promotion
+  var actor=models.build(world,rider,Vector3.ZERO,true)
   assert(actor!=null and models.models.issues.is_empty())
-  assert(actor.poses.windup.clip==actor.equipment.ELIAN_PREPARATION and actor.poses.windup.duration==.47)
+  assert(actor.poses.windup.clip==(actor.equipment.ELIAN_PREPARATION if elian else actor.equipment.BRAM_PREPARATION))
+  assert(actor.poses.windup.duration==(.47 if elian else .42))
   assert(actor.poses.critical_windup.clip=="LanceWindup")
   var mount=actor.mount;mount.set_process(false)
   await process_frame
@@ -26,6 +35,7 @@ func run():
    var original=actual.duplicate();original.clip="LanceWindup"
    actor.poses.windup=original
    sample(actor,"windup",0.0);var carry=visible_tip.global_position
+   sample(actor,"windup",.55);var natural_tip=visible_tip.global_position
    sample(actor,"windup",1.0);var ready=visible_tip.global_position
    actor.poses.windup=actual
    var previous_tip=Vector3.ZERO
@@ -35,7 +45,9 @@ func run():
     var separation=tip.distance_to(previous_tip)
     if step>0:assert(separation<.21 and tip.y>.6,"Step %d, lance moved %.3f m, tip height %.3f m"%[step,separation,tip.y])
     if step==0:assert(tip.distance_to(carry)<.0001,"First frame matches carry")
-    if step==18:assert(tip.y>carry.y+.19 and mount.brace.x>.08,"Elian raises the lance while the horse collects")
+    if elian and step==18:assert(tip.y>carry.y+.19 and mount.brace.x>.08,"Elian raises the lance while the horse collects")
+    if not elian and step==33:
+     assert(tip.y<natural_tip.y-.25 and mount.brace.x<-.06,"Bram brings the lance down early with his weight forward")
     if step==60:assert(tip.distance_to(ready)<.0001 and mount.brace==Vector3.ZERO,"The last frame restores the shared lance pose")
     assert(absf(mount.ground_contact_position().y)<.001,"The planted horse retains ground contact")
     var pad=actor.socket_position("rein_grip")
@@ -44,11 +56,8 @@ func run():
    sample(actor,"strike",1.0)
    assert(visible_tip.global_position.distance_to(target)<.006)
   actor.queue_free();await process_frame
-  elian.dismounted=true
-  var infantry=models.build(world,elian,Vector3.ZERO,true)
+  rider.dismounted=true
+  var infantry=models.build(world,rider,Vector3.ZERO,true)
   assert(infantry.poses.windup.clip=="LanceWindup" and infantry.get("mount")==null)
   infantry.queue_free();await process_frame
-  elian.dismounted=false
- world.queue_free();await process_frame
- print("PASS: Elian’s higher lance carry, braced mount, reins and hoof contact through 366 samples, and the exact shared lance endpoints")
- await super.run()
+  rider.dismounted=false
