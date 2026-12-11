@@ -19,7 +19,7 @@ const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
-const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","Hood","Mask","Indigo wool"]
+const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
@@ -28,6 +28,7 @@ const BASE_OUTFITS={
  "bram":["Rider","BramRidingClothes"],
  "una":["Rider","UnaEmbassyCoat"],
  "sera":["Ranger","SeraRoadClothes"],
+ "faye":["Ranger","FayeWoodlandClothes"],
  "oren":["Knight","OrenBridgeArmor"],
  "rook":["Knight","RookAbbeyArmor"],
  "ivo":["Warden","IvoInfirmaryClothes"],

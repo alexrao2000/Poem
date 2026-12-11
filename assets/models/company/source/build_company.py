@@ -473,6 +473,117 @@ def una_embassy_hair(art, skull, point, fixed):
                    [(-.9,.43),(-.47,.89),(0,1),(.47,.89),(.9,.43)]],"Pearl",fixed,sides=12)
 
 
+def faye_woodland_hair(art, skull, point, fixed, hair_pose):
+    """Sweep the honey-blond hair around the feather pin into a loose braid."""
+    for side, count in [(-1, 9), (1, 8)]:
+        for index in range(count):
+            t = index / (count - 1)
+            angle = side * lerp(.38, 1.87, t)
+            path = [
+                skull(.234 - .015*t, .34 - .37*t, .012),
+                skull(.216 - .020*t, angle*.56, .031),
+                skull(.167 - .022*t, angle + .12*side, .031),
+                skull(.135 - .040*t, angle + .20*side, .015),
+            ]
+            shade = .81 + .20 * math.sin(index*1.47 + side)**2
+            lock(art, path, .011 + .003*t, .0069, "Hair", fixed, shade)
+            lock(art, [p + Vector((0,-.003,.004)) for p in path[1:]],
+                 .0034, .0021, "Hair", fixed, shade + .15)
+
+    nape = []
+    for row in range(12):
+        t = row/11
+        strip = []
+        for index in range(41):
+            u = index/40
+            angle = lerp(1.05,5.19,u)
+            edge = .024+.059*abs(math.cos(math.pi*u))**2 + .005*math.sin(u*47)
+            z = lerp(edge,.179,t)
+            added = .012+.003*math.cos(u*74+t*1.8)*math.sin(math.pi*t)
+            point_on_hair = skull(z,angle,added) + Vector((0,.002,.006*t))
+            tone = .81+.11*math.cos(u*74+t*1.8)+.08*math.sin(u*13)
+            strip.append((point_on_hair,fixed(point_on_hair),(u,t),tone))
+        nape.append(strip)
+    art.rings(nape,"Hair",False)
+    for index in range(9):
+        t = index/8
+        angle = lerp(.93,4.70,t)
+        back = [skull(.171,angle,.025),skull(.114,angle+.04,.021),
+                skull(.071,angle+.15,.017),skull(.054+.011*math.sin(index*2.1),angle+.22,.010)]
+        lock(art,back,.010,.0052,"Hair",fixed,.80+.055*(index%4))
+        lock(art,[p+Vector((0,.003,.002)) for p in back[1:]],
+             .0029,.0018,"Hair",fixed,.86+.039*(index%4))
+
+    center = curve([
+        point(-.107,.041,.151), point(-.130,.022,.090),
+        point(-.133,-.016,.026), point(-.130,-.075,-.042),
+        point(-.113,-.113,-.121), point(-.101,-.136,-.186),
+        point(-.096,-.141,-.256),
+    ], 9)
+    for strand in range(3):
+        points = []
+        for index, position in enumerate(center):
+            t = index / (len(center) - 1)
+            tangent = (center[min(index+1,len(center)-1)] - center[max(index-1,0)]).normalized()
+            across = tangent.cross(Vector((0,1,0))).normalized()
+            face = across.cross(tangent)
+            turn = TAU * (3.65*t + strand/3)
+            radius = lerp(.0195,.011,t)
+            points.append(position + radius*(across*math.sin(turn) + face*math.cos(turn)))
+        tone = .82 + .084*strand
+        lock(art, points, .0167, .0122, "Hair", hair_pose, tone, density=1)
+        lock(art, [p + Vector((-.003,-.008,.002)) for p in points[3:-4]],
+             .0033, .0027, "Hair", hair_pose, tone + .15, density=1)
+        lock(art, [p + Vector((.003,-.005,-.004)) for p in points[6:-3]],
+             .0025, .0017, "Hair", hair_pose, tone - .07, density=1)
+    tie = center[-1]
+    for index in range(3):
+        band = tie + Vector((0,0,.010-.007*index))
+        tube(art, [(band + Vector((0,0,z)), w, w*.91)
+                   for z, w in [(-.003,.018),(-.001,.022),(.002,.022),(.004,.019)]],
+             "HairTie" if index==1 else "Thread", hair_pose, sides=20)
+    for index in range(6):
+        side = (index-2.5)/2.5
+        tail = [tie + Vector((side*.015,-.002,0)),
+                tie + Vector((side*.021,-.003,-.026)),
+                tie + Vector((side*.024 + .005,-.009,-.054+.004*index))]
+        lock(art, tail, .0061,.004, "Hair", hair_pose, .81 + .040*index)
+    for index in range(4):
+        offset = index*.006
+        loose = [skull(.211-offset,.48,.023), skull(.177-offset,.76,.024),
+                 point(.111+offset,-.031,.094), point(.124+offset,-.052,.033),
+                 point(.124+offset,-.073,-.008), point(.104+offset,-.098,-.040+.005*index)]
+        lock(art, loose, .0063 - index*.0011, .0037, "Hair", fixed, .89+index*.048)
+
+    pin = skull(.133,-1.32,.038) + Vector((-.002,-.006,.016))
+    for index, (direction, length, width, material) in enumerate((
+        ((-.097,.024,.062),.104,.015,"Leaf"),
+        ((-.096,-.012,.017),.093,.013,"Feather"),
+        ((-.050,.044,-.047),.071,.011,"Leaf"),
+    )):
+        axis = Vector(direction).normalized()
+        across = axis.cross(Vector((0,1,0))).normalized()
+        rows = []
+        for row in range(19):
+            t = row/18
+            mid = pin + axis*(length*t) + Vector((0,-.005*math.sin(math.pi*t),0))
+            span = width * max(.003,math.sin(math.pi*t))**.73
+            feather = []
+            for column in range(7):
+                u = column/3 - 1
+                notch = 1 - .12 * abs(u) * math.sin(t*76+index)
+                vertex = mid + across*(u*span*notch) + Vector((0,.006*u*u,0))
+                feather.append((vertex,fixed(vertex),(column/6,t),.86+.17*math.cos(t*32+u*2)))
+            rows.append(feather)
+        art.rings(rows, material, False)
+        lock(art, [pin + axis*(length*t) + Vector((0,-.008,0)) for t in (0,.35,.72,.94)],
+             .0017, .0012, "Thread" if index==1 else "LeafSpine", fixed)
+    button = pin + Vector((0,-.006,0))
+    tube(art, [(button + Vector((0,0,z)), w,w*.84)
+               for z,w in [(-.006,.003),(-.004,.008),(0,.008),(.004,.003)]],
+         "Thread",fixed,sides=12)
+
+
 def vela_lightkeeper_hair(art, skull, point, fixed, hair_pose):
     """Keep Vela’s broad side braid, with a loose lock over the opposite cheek."""
     for side,count in [(-1,9),(1,7)]:
@@ -2756,6 +2867,123 @@ def bram_riding_clothes(art, neck, chest, depth, waist, spine, collar_weight):
         lock(art, [point, corners[(index+1) % 4]], .0052, .0045, "Thread", spine)
 
 
+def faye_woodland_clothes(art, neck, chest, depth, waist, spine, collar_weight):
+    """Fold a green ranger's mantle over her padded shirt and carrying strap."""
+    for side in (-1, 1):
+        linen = []
+        for index in range(18):
+            t = index/17
+            width = lerp(.030,.067,math.sin(math.pi*t)**.75)
+            row = []
+            for column in range(17):
+                u = column/16
+                x = side*(.011 + width*u)
+                y = .023 - depth*lerp(.94,1.120,math.sin(math.pi*t*.73))
+                y += .006*u*u + .0022*math.cos(u*76+t*6)
+                point = Vector((x,y,neck.z-.108-.276*t))
+                row.append((point,spine(point),(u,t),.92+.064*math.sin(t*30-u*12)))
+            linen.append(row)
+        art.rings(linen,lambda i,j:"LinenSeam" if j in (0,15) else "Linen",False,side>0)
+
+    strap = []
+    for index in range(22):
+        t = index/21
+        z = lerp(neck.z-.092,waist-.020,t)
+        x = lerp(chest*.72,-chest*.55,t)
+        y = .023-depth*(1.12+.12*math.sin(math.pi*t)-.13*t)
+        for_shoulder = .015*(1-smooth(.0,.18,t))
+        row = []
+        for column in range(8):
+            u = column/7
+            point = Vector((x+.035*(u-.5),y+for_shoulder-.003*math.sin(math.pi*u),z))
+            row.append((point,spine(point),(u,t),.88+.095*math.cos(u*9+t*13)))
+        strap.append(row)
+    art.rings(strap,lambda i,j:"Thread" if j in (0,6) else "Leather",False)
+
+    wrap = []
+    for row in range(25):
+        t = row/24
+        ring = []
+        for index in range(52):
+            u = index/52
+            a = TAU*u
+            front = max(0,math.cos(a-.35))
+            back = max(0,-math.cos(a))
+            folded = .010 * math.sin(t*TAU*2.7 + a*1.3)
+            width = lerp(.063,.124,t) + folded
+            reach = lerp(.063,.093+depth*.38*front-.009*back,t) + folded
+            drop = t*(.080+.116*front**2-.026*back)
+            point = Vector((width*math.sin(a)+.022*t*front,
+                            lerp(neck.y,.021,t)-math.cos(a)*reach,
+                            neck.z+.030-drop+.012*t*math.sin(a*1.8+t*5)))
+            hold = 1-smooth(.08,.44,t)
+            pose = {joint:value*(1-hold) for joint,value in spine(point).items()}
+            for joint,value in collar_weight(point).items():
+                pose[joint] = pose.get(joint,0) + value*hold
+            tone = .89 + .128*math.sin(t*TAU*2.7+a*1.3) + .062*math.cos(a*12-t*7)
+            ring.append((point,pose,(u,t),tone))
+        wrap.append(ring)
+    art.rings(wrap,lambda i,j:"MantleFold" if i in (13,22) else "Mantle",reverse=True)
+
+    def mantle(t,a,relief=0.0):
+        front = max(0,math.cos(a))
+        back = max(0,-math.cos(a))
+        side = abs(math.sin(a))
+        fold = .007*math.sin(a*9+t*9)*math.sin(math.pi*t)**.7
+        span = lerp(.080,chest*(1.24+.11*side),t)+fold+relief
+        reach = lerp(.084,depth*(1.28+.20*front+.23*back),t)+fold+relief
+        drop = .108+.104*side+.162*back+.013*math.sin(a)
+        return Vector((span*math.sin(a),neck.y-reach*math.cos(a),
+                       neck.z+.030+.037*back-drop*t+.008*math.sin(3*a+t*5)))
+
+    def mantle_skin(point):
+        arm = .62 * smooth(chest*.70,chest*1.39,abs(point.x))
+        pose = {joint:value*(1-arm) for joint,value in spine(point).items()}
+        pose["upperarm_l" if point.x>0 else "upperarm_r"] = arm
+        return pose
+
+    wool = []
+    for index in range(23):
+        t = index/22
+        ring=[]
+        for column in range(85):
+            u=column/84
+            a=lerp(.53,TAU-.66,u)
+            point=mantle(t,a)
+            tone=.89+.104*math.sin(a*9+t*9)+.052*math.sin(a*17+t*3)
+            ring.append((point,mantle_skin(point),(u,t),tone))
+        wool.append(ring)
+    art.rings(wool,lambda i,j:"Thread" if i==20 or j in (0,83) else
+              "MantleFold" if i in (19,21) or j in (1,82) else "Mantle",False,True)
+
+    for a in (.84,1.46,2.10,2.73,3.28,3.85,4.43,5.02,5.56):
+        stem = [mantle(.64+.24*t,a+.030*math.sin(math.pi*t),.003)
+                for t in (0,.25,.50,.75,1)]
+        lock(art,stem,.0014,.0012,"Thread",mantle_skin)
+        for index in range(4):
+            t=.681+.045*index
+            s=-1 if index%2 else 1
+            lock(art,[mantle(t,a,.003),mantle(t+.022,a+.045*s,.004),
+                      mantle(t+.047,a+.059*s,.003)],.0015,.0011,"Thread",mantle_skin)
+
+    pin = mantle(.72, .89, .012)
+    face = Vector((.34,-.94,0))
+    across = Vector((-face.y,face.x,0))
+    plate = []
+    for index,(radius,relief) in enumerate([(.001,.006),(.014,.006),(.020,.010),(.023,.006)]):
+        ring = []
+        for column in range(30):
+            a=TAU*column/30
+            point = pin + face*relief + radius*(across*math.sin(a)+Vector((0,0,math.cos(a))))
+            ring.append((point,mantle_skin(point),(column/30,index/3),.91+.12*math.cos(a*7)))
+        plate.append(ring)
+    art.rings(plate,lambda i,j:"Leather" if i==0 else "Thread")
+    for sign in (-1,1):
+        motif = [pin + face*.014 + across*(sign*x) + Vector((0,0,z))
+                 for x,z in [(0,-.010),(.003,-.002),(.010,.003),(.013,.010)]]
+        lock(art,motif,.0017,.0011,"Thread",mantle_skin)
+
+
 def sera_road_clothes(art, neck, chest, depth, spine, collar_weight):
     """Fit Sera's indigo neckerchief, folded hood and road compass."""
     scarf = []
@@ -3652,7 +3880,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","dax_quay","vela_lamp"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","dax_quay","vela_lamp","faye_woodland"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -3708,8 +3936,8 @@ def make_outfit(bone,entry,gender):
         if identity=="recruit_meret" and side=="l":
             wrap=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*(r-.04)) for t,r in [(.25,1.03),(.28,1.034),(.37,.994),(.41,.97)]])
             tube(art,wrap,lambda i,j:"ScarfStripe" if i==1 and j in (5,9,13) else "Linen",sleeve,plane="x",sides=20,fold=.0018)
-        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road","mara_river","nell_courier","cassian_field"}:
-            hunter=identity in {"cale","sera_road","mara_river","nell_courier"}
+        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road","mara_river","nell_courier","cassian_field","faye_woodland"}:
+            hunter=identity in {"cale","sera_road","mara_river","nell_courier","faye_woodland"}
             def cap_point(t,angle,relief=0):
                 center=a.lerp(b,lerp(-.14,.42 if hunter else .49,t))
                 size=shoulder_rx*(.89+(.32 if hunter else .42)*math.sin(t*math.pi*.79))+relief
@@ -3726,7 +3954,7 @@ def make_outfit(bone,entry,gender):
                     p=cap_point(t,angle)
                     row.append((p,sleeve(p),(j/26,t),.91+.12*math.cos(angle*3+t*4)))
                 shoulder.append(row)
-            art.rings(shoulder,lambda i,j:"Thread" if i in (0,10) or j in (0,25) else "Leather" if hunter else "Steel",
+            art.rings(shoulder,lambda i,j:"Thread" if i in (0,10) or j in (0,25) else "Trim" if identity=="faye_woodland" else "Leather" if hunter else "Steel",
                       wrapped=False,reverse=side=="r")
             if identity=="cassian_field":
                 for seam in (.73,.83,.92):
@@ -3823,6 +4051,8 @@ def make_outfit(bone,entry,gender):
         una_embassy_coat(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="bram_riding":
         bram_riding_clothes(art,neck,chest,depth,waist,spine,collar_weight)
+    elif identity=="faye_woodland":
+        faye_woodland_clothes(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="sera_road":
         sera_road_clothes(art,neck,chest,depth,spine,collar_weight)
     elif identity=="rook_abbey":
@@ -3924,9 +4154,10 @@ def make_head(bone,entry,gender):
     dax=entry["id"]=="dax"
     rook=entry["id"]=="rook"
     vela=entry["id"]=="vela"
+    faye=entry["id"]=="faye"
     una=entry["id"]=="una"
     cassian=entry["id"]=="cassian"
-    if esme or vela or una or cassian:hair_style="short"
+    if esme or vela or faye or una or cassian:hair_style="short"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -4004,6 +4235,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.187,.023,.23,0
         if vela:
             hairline,volume,part,strands=.179,.027,.24,0
+        if faye:
+            hairline,volume,part,strands=.179,.026,-.19,0
         if una:
             hairline,volume,part,strands=.183,.029,.20,0
         if cassian:
@@ -4033,7 +4266,7 @@ def make_head(bone,entry,gender):
                     wave=math.cos(13*a+7*t+1.15*math.sin(4*a-4*t))
                     p+=Vector((math.sin(a),-math.cos(a),.67))*(.0041*wave*math.sin(math.pi*t)**.62)
                     dye=.91+.12*wave+.067*math.cos(a*8+t*5)
-                if esme or vela or una or cassian:
+                if esme or vela or faye or una or cassian:
                     wave=math.cos(a*16+t*6+math.sin(a*4-t*3))
                     p+=Vector((math.sin(a),-math.cos(a),.56))*(.0033*wave*math.sin(math.pi*t)**.60)
                     dye=.90+.11*wave+.059*math.cos(a*7+t*5)
@@ -4141,6 +4374,8 @@ def make_head(bone,entry,gender):
         nell_waves(art,skull,point,fixed)
     elif esme:
         esme_silver_braid(art,skull,point,fixed,hair_pose)
+    elif faye:
+        faye_woodland_hair(art,skull,point,fixed,hair_pose)
     elif vela:
         vela_lightkeeper_hair(art,skull,point,fixed,hair_pose)
     elif una:
@@ -4401,6 +4636,7 @@ def generate(entry):
     if identity=="nell":palette["Hair"]="403534"
     if identity=="esme":palette["Hair"]="cbc7bf"
     if identity=="vela":palette["SeaGlass"]="4e8790"
+    if identity=="faye":palette.update({"Hair":"b18a55","HairTie":"496457","Leaf":"4d7256","LeafSpine":"91a07a","Feather":"eee3c9"})
     if identity=="una":palette.update({"Pearl":"ece4c9","Hair":"643a2b"})
     if identity=="cassian":palette.update({"Hair":"c8ad7c","Ribbon":"29364d"})
     if identity=="rook":palette.update({"Hair":"514942","SilverHair":"a0988e"})
@@ -4433,6 +4669,12 @@ def generate(entry):
                         "Linen":"d6caba","Leather":"8d694c","Thread":"c7a575","Pants":"514d41"}
         riding=make_outfit(bone,{**entry,"id":"bram_riding"},gender)
         fittings.append(riding.object("BramRidingClothes",armature,riding_palette,image))
+    if identity=="faye":
+        woodland_palette={**palette,"Cloth":"526448","Trim":"647153","Mantle":"537456",
+                          "MantleFold":"647f5f","Linen":"cebda1","LinenSeam":"9f805c",
+                          "Leather":"78573c","Thread":"b69a69","Pants":"3e453f"}
+        woodland=make_outfit(bone,{**entry,"id":"faye_woodland"},gender)
+        fittings.append(woodland.object("FayeWoodlandClothes",armature,woodland_palette,image))
     if identity=="sera":
         road_palette={**palette,"Cloth":"785640","Quilt":"655b50","Trim":"655547","Mantle":"697252",
                       "SurveySeam":"858063","Linen":"314775","ScarfStripe":"384a67","Leather":"7c5940",

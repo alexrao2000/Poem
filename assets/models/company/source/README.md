@@ -28,6 +28,8 @@ Bram’s unpromoted Rider selects the `BramRidingClothes` mesh in his GLB. Its w
 
 Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerchief, green hood, leather shoulder guards, and a feather hung from her brass compass. The old preview clasp is hidden under this fitting. Her promoted and transferred outfits use the standard costume, and the Ranger’s quiver, bow and draw motions use their existing sockets and joints.
 
+Faye’s unpromoted Ranger selects `FayeWoodlandClothes`. Her green mantle, sewn branch motifs, carrying strap and shoulder guards follow the existing Ranger joints. Sharpshooter and Pathfinder use the standard costume. All three share the new braid, feather pin and original face map.
+
 Oren’s unpromoted Knight selects `OrenBridgeArmor`. The skinned breastplate and overlapping pauldrons replace their generic armor, and the scarf folds around the collar and breastplate. His shield, cape, lance and lower armor use their established attachments. Both Knight promotions and class transfers select the standard company costume.
 
 Rook’s unpromoted Knight selects `RookAbbeyArmor`. The nicked breastplate, layered blue scarf and pewter clasps move with his torso while the overlapping upper plates move with his shoulders. The shield, lance and lower armor use their existing mounts. Both promotions keep their standard costumes and share the cropped waves, silver temples and short beard.
