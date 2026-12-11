@@ -40,6 +40,8 @@ Vela’s unpromoted Arcanist selects `VelaLightkeeperClothes`. The embroidered c
 
 General Kest wears a pointed steel visor with a continuous eye slit, brass hinges and two neck plates. His pale horsehair bends toward the upper spine as it falls behind the helmet. The fittings use his existing Knight skeleton, pike and shield.
 
+Una’s unpromoted Rider selects `UnaEmbassyCoat` on horseback and on foot. The embroidered cream sleeves follow the arms, and the salmon scarf and pewter clasp follow the torso. Both promotions keep their standard costume. All three share the chignon, laurel comb and pearls.
+
 Tarin’s unpromoted Arcanist selects `TarinObservatoryCoat`. Its high indigo collar, folded linen, shoulder embroidery and linked chart clasps share the original torso and arm joints. His existing robe and folio remain in use. Star Sage and Spellwarden use the standard company costume.
 
 Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf, brass waymark, and leather dispatch harness. Both Duelist promotions use the standard company costume. All three outfits retain the original blue cape animation and share the asymmetric fringe and gold hoop fitted to the head joint.

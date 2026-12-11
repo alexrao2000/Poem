@@ -109,6 +109,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    assert("Linen" in materials and "Thread" in materials and "Leather" in materials)
    assert(layer.identity.armor.anchors.all(func(anchor):return not anchor.visible))
   assert(actor.mount!=null and actor.mount.visible)
+ if id=="una":
+  var base=unit.get("promotion","").is_empty()
+  var coat=rig.get_node("CompanyCostume")
+  var fabric=range(coat.mesh.get_surface_count()).map(func(slot):return coat.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  var head=rig.get_node("CompanyHead")
+  var hair=range(head.mesh.get_surface_count()).map(func(slot):return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("PewterThread" in fabric)==base and "Pearl" in hair and layer.identity.cloak.anchor.visible)
+  if base:assert("Mantle" in fabric and "WineLining" in fabric and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible))
+  assert(actor.mount!=null and actor.mount.visible)
  if id=="sera":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
