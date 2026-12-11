@@ -26,6 +26,7 @@ func run():
  var paper=Book.page_material();assert(paper==Book.page_material(),"Printed pages share one original generated texture")
  var image=paper.albedo_texture.get_image()
  assert(image.get_width()==128 and image.get_height()==192 and image.has_mipmaps())
+ verify_page_stacks()
  var units=[]
  for source in rules.roster.filter(func(u):return u.weapon=="magic"):
   for promotion in [""]+rules.promotions.filter(func(p):return p.base==source.job).map(func(p):return p.id):
@@ -42,7 +43,9 @@ func run():
     var skin=actor.bones[hand_key].find_children("*","MeshInstance3D",true,false)[0].material_override
     assert(skin.next_pass!=fighters.Outline.material() and skin.next_pass.get_shader_parameter("width")<=.0015,"Finger outlines remain thinner than the gaps between digits")
    assert(book.has_node("LeftLeaf") and book.has_node("RightLeaf"),"Both splayed page groups retain their authored transforms after batching")
-   var printed=actor.find_children("*","MeshInstance3D",true,false).filter(func(mesh):return mesh.material_override.get_meta("no_character_outline",false))
+   var printed=actor.find_children("*","MeshInstance3D",true,false).filter(func(mesh):
+    var material=mesh.material_override as StandardMaterial3D
+    return material!=null and material.albedo_texture==paper.albedo_texture)
    assert(printed.size()==1 and printed[0].material_override.next_pass==null,"Printed pages batch together without an opaque outline shell")
    assert(printed[0].material_override.albedo_texture==paper.albedo_texture,"Every costume retains the original page texture")
    for key in ["idle","advance","windup","critical_windup","strike","recover","guard","hit","evade"]:
@@ -73,6 +76,26 @@ func run():
  stage.queue_free();await process_frame
  print("PASS: mirrored closed gloves, grip clearance and wrist poses; %d caster pose samples, left-hand open folios, shared original printed pages, free-hand spell sockets, facing/costume isolation and batching-safe materials"%poses)
  quit()
+
+func verify_page_stacks():
+ assert(Book.cover_mesh()==Book.cover_mesh() and Book.edge_material().albedo_texture.get_image().has_mipmaps())
+ for side in [-1,1]:
+  var page=Book.page_meshes(side)
+  assert(page.face==Book.page_meshes(side).face and page.edges==Book.page_meshes(side).edges)
+  assert(page.face.get_aabb().size.z>.005,"The printed face itself curves along the leaves")
+  var seams={}
+  for mesh in [page.face,page.edges]:
+   var arrays=mesh.surface_get_arrays(0);var points=arrays[Mesh.ARRAY_VERTEX];var normals=arrays[Mesh.ARRAY_NORMAL]
+   for index in range(0,points.size(),3):
+    var normal=(points[index+2]-points[index]).cross(points[index+1]-points[index]).normalized()
+    assert(normal.dot(normals[index])>.999)
+    for corner in 3:
+     var a=str(points[index+corner].snapped(Vector3.ONE*.000001))
+     var b=str(points[index+(corner+1)%3].snapped(Vector3.ONE*.000001))
+     var edge=a+":"+b if a<b else b+":"+a
+     seams[edge]=seams.get(edge,0)+1
+  for count in seams.values():assert(count==2,"Printed surface and paper edges form a closed stack")
+ print("PASS: mirrored curved pages form closed stacks with shared geometry and filtered page-edge texture")
 
 func verify_gloves():
  var gloves=preload("res://scripts/grip_hand.gd")

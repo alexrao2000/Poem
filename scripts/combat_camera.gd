@@ -452,11 +452,12 @@ func cut_to_ranged_preparation(fighter: Node3D,target: Vector3,mounted: bool,dur
  if movement and movement.is_valid():movement.kill()
  var direction=1.0 if target.x>=fighter.position.x else -1.0
  var casting=fighter.get("kind")=="magic"
- var aim=Vector3(direction*.28,.96,0) if casting else Vector3(direction*.34,.93,0)
- var view=Vector3(direction*1.46,.46,3.48) if casting else Vector3(direction*1.66,.44,3.35)
+ var aim=Vector3(direction*.28,1.03,0) if casting else Vector3(direction*.34,.93,0)
+ # Look down into the open folio while the casting hand gathers the spell.
+ var view=Vector3(direction*1.46,.92,3.48) if casting else Vector3(direction*1.66,.44,3.35)
  focus=fighter.position+aim
  anchor=focus+view*1.09
- lens=44.0
+ lens=42.0 if casting else 44.0
  keep_ranged_pair=true;keep_lance_pair=false;mounted_pair=mounted and not casting
  subject_coverage=Vector2.ZERO
  subject_coverage[subjects.find(fighter)]=1.0
