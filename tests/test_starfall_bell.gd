@@ -4,6 +4,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Commanders=preload("res://scripts/commanders.gd")
+const Survivors=preload("res://scripts/story_survivors.gd")
 
 func _initialize():call_deferred("run")
 
@@ -55,6 +57,8 @@ func run():
  assert("first copy went to the valleys" in closing[-1].text)
  field.queue_free();await process_frame
  verify_outer_galleries(edition)
+ verify_apprentices({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
+ verify_apprentices(edition.content,edition.story)
  print("PASS: expanded Starfall court, calibration bell, east grille shortcut, mirror log and Reddeep opening, outer stair relief and portable save")
  quit()
 
@@ -109,3 +113,49 @@ func verify_outer_galleries(edition):
  assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(26,9))
  copy.chapter=9;copy.trials.flags.steam_vents=true;copy.start_battle()
  assert(copy.Flood.due_phase(copy)==6 and copy.terrain(Vector2i(25,16))=="=")
+
+func verify_apprentices(content: Dictionary,story: Dictionary):
+ for heard in [false,true]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"starfall_apprentice_stair",47013))
+  var token=game.Parley.ally_talk_token(8,"apprentice_stair")
+  var noor=game.at(Vector2i(11,3))
+  var galen=game.at(Vector2i(10,3))
+  assert(noor.id=="noor" and galen.id=="galen")
+  if heard:
+   game.trials.flags.field_talks=false
+   assert(game.Parley.speak(game,galen,"apprentice_stair").is_empty())
+   game.trials.flags.field_talks=true
+   assert(game.Parley.speak(game,galen,"apprentice_stair").size()==3 and galen.acted and not noor.acted)
+   assert(game.Parley.speak(game,noor,"apprentice_stair").is_empty())
+   var restored=Rules.new(content)
+   assert(restored.import_code(game.export_code("battle"))=="battle" and token in restored.story_seen)
+   assert(restored.rewind.use(restored) and token not in restored.story_seen)
+   assert(restored.at(Vector2i(10,3)).id=="galen" and not restored.at(Vector2i(10,3)).acted)
+  var sen=game.at(game.objective_position())
+  var reply=Commanders.take_exchange(game,"commander",noor,sen)
+  assert(reply.lines[0].unit==noor and "stopped paying" in reply.lines[1].line)
+  assert(Commanders.take_exchange(game,"commander",sen,noor).is_empty())
+  assert(game.combat(noor,sen)[0].damage==6 and game.result()=="victory")
+  var closing=game.Outcomes.lines(story,8,"closing",game.story_seen)
+  assert(closing.any(func(line):return "able to find their shears" in line.text)==heard)
+  var survivors=Survivors.resolve(closing,["galen","noor"])
+  assert(survivors.any(func(line):return "freshly sharpened shears" in line.text)==heard)
+  assert(survivors.any(func(line):return "a clean page" in line.text))
+  assert(game.finish_chapter() and game.chapter==9)
+  var approaches=game.forward_approaches(game.info(),game.story_seen)
+  var opening=Survivors.resolve(game.Outcomes.lines(story,9,"opening",game.story_seen),["hale"])
+  assert(opening.any(func(line):return "stair Noor drew" in line.text)==heard)
+  assert(approaches.size()==(1 if heard else 0) and not game.forward_deployment)
+  var ordinary=game.deployment_tiles().duplicate()
+  if heard:
+   assert(approaches[0].token==token)
+   game.forward_deployment=true;game.forward_approach_token=token
+  game.start_battle()
+  assert(game.deployment_tiles().slice(0,4)==ordinary.slice(0,4))
+  var scouts=[[11,11],[11,12]] if heard else ordinary.slice(4)
+  assert(game.at(Vector2i(scouts[0][0],scouts[0][1])).id=="noor")
+  assert(game.at(Vector2i(scouts[1][0],scouts[1][1])).id=="galen")
+  var resumed=Rules.new(content)
+  assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.deployment_tiles()==game.deployment_tiles())
+ print("PASS: Noor’s encounter with Sen, the once-only apprentice conversation, survivor lines, Phase Recall and both Reddeep deployments in both campaigns")

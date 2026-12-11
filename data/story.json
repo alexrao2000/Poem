@@ -982,6 +982,12 @@
         ]},
         {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it."}
+        ]},
+        {"at": "closing", "event": "@ally_talk_apprentice_stair", "seen": true, "lines": [
+          {"speaker": "galen", "expression": "somber", "text": "Before we go, prop open the herb-room door. If they get here ahead of us, I want them to be able to find their shears.", "when_absent": [{"speaker": "narrator", "text": "The herb-room door was left propped open. On the bench lay two pairs of freshly sharpened shears."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_noor", "seen": true, "lines": [
+          {"speaker": "noor", "expression": "resolute", "text": "I’ve left a blank beside each village that stopped writing. We’ll fill those in ourselves.", "when_absent": [{"speaker": "narrator", "text": "The dispatch book went south with a clean page for each village that had stopped writing."}]}
         ]}
       ]
     },
@@ -1062,12 +1068,16 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_09", "event": "@ally_talk_apprentice_stair", "seen": true, "approach": {"name": "Apprentices’ stair", "positions": [[11, 11], [11, 12]]}, "lines": [
+          {"speaker": "hale", "expression": "resolute", "text": "I used that stair when we laid the cooling pipe. Two people can take it and come up by the lower catwalk. The rest of us will still have the furnace gate to clear.", "when_absent": [{"speaker": "lyra", "text": "I’ve marked the stair Noor drew. Two people can come up by the lower catwalk while the rest clear the furnace gate."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_09", "event": "mirror_log", "seen": true, "bridge": [25, 16], "hazard_turn": 6, "lines": [
           {"speaker": "hale", "expression": "somber", "text": "You’ve written down the night shift. My brother worked those hours. Ivo, send someone to the quench stairs when the bell goes. That’s when their overseer leaves. Tell the vent crew to lay their footboards across the slag run.", "when_absent": [{"speaker": "lyra", "text": "The mirror log puts the night shift at the quench stairs. Send a runner to the treatment station when the bell goes."}]},
           {"speaker": "narrator", "text": "The runner comes back with two strokes chalked on his sleeve. The quench crew can hold the pressure below the catwalk for two more bell calls."}
         ]},
         {"at": "closing", "event": "quench_workers", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "At the west stairs, the workers take the old warning bell off a scrap cart. One of them carries its clapper all the way to the palace."}
+          {"speaker": "narrator", "text": "At the west stairs, the workers take the old warning bell off a scrap cart. One of them carries its clapper all the way to the palace."},
+          {"speaker": "galen", "expression": "relieved", "text": "The two from the roof room are on this roll. One has put a little drawing of pruning shears beside her name.", "when_absent": [{"speaker": "narrator", "text": "Two workers write ‘Starfall, roof room’ beside their names. One draws a pair of pruning shears in the margin."}]}
         ]},
         {"at": "closing", "event": "vent_crew", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the refuge, the vent crew checks the chalk list against the faces still by the door. The youngest takes her scarf back into the hall for the man who is missing."}

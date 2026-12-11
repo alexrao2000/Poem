@@ -194,7 +194,8 @@ func run():
    for index in range(board.slots.size()):
     var button=board.slots[index]
     var choice=app.ui.find_child("FormationChoice"+str(index+1),true,false)
-    assert(board.map_rect.encloses(button.get_rect()) and button.size.x>=10 and button.size.y>=10,
+    var shortest_side=minf(button.size.x,button.size.y)
+    assert(board.map_rect.encloses(button.get_rect()) and (shortest_side>=10.0 or is_equal_approx(shortest_side,10.0)),
      "Chapter %d at %s. Slot %s, tile %.2f, board %s."%[chapter+1,dimensions,button.get_rect(),board.cell_size,board.map_rect])
     assert(choice.size.y>=24 and not choice.disabled,"The list supplies a full-size target for small map markers")
     var unit=board.units.get(board.draft[index],{})
