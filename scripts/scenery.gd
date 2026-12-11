@@ -122,6 +122,7 @@ const WATER_STYLES={
 var materials: Dictionary = {}
 var batching_enabled=true
 var batcher=preload("res://scripts/static_batch.gd").new()
+var print_case_meshes: Array[Dictionary]=[]
 var ground_cover=GroundCover.new()
 var conifer_crowns=ConiferCrowns.new()
 var reddeep_works=ReddeepWorks.new()

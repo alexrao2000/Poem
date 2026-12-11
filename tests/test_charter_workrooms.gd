@@ -14,6 +14,7 @@ func run():
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  var built=copy.compile();var scenery=Scenery.new();scenery.batching_enabled=false
  assert(copy.playtest_problem(16).is_empty())
+ verify_print_case_meshes()
  for index in [16,24]:
   var archive=index==24
   var game=Rules.new(built.content);game.chapter=index;game.trials.flags.treasure=true
@@ -63,6 +64,39 @@ func run():
  await verify_measures(copy,scenery)
  print("PASS: both authored rooms keep their backdrop paintings and separate floors, the archive has four inward-facing side bays, and cutoffs, saved decisions and survivor scenes resolve")
  quit()
+
+func verify_print_case_meshes():
+ var scenery=Scenery.new()
+ var original_scene=Node3D.new();root.add_child(original_scene)
+ scenery.batching_enabled=false
+ var original=scenery.Workrooms.type_case(scenery,original_scene,Vector3(4.9,.1,-5.4),1.45)
+ original.rotation.y=.37
+ assert(original.get_child_count()==22)
+ var placed_scene=Node3D.new();root.add_child(placed_scene)
+ scenery.batching_enabled=true
+ var placed=scenery.Workrooms.type_case(scenery,placed_scene,original.position,original.scale.x)
+ placed.rotation=original.rotation
+ var duplicate_scene=Node3D.new();root.add_child(duplicate_scene)
+ var other=scenery.Workrooms.type_case(scenery,duplicate_scene,Vector3(6.8,0,4.2),1.02)
+ assert(placed.get_child_count()==8 and other.get_child_count()==8)
+ for index in placed.get_child_count():
+  var first=placed.get_child(index);var second=other.get_child(index)
+  assert(first.mesh==second.mesh and first.material_override==second.material_override)
+ assert(scenery.batcher.combine(original_scene,false).vertices==scenery.batcher.combine(placed_scene,false).vertices)
+ for expected in original_scene.get_children().filter(func(node):return node is MeshInstance3D):
+  var actual=placed_scene.get_children().filter(func(node):
+   return node is MeshInstance3D and node.material_override==expected.material_override)[0]
+  var raw=expected.mesh.surface_get_arrays(0);var baked=actual.mesh.surface_get_arrays(0)
+  for channel in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TANGENT]:
+   assert(raw[channel].size()==baked[channel].size())
+   var largest=0.0
+   for index in raw[channel].size():
+    var delta=raw[channel][index]-baked[channel][index]
+    largest=maxf(largest,delta.length() if delta is Vector3 else absf(delta))
+   assert(largest<=.0005,"Cabinet mesh channel %d differs by %f"%[channel,largest])
+  assert(raw[Mesh.ARRAY_INDEX]==baked[Mesh.ARRAY_INDEX] and raw[Mesh.ARRAY_TEX_UV]==baked[Mesh.ARRAY_TEX_UV])
+ for stage in [original_scene,placed_scene,duplicate_scene]:stage.free()
+ print("PASS: eight shared cabinet meshes preserve paint, placement, index order, positions, normals, tangents and UVs")
 
 func verify_gallery_crossing(content,scenery):
  var game=Rules.new(content)

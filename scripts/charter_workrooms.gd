@@ -24,6 +24,24 @@ static func floor_material() -> ShaderMaterial:
 static func type_case(scenery,parent,point: Vector3,size: float):
  var shelf=Node3D.new();shelf.name="PrintersCase";parent.add_child(shelf)
  shelf.position=point;shelf.scale=Vector3.ONE*size
+ if not scenery.batching_enabled:
+  build_type_case(scenery,shelf)
+  return shelf
+ if scenery.print_case_meshes.is_empty():
+  # Bake the cabinet at unit size once. Each copy joins its own landscape's
+  # static batches with the original drawer, wood, and paper materials.
+  build_type_case(scenery,shelf)
+  scenery.batcher.combine(shelf,false)
+  shelf.remove_meta("batch_stats")
+  for part in shelf.get_children():
+   part.remove_meta("static_batch")
+   scenery.print_case_meshes.append({"mesh":part.mesh,"material":part.material_override})
+ else:
+  for part in scenery.print_case_meshes:
+   scenery.mesh(shelf,part.mesh,Vector3.ZERO,Vector3.ONE,part.material)
+ return shelf
+
+static func build_type_case(scenery,shelf: Node3D):
  scenery.block(shelf,Vector3(0,.41,0),Vector3(.85,.82,.45),FRAME)
  for row in 4:
   for col in 2:
@@ -34,7 +52,6 @@ static func type_case(scenery,parent,point: Vector3,size: float):
  for stack in 2:
   scenery.block(shelf,Vector3(-.22+stack*.36,.91,-.02+.03*stack),Vector3(.25,.077,.23),PAPER.darkened(stack*.12))
   scenery.block(shelf,Vector3(-.22+stack*.36,.952,-.02+.03*stack),Vector3(.018,.008,.23),Color("995d4d"))
- return shelf
 
 static func side_bay(scenery,parent: Node3D,point: Vector3):
  var bay=Node3D.new();bay.name="ArchiveSideBay";parent.add_child(bay,true)

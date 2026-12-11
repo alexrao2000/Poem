@@ -3,6 +3,7 @@ const Batch=preload("res://scripts/static_batch.gd")
 const Crowns=preload("res://scripts/conifer_crowns.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Rules=preload("res://scripts/rules.gd")
+const MapSurface=preload("res://scripts/map_surface.gd")
 func _initialize():call_deferred("run")
 func signature(node: Node3D) -> Dictionary:
  var batch=Batch.new();var list=[]
@@ -89,7 +90,7 @@ func run():
  for chapter in range(12):
   game.chapter=chapter;world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
   assert(scenery.cylinders.is_empty(),"The map releases the cylinder construction cache")
-  verify_conifers(world,game.info().environment,false)
+  verify_conifers(world,game.info().environment,false,game)
   before=signature(world);var began=Time.get_ticks_msec();stats=batch.combine(world);var elapsed=Time.get_ticks_msec()-began;after=signature(world)
   assert(before.vertices==after.vertices and before.triangles==after.triangles,"All chapter geometry is retained")
   assert(before.sum.distance_to(after.sum)<maxf(1,before.sum.length()*.000001),"Positions preserved within float accumulation error")
@@ -214,7 +215,7 @@ func verify_conifer_atlas():
    assert(pixel.x>=region.position.x and pixel.y>=region.position.y and pixel.x<=region.end.x and pixel.y<=region.end.y)
    assert(is_equal_approx(wind[index].y,1.0 if points[index].y>.99 else 0.0),"Wind pins the bottom of all three cards")
 
-func verify_conifers(world: Node3D,theme: String,arena: bool):
+func verify_conifers(world: Node3D,theme: String,arena: bool,game=null):
  var crowns=world.find_children("ConiferCrown*","MeshInstance3D",true,false)
  if theme not in ["forest","mountain","abbey","aqueduct"]:
   assert(crowns.is_empty(),"Only authored woodland, abbey, mountain and reservoir scenes place conifers")
@@ -232,6 +233,11 @@ func verify_conifers(world: Node3D,theme: String,arena: bool):
   assert(is_equal_approx(trunk.global_position.x,crown.global_position.x) and is_equal_approx(trunk.global_position.z,crown.global_position.z))
   assert(crown.extra_cull_margin>=.01,"Culling bounds include the crest's shader motion")
   if theme=="mountain":
+   if not arena and crown.global_position.z>=-.5:
+    var tile=Vector2i(roundi(crown.global_position.x-.22),roundi(crown.global_position.z+.22))
+    assert(game.terrain(tile)=="f","On-board firs grow on authored forest tiles")
+    assert(is_equal_approx(crown.global_position.y,MapSurface.height_at(game,tile)),"On-board fir roots meet the tactical surface")
+    continue
    assert(slope!=null and crown.global_position.z<=(-12.8 if arena else -6.0)+.0001)
    var vertices=slope.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
    var ray=crown.global_position+Vector3.UP*8

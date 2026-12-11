@@ -20,6 +20,8 @@ The cold browser capture of Jory at the intake stair measured 3 ms to place scen
 
 An isolated warmup drew the actual room and pair offscreen while the save loaded. It reduced the exchange’s largest pause from 657 to 272 ms in the traced runs, and increased the longest map load pause from 2.2 to 3.9 seconds. A cold run with the arena’s directional shadows disabled took 3.37 seconds to draw the first arena frame. Both experiments stayed outside the release build.
 
+The Archive now reuses eight painted mesh parts for each printer’s cabinet. In eight alternating pairs within one local Chromium session, median CPU construction and batching fell from 704 to 441 ms for the same tactical map and from 73 to 57 ms for its gallery. The equivalent headless macOS map samples measured 228 and 194 ms. The comparison isolates scenery construction from drawing, shader compilation, and save import. The tactical map still has 93,740 vertices and the gallery still has 12,666. [Timing samples](../build/review/archive-case-cache/construction-timings.json)
+
 Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.
