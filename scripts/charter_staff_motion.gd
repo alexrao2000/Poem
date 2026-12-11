@@ -28,6 +28,7 @@ const FINISH=1.08
 const TREATMENT_END=1.26
 const TREATMENT_RECOVERY=.68
 const IVO_TREATMENT="IvoOffersTheSeal"
+const GALEN_TREATMENT="GalenSettlesTheBlessing"
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
 const STAGGER_PEAK=.27
@@ -48,6 +49,22 @@ const IVO_GESTURE=[
  [1.06,Vector3(.071,-.319,.204),Vector3(.15,.06,.99),Vector3(.71,.69,-.11),Vector3(.039,-.018,.014),.47],
  [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
+
+const GALEN_GESTURE=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.12,Vector3(.143,-.336,.105),Vector3(.49,-.24,.84),Vector3(.10,-.95,-.13),Vector3(.025,.054,-.012),.64],
+ [.245,Vector3(.227,-.278,.187),Vector3(.36,-.04,.93),Vector3(.06,-.98,.15),Vector3(.032,.108,-.018),.91],
+ [PREPARED,Vector3(.134,-.232,.285),Vector3(.15,.19,.97),Vector3(.10,-.98,.19),Vector3(.040,.069,-.016),1.0],
+ [RELEASED,Vector3(.063,-.317,.363),Vector3(-.02,-.28,.96),Vector3(.09,-.96,-.27),Vector3(.052,.017,.007),1.0],
+ [.72,Vector3(.057,-.324,.356),Vector3(.02,-.26,.97),Vector3(.04,-.97,-.26),Vector3(.049,.010,.008),.98],
+ [.91,Vector3(.107,-.351,.274),Vector3(.16,-.38,.91),Vector3(.30,-.86,-.27),Vector3(.038,.025,.008),.83],
+ [1.08,Vector3(.118,-.383,.131),Vector3(.29,-.51,.80),Vector3(.68,-.54,-.35),Vector3(.022,.016,.006),.42],
+ [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const FIELD_TREATMENTS={
+ "ivo":{"clip":IVO_TREATMENT,"gesture":IVO_GESTURE},
+ "galen":{"clip":GALEN_TREATMENT,"gesture":GALEN_GESTURE},
+}
 
 # Time, wrist offset, finger direction, palm normal, torso tilt, and hand opening.
 const MERET=[
@@ -360,26 +377,28 @@ static func poses(clip=CLIP) -> Dictionary:
   "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":STAGGER_PEAK,"to":STAGGER_END,"duration":.46},
  }
 
-static func ivo_treatment_poses() -> Dictionary:
+static func field_treatment_poses(id: String) -> Dictionary:
+ var clip: String=FIELD_TREATMENTS[id].clip
  return {
-  "cast_windup":{"clip":IVO_TREATMENT,"from":0.0,"to":PREPARED},
-  "cast":{"clip":IVO_TREATMENT,"from":PREPARED,"to":RELEASED},
-  "cast_recover":{"clip":IVO_TREATMENT,"from":RELEASED,"to":TREATMENT_END,"duration":TREATMENT_RECOVERY},
+  "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
+  "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
+  "cast_recover":{"clip":clip,"from":RELEASED,"to":TREATMENT_END,"duration":TREATMENT_RECOVERY},
  }
 
-static func configure_ivo_treatment(player: AnimationPlayer,rig: Skeleton3D) -> String:
+static func configure_field_treatment(player: AnimationPlayer,rig: Skeleton3D,id: String) -> String:
+ var profile=FIELD_TREATMENTS[id]
  var ready=player.get_animation("Idle")
  var opened=player.get_animation("Spell_Simple_Shoot")
  var arm=ARM.map(func(bone):return rig.find_bone(bone))
  var chest=rig.find_bone("spine_02");var neck=rig.find_bone("neck_01")
  if ready==null or opened==null or arm.has(-1) or chest<0 or neck<0:
-  return "Ivo’s treatment needs the fitted Warden armature."
+  return "The Field staff treatment needs the fitted Warden armature."
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
- var treatment=author_clip(ready,opened,rig,arm,chest,neck,IVO_GESTURE)
+ var treatment=author_clip(ready,opened,rig,arm,chest,neck,profile.gesture)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(IVO_TREATMENT,treatment)!=OK:return "Could not add Ivo’s treatment."
+ if player.get_animation_library("").add_animation(profile.clip,treatment)!=OK:return "Could not add "+profile.clip+"."
  return ""
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equipped_clip: String) -> String:
