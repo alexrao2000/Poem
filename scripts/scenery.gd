@@ -37,6 +37,7 @@ const CharterSteps=preload("res://scripts/charter_steps.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
+const AbbeyInfirmary=preload("res://scripts/abbey_infirmary.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Storybook=preload("res://scripts/storybook_field.gd")
 const ABBEY_COURT_BACK_ROW=1
@@ -626,6 +627,10 @@ func landscape(parent,game):
   AbbeyMosaic.build(self,parent,AbbeyMosaic.MAP_SITE,1.0)
   AbbeyVigil.build(self,parent,AbbeyVigil.MAP_SITE,AbbeyVigil.MAP_SCALE,AbbeyVigil.lamp_count(game))
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
+  var infirmary=AbbeyInfirmary.site(game.info())
+  if not infirmary.is_empty():
+   var refuge=game.Civilians.point(infirmary.escort.refuge.position)
+   AbbeyInfirmary.build(self,parent,Vector3(refuge.x,0,refuge.y+1.08))
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
   var signals=NightSignal.stations(game.info()) if harbor_mist else []
@@ -1117,6 +1122,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   if vigil:
    var lamps=AbbeyVigil.lamp_count(game)
    if lamps>0:context.vigil_lamps=lamps
+  if not tabletop:
+   var infirmary=AbbeyInfirmary.site(game.info())
+   if not infirmary.is_empty():
+    var garden=Vector2(game.Civilians.point(infirmary.escort.refuge.position))-midpoint
+    if garden.length_squared()<=36.0:context.infirmary_garden_x=clampf(garden.dot(axis)*1.8,-4.7,4.7)
  return context
 
 func transfer_environment_motion(source: Node3D,destination: Node3D,theme: String):
@@ -1780,6 +1790,8 @@ func battle_landscape(parent,center,context={}):
   abbey_belfry(parent,center+Vector3(belfry_lateral,0,-6.5),1.35)
   AbbeyVigil.build(self,parent,center+Vector3(belfry_lateral-signf(belfry_lateral)*3.78,0,-5.3),
    AbbeyVigil.ARENA_SCALE,context.get("vigil_lamps",0))
+  if context.has("infirmary_garden_x"):
+   AbbeyInfirmary.build(self,parent,center+Vector3(context.infirmary_garden_x,0,-7.7),1.87)
   if context.has("mosaic_yaw") and tile in ["p","+"]:
    AbbeyMosaic.build(self,parent,center+AbbeyMosaic.ARENA_SITE,AbbeyMosaic.ARENA_SCALE,context.mosaic_yaw)
  if theme=="castle":

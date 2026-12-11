@@ -260,6 +260,7 @@ const SETUPS=[
  {"id":"windscar_flour_track","title":"The road the carters kept","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The Glass Harbor flour reached the road camp. The carters can take the last two deployment slots up a narrow track near the ravine recall post.","steps":"Open Positions, choose Flour cart track and deploy. Move Bram one tile north to the ravine post and spend Kest’s recall there. Watch for the South road patrol on enemy phase three."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","tactical_rewind"],"rules":"Rook is at the gallery wicket and Esme is one tile from the attendance roll. Opening the wicket early alerts the Tithe guard.","steps":"Have Rook wait at the wicket, bring Sera through, and have Esme read the roll. Recall before ending the phase to close the wicket again, or end the phase to see the guard assemble."},
+ {"id":"hallow_infirmary","title":"Take the patients to the garden","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Esme is beside the infirmary patients. The eastern garden door is open and the watch is near the well.","steps":"Guide the patients with Esme. Keep someone nearby through the seven-tile crossing. Shelter the patients and finish the battle to open the Sisters’ track at Kingsroad."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"harbor_sling_bridge","title":"The porters’ sling bridge","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The porters used the freight orders from Kingsroad to tie a bridge across the gap. Nell has reached the crosswalk. The Eastern firewatch is due this enemy phase.","steps":"Move Nell east across the sling bridge. Sera can challenge the guard from the crosswalk. Send Dax to the barrels on the southern unloading stage and wait to collect field tonics and release the flour."},
  {"id":"harbor_quay_lamps","title":"A light on the market quay","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Dax has reached the lantern on the market quay. Fog hides Admiral Vale and the longbow on the loft. The second quay lamp is beside the bonded stores.","steps":"Move Dax one square east onto the lamp and choose Wait. Take Sera along the same path to challenge the knight beside the lantern."},
@@ -1049,9 +1050,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not FLOUR_TRACK_COMPANY.all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   var approach=game.forward_approach(level,[freight])
   if approach.is_empty() or approach.positions.map(game.Winch.point)!=[Vector2i(5,11),Vector2i(6,11)]:return false
- if id in ["hallow_granary_screen","hallow_attendance_roll"]:
+ if id in ["hallow_granary_screen","hallow_attendance_roll","hallow_infirmary"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Hallow Abbey" or level.map.size()!=19 or level.map[0].length()!=26 or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
+  if level.place!="Hallow Abbey" or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
+  var size=Vector2i(level.map[0].length(),level.map.size())
+  if size not in [Vector2i(26,19),Vector2i(34,23)]:return false
+  if id=="hallow_infirmary":
+   if size!=Vector2i(34,23):return false
+   if not ["rook","oren"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="infirmary_patients" and site.has("escort")):return false
   if id=="hallow_granary_screen":
    if game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="granary_screen" and site.has("barrier")):return false
@@ -1555,6 +1562,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="windscar_road_camp":game.story_seen.append(game.Outcomes.token(5,"bonded_freight"))
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
+ if id=="hallow_infirmary":game.deployed=["lyra","esme","rook","oren"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
  if id=="harbor_quay_lamps":game.deployed=["lyra","dax","sera","ivo"]
  if id in ["harbor_sling_bridge","dock_casting_axe"]:
@@ -1983,6 +1991,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
+ elif id=="hallow_infirmary":
+  var placements={"lyra":Vector2i(29,13),"esme":Vector2i(30,13),"rook":Vector2i(30,15),"oren":Vector2i(27,16)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   game.rewind.begin_phase(game)
  elif id=="outer_harbor_coffer":
   var placements={"lyra":Vector2i(17,7),"nell":Vector2i(17,8),"sera":Vector2i(15,10),"ivo":Vector2i(14,10)}

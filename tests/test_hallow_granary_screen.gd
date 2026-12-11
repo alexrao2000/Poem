@@ -18,7 +18,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"hallow_granary_screen",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(26,19) and game.valid_save(game.save_data("battle")))
+ assert(game.board_size()==Vector2i(34,23) and game.valid_save(game.save_data("battle")))
  assert(game.info().objective=="boss" and game.objective_position()==Vector2i(12,4))
  assert(unit(game,"enemy_6").name=="Granary keeper" and unit(game,"enemy_6").weapon=="staff")
  var lyra=unit(game,"lyra");var mara=unit(game,"mara");var sera=unit(game,"sera")
@@ -57,6 +57,7 @@ func run():
  assert(game.Barriers.closed(game).is_empty() and game.terrain(breach)=="#")
  field.queue_free();cleared.queue_free();await process_frame
  verify_gallery(game,edition)
+ verify_infirmary(edition)
  verify_grate(game,edition)
  await verify_legacy()
  print("PASS: Hallow Abbey’s screen and wicket, Greywood’s earned deployment, the Tithe guard’s two schedules, the attendance roll and Kingsroad lamp, phase recall and earlier saves")
@@ -95,14 +96,15 @@ func verify_gallery(game,edition):
  assert(restored.rewind.use(restored) and restored.terrain(gate)=="#" and restored.turn==2)
  assert(restored.pos(unit(restored,"rook"))==Vector2i(22,13) and not unit(restored,"rook").acted)
  game.begin_enemy_phase()
- assert(unit(game,"enemy_8").name=="Tithe guard" and game.pos(unit(game,"enemy_8"))==Vector2i(24,11))
- assert(game.reserve_waiting(unit(game,"enemy_8")))
+ var tithe=game.units.filter(func(member):return member.name=="Tithe guard")[0]
+ assert(game.pos(tithe)==Vector2i(24,11) and game.reserve_waiting(tithe))
  assert(game.restore_save(initial)=="battle")
  game.begin_enemy_phase()
  assert(game.living("enemy").all(func(enemy):return enemy.name!="Tithe guard"))
  game.next_player_turn()
  game.begin_enemy_phase()
- assert(unit(game,"enemy_8").name=="Tithe guard" and not game.reserve_waiting(unit(game,"enemy_8")))
+ tithe=game.units.filter(func(member):return member.name=="Tithe guard")[0]
+ assert(not game.reserve_waiting(tithe))
  assert(game.enemy_waves.size()==1 and game.enemy_waves[0].unit.name=="Bell stair sentry")
  game.next_player_turn()
  assert(game.enemy_waves.is_empty() and unit(game,"enemy_7").name=="Bell stair sentry")
@@ -151,6 +153,34 @@ func verify_grate(game,edition: Dictionary):
  assert(resumed.reachable(unit(resumed,"rook")).has(Vector2i(22,13)))
  assert(game.import_code(resumed.export_code("battle"))=="battle")
  assert(game.forward_deployment and game.pos(unit(game,"esme"))==Vector2i(18,12))
+
+func verify_infirmary(edition):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"hallow_infirmary",Rules.DEFAULT_COMBAT_SEED))
+ var site=game.Civilians.active(game)[0]
+ var shelter=Vector2i(26,13)
+ var door=Vector2i(31,20)
+ assert(game.Civilians.destination(game,site)==shelter)
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var garden=Node3D.new();root.add_child(garden)
+ scenery.landscape(garden,game)
+ assert(garden.get_node("InfirmaryGardenDoor").position.is_equal_approx(Vector3(31,0,21.08)))
+ var context=scenery.combat_context(game,{"x":29,"y":17},{"x":28,"y":17})
+ assert(context.has("infirmary_garden_x"))
+ garden.free()
+ assert(game.Civilians.guide(game,unit(game,"esme"),site) and game.Civilians.destination(game,site)==door)
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.rewind.use(game))
+ assert(game.Civilians.destination(game,site)==shelter and game.Civilians.guide(game,unit(game,"esme"),site))
+ for index in range(7):
+  game.begin_enemy_phase()
+  var update=game.next_player_turn()[0]
+  assert(update.to==Vector2i(31,14+index) and update.status==("safe" if index==6 else "moving"))
+ var event=game.Outcomes.token(3,"@refuge_infirmary_patients")
+ assert(event in game.story_seen and game.site_scene_token(site) not in game.story_seen)
+ assert(game.Outcomes.lines(edition.story,3,"closing",game.story_seen).any(func(line):return "clumsy letters" in line.text))
+ game.chapter=4
+ assert(Rules.forward_approaches(game.info(),game.story_seen)[0].name=="Sisters’ track")
+ print("PASS: Hallow’s garden door, the full escort route, action spending, transfer, recall and a separate Kingsroad approach")
 
 func verify_legacy():
  var app=load("res://main.tscn").instantiate()

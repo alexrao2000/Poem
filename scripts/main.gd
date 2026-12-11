@@ -1158,10 +1158,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.battle_revisions["125c0b0cba84798f76f639548687cac7216c012b3ba6ee9818740da8317561f9"]={
 			"chapter":greywood_index,"fields":before_plank.merged({"rain":{}})}
 		var abbey_index=draft.index_for("chapter_04")
-		var abbey_layout="fca8c16f2a86ba7c4fb1c204eeeb2dbbeea10d0dd92761c94895294fb87fde12"
-		var abbey_legacy={"chapter":abbey_index,"fields":Rules.hallow_before_sickroom_grate(roads_between_template.content.chapters[abbey_index])}
-		for signature in [abbey_layout]+Rules.PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
-			roads_between_template.content.battle_revisions[signature]=abbey_legacy
+		Rules.register_hallow_infirmary_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[abbey_index],abbey_index)
 		var valley_legacy={
 			"chapter":draft.index_for("chapter_13"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table_legacy.json"))}
@@ -1254,6 +1251,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("7130a54dc6be400961732078479f15c97a982f560bdeca0c3536fa485836c0a9")
 		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
 		roads_between_template.content.prior_charter_signatures.push_front("a61725a686ad40a0ad76d47c62683c95487852cd0789b86768c627e3f8d362e9")
+		roads_between_template.content.prior_charter_signatures.push_front("be13a6ac1d0f0253f1ba9ef497633e967aa0d7d87f43d3b6b8f74bae57bc3d3a")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 		var reddeep_index=draft.index_for("chapter_10")
 		Rules.register_reddeep_yard_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[reddeep_index],reddeep_index)

@@ -450,6 +450,12 @@
         {"at": "closing", "event": "attendance_roll", "seen": true, "lines": [
           {"speaker": "esme", "expression": "somber", "text": "Copy the names with places beside them. Leave room beneath the others. I want their families to fill those in.", "when_absent": [{"speaker": "lyra", "text": "Leave room beneath every name. A relative may yet have something to add."}]}
         ]},
+        {"at": "closing", "event": "@refuge_infirmary_patients", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the garden door a sister lays out the new bedside cards to dry. On one, in clumsy letters, a patient has written her own name."}
+        ]},
+        {"at": "closing", "event": "@detained_infirmary_patients", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The sisters carry the empty stretchers into the garden. They go back into the court together to find out where their patients were taken."}
+        ]},
         {"at": "closing", "event": "granary_screen", "seen": true, "lines": [
           {"speaker": "esme", "expression": "relieved", "text": "The first carts are through the south passage. The sisters are asking which roadside kitchens have enough firewood.", "when_absent": [{"speaker": "lyra", "text": "The first carts are through the south passage. Tell the cooks which loads are coming so they can light the ovens."}]}
         ]}
@@ -569,6 +575,9 @@
         {"at": "opening", "chapter": "chapter_04", "event": "granary_screen", "seen": true, "approach": {"name": "Carters’ track", "positions": [[18, 15], [19, 15]]}, "lines": [
           {"speaker": "narrator", "text": "One of the carters who brought flour out of Hallow waits by the road. She points out a wheel track along the south bank. It goes behind the toll pens without passing the standard."},
           {"speaker": "lyra", "text": "Two of us can follow her as far as the crossing. The rest need to hold the checkpoint road."}
+        ]},
+        {"at": "opening", "chapter": "chapter_04", "event": "@refuge_infirmary_patients", "seen": true, "approach": {"name": "Sisters’ track", "positions": [[6, 12], [7, 12]]}, "lines": [
+          {"speaker": "esme", "expression": "resolute", "text": "Two people from the infirmary kept a garden near this river. They showed a sister the gap in the hedge. Send two of us with her to the west towpath.", "when_absent": [{"speaker": "lyra", "text": "The patients told the sisters where the hedge opens on the west towpath. Send two of us with their guide. We’ll take the road."}]}
         ]},
         {"at": "closing", "event": "toll_register", "seen": true, "lines": [
           {"speaker": "cassian", "expression": "resolute", "text": "I put my seal beneath the drivers’ names. If they bring the receipts to my tent, I will hear them myself.", "when_absent": [{"speaker": "lyra", "text": "I have the drivers’ names. Anyone owed flour can bring a receipt to my tent."}]}

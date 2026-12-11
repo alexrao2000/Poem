@@ -151,10 +151,7 @@ func _init(campaign: Dictionary={}):
 			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1])}
 		content.battle_revisions["8558eb677c16218679f292408da367233b710464dd31ad8729c2f7c246e9d37f"]={
 			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
-		var abbey_layout="5bee2da715c89afc2276b26343c13a14cfe6d224dbc1f7abd412f31b06a7115e"
-		var abbey_legacy={"chapter":3,"fields":hallow_before_sickroom_grate(content.chapters[3])}
-		for signature in [abbey_layout]+PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
-			content.battle_revisions[signature]=abbey_legacy
+		register_hallow_infirmary_revisions(content.battle_revisions,content.chapters[3],3)
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
 		register_reddeep_yard_revisions(content.battle_revisions,content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
@@ -1887,16 +1884,33 @@ static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
 	var brief: String=level.tactical_brief.replace(" If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.","")
 	return {"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief}
 
+static func register_hallow_infirmary_revisions(revisions: Dictionary,level: Dictionary,index: int):
+	var before_court={"chapter":index,"fields":hallow_before_infirmary_court(level)}
+	for signature in ["a942d365a9cdfd08c910049b2d4d5ddef9e80f27bc1c1d5fe1e08334e4ee09d6","6b68c15cd77bcb56d9271b2154a02c54e7869e6d80889bcb07448b7aabf7cf04"]:
+		revisions[signature]=before_court
+	var before_grate={"chapter":index,"fields":hallow_before_sickroom_grate(level)}
+	for signature in ["5bee2da715c89afc2276b26343c13a14cfe6d224dbc1f7abd412f31b06a7115e","fca8c16f2a86ba7c4fb1c204eeeb2dbbeea10d0dd92761c94895294fb87fde12"]:
+		revisions[signature]=before_grate
+		for previous in PRIOR_BATTLE_LAYOUTS.get(signature,[]):revisions[previous]=before_grate
+
+static func hallow_before_infirmary_court(level: Dictionary) -> Dictionary:
+	var enemies=level.enemies.filter(func(entry):return entry.get("name","")!="Infirmary watch")
+	return {"map":level.map.slice(0,19).map(func(row):return row.left(26)),"enemies":enemies,"enemy_count":enemies.size(),
+		"site_scenes":level.site_scenes.filter(func(site):return site.id!="infirmary_patients"),
+		"landmarks":level.landmarks.filter(func(item):return item.position[0]<26),
+		"tactical_brief":level.tactical_brief.trim_suffix(" With Civilian escorts on, guide the infirmary patients to the garden door.")}
+
 static func hallow_before_sickroom_grate(level: Dictionary) -> Dictionary:
-	var map=level.map.duplicate()
+	var earlier=hallow_before_infirmary_court(level)
+	var map=earlier.map
 	map[13]="ff..ppppp.f..p...fff.pp##p"
 	var reserves=level.hard_enemies.duplicate(true)
 	for reserve in reserves:
 		if reserve.get("arrival_site","")!="gallery_wicket":continue
 		reserve.erase("arrival_site")
 		reserve.erase("arrival_on_schedule")
-	var brief: String=level.tactical_brief.replace(" Esme’s message from Greywood lets two fighters start at the Sickroom grate.","")
-	return {"map":map,"hard_enemies":reserves,"forward_approach":{},"hard_brief":"","tactical_brief":brief}
+	var brief: String=earlier.tactical_brief.replace(" Esme’s message from Greywood lets two fighters start at the Sickroom grate.","")
+	return earlier.merged({"map":map,"hard_enemies":reserves,"forward_approach":{},"hard_brief":"","tactical_brief":brief},true)
 
 func from_previous_chronicle(data,previous: Dictionary) -> bool:
 	if previous.is_empty() or not has_save_header(data):return false

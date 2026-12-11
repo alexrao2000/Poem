@@ -1134,29 +1134,33 @@
         }
       ],
       "map": [
-        "pfppppppppppppppff....fhff",
-        "pppp##########pff..ff.f..#",
-        "pppp#p+#pp#pppp#pp.pp..f.#",
-        "pppp#pppppppppppppfppp..pp",
-        "ppppppp#pp#popp######f..pp",
-        "ppppppp#pp#ppppppppp.pp.pp",
-        "pppp#pppppppppp#pphppppp.f",
-        "pppp#pp#p+#pppp#p+ppp..ppf",
-        "pppp##########p#ppppf.pp..",
-        "pfpfpppppppppppppppfpppppf",
-        "ffpppppppppppppp###ppppp..",
-        "f...p.ffpppppppp###p.ppp.f",
-        "ffffp.fff..ppppppppp#####p",
-        "ff..ppppp.f..p...ffpppp##p",
-        "...fpppppp....ppppp..pp##p",
-        ".ffpp....pff..ppf.pppppppp",
-        "fpppppppppppppppppppppp+pf",
-        "ffff..ff..ff.f.pp....f..pf",
-        "f..ff..f.f...fpppf..ff..ff"
+        "pfppppppppppppppff....fhfff.f....#",
+        "pppp##########pff..ff.f..#..f....#",
+        "pppp#p+#pp#pppp#pp.pp..f.#...ff..#",
+        "pppp#pppppppppppppfppp..pppp....f#",
+        "ppppppp#pp#popp######f..pppfff...#",
+        "ppppppp#pp#ppppppppp.pp.ppppp..ff#",
+        "pppp#pppppppppp#pphppppp.fp.pffff#",
+        "pppp#pp#p+#pppp#p+ppp..ppf..p...f#",
+        "pppp##########p#ppppf.pp....ppp..#",
+        "pfpfpppppppppppppppfpppppff...p..#",
+        "ffpppppppppppppp###ppppp..f..ppp.#",
+        "f...p.ffpppppppp###p.ppp.fp..#p###",
+        "ffffp.fff..ppppppppp#####pp..#p.h#",
+        "ff..ppppp.f..p...ffpppp##pppppppp#",
+        "...fpppppp....ppppp..pp##ppff#p.p#",
+        ".ffpp....pff..ppf.ppppppppppp#ppp#",
+        "fpppppppppppppppppppppp+pfp..#p.p#",
+        "ffff..ff..ff.f.pp....f..pfp...p.p#",
+        "f..ff..f.f...fpppf..ff..ffpff.p.p#",
+        ".ff..ff.fp...f..f.p.....p.p...p.p#",
+        "...f.ff.....f..f..p..fp...ff..p+p#",
+        ".f..ff..f.f.fff...p..ff..ff...ppp#",
+        "ffff.f....f..f....pp..f...####pp##"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 8,
+      "enemy_count": 9,
       "environment": "abbey",
       "objective_position": [
         12,
@@ -1250,12 +1254,27 @@
           "ai": "pursue",
           "item": "field_staff"
         },
-        {"position": [24, 15], "name": "Bell stair sentry", "job": "Vanguard", "ai": "sentry", "item": "estoc", "arrival_turn": 4, "arrival_phase": "player"}
+        {"position": [24, 15], "name": "Bell stair sentry", "job": "Vanguard", "ai": "sentry", "item": "estoc", "arrival_turn": 4, "arrival_phase": "player"},
+        {"position": [28, 17], "name": "Infirmary watch", "job": "Ranger", "ai": "guard", "item": "recurve"}
       ],
       "hard_enemies": [{"position": [24, 11], "name": "Tithe guard", "job": "Knight", "ai": "pursue", "item": "pike", "arrival_turn": 3, "arrival_phase": "enemy", "arrival_site": "gallery_wicket", "arrival_on_schedule": true}],
-      "tactical_brief": "The two chapel aisles lead to Prior Ash. The lower gallery skirts the granary and reaches the sisters’ count room. Finish an action on the attendance roll there to read it. Esme’s message from Greywood lets two fighters start at the Sickroom grate. With Gates and drawbridges on, unbar the gallery wicket. With Breakable walls on, the old granary screen opens a direct route to the Prior.",
+      "tactical_brief": "The two chapel aisles lead to Prior Ash. The lower gallery skirts the granary and reaches the sisters’ count room. Finish an action on the attendance roll there to read it. Esme’s message from Greywood lets two fighters start at the Sickroom grate. With Gates and drawbridges on, unbar the gallery wicket. With Breakable walls on, the old granary screen opens a direct route to the Prior. With Civilian escorts on, guide the infirmary patients to the garden door.",
       "hard_brief": "The Tithe guard arrives on enemy phase three. Open the gallery wicket early and he assembles on the next enemy phase. Use the dry path south if you want more time to reach the roll.",
       "site_scenes": [
+        {
+          "id": "infirmary_patients",
+          "position": [31, 13],
+          "escort": {
+            "name": "Infirmary patients", "shelter": [26, 13],
+            "refuge": {"name": "the garden door", "position": [31, 20], "lines": [
+              {"speaker": "esme", "expression": "somber", "text": "The steward took the names off their beds when he called the levy. Ask them what name they want on the new cards.", "when_absent": [{"speaker": "lyra", "text": "Let each patient give the name they want on their card. The steward’s list stays here."}]},
+              {"speaker": "narrator", "text": "A sister squeezes water out of the blanket she has brought for the smallest patient. She asks how to spell the name."}
+            ]}
+          },
+          "lines": [
+            {"speaker": "narrator", "text": "The sisters bring the patients into the gallery. They turn the flour sacks on their sides so there is somewhere to sit."}
+          ]
+        },
         {
           "id": "granary_screen",
           "position": [12, 8],
@@ -1306,7 +1325,8 @@
         {"kind": "survey_stake", "position": [8, 15.65]},
         {"kind": "survey_stake", "position": [13, 15.65]},
         {"kind": "survey_stake", "position": [18, 15.65]},
-        {"kind": "survey_stake", "position": [23, 15.65]}
+        {"kind": "survey_stake", "position": [23, 15.65]},
+        {"kind": "warehouse", "position": [31.7, 10.8]}
       ]
     },
     {
