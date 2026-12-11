@@ -721,7 +721,13 @@ func landscape(parent,game):
    if not open_coast:
     mesh(parent,plane_shape(Vector2(55,35)),Vector3(7,-.12,26),Vector3.ONE,water)
   HarborBreakwater.build(self,parent,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
- elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
+ elif theme=="engine":
+  EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
+  if game.info().place=="The Sun Engine":
+   EngineVault.bakehouse_stair(self,parent)
+   var boiler_wheel=EngineVault.boiler_wheel(game.info())
+   if boiler_wheel.is_finite():
+    EngineVault.boiler_yard(self,parent,Vector3(board.x+5.8,-.10,boiler_wheel.y),Vector3(.68,.56,.68))
 
  CharterLandscape.build(self,parent,game)
  for site in default_signal_sites(game):
@@ -948,7 +954,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  if theme=="harbor" and field_setting=="standard":context.harbor_estuary=true
  if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
- if theme=="engine":context.engine_feed=game.Anchors.feed_ratio(game)
+ if theme=="engine":
+  context.engine_feed=game.Anchors.feed_ratio(game)
+  context.engine_boilers=not tabletop and EngineVault.near_boilers(game.info(),midpoint)
  if field_setting==Storybook.SETTING:
   var attacker_tile=game.terrain(game.pos(a))
   context.ink_bridge=tile=="=" or attacker_tile=="="
@@ -1837,9 +1845,15 @@ func battle_landscape(parent,center,context={}):
   if context.get("slag_cart",false):
    ReddeepCart.build(self,parent,center+ReddeepCart.ARENA_SITE,ReddeepCart.ARENA_SCALE,ReddeepCart.ARENA_YAW)
  if theme=="engine":
-  sun_engine_basin(parent,mechanism)
-  sun_engine(parent,mechanism,1.0,context.get("engine_feed",1.0))
-  EngineVault.build(self,parent,mechanism+Vector3(0,-.06,-5.0),Vector3.ONE)
+  EngineVault.painted_gallery(self,parent,center)
+  if context.get("engine_boilers",false):
+   EngineVault.boiler_yard(self,parent,center+Vector3(0,-.07,-11.4),Vector3.ONE)
+   EngineVault.add_upper_gallery(self,parent,center+Vector3(0,-.14,-24))
+  else:
+   sun_engine_basin(parent,mechanism)
+   sun_engine(parent,mechanism,1.0,context.get("engine_feed",1.0))
+   EngineVault.build(self,parent,mechanism+Vector3(0,-.06,-5.0),Vector3.ONE)
+   EngineVault.add_upper_gallery(self,parent,mechanism+Vector3(0,-.14,-9.6))
  ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)
  var atmosphere=add_arena_drift(parent,center,theme,context)

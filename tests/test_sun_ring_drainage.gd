@@ -34,6 +34,7 @@ func run():
  var decks=world.get_children().filter(func(node):
   return node is Node3D and node.has_node("BridgePlank") and node.position.z==12)
  assert(decks.size()==4 and world.has_node("SunEngineVault"))
+ assert(world.has_node("BakehouseStair") and world.has_node("SunEngineBoilerYard"))
 
  var rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
  var rng=game.rng.state
@@ -151,6 +152,14 @@ func verify_steam(edition):
  assert(game.terrain(bridge)=="=" and game.movement_path(oren,vent)==[Vector2i(24,17),bridge,vent])
  var scenery=Scenery.new();scenery.batching_enabled=false
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ var context=scenery.combat_context(game,rhea,foe)
+ assert(context.engine_boilers and context.environment=="engine")
+ var yard=Node3D.new();root.add_child(yard)
+ scenery.battle_landscape(yard,Vector3.ZERO,context)
+ assert(yard.has_node("SunEngineLowerGalleries") and yard.has_node("SunEngineUpperGallery"))
+ assert(yard.find_children("BoilerShell*","MeshInstance3D",true,false).size()==3)
+ assert(not yard.has_node("SunEngineChamber"),"The distant service ring shows its boilers.")
+ yard.free()
  var handle=field.get_node("BleederWheel/BleederHandle")
  assert(field.find_children("SteamGrate*","MeshInstance3D",false,false).size()==7)
  assert(is_equal_approx(handle.rotation.z,.20))
