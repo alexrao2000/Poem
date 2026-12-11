@@ -7019,7 +7019,9 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	else:
 		var identity_hint="Original enemy face, class headgear, colors and imperial cloak." if model_spec.has("study_enemy_class") else "Imported body with the recruit’s original face, hair, expressions and colors."
 		if model_spec.has("study_commander"):identity_hint="Commander study: original face, armor colors and insignia."
+		if model_spec.has("study_id") and model_spec.get("portrait_art",false):identity_hint="The portrait-fitted outfit used in combat, with the selected weapon and class animations."
 		label_in(panel,identity_hint if model_spec.get("styled",false) else "Quaternius source rig with Poem equipment. Campaign characters are unchanged.",17)
+	var fitted_outfit=model_spec.get("portrait_art",false)
 	if model_spec.has("supported_items") and model_spec.has("study_id"):
 		var equipment_choice=OptionButton.new();equipment_choice.name="StudyEquipment";equipment_choice.custom_minimum_size.y=42
 		for item_id in model_spec.supported_items:
@@ -7028,16 +7030,18 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 			if unit.item==item.id:equipment_choice.select(equipment_choice.item_count-1)
 		panel.add_child(equipment_choice)
 		equipment_choice.item_selected.connect(func(index):
-			var facing=preview_actor.rotation.y
-			show_source_model_view(model_spec.study_id,equipment_choice.get_item_metadata(index),model_spec.get("styled",false))
-			preview_actor.rotation.y=facing)
+			switch_study_appearance(model_spec.study_id,equipment_choice.get_item_metadata(index),model_spec.get("styled",false),fitted_outfit,equipment_choice))
 	else:label_in(panel,game.class_name_for(unit)+" · "+game.item_for(unit).name,21)
 	if model_spec.has("study_id"):
-		var styled=CheckButton.new();styled.name="StudyStyle";styled.text="Character styling";styled.button_pressed=model_spec.get("styled",false);panel.add_child(styled)
+		var styles=HBoxContainer.new();styles.add_theme_constant_override("separation",8);panel.add_child(styles)
+		var styled=CheckButton.new();styled.name="StudyStyle";styled.text="Character styling";styled.button_pressed=model_spec.get("styled",false);styles.add_child(styled)
 		styled.toggled.connect(func(value):
-			var facing=preview_actor.rotation.y
-			show_source_model_view(model_spec.study_id,unit.item,value)
-			preview_actor.rotation.y=facing)
+			switch_study_appearance(model_spec.study_id,unit.item,value,fitted_outfit and value,styled))
+		if model_spec.has("study_enemy_class"):
+			var fit=CheckButton.new();fit.name="StudyFittedOutfit";fit.text="Fitted outfit";fit.button_pressed=fitted_outfit
+			fit.tooltip_text="Inspect this enemy class’s portrait-fitted combat model."
+			styles.add_child(fit);interface_audio.watch(fit)
+			fit.toggled.connect(func(value):switch_study_appearance(model_spec.study_id,unit.item,true,value,fit))
 	var spacer=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(spacer)
 	var model_choice_control: OptionButton
 	var stance_choice: OptionButton
@@ -7142,7 +7146,26 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 		if stance_choice!=null:
 			stance_choice.item_selected.connect(func(index):replace_preview.call(model_choice,index==1,stance_choice))
 
-func show_source_model_view(gender: String,item="",styled=false):
+func switch_study_appearance(study: String,item: String,styled: bool,fitted: bool,control: Control):
+	var facing=preview_actor.rotation.y
+	var framing=stage.get_node("PreviewCamera")
+	var zoom=framing.zoom
+	var close_up=framing.close_up
+	var action=stage.get_node("PreviewActionPlayer").selected_action
+	var focus_name=str(control.name) if control.has_focus() else ""
+	show_source_model_view(study,item,styled,fitted)
+	if screen!="model":return
+	preview_actor.rotation.y=facing
+	var next_camera=stage.get_node("PreviewCamera")
+	next_camera.close_up=close_up;next_camera.zoom=zoom;next_camera.reframe()
+	ui.find_child("PreviewCloseUp",true,false).set_pressed_no_signal(close_up)
+	var choices=ui.find_child("PreviewAction",true,false)
+	for index in choices.item_count:
+		if choices.get_item_metadata(index)!=action:continue
+		choices.select(index);stage.get_node("PreviewActionPlayer").play(action);break
+	if not focus_name.is_empty():ui.find_child(focus_name,true,false).grab_focus()
+
+func show_source_model_view(gender: String,item="",styled=false,fitted=false):
 	if not debug_session.active:return
 	var studies=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"))
 	if not studies.has(gender):return
@@ -7151,6 +7174,7 @@ func show_source_model_view(gender: String,item="",styled=false):
 	var unit=game.roster.filter(func(value):return value.id==studies[gender].study_character)[0].duplicate(true)
 	if studies[gender].has("study_enemy_class"):
 		unit.id="study_"+gender;unit.name=studies[gender].study_title;unit.job=studies[gender].study_enemy_class;unit.team="enemy"
+		if fitted:studies[gender].portrait_art=true;styled=true
 	unit.name=(unit.name+" · study") if styled else studies[gender].study_title;unit.item=item;unit.promotion=""
 	studies[gender].styled=styled
 	if styled:studies[gender].appearance="Identity"

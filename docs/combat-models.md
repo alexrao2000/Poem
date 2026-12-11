@@ -415,6 +415,8 @@ Optional `configure_unit_identity(unit)` and `configure_unit_mount(unit)` hooks 
 
 Debug tools includes a twelve-name **View commander rig** selector. It constructs a separate chapter fixture, uses that commander's actual equipment, and returns to Debug tools without changing campaign data, the enemy toggle or RNG state. It shares the source viewer's rotation, zoom, target and replay controls.
 
+In **Debug tools → Character studies**, open an enemy class rig and turn on **Fitted outfit** to inspect the portrait-fitted combat model. Use **Close-up** for hair and costume, or choose an action to see the whole figure in motion. Changing the outfit or weapon keeps the current facing, zoom and supported action. **Character styling** also lets you return to the source rig. The battle model settings and campaign save are independent of the study.
+
 Checks cover all twelve palettes, painted faces, armor, crests/jewels and mounted colors; 1,548 full-outfit fall samples and fall recovery; three preview sizes; twelve ordinary critical/counter exchanges using the individual calls and portraits; six fitted melee contacts and six ranged impacts. Isolated untextured software geometry was inspected separately from the outstanding assembled GPU review.
 
 
