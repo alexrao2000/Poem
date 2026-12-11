@@ -801,16 +801,19 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
    shelter_fold(folds,foot,2.89,.86+(index%3)*.13,-1,crossing.pigment)
   ink_mesh(scenery,parent,folds,"ArenaPaperCover")
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for index in 7:
+  var point=center+Vector3(-42.0+index*13.3,.016,-29.0-index%3)
+  folded_peak(relief,point,9.25+(index*7)%4,Color("a99ba8"),index)
  for index in 8:
-  var point=center+Vector3(-29.0+index*8.0,0,-19.0-(index*7)%5)
-  folded_peak(relief,point,5.1+(index*3)%5,Color("a294a1").darkened((index%3)*.045))
+  var point=center+Vector3(-32.0+index*9.2,.02,-20.0-(index*7)%5)
+  folded_peak(relief,point,4.5+(index*3)%5,Color("82728d").lightened((index%3)*.057),index+3)
  var forest_edge=-14.2 if ink_bridge else -8.6
  for row in 3:
   for index in 16:
    var x=-25.0+index*3.35+(index*17%7-3)*.23+row*.92
    if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.9:continue
    var point=center+Vector3(x,0,forest_edge-row*3.9-(index*7+row*3)%6*.41)
-   var tint=Color("4c6256").lerp(Color("7e8979"),row*.4).lightened((index%5)*.023)
+   var tint=Color("3e584c").lerp(Color("7c8275"),row*.4).lightened((index%5)*.027)
    folded_pine(relief,point,2.0+(index*7+row*2)%6*.38,tint,index+row)
  ink_mesh(scenery,parent,relief,"ArenaPaperForest")
  if is_zero_approx(gate_side):
@@ -838,15 +841,41 @@ static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,c
  lane.name="ArenaInkRoad" if ink_bridge else "ArenaPaperLane"
  lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-static func folded_peak(mesh: SurfaceTool,at: Vector3,height: float,tint: Color):
- var left=at+Vector3(-7.5,0,.30)
- var right=at+Vector3(6.8,0,-.20)
- var peak=at+Vector3(-.75,height,-.65)
- var shelf=at+Vector3(-3.8,height*.51,-.32)
- var crease=at+Vector3(.85,0,1.3)
- triangle(mesh,left,shelf,crease,tint)
- triangle(mesh,shelf,peak,crease,tint.lightened(.09))
- triangle(mesh,peak,right,crease,tint.darkened(.17))
+static func printed_face(mesh: SurfaceTool,first: Vector3,left: Vector3,right: Vector3,tint: Color,strokes: int):
+ triangle(mesh,first,left,right,tint)
+ var depth=Vector3(0,0,.02)
+ for index in strokes:
+  var progress=(index+1.2)/(strokes+2.0)
+  var offset=.015*sin(first.x*1.83+first.z*.61+index*2.87)
+  var lower=progress+.018+offset*.21
+  var start=first.lerp(left,progress);var end=first.lerp(right,progress)
+  var base_start=first.lerp(left,lower);var base_end=first.lerp(right,lower)
+  var edge=.14+.10*sin(index*1.79+first.x)
+  var cut=.74+.13*sin(index*.91+first.z)
+  var a=start.lerp(end,edge)+depth
+  var b=start.lerp(end,cut)+depth
+  var c=base_start.lerp(base_end,cut+.018)+depth
+  var d=base_start.lerp(base_end,edge+.016)+depth
+  var ink=tint.darkened(.10+.075*sin(index*2.61+first.x)**2)
+  triangle(mesh,a,b,c,ink);triangle(mesh,a,c,d,ink)
+
+static func folded_peak(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int):
+ var lean=float(index%5-2)*.46
+ var left=at+Vector3(-8.65,0,.28)
+ var right=at+Vector3(8.25,0,-.28)
+ var peak=at+Vector3(lean,height,-.79)
+ var shoulder=at+Vector3(lean-2.64,height*.69,-.47)
+ var elbow=at+Vector3(lean-3.64,height*.49,-.17)
+ var spur=at+Vector3(lean+3.07,height*.47,-.25)
+ var bevel=at+Vector3(lean+.78,height*.60,.54)
+ var foot=at+Vector3(lean+1.67,0,1.48)
+ printed_face(mesh,elbow,left,foot,tint,4)
+ printed_face(mesh,bevel,elbow,foot,tint.lightened(.06),3)
+ printed_face(mesh,shoulder,elbow,bevel,tint.lightened(.11),4)
+ printed_face(mesh,peak,shoulder,bevel,tint.lightened(.16),4)
+ printed_face(mesh,peak,bevel,spur,tint.darkened(.13),5)
+ printed_face(mesh,spur,foot,right,tint.darkened(.15),4)
+ printed_face(mesh,bevel,spur,foot,tint.darkened(.18),3)
 
 static func folded_pine(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int):
  for layer in 4:
@@ -858,7 +887,7 @@ static func folded_pine(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,
   var ridge=base+Vector3(lean*.34,0,width*.47)
   var peak=base+Vector3(lean,height*(.31+layer*.019),-.10)
   var shadow=Color("304e44").lerp(tint,.68)
-  triangle(mesh,left,peak,ridge,tint.lightened(layer*.026))
+  printed_face(mesh,peak,left,ridge,tint.lightened(layer*.026),2 if layer in [0,2] else 0)
   triangle(mesh,ridge,peak,right,shadow)
   var under=base+Vector3(lean*.12,-.035,.11)
   triangle(mesh,left,ridge,under,shadow.darkened(.15))
