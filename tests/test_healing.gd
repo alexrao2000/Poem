@@ -8,6 +8,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Impact=preload("res://scripts/combat_impact.gd")
 const HitStop=preload("res://scripts/combat_hit_stop.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
+const Director=preload("res://scripts/combat_camera.gd")
 var revised_models=false
 var healer_id="ivo"
 var promotion_id=""
@@ -91,6 +92,8 @@ func run():
   if mode=="player":recipient.job="Rider"
   if mode=="growth":healer.xp=90;healer.hp=healer.max_hp-3
   var caster_hp=healer.hp;var caster_max=healer.max_hp;var saw_growth=false
+  var saw_cast_detail=false
+  var saw_recipient_detail=false
   app.refresh_pieces();app.selected=healer
   var camera_position=app.camera.position;var rng=app.game.rng.state;var effect_count=light_count;var observed_hp=[];var did_skip=false
   app.click_tile(app.game.pos(recipient))
@@ -112,6 +115,15 @@ func run():
     if revised_models:assert(actors[0] is Imported and actors[0].model.get_meta("character_identity")==healer_id,"Real field healing honors the campaign appearance preference")
     if not promotion_id.is_empty():assert(actors[0].get_meta("promotion_look")==promotion_id,"Real field healing retains the selected advanced outfit")
     assert(actors[1].pose_name=="idle","Ally never recoils, dodges or falls during recovery")
+    var directors=app.stage.get_children().filter(func(node):return node is Director)
+    if not directors.is_empty():
+     var director=directors[0]
+     if director.subject_coverage==Vector2(1,0) and actors[0].pose_name in ["cast_windup","cast"]:
+      var crown=app.camera.unproject_position(actors[0].socket_position("projectile"))
+      assert(root.get_visible_rect().has_point(crown),"The close preparation keeps the staff crown on screen")
+      saw_cast_detail=true
+     if director.subject_coverage==Vector2(0,1):
+      saw_recipient_detail=true
     if mode=="skip_windup" and actors[0].pose_name=="cast_windup":app.skip_combat=true;did_skip=true
     if mode=="skip_light" and light_count>effect_count:app.skip_combat=true;did_skip=true
    if mode=="growth" and is_instance_valid(app.reward_panel):
@@ -119,6 +131,9 @@ func run():
     saw_growth=true;app.reward_skip=true
    if mode=="map":assert(not app.stage.visible and app.camera.position==camera_position,"Quick healing retains the tactical camera")
   if mode=="growth":assert(saw_growth,"Level-up is presented after the healing cutaway")
+  if mode in ["all","player","growth"]:
+   var expect_detail=revised_models and mode!="player"
+   assert(saw_cast_detail==expect_detail and saw_recipient_detail==expect_detail)
   assert(app.game.save_data("battle")==resolved and app.game.rng.state==rng,"Animation, repeated input and skip preserve HP, XP, support and RNG")
   assert(app.world.visible and app.pieces.visible and not app.stage.visible and app.camera.position==camera_position and app.camera.projection==Camera3D.PROJECTION_ORTHOGONAL,"Staff cutaway restores the complete map view")
   assert(app.unit_nodes[healer.id].spent and app.selected==null,"Completed recovery consumes exactly one field action")

@@ -390,7 +390,7 @@ static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted
 static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> Dictionary:
  var direction=1.0 if recipient.x>=caster.x else -1.0
  var subject=recipient if receiving else caster
- var aim=subject+Vector3.UP*(.94 if receiving else 1.23)
+ var aim=subject+Vector3.UP*(.80 if receiving else .99)
  var angle=-direction*.43 if receiving else direction*.57
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
