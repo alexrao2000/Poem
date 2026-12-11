@@ -36,7 +36,7 @@ static func poses() -> Dictionary:
   "recover":{"clip":CLIP,"from":CONTACT,"to":FINISH}
  }
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,cross_step=false) -> String:
  if not player.has_animation("Sword_Attack"):return "The passing cut needs the source armature’s sword clip."
  var source=player.get_animation("Sword_Attack")
  var poses_before=[]
@@ -57,7 +57,9 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var chest=rig.find_bone("spine_02")
  var legs=[leg(rig,"l"),leg(rig,"r")]
  var free_arm=["upperarm_l","lowerarm_l","hand_l"].map(func(name_value):return rig.find_bone(name_value))
+ var blade_arm=["upperarm_r","lowerarm_r","hand_r"].map(func(name_value):return rig.find_bone(name_value))
  var joints=[pelvis,chest];joints.append_array(free_arm)
+ if cross_step:joints.append_array(blade_arm)
  for chain in legs:joints.append_array(chain)
  if joints.has(-1):return "The passing cut needs the shared pelvis, spine and leg joints."
  Pose.sample(source,tracks,rig,0)
@@ -84,20 +86,34 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
    var current=Pose.global_pose(rig,pelvis).origin
    var pelvis_parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
    var shift=Vector3(0,ready_hip+values[1]-.758-current.y,values[2])
+   var cross=smoothstep(.035,.235,time)*(1.0-smoothstep(WINDUP,.483,time)) if cross_step else 0.0
+   var reset_cross=smoothstep(.56,.69,time)*(1.0-smoothstep(.76,.89,time)) if cross_step else 0.0
+   shift+=Vector3(-.065*cross+.043*reset_cross,-.027*cross,-.027*cross)
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+pelvis_parent*shift)
-   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3])*Quaternion(Vector3.RIGHT,values[4])))
+   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3]-.38*cross+.13*reset_cross)*Quaternion(Vector3.RIGHT,values[4]-.15*cross)))
    var balance=smoothstep(.07,.29,time)*(1.0-smoothstep(.385,.46,time))
    if balance>0.0:
     var hand=Pose.global_pose(rig,free_arm[2])
     var shoulder=Pose.global_pose(rig,free_arm[0])
-    var wrist=shoulder.origin+Vector3(.18,-.19,.13)
+    var wrist=shoulder.origin+Vector3(.18+.16*cross,-.19+.14*cross,.13-.23*cross)
     Pose.place_chain(rig,free_arm,hand.origin.lerp(wrist,balance),Vector3(.8,-.8,-.30))
     Pose.align(rig,free_arm[2],hand.basis)
+   if cross>0.0:
+    var shoulder=Pose.global_pose(rig,blade_arm[0]).origin
+    var elbow=Pose.global_pose(rig,blade_arm[1]).origin
+    var hand=Pose.global_pose(rig,blade_arm[2])
+    # Lower the sword to the outside before bringing it back to the shared contact pose.
+    var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross
+    Pose.place_chain(rig,blade_arm,wrist,elbow-shoulder)
+    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.FORWARD,-.46*cross))*hand.basis)
    var step=smoothstep(.356,.472,time)
    var return_step=smoothstep(.735,.88,time)
    var stance: Transform3D=planted[0][0]
    stance.origin.z+=.34*(step-return_step)
    stance.origin.y+=.070*sin(PI*step)+.046*sin(PI*return_step)
+   stance.origin.x-=.076*cross-.071*reset_cross
+   stance.origin.z-=.052*cross
+   stance.origin.y+=.043*sin(PI*cross)+.037*sin(PI*reset_cross)
    Pose.place_foot(rig,legs[0],stance,planted[0][1],planted[0][2])
    Pose.place_foot(rig,legs[1],planted[1][0],planted[1][1],planted[1][2])
   for entry in tracks:

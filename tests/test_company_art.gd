@@ -330,6 +330,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(range(costume.get_surface_count()).any(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0)=="PalaceGold")==base)
   assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="PalaceGold"))
   if base:assert(not layer.identity.cloak.anchor.visible)
+  assert(actor.poses.windup.clip==Cut.CLIP and is_equal_approx(actor.poses.windup.duration,.43))
  check_motion(actor,layer,id)
  if unit.job=="Corsair" or id=="yuna":check_fall(actor,id)
  if verify_poses:
