@@ -27,6 +27,7 @@ const RELEASED=.54
 const FINISH=1.08
 const TREATMENT_END=1.26
 const TREATMENT_RECOVERY=.68
+const IVO_TREATMENT="IvoOffersTheSeal"
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
 const STAGGER_PEAK=.27
@@ -35,6 +36,18 @@ const EVADE_CLEAR=.225
 const EVADE_END=.61
 const ARM=["upperarm_l","lowerarm_l","hand_l"]
 const DIGITS=["index","middle","ring","pinky","thumb"]
+
+const IVO_GESTURE=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.11,Vector3(-.095,-.347,.143),Vector3(-.60,.28,.74),Vector3(.24,.88,-.16),Vector3(.066,-.105,-.017),.49],
+ [.235,Vector3(-.085,-.131,.231),Vector3(.07,.91,.40),Vector3(.49,-.33,.82),Vector3(.052,-.149,-.037),.78],
+ [PREPARED,Vector3(.021,-.086,.287),Vector3(.13,.93,.34),Vector3(.25,-.23,.94),Vector3(.035,-.115,-.029),.94],
+ [RELEASED,Vector3(.137,-.211,.328),Vector3(.16,.65,.74),Vector3(.17,.78,-.62),Vector3(.039,-.055,-.006),1.0],
+ [.72,Vector3(.130,-.216,.320),Vector3(.17,.63,.75),Vector3(.19,.78,-.60),Vector3(.038,-.041,-.003),.98],
+ [.92,Vector3(.100,-.260,.282),Vector3(.22,.33,.92),Vector3(.44,.78,-.38),Vector3(.035,-.025,.006),.77],
+ [1.06,Vector3(.071,-.319,.204),Vector3(.15,.06,.99),Vector3(.71,.69,-.11),Vector3(.039,-.018,.014),.47],
+ [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
 
 # Time, wrist offset, finger direction, palm normal, torso tilt, and hand opening.
 const MERET=[
@@ -346,6 +359,28 @@ static func poses(clip=CLIP) -> Dictionary:
   "critical_stagger":{"clip":CRITICAL_RECOIL,"from":0.0,"to":STAGGER_PEAK,"duration":.215},
   "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":STAGGER_PEAK,"to":STAGGER_END,"duration":.46},
  }
+
+static func ivo_treatment_poses() -> Dictionary:
+ return {
+  "cast_windup":{"clip":IVO_TREATMENT,"from":0.0,"to":PREPARED},
+  "cast":{"clip":IVO_TREATMENT,"from":PREPARED,"to":RELEASED},
+  "cast_recover":{"clip":IVO_TREATMENT,"from":RELEASED,"to":TREATMENT_END,"duration":TREATMENT_RECOVERY},
+ }
+
+static func configure_ivo_treatment(player: AnimationPlayer,rig: Skeleton3D) -> String:
+ var ready=player.get_animation("Idle")
+ var opened=player.get_animation("Spell_Simple_Shoot")
+ var arm=ARM.map(func(bone):return rig.find_bone(bone))
+ var chest=rig.find_bone("spine_02");var neck=rig.find_bone("neck_01")
+ if ready==null or opened==null or arm.has(-1) or chest<0 or neck<0:
+  return "Ivo’s treatment needs the fitted Warden armature."
+ var before=[]
+ for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
+ var treatment=author_clip(ready,opened,rig,arm,chest,neck,IVO_GESTURE)
+ for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
+ rig.force_update_all_bone_transforms()
+ if player.get_animation_library("").add_animation(IVO_TREATMENT,treatment)!=OK:return "Could not add Ivo’s treatment."
+ return ""
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equipped_clip: String) -> String:
  var ready=player.get_animation("Idle")

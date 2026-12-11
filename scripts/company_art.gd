@@ -61,6 +61,7 @@ var sword_preparation=Cut.Preparation.STANDARD
 var staff_motion_id=""
 var ranger_recovery=false
 var ari_draw=false
+var ivo_treatment=false
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
@@ -230,6 +231,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  ari_draw=id=="ari" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
+ ivo_treatment=id=="ivo" and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
@@ -243,6 +245,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
+ if ivo_treatment:motion.authored_clips.append(StaffMotion.IVO_TREATMENT)
  if not staff_motion_id.is_empty():
   motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,FighterRecovery.CLIP]
   if not equipped_staff_clip.is_empty():motion.authored_clips.append(equipped_staff_clip)
@@ -267,6 +270,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  var floor_error=FallFit.apply(player,fall_key)
  if not floor_error.is_empty():return floor_error
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id,equipped_staff_clip)
+ if ivo_treatment:return StaffMotion.configure_ivo_treatment(player,rig)
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
@@ -293,6 +297,7 @@ func uses_javelin() -> bool:
 
 func pose_overrides() -> Dictionary:
  if not staff_motion_id.is_empty():return StaffMotion.poses()
+ if ivo_treatment:return StaffMotion.ivo_treatment_poses()
  if sable_motion:return SableMotion.poses(uses_javelin())
  if tem_motion:return TemMotion.poses()
  if jory_motion:return JoryMotion.poses(uses_javelin())
