@@ -8,21 +8,28 @@ func run():
  var world=Node3D.new();root.add_child(world)
  var rules=load("res://scripts/rules.gd").new()
  var models=Models.new(study_ids)
- var dax=rules.roster.filter(func(unit):return unit.id=="dax")[0].duplicate(true)
- dax.team="player"
+ var people={"dax":["DaxDrawsTheAxe",.43],"mara":["MaraRaisesTheAxe",.40]}
+ for id in people:
+  var unit=rules.roster.filter(func(person):return person.id==id)[0].duplicate(true)
+  unit.team="player"
+  await check_preparation(world,rules,models,unit,people[id][0],people[id][1])
+ world.queue_free();await process_frame
+ await super.run()
+
+func check_preparation(world,rules,models,unit,clip: String,duration: float):
  var promotions=[""]
- promotions.append_array(rules.promotions.filter(func(value):return value.base==dax.job).map(func(value):return value.id))
+ promotions.append_array(rules.promotions.filter(func(value):return value.base==unit.job).map(func(value):return value.id))
  var samples=0
  for promotion in promotions:
-  dax.promotion=promotion
+  unit.promotion=promotion
   for item in ["iron_axe","great_axe","war_hammer","casting_axe"]:
-   dax.item=item
-   var actor=models.build(world,dax,Vector3.ZERO,true)
+   unit.item=item
+   var actor=models.build(world,unit,Vector3.ZERO,true)
    assert(actor!=null and models.models.issues.is_empty())
    await process_frame
    actor.set_process(false)
    var windup=actor.poses.windup
-   assert(windup.clip==actor.equipment.DAX_WINDUP and windup.duration==.43)
+   assert(windup.clip==clip and windup.duration==duration)
    assert(actor.poses.strike.clip=="Sword_Attack" and actor.poses.critical_windup.clip==critical_clip)
    if item=="casting_axe":assert(actor.poses.throw_windup.clip=="AxeThrowAttack")
    var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
@@ -38,7 +45,7 @@ func run():
      var ground=support.map(func(bone):return rig.get_bone_global_pose(bone))
      seek(actor,windup.clip,time)
      var tip=actor.sockets.trail_tip.global_position
-     if step in [0,40]:assert(source_tip.distance_to(tip)<.0001,"Dax blends into the exact original axe pose at both ends")
+     if step in [0,40]:assert(source_tip.distance_to(tip)<.0001,"Preparation joins the exact original axe pose at both ends")
      if step==18:assert(source_tip.distance_to(tip)>.10,"The axe head draws visibly off its previous path")
      if step>0:assert(tip.distance_to(previous)<.20)
      for index in support.size():assert(rig.get_bone_global_pose(support[index]).is_equal_approx(ground[index]))
@@ -46,6 +53,4 @@ func run():
      previous=tip
      samples+=1
    actor.queue_free();await process_frame
- world.queue_free();await process_frame
- print("PASS: %d ordinary axe preparations across Dax’s outfits, both facings, planted support, weapon clearance and exact transition poses"%samples)
- await super.run()
+ print("PASS: %d ordinary axe poses for %s across all outfits, both facings, planted support, weapon clearance and exact transition poses"%[samples,unit.name])

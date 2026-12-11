@@ -1,6 +1,21 @@
 extends "res://scripts/authored_sword.gd"
 # Original axes share the source palm fit and finger pose with the sword rig.
-const DAX_WINDUP="DaxDrawsTheAxe"
+const PREPARATIONS={
+ "dax":{
+  "clip":"DaxDrawsTheAxe","duration":.43,"rising":Vector2(.04,.38),"release":.54,
+  "accents":[
+   ["spine_02",Vector3.UP,-.27,Vector3.RIGHT,.12],
+   ["upperarm_r",Vector3.RIGHT,.25,Vector3.FORWARD,-.22],
+  ],
+ },
+ "mara":{
+  "clip":"MaraRaisesTheAxe","duration":.40,"rising":Vector2(.04,.32),"release":.50,
+  "accents":[
+   ["spine_02",Vector3.UP,.14,Vector3.RIGHT,-.13],
+   ["upperarm_r",Vector3.RIGHT,-.26,Vector3.FORWARD,.24],
+  ],
+ },
+}
 var floor_fit: SkeletonModifier3D
 func equipment_kind() -> String:return "axe"
 
@@ -27,21 +42,18 @@ func configure_animations(player: AnimationPlayer) -> String:
  if error.is_empty() and equipped=="casting_axe":error=anticipation.configure(player,rig,"AxeThrowAttack",-.55,.20)
  return error
 
-func install_dax_windup(player: AnimationPlayer,windup: Dictionary) -> String:
+func install_preparation(player: AnimationPlayer,windup: Dictionary,id: String) -> String:
+ var profile=PREPARATIONS[id]
  var rig=get_parent().get_parent() as Skeleton3D
  var source=player.get_animation(windup.clip)
  var animation=source.duplicate(true)
- # Pull the right elbow in as the shoulders turn. Release both accents
- # into the same contact clip the other Corsairs already use.
- var accents=[
-  ["spine_02",Vector3.UP,-.27,Vector3.RIGHT,.12],
-  ["upperarm_r",Vector3.RIGHT,.25,Vector3.FORWARD,-.22],
- ]
- for accent in accents:
+ # Blend turn and lift into the original preparation, with zero influence at
+ # either endpoint so the approach and contact retain their fitted poses.
+ for accent in profile.accents:
   var path=NodePath("Armature/Skeleton3D:"+accent[0])
   var track=source.find_track(path,Animation.TYPE_ROTATION_3D)
   var bone=rig.find_bone(accent[0])
-  if track<0 or bone<0:return "Dax’s axe preparation needs "+accent[0]+"."
+  if track<0 or bone<0:return "The axe preparation for "+id+" needs "+accent[0]+"."
   var rest=rig.get_bone_global_rest(bone).basis.inverse()
   var turn=(rest*accent[1]).normalized()
   var tilt=(rest*accent[3]).normalized()
@@ -54,14 +66,14 @@ func install_dax_windup(player: AnimationPlayer,windup: Dictionary) -> String:
    if is_equal_approx(time,previous):continue
    previous=time
    var phase=clampf(inverse_lerp(windup.from,windup.to,time),0.0,1.0)
-   var draw=smoothstep(.04,.38,phase)*(1.0-smoothstep(.54,1.0,phase))
+   var draw=smoothstep(profile.rising.x,profile.rising.y,phase)*(1.0-smoothstep(profile.release,1.0,phase))
    var rotation=source.rotation_track_interpolate(track,time)
    rotation*=Quaternion(turn,accent[2]*draw)*Quaternion(tilt,accent[4]*draw)
    animation.rotation_track_insert_key(track,time,rotation.normalized())
- if player.get_animation_library("").add_animation(DAX_WINDUP,animation)!=OK:
-  return "Could not add Dax’s axe preparation."
- windup.clip=DAX_WINDUP
- windup.duration=.43
+ if player.get_animation_library("").add_animation(profile.clip,animation)!=OK:
+  return "Could not add the axe preparation for "+id+"."
+ windup.clip=profile.clip
+ windup.duration=profile.duration
  return ""
 
 func additional_poses() -> Dictionary:
