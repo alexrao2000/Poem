@@ -6,7 +6,7 @@ const Director=preload("res://scripts/combat_camera.gd")
 const Caption=preload("res://scripts/combat_caption.gd")
 const SpritePlayer=preload("res://visuals/sprite_player.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
-const Recovery=preload("res://scripts/warden_recovery.gd")
+const Recovery=preload("res://scripts/fighter_recovery.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
@@ -87,8 +87,11 @@ func run():
    if hud!=null and app.stage.visible and not directors.is_empty():
     var director=directors[0]
     assert(director.staff_exchange,"A real staff action uses the support framing")
-    var anchors=[director.subjects[0].socket_position("projectile"),director.subjects[0].socket_position("gaze"),
-     director.subjects[1].socket_position("gaze")]
+    var anchors=[director.subjects[1].socket_position("gaze")]
+    if not arrived or director.subject_coverage.x==1.0:
+     anchors.append_array([director.subjects[0].socket_position("projectile"),director.subjects[0].socket_position("gaze")])
+    else:
+     assert(arrived and director.subject_coverage.y==1.0,"The patient close-up begins at staff contact")
     for point in anchors:
      var pixel=app.camera.unproject_position(point)
      assert(pixel.x>=24 and pixel.x<=sample[3].x-24,"Staff anchor %s projects to %s in %s"%[point,pixel,sample])

@@ -1,12 +1,17 @@
 extends RefCounted
-## Keep the fitted wounded and ready endpoints. Between them, the heels move
-## separately, the free palm braces against the ground, and each Warden
-## regains their balance in a different way.
+## Bake recovery from each fighter’s wounded and ready poses. Their
+## intermediate foot and hand contacts depend on the fighter and equipment.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Gesture=preload("res://scripts/charter_staff_motion.gd")
 const CLIP="CharterWardenRise"
+const RANGER_CLIP="SeraBracedRise"
+const RANGER_DURATION=.93
 const DURATIONS={"recruit_meret":.98,"recruit_linnet":1.04}
+const RANGER_WEIGHT=[
+ [0.0,Vector3.ZERO],[.20,Vector3(.018,-.041,.016)],[.42,Vector3(.054,-.10,.005)],
+ [.61,Vector3(.041,-.079,.039)],[.77,Vector3(.026,-.050,.063)],[1.0,Vector3.ZERO],
+]
 const MERET_WEIGHT=[
  [0.0,Vector3.ZERO],[.22,Vector3(.035,.022,-.005)],
  [.43,Vector3(.078,.025,.035)],[.65,Vector3(.052,-.055,.071)],
@@ -31,16 +36,19 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
  var hips=rig.find_bone("pelvis")
  var chest=rig.find_bone("spine_02")
  var neck=rig.find_bone("neck_01")
- if (left+right+arm+[hips,chest,neck]).has(-1):return "The Charter recovery needs a complete Warden armature."
+ if (left+right+arm+[hips,chest,neck]).has(-1):return "Recovery needs a complete infantry armature."
  var meret=id=="recruit_meret"
- var duration: float=DURATIONS[id]
+ var ranger=id=="sera"
+ var clip_name=RANGER_CLIP if ranger else CLIP
+ var duration: float=RANGER_DURATION if ranger else DURATIONS[id]
  var clip=Animation.new();clip.length=duration
  var tracks=make_tracks(rig,clip,fall,ready)
  var original=local_poses(rig)
  var floor_pose=sample(rig,original,fall,tracks,0,down.to)
  var floor_feet=[foot_pose(rig,left),foot_pose(rig,right)]
- var seated=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.401))
- var crouched=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.297))
+ var seated: Array[Transform3D]=[]
+ if not ranger:seated=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.401))
+ var crouched=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.321 if ranger else .297))
  var stance=sample(rig,original,ready,tracks,1,idle.from)
  var ready_feet=[foot_pose(rig,left),foot_pose(rig,right)]
  var fingers={}
@@ -57,20 +65,29 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
   if frame==0:apply(rig,floor_pose)
   elif frame==frames:apply(rig,stance)
   else:
-   var seated_at=.37 if meret else .43
-   var crouch_at=.66 if meret else .64
-   if progress<seated_at:blend(rig,floor_pose,seated,smoothstep(.025,seated_at,progress))
-   elif progress<crouch_at:blend(rig,seated,crouched,smoothstep(seated_at,crouch_at,progress))
-   else:blend(rig,crouched,stance,smoothstep(.76 if meret else .71,1.0,progress))
-   var shift=curve(MERET_WEIGHT if meret else LINNET_WEIGHT,progress)
+   if ranger:
+    if progress<.61:blend(rig,floor_pose,crouched,smoothstep(.02,.61,progress))
+    else:blend(rig,crouched,stance,smoothstep(.61,.99,progress))
+   else:
+    var seated_at=.37 if meret else .43
+    var crouch_at=.66 if meret else .64
+    if progress<seated_at:blend(rig,floor_pose,seated,smoothstep(.025,seated_at,progress))
+    elif progress<crouch_at:blend(rig,seated,crouched,smoothstep(seated_at,crouch_at,progress))
+    else:blend(rig,crouched,stance,smoothstep(.76 if meret else .71,1.0,progress))
+   var shift=curve(RANGER_WEIGHT if ranger else MERET_WEIGHT if meret else LINNET_WEIGHT,progress)
    var parent=Pose.global_pose(rig,rig.get_bone_parent(hips)).basis
    rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent.inverse()*shift)
-   place_heel(rig,right,floor_feet[1],ready_feet[1],progress,.073,.358 if meret else .397,.128)
-   place_heel(rig,left,floor_feet[0],ready_feet[0],progress,.392 if meret else .418,.60,.066)
-   var lean=sin(PI*smoothstep(.12,1.0,progress))
-   Pose.turn(rig,chest,Basis.from_euler(Vector3(.20 if meret else .075,-.11 if meret else .32,-.15 if meret else .17)*lean))
-   Pose.turn(rig,neck,Basis.from_euler(Vector3(-.11,.02 if meret else .12,.06)*lean))
-   reach_with_free_hand(rig,arm,left,chest,fingers,progress,meret)
+   if ranger:
+    place_boot(rig,left,floor_feet[0],ready_feet[0],progress,.042,.326,.034)
+    place_boot(rig,right,floor_feet[1],ready_feet[1],progress,.26,.64,.112)
+    brace_with_bow(rig,arm,left,chest,neck,progress)
+   else:
+    place_heel(rig,right,floor_feet[1],ready_feet[1],progress,.073,.358 if meret else .397,.128)
+    place_heel(rig,left,floor_feet[0],ready_feet[0],progress,.392 if meret else .418,.60,.066)
+    var lean=sin(PI*smoothstep(.12,1.0,progress))
+    Pose.turn(rig,chest,Basis.from_euler(Vector3(.20 if meret else .075,-.11 if meret else .32,-.15 if meret else .17)*lean))
+    Pose.turn(rig,neck,Basis.from_euler(Vector3(-.11,.02 if meret else .12,.06)*lean))
+    reach_with_free_hand(rig,arm,left,chest,fingers,progress,meret)
   for entry in tracks:
    var bone=entry.bone
    match entry.type:
@@ -79,8 +96,8 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
     Pose.SCL:clip.scale_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_scale(bone))
  apply(rig,original)
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not add the Charter Warden recovery."
- poses.revive={"clip":CLIP,"from":0.0,"to":duration,"duration":duration}
+ if player.get_animation_library("").add_animation(clip_name,clip)!=OK:return "Could not add the infantry recovery."
+ poses.revive={"clip":clip_name,"from":0.0,"to":duration,"duration":duration}
  return ""
 
 static func make_tracks(rig: Skeleton3D,clip: Animation,fall: Animation,ready: Animation) -> Array:
@@ -166,3 +183,31 @@ static func reach_with_free_hand(rig: Skeleton3D,arm: Array,leg: Array,chest: in
  for bone in fingers:
   var current=rig.get_bone_pose_rotation(bone)
   rig.set_bone_pose_rotation(bone,current.slerp(fingers[bone],weight))
+
+# Sera braces a palm before gathering her boots; the bow stays in her right hand.
+static func brace_with_bow(rig: Skeleton3D,arm: Array,left: Array,chest: int,neck: int,progress: float):
+ var roll=smoothstep(.035,.24,progress)*(1.0-smoothstep(.45,.79,progress))
+ Pose.turn(rig,chest,Basis.from_euler(Vector3(.25,-.17,-.19)*roll))
+ Pose.turn(rig,neck,Basis.from_euler(Vector3(.17,.15,.09)*roll))
+ var brace=smoothstep(.03,.25,progress)*(1.0-smoothstep(.35,.59,progress))
+ var gather=smoothstep(.37,.57,progress)*(1.0-smoothstep(.67,.96,progress))
+ var weight=maxf(brace,gather)
+ if weight<=0.0:return
+ var hand=Pose.global_pose(rig,arm[2])
+ var knee=Pose.global_pose(rig,left[1]).origin
+ var floor_hand=Vector3(.32,.073,-.666)
+ var steadied=knee+Vector3(.055,.119,.083)
+ var change=smoothstep(.40,.61,progress)
+ var target=hand.origin.lerp(floor_hand.lerp(steadied,change),weight)
+ var palm=Gesture.palm_basis(Vector3(-.06,-.26,.94),Vector3.DOWN)
+ Pose.place_chain(rig,arm,target,Vector3(.86,-.36,-.34).normalized())
+ Pose.align(rig,arm[2],hand.basis.orthonormalized().slerp(palm,weight))
+
+static func place_boot(rig: Skeleton3D,leg: Array,down: Dictionary,ready: Dictionary,progress: float,start: float,finish: float,lift: float):
+ var travel=smoothstep(start,finish,progress)
+ var ankle: Transform3D=down.ankle.interpolate_with(ready.ankle,travel)
+ ankle.origin.y+=sin(PI*travel)*lift
+ var tuck=smoothstep(start,finish,progress)*(1.0-smoothstep(.57,.84,progress))
+ var folded=Vector3(signf(ready.ankle.origin.x)*.29,.87,.84)
+ var pole: Vector3=down.pole.lerp(ready.pole,travel).lerp(folded,tuck)
+ Pose.place_foot(rig,leg,ankle,down.toe.slerp(ready.toe,travel),pole)

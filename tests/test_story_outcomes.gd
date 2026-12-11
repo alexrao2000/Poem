@@ -12,6 +12,8 @@ func run():
  var stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
  verify_abbey_testimony(Rules.new(),stock_story)
  verify_abbey_testimony(Rules.new(built.content),built.story)
+ verify_harbor_exchanges(Rules.new(),stock_story)
+ verify_harbor_exchanges(Rules.new(built.content),built.story)
  var game=Rules.new(built.content);game.chapter=13;game.start_battle()
  var site=game.info().site_scenes.filter(func(scene):return scene.id=="ferry_painter")[0]
  var unit=game.living("player")[0];unit.x=site.position[0];unit.y=site.position[1];game.wait_unit(unit)
@@ -64,6 +66,28 @@ func verify_abbey_testimony(game,story: Dictionary):
  var closing=game.Outcomes.lines(story,3,"closing",game.story_seen)
  assert(closing.size()==before.size()+2 and closing[-2].speaker=="rook" and closing[-2].when_absent[0].speaker=="lyra")
  print("PASS: Eda’s two routes change the Abbey opening, Esme’s first treatment and Rook’s encounter remain distinct, and Rook’s testimony survives reload")
+
+func verify_harbor_exchanges(game,story: Dictionary):
+ game.chapter=5;game.deployed=["lyra","mara","dax"];game.start_battle()
+ var dax=game.living("player").filter(func(unit):return unit.id=="dax")[0]
+ var mara=game.living("player").filter(func(unit):return unit.id=="mara")[0]
+ var vale=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var ordinary=game.Outcomes.lines(story,5,"closing",game.story_seen)
+ assert(ordinary.any(func(line):return "embassy’s signal" in line.text))
+ var ferryman=Commanders.take_exchange(game,"commander",vale,dax).lines
+ assert(ferryman[0].unit.id=="dax" and "cut the ferry loose" in ferryman[0].line and ferryman[1].unit.id==vale.id)
+ assert(Commanders.take_exchange(game,"commander",dax,vale).is_empty())
+ var witnessed=game.Outcomes.lines(story,5,"closing",game.story_seen)
+ assert(witnessed.size()==ordinary.size()+1 and witnessed[-1].speaker=="dax" and witnessed[-1].when_absent[0].speaker=="lyra")
+ var captain=Commanders.take_exchange(game,"commander",mara,vale).lines
+ assert(captain[0].unit.id=="mara" and "crew" in captain[0].line and captain[1].unit.id==vale.id)
+ var restored=Rules.new(game.content)
+ var saved=game.save_data("battle").duplicate(true)
+ assert(restored.restore_save(saved)=="battle")
+ var closing=game.Outcomes.lines(story,5,"closing",restored.story_seen)
+ assert(closing.size()==ordinary.size()+2 and closing[-1].speaker=="mara" and closing[-1].when_absent[0].speaker=="narrator")
+ assert(game.Outcomes.lines(story,6,"opening",restored.story_seen)[0].text.contains("river mouth"))
+ print("PASS: Dax and Mara face Admiral Vale separately, each outcome changes the closing, and the embassy signal leads into Windscar")
 
 func verify_promised_bridge(game,draft):
  game.start_battle()

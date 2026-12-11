@@ -1,13 +1,13 @@
 extends SceneTree
-## Revival reverses each already-fitted fall interval, retaining its support
-## tracks and equipment constraints, then returns to the ordinary ready pose.
+## Check authored recoveries and reverse-fall recovery against their original
+## wounded poses, including equipment contact and the return to idle.
 const Rules=preload("res://scripts/rules.gd")
 const Models=preload("res://scripts/combat_models.gd")
 const Fighters=preload("res://scripts/fighters.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Cast=preload("res://scripts/charter_art.gd")
 const SourceModels=preload("res://scripts/debug_source_models.gd")
-const Recovery=preload("res://scripts/warden_recovery.gd")
+const Recovery=preload("res://scripts/fighter_recovery.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 func _initialize():call_deferred("run")
 func pose_snapshot(rig):
@@ -26,6 +26,11 @@ func run():
     var unit=rules.recruit_templates[id].duplicate(true);rules.initialize_recruit(unit)
     unit.team="player";unit.promotion=promotion
     var models=Models.new("");models.catalog={"characters":{id:spec}}
+    if id=="sera":
+     var fitted=models.build(world,unit,Vector3(35,.65,0),true)
+     assert(fitted!=null and models.issues.is_empty());await process_frame;fitted.set_process(false)
+     check_ranger_recovery(fitted)
+     fitted.queue_free();await process_frame
     var actor=models.build(world,unit,Vector3(35,.65,0));assert(actor!=null and models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var mapping=actor.poses.down;var expected=[]
     actor.player.get_animation(mapping.clip).loop_mode=Animation.LOOP_NONE
@@ -60,6 +65,33 @@ func run():
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
+
+func check_ranger_recovery(actor):
+ var rig=actor.skeletons[0]
+ var cache=Vertices.prepare(actor).filter(func(entry):
+  var material=entry[0].get_active_material(0)
+  return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
+ actor.pose("down",.1).custom_step(.11)
+ var wounded=pose_snapshot(rig)
+ var mapping=actor.poses.revive
+ assert(mapping.clip==Recovery.RANGER_CLIP)
+ var rise=actor.pose("revive",mapping.duration);rise.pause()
+ assert(actor.player.get_playing_speed()>0 and actor.portrait_art.motion.authored)
+ for bone in wounded.size():assert(wounded[bone].is_equal_approx(rig.get_bone_pose(bone)))
+ var foot_l=rig.find_bone("foot_l");var foot_r=rig.find_bone("foot_r");var palm=rig.find_bone("hand_l")
+ var planted=Vector3.ZERO
+ for step in range(21):
+  actor.player.seek(step/20.0*mapping.duration,true,true);actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,cache)>=actor.global_position.y-.002)
+  assert(rig.get_bone_global_pose(foot_l).origin.y<.30 and rig.get_bone_global_pose(foot_r).origin.y<.30)
+  if step==5:assert(rig.get_bone_global_pose(palm).origin.y<.17)
+  if step==8:planted=rig.get_bone_global_pose(foot_l).origin
+  if step>8:assert(planted.distance_to(rig.get_bone_global_pose(foot_l).origin)<.015)
+ rise.custom_step(mapping.duration+.01)
+ var standing=pose_snapshot(rig)
+ actor.pose("idle",.03).pause()
+ actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+ for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
 
 func check_warden_recoveries(world: Node3D):
  var draft=Draft.new();draft.load_roads_between_template()

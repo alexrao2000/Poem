@@ -1550,6 +1550,18 @@
       "boss": "Admiral Vale",
       "intro": "The harbor is under siege. Vela’s beacon and Dax’s dockworkers can turn the tide if the occupation falls.",
       "outro": "The harbor fleet joins the cause. Beyond the water, the engine begins to wake.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "dax", "expression": "resolute",
+          "line": "I cut the ferry loose. The watch had chained the gate with a hundred people still on the quay.",
+          "reply": "You took my dispatch boat. The harbor light went out at your back. I had crews looking for you all night."
+        },
+        {
+          "kind": "commander", "recruit": "mara", "expression": "resolute",
+          "line": "You put the harbor seal on my hold and took my crew. I have come to sign for both.",
+          "reply": "I set them to watch the mole. When the warehouses caught, they rowed straight through the cordon."
+        }
+      ],
       "map": [
         "f..ppppppppppppp...ff.ffhhhff",
         "...ppp###pppppp###p.fppp###ff",

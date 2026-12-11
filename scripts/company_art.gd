@@ -11,7 +11,7 @@ const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
-const WardenRecovery=preload("res://scripts/warden_recovery.gd")
+const FighterRecovery=preload("res://scripts/fighter_recovery.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
@@ -43,6 +43,7 @@ var face: ShaderMaterial
 var closed=false
 var passing_cut=false
 var staff_motion_id=""
+var ranger_recovery=false
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
@@ -207,6 +208,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  arden_uses_estoc=arden_motion and not cut
  arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
+ ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
@@ -220,8 +222,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  if not staff_motion_id.is_empty():
-  motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,WardenRecovery.CLIP]
+  motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,FighterRecovery.CLIP]
   if not equipped_staff_clip.is_empty():motion.authored_clips.append(equipped_staff_clip)
+ if ranger_recovery:motion.authored_clips.append(FighterRecovery.RANGER_CLIP)
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH]
  if tem_motion:
   rig.get_node("WeaponHand/Bow").fit_quiver(rig)
@@ -249,7 +252,8 @@ func configure_animations(player: AnimationPlayer) -> String:
  return Cut.configure(player,rig) if passing_cut else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
- return WardenRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
+ if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
+ return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
  return "company:"+("foot:" if dismounted else "")+id+(":"+promotion if not promotion.is_empty() else "")

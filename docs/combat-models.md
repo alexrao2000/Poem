@@ -500,7 +500,9 @@ All three Arcanists and six promoted outfits support the gesture. The dense suit
 
 ## Death-door recovery
 
-Full healing cutaways retain a recipient’s wounded pose until staff light arrives. [Meret’s and Linnet’s recovery clips](../scripts/warden_recovery.gd) start at the fitted floor pose. They tuck one heel at a time, brace on the ground with the free hand, then return to their ready stance. Meret presses her palm against her knee for a beat. Linnet turns and brings an open hand toward their chest. Both keep their staff in their right hand. The camera cuts to the patient when the seal opens and rises with them. This applies to their Warden, Luminary and Wayfarer outfits.
+Full healing cutaways retain a recipient’s wounded pose until staff light arrives. [Meret’s and Linnet’s recovery clips](../scripts/fighter_recovery.gd) start at the fitted floor pose. They tuck one heel at a time, brace on the ground with the free hand, then return to their ready stance. Meret presses her palm against her knee for a beat. Linnet turns and brings an open hand toward their chest. Both keep their staff in their right hand. The camera cuts to the patient when the seal opens and rises with them. This applies to their Warden, Luminary and Wayfarer outfits.
+
+Sera gets her first boot under her as she braces with her left hand. She draws the other boot back and pushes up to the ready stance with the bow still in her right hand. Her Ranger, Sharpshooter and Pathfinder outfits share the motion and retain their fitted floor and idle poses.
 
 Other [imported actors](../scripts/imported_fighter.gd) play their private fitted `down` interval backward, then return to forward idle. The [current actor](../scripts/fighter_actor.gd) blends to ready while retaining mounted pelvis support. A separate recovery socket lets [staff light](../scripts/combat_heal.gd) follow the moving torso.
 

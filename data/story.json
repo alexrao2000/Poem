@@ -621,6 +621,12 @@
         {"at": "opening", "chapter": "chapter_05", "event": "freight_orders", "seen": true, "bridge": [20, 10], "lines": [
           {"speaker": "dax", "expression": "resolute", "text": "The freight orders list a second seal for those wagons. The porters laid a sling bridge across the crosswalk gap. We can reach both warehouse doors from the water.", "when_absent": [{"speaker": "lyra", "text": "The porters made a bridge where the crosswalk breaks. Cross there and look for the second seal."}]}
         ]},
+        {"at": "closing", "event": "@exchange_commander_dax", "seen": true, "lines": [
+          {"speaker": "dax", "expression": "reassuring", "text": "The dispatch boat is tied up at the old salt steps. We can send the families across again. This time I’ll leave someone at the light.", "when_absent": [{"speaker": "lyra", "text": "Send the families down to the old salt steps. And leave someone at the light. Dax told me where to find the dispatch boat."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_mara", "seen": true, "lines": [
+          {"speaker": "mara", "expression": "somber", "text": "Two of my crew came down from the mole. They kept each other warm through the dawn watch. I’m putting the boats out for the others.", "when_absent": [{"speaker": "narrator", "text": "Two of Mara’s crew come down from the mole. They pick a lantern from the rack and take her boat out to look for the others."}]}
+        ]},
         {"at": "closing", "event": "outer_pier_coffer", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "I gave the porters the tide book. The first boat is putting in without paying twice.", "when_absent": [{"speaker": "lyra", "text": "The porters have the tide book. Leave the coffer open for the first crew to put in."}]}
         ]},
@@ -642,11 +648,11 @@
         },
         {
           "speaker": "vela",
-          "text": "The beacon is clear to the far shore. Someone has answered it.",
+          "text": "Three flashes from the river mouth. That’s the embassy’s signal. They were meant to be crossing Windscar by now.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "There is an answering light across the water. Keep our beacon burning."
+              "text": "The river watch has seen the embassy’s signal. They were due across Windscar hours ago. Keep our beacon burning."
             }
           ],
           "expression": "relieved"
@@ -660,6 +666,12 @@
     },
     {
       "opening": [
+        {
+          "speaker": "vela",
+          "text": "The light at the river mouth went dark before dawn. We followed the road until we found your first wagon in the ditch.",
+          "expression": "concerned",
+          "when_absent": [{"speaker": "lyra", "text": "We followed the signal from the river mouth. Your first wagon is in the ditch below the watch post."}]
+        },
         {
           "speaker": "una",
           "text": "The embassy was promised safe passage. The promise lasted until we entered the pass.",
