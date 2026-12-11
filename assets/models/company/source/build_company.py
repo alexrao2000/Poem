@@ -2853,8 +2853,8 @@ def lined_hood(art,point,pose,chapel=False,peak=.013):
                  .0020,.0012,"Thread",pose,.96)
 
 def field_caster_hood(art,point,pose,veil):
-    # The opening follows the brow and cheek. Full sections over the back of
-    # the skull keep the cloth fitted during gaze and the casting turn.
+    # The reader's padded facing turns out over the brow and cheek. Broad
+    # folds rise from the shoulder and flatten as they reach the crown.
     sections=[
         (-.147,.164,.117,.038,1.27),(-.104,.151,.126,.033,1.23),
         (-.063,.136,.132,.025,1.18),(-.015,.123,.131,.021,1.16),
@@ -2879,8 +2879,18 @@ def field_caster_hood(art,point,pose,veil):
             sides=abs(math.sin(a))
             drop=.026*drape*sides**3 if veil else .008*drape*sides
             flare=(.024 if veil else .006)*drape
-            p=point((width+ripple+flare)*math.sin(a),center-(radius+ripple)*math.cos(a),z-drop)
             tone=.94+.11*math.cos(a*5+z*24)+.038*math.sin(a*18-z*47)
+            overhang=0.0
+            if not veil:
+                flank=min(a,TAU-a)
+                facing=1-smooth(.035,.29,flank-edge)
+                taper=1-smooth(.249,.293,z)
+                overhang=.023*facing*taper*(1-.42*sides)
+                folds=smooth(.83,1.34,flank)*(1-smooth(2.44,3.12,flank))*taper
+                fold=math.sin((flank-1.10)*8+z*23)
+                ripple+=.011*facing*taper+.013*fold*folds
+                tone+=.16*fold*folds+.08*facing
+            p=point((width+ripple+flare)*math.sin(a),center-(radius+ripple)*math.cos(a)-overhang,z-drop)
             cloth.append((p,pose(p),(u,row/height),tone))
         rows.append(cloth)
     art.rings(rows,lambda i,j:"Thread" if j in (1,46) else "SurveySeam" if j in (0,2,45,47) else "Hood",False)
@@ -6518,7 +6528,7 @@ def generate(entry):
     if identity=="cale":palette["SurveySeam"]="414531"
     if identity=="olt":palette.update({"Cloth":"704153","Trim":"535c71","Mantle":"67748a","SurveySeam":"515d74","Thread":"baa074","Leather":"593d35","ScarfStripe":"95473e"})
     if identity=="ash":palette["SurveySeam"]="633857"
-    if identity=="imperial_arcanist":palette.update({"Hood":"523a53","SurveySeam":"744e68","Thread":"c79d6d"})
+    if identity=="imperial_arcanist":palette.update({"Hood":"674964","SurveySeam":"936883","Thread":"d4ad77"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
