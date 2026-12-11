@@ -47,6 +47,8 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	var witness=previous_draft.data.chapters[previous_draft.index_for("witness")]
+	witness.outcomes=witness.outcomes.filter(func(beat):return beat.get("event","")!="tail_brake")
 	assert(previous_draft.data.bonds.pop_back().id=="a_lamp_under_the_eaves")
 	assert(previous_draft.save_signature()=="2e5070559b3aed45c2383fe6c62eb17a1b5c83a3dd8b04f2a44109fe509c86ca")
 	var previous=Rules.new(previous_draft.compile().content)
