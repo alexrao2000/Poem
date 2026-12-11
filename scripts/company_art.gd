@@ -24,6 +24,7 @@ const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
 const BASE_OUTFITS={
+ "cassian":["Vanguard","CassianFieldCoat"],
  "bram":["Rider","BramRidingClothes"],
  "una":["Rider","UnaEmbassyCoat"],
  "sera":["Ranger","SeraRoadClothes"],
@@ -158,7 +159,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if use_alternate:
-  if id not in ["oren","nell","vela","una"]:identity.cloak.anchor.hide()
+  if id not in ["cassian","oren","nell","vela","una"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")
   if clasp!=null:clasp.hide()

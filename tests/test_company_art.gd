@@ -82,6 +82,14 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  var layer=actor.model.get_node("CompanyPortraitArt")
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
+ if id=="cassian":
+  var base=unit.get("promotion","").is_empty()
+  var uniform=rig.get_node("CompanyCostume").mesh
+  var fabric=range(uniform.get_surface_count()).map(func(slot):return uniform.surface_get_material(slot).resource_name.get_slice(".",0))
+  var head=rig.get_node("CompanyHead").mesh
+  var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("BrassShadow" in fabric)==base and "Ribbon" in hair and layer.identity.cloak.anchor.visible)
+  if base:assert("Linen" in fabric and "Steel" in fabric and not layer.identity.mantle.anchor.visible)
  if id=="nell":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
