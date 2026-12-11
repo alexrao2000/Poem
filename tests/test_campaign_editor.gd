@@ -1293,6 +1293,30 @@ func verify_site_recruitment(app):
  assert(equipped_draft.decode(draft.encode()).is_empty() and equipped_draft.data.recruits[recruit_index].item=="javelin")
  equipped_draft.data.recruits[recruit_index].item="iron_sword"
  assert(equipped_draft.structural_problem(equipped_draft.data)=="A recruit has starting equipment their class cannot use.")
+ var image=Image.create_empty(60,90,false,Image.FORMAT_RGBA8)
+ image.fill(Color.TRANSPARENT)
+ image.fill_rect(Rect2i(12,12,36,66),Color("#622946"))
+ editor.apply_recruit_portrait(recruit,image.save_png_to_buffer())
+ await process_frame
+ tabs=editor.find_child("CampaignEditorTabs",true,false)
+ portrait=editor.find_child("EditorRecruitPortrait",true,false)
+ var imported=portrait.texture
+ assert(imported is ImageTexture and imported.get_image().get_pixel(0,0).a==0.0)
+ assert(imported.get_image().get_pixel(112,168).is_equal_approx(Color("#622946")))
+ assert(editor.find_child("EditorRecruitSprite",true,false).texture==app.map_catalog.preview_sprite(draft.build_recruit(recruit)))
+ var image_code: String=recruit.portrait_image
+ assert(not draft.import_recruit_portrait(recruit,PackedByteArray([1,2,3])).is_empty() and recruit.portrait_image==image_code)
+ var portrait_copy=Draft.new()
+ assert(portrait_copy.decode(draft.encode()).is_empty())
+ assert(portrait_copy.compile().content.recruit_portraits[recruit.id]==image_code)
+ portrait_copy.data.recruits[recruit_index].portrait_image=Marshalls.raw_to_base64(image.save_png_to_buffer())
+ assert(portrait_copy.structural_problem(portrait_copy.data)=="A recruit has an invalid imported portrait.")
+ editor.find_child("EditorResetPortrait",true,false).pressed.emit()
+ await process_frame
+ assert(not recruit.has("portrait_image") and editor.find_child("EditorRecruitPortrait",true,false).texture==app.portraits.get_portrait("oren"))
+ editor.apply_recruit_portrait(recruit,image.save_png_to_buffer())
+ await process_frame
+ tabs=editor.find_child("CampaignEditorTabs",true,false)
  var company=editor.find_child("Company",true,false)
  company.scroll_vertical=48
  await process_frame
@@ -1303,6 +1327,7 @@ func verify_site_recruitment(app):
  var backdrop=editor.level().environment
  controls(app,"Preview 3D model").pressed.emit();await process_frame
  assert(app.screen=="model" and app.preview_unit.id==recruit.id and app.preview_unit.item=="javelin")
+ assert(app.portraits.get_unit_portrait(app.preview_unit) is ImageTexture)
  assert(app.stage.get_meta("environment")==backdrop and app.stage.has_node("PreviewCamera"))
  choose.call(app.ui.find_child("PreviewAction",true,false),"throw")
  choose.call(app.ui.find_child("PreviewModels",true,false),"current")
@@ -1391,6 +1416,11 @@ func verify_site_recruitment(app):
  assert(card.state_label.text=="IN COMPANY")
  var new_ally=app.game.available().filter(func(unit):return unit.id==recruit.id)[0]
  assert(new_ally.item=="javelin" and new_ally.reach==2 and not app.game.item_accessible(app.game.item_for(new_ally)))
+ var face=app.portraits.get_unit_portrait(new_ally)
+ assert(face is ImageTexture and app.portraits.get_forecast_portrait(new_ally)==face)
+ assert(app.portraits.get_unit_dialogue_portrait(new_ally,"resolute")==face)
+ assert(app.portraits.get_critical_portrait(new_ally).atlas==face and not new_ally.has("portrait_image"))
+ print("PASS: imported transparent portraits survive draft transfer and playtest, appear in the editor and at runtime, and can be reset")
  app.show_equipment(new_ally);await process_frame
  var equipped=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Equipped")
  assert(equipped.size()==1 and equipped[0].disabled)

@@ -10,6 +10,7 @@ const Valley=preload("res://scripts/world_map_battle.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Atlas=preload("res://scripts/campaign_atlas.gd")
 const FORMAT="poem-campaign"
+const PortraitImage=preload("res://scripts/campaign_portrait.gd")
 const PLAYTEST_FORMAT="poem-campaign-playtest"
 const PLAYTEST_VERSION=1
 const VERSION=1
@@ -182,6 +183,17 @@ func encode(editor_state: Dictionary={}) -> String:
  if not editor_state.is_empty():
   return JSON.stringify({"format":PLAYTEST_FORMAT,"version":PLAYTEST_VERSION,"document":data,"editor":editor_state},"",true,true)
  return JSON.stringify(data,"  ",true,true)
+
+func import_recruit_portrait(recruit: Dictionary,source: PackedByteArray) -> String:
+ if not data.recruits.any(func(person):return is_same(person,recruit)):return "The selected recruit is no longer in this draft."
+ var packed=PortraitImage.pack(source)
+ if packed.has("error"):return packed.error
+ var previous=recruit.get("portrait_image","")
+ recruit.portrait_image=packed.encoded
+ if encode().length()<=MAX_DRAFT_LENGTH:return ""
+ if previous.is_empty():recruit.erase("portrait_image")
+ else:recruit.portrait_image=previous
+ return "The portrait would make the campaign file too large."
 
 func decode(raw: String) -> String:
  if raw.length()>MAX_DRAFT_LENGTH:return "This campaign document is too large."
@@ -725,6 +737,9 @@ func structural_problem(document) -> String:
    var appearance=recruit.appearance_id
    if not recruit.has("art_id") or not appearance is String or (appearance not in known and not CharterArt.cast.has(appearance)) or CharterArt.rig_for(appearance)!=recruit.art_id:
     return "A recruit’s portrait needs a matching catalogue outfit."
+  if recruit.has("portrait_image"):
+   if not recruit.portrait_image is String or PortraitImage.unpack(recruit.portrait_image)==null:
+    return "A recruit has an invalid imported portrait."
   if not valid_text(recruit.get("name"),80) or not valid_text(recruit.get("bio"),800) or not recruit.get("chapter") is String:
    return "A recruit is missing a name, introduction, or arrival."
   if not valid_text(recruit.get("ending"),1200):return "A recruit has an invalid epilogue."
@@ -2041,6 +2056,9 @@ func compile(include_save_signature=true) -> Dictionary:
  content.epilogue_events={}
  for recruit in content.roster:roster_by_id[recruit.id]=recruit
  for authored in data.recruits:
+  if authored.has("portrait_image"):
+   if not content.has("recruit_portraits"):content.recruit_portraits={}
+   content.recruit_portraits[authored.id]=authored.portrait_image
   if authored.has("epilogue_event"):
    var passage=authored.epilogue_event
    content.epilogue_events[authored.id]={"token":compiled_outcome_token(content,passage.chapter,passage.event),"living":passage.living.strip_edges(),"memorial":passage.memorial.strip_edges()}

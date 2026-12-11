@@ -7,11 +7,11 @@
       request++;
       document.getElementById('poem-campaign-file')?.remove();
     },
-    open(maxBytes, receive, accept = '.json,application/json', binary = false, saveCode = false) {
+    open(maxBytes, receive, accept = '.json,application/json', binary = false, saveCode = false, imageName = 'atlas') {
       const tooLarge = saveCode ? 'This save code file is too large.'
-        : binary ? 'The atlas image exceeds 6 MB.' : 'This campaign document is too large.';
+        : binary ? `The ${imageName} image exceeds 6 MB.` : 'This campaign document is too large.';
       const unreadable = saveCode ? 'Could not read the save code file.'
-        : binary ? 'Could not read the atlas image.' : 'Could not read the campaign file.';
+        : binary ? `Could not read the ${imageName} image.` : 'Could not read the campaign file.';
       const selection = ++request;
       document.getElementById('poem-campaign-file')?.remove();
       const picker = document.createElement('input');

@@ -1,5 +1,6 @@
 extends RefCounted
 const CharterArt=preload("res://scripts/charter_art.gd")
+const CampaignPortrait=preload("res://scripts/campaign_portrait.gd")
 # Keep expression textures separate so a closed conversation can release its
 # sheets while forecast, reward and neutral portraits stay available.
 const Commanders=preload("res://scripts/commanders.gd")
@@ -8,19 +9,40 @@ const ENEMY_CLASSES=["Vanguard","Knight","Ranger","Arcanist","Warden","Rider","C
 const INDIVIDUAL_PORTRAITS={"maelin":"res://assets/portraits/maelin-v1.png","tovin":"res://assets/portraits/tovin-v1.png"}
 var textures: Dictionary={}
 var expression_textures: Dictionary={}
+var campaign_portraits: Dictionary={}
+var imported_textures: Dictionary={}
 var dialogue_regions=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue_portraits.json"))
 var dialogue_expressions=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue_expressions.json"))
 var critical_focus=JSON.parse_string(FileAccess.get_file_as_string("res://data/critical_portraits.json"))
 var commander_forecasts=JSON.parse_string(FileAccess.get_file_as_string("res://data/commander_forecast_portraits.json"))
 
+func set_campaign_portraits(codes: Dictionary):
+ if codes==campaign_portraits:return
+ campaign_portraits=codes
+ imported_textures.clear()
+
+func imported_portrait(id: String,encoded=null) -> Texture2D:
+ var code=campaign_portraits.get(id,"") if encoded==null else encoded
+ if not code is String or code.is_empty():return null
+ if imported_textures.has(id) and imported_textures[id].code==code:return imported_textures[id].texture
+ var image=CampaignPortrait.unpack(code)
+ if image==null:return null
+ var texture=ImageTexture.create_from_image(image)
+ imported_textures[id]={"code":code,"texture":texture}
+ return texture
+
+func unit_imported_portrait(unit: Dictionary) -> Texture2D:
+ return imported_portrait(str(unit.get("parley_id",unit.get("id",""))),unit.get("portrait_image"))
+
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
  var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)
  var commander=Commanders.portrait_profile(unit)
  if not commander.is_empty():identity="commander."+commander.id
- var key="critical."+identity
- if textures.has(key):return textures[key]
  var portrait=get_unit_portrait(unit)
  if portrait==null:return null
+ var custom=unit_imported_portrait(unit)
+ var key="critical.imported."+str(unit.id) if custom!=null else "critical."+identity
+ if textures.has(key) and textures[key].atlas==portrait:return textures[key]
  var focus=commander.critical_focus if not commander.is_empty() else critical_focus.get(identity,[.66,.28]);var dimensions=portrait.get_size()
  var extent=dimensions*Vector2(.60,.22)
  var point=Vector2(focus[0],focus[1])*dimensions
@@ -40,8 +62,12 @@ func get_dialogue_portrait(id: String,expression="") -> Texture2D:
  texture.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3])
  cache[key]=texture;return texture
 
+func get_unit_dialogue_portrait(unit: Dictionary,expression="") -> Texture2D:
+ var imported=unit_imported_portrait(unit)
+ return imported if imported!=null else get_dialogue_portrait(CharterArt.identity(unit),expression)
+
 func get_forecast_portrait(unit: Dictionary) -> Texture2D:
- if unit.get("team","player")!="enemy":return get_dialogue_portrait(CharterArt.identity(unit))
+ if unit.get("team","player")!="enemy":return get_unit_dialogue_portrait(unit)
  var commander=Commanders.portrait_profile(unit)
  if commander.is_empty() or not commander_forecasts.has(commander.id):return get_unit_portrait(unit)
  var key="forecast.commander."+commander.id
@@ -57,7 +83,9 @@ func get_unit_portrait(unit: Dictionary) -> Texture2D:
   var section="press-"+str(unit.press_role)
   if not textures.has(section):textures[section]=load("res://assets/portraits/"+section+".png")
   return textures[section]
- if unit.get("team","player")!="enemy" or unit.has("parley_id"):return get_portrait(CharterArt.identity(unit))
+ if unit.get("team","player")!="enemy" or unit.has("parley_id"):
+  var imported=unit_imported_portrait(unit)
+  return imported if imported!=null else get_portrait(CharterArt.identity(unit))
  var commander=Commanders.portrait_profile(unit)
  if not commander.is_empty():
   return commander_portrait(commander)

@@ -83,6 +83,12 @@ async function run() {
   await image.listeners.get('change')();
   assert.deepEqual(results.at(-1), { error: '', text: 'AP9/' });
 
+  files.open(2, (error, text) => results.push({ error, text }), '.png,.jpg', true, false, 'portrait');
+  const portrait = elements.get(pickerId);
+  portrait.files = [{ size: 3, arrayBuffer: () => assert.fail('Oversized portrait was read.') }];
+  await portrait.listeners.get('change')();
+  assert.equal(results.at(-1).error, 'The portrait image exceeds 6 MB.');
+
   function chooseCode(file) {
     files.open(32, (error, text) => results.push({ error, text }), '.txt,text/plain', false, true);
     const picker = elements.get(pickerId);

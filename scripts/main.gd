@@ -90,7 +90,10 @@ var fighters: RefCounted
 const Scenery = preload("res://scripts/scenery.gd")
 var scenery: RefCounted
 const CLASSES = ["Vanguard","Knight","Ranger","Arcanist","Warden","Rider","Corsair","Duelist"]
-var game = Rules.new()
+var game = Rules.new():
+	set(value):
+		game=value
+		portraits.set_campaign_portraits(game.content.get("recruit_portraits",{}))
 var preferences=preload("res://scripts/preferences.gd").new()
 var settings_path="user://preferences.json"
 var options_return="title"
@@ -983,7 +986,8 @@ func open_editor_dialogue_preview(lines: Array,kind: String,opener: Button,losse
 	canvas.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen="dialogue"
-	for recruit in campaign_draft.data.recruits:dialogue_preview_cast[recruit.id]=recruit
+	for recruit in campaign_draft.data.recruits:
+		dialogue_preview_cast[recruit.id]=recruit.merged({"portrait_image":recruit.get("portrait_image","")},true)
 	var return_to_editor=func():
 		canvas.remove_child(ui);ui.queue_free()
 		ui=editor_ui;screen="campaign_editor"
@@ -6390,8 +6394,9 @@ func refresh_dialogue():
 	var line=dialogue_lines[dialogue_index]
 	var display_name=dialogue_speaker_name(line.speaker)
 	var speaker=dialogue_preview_cast.get(line.speaker,game.recruit_templates.get(line.speaker,{}))
-	var identity=CharterArt.identity(speaker) if speaker.has("id") else line.speaker
-	dialogue_portrait=dialogue_stage.show_speaker(line.speaker,display_name,portraits.get_dialogue_portrait(identity,line.get("expression","")))
+	var expression=line.get("expression","")
+	var picture=portraits.get_unit_dialogue_portrait(speaker,expression) if speaker.has("id") else portraits.get_dialogue_portrait(line.speaker,expression)
+	dialogue_portrait=dialogue_stage.show_speaker(line.speaker,display_name,picture)
 	dialogue_label.text=line.text;dialogue_label.visible_characters=-1 if preferences.values.text_speed==0 else 0;dialogue_reveal=0.0
 	dialogue_stage.refresh_prompt()
 
@@ -7043,7 +7048,7 @@ func show_progress(before: Dictionary,bonds_before=null,participant=""):
 		if not bond.is_empty() and change.unit.id==participant:change.bond=bond
 		reward_skip=false
 		reward_panel=ProgressReward.new()
-		reward_panel.configure(ui,change,portraits.get_dialogue_portrait(CharterArt.identity(change.unit)),game.class_name_for(change.unit),game.MAX_LEVEL,profiles.get(change.unit.id,{}).get("growth_quote",""))
+		reward_panel.configure(ui,change,portraits.get_unit_dialogue_portrait(change.unit),game.class_name_for(change.unit),game.MAX_LEVEL,profiles.get(change.unit.id,{}).get("growth_quote",""))
 		interface_audio.watch_navigation(reward_panel.close_button)
 		reward_panel.continue_requested.connect(func():interface_audio.cue("confirm"))
 		reward_panel.begin(func():play_sfx("levelup"))

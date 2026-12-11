@@ -56,7 +56,7 @@ func run():
      var absent=[line.speaker] if line.speaker!=alternate.speaker else line.get("requires",[])
      assert(Resolve.resolve([line],absent)==[alternate],"An actual loss selects the authored alternate expression")
      alternate_tags+=1
- assert(campaign_tags==103 and alternate_tags==10)
+ assert(campaign_tags==104 and alternate_tags==10)
  var viewport=SubViewport.new();viewport.size=Vector2i(1280,720);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-expressions-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
  app.preferences.values.text_speed=0;app.settings_path=app.save_path+".settings";assert(app.preferences.save_file(app.settings_path))
@@ -124,5 +124,5 @@ func run():
  assert(JSON.stringify(app.game.save_data("camp"))==before and app.game.rng.state==state)
  assert(FileAccess.get_file_as_string(app.save_path)==disk and FileAccess.get_file_as_string(app.settings_path)==settings,"Portrait changes leave campaign and preference files byte-identical")
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
- print("PASS: 88 transparent expression regions, 103 campaign, ten alternate and 191 support tags, 36 support replays, 24 actual dialogue transitions across three sizes, neutral and unknown fallback for all 32 recruits, same-speaker slot/entrance stability, history, lazy sheet loading and release on Continue/Skip, exact state/file isolation")
+ print("PASS: 88 transparent expression regions, %d campaign, ten alternate and 191 support tags, 36 support replays, 24 actual dialogue transitions across three sizes, neutral and unknown fallback for all 32 recruits, same-speaker slot/entrance stability, history, lazy sheet loading and release on Continue/Skip, exact state/file isolation"%campaign_tags)
  quit()

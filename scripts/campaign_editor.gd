@@ -2569,7 +2569,7 @@ func build_company(panel: VBoxContainer):
  action(actions,"Add recruit",func():
   selected_person=draft.add_recruit(person,chapter().key)
   changed();rebuild(),company.size()>=draft.templates.roster.size()+Draft.MAX_CUSTOM_RECRUITS).name="EditorAddRecruit"
- action(actions,"Preview 3D model",func():recruit_preview_requested.emit(draft.build_recruit(person))).name="EditorRecruitModel"
+ action(actions,"Preview 3D model",func():recruit_preview_requested.emit(recruit_preview_unit(person))).name="EditorRecruitModel"
  if person.has("art_id"):
   var used=draft.recruit_in_use(person.id)
   var remove=action(actions,"Remove recruit",func():remove_custom_recruit(),used)
@@ -2599,7 +2599,7 @@ func build_company(panel: VBoxContainer):
  identity.add_theme_constant_override("v_separation",8)
  profile.add_child(identity)
  var refresh_art=func():
-  var recruit=draft.build_recruit(person)
+  var recruit=recruit_preview_unit(person)
   portrait.texture=portrait_library.get_unit_portrait(recruit)
   sprite.texture=sprite_catalog.preview_sprite(recruit)
  if person.has("art_id"):
@@ -2617,6 +2617,15 @@ func build_company(panel: VBoxContainer):
  build_recruit_kit(identity,person,refresh_art)
  build_family_record(identity,person)
  refresh_art.call()
+ var portrait_actions=row(panel)
+ var import_portrait=action(portrait_actions,"Import portrait",open_recruit_portrait.bind(panel,person))
+ import_portrait.name="EditorImportPortrait"
+ import_portrait.tooltip_text="Crop a PNG or JPEG to a portrait and store it inside the campaign file."
+ var reset_portrait=action(portrait_actions,"Use catalogue portrait",func():
+  person.erase("portrait_image")
+  refresh_recruit_portrait(person))
+ reset_portrait.name="EditorResetPortrait"
+ reset_portrait.visible=person.has("portrait_image")
  heading(panel,"Introduction",17)
  panel.add_child(multiline(person.bio,96,func(value):person.bio=value;changed()))
  heading(panel,"Epilogue",17)
@@ -2771,6 +2780,42 @@ func build_recruit_kit(panel: Control,person: Dictionary,refresh_art: Callable):
   refresh_art.call()
   changed())
  refresh_gear.call()
+
+func recruit_preview_unit(person: Dictionary) -> Dictionary:
+ var unit=draft.build_recruit(person)
+ unit.portrait_image=person.get("portrait_image","")
+ return unit
+
+func open_recruit_portrait(parent: Node,person: Dictionary):
+ var limit=Draft.Atlas.MAX_FILE_BYTES
+ if OS.has_feature("web"):
+  open_browser_file(parent,status,limit,".png,.jpg,.jpeg,image/png,image/jpeg",true,func(encoded):
+   apply_recruit_portrait(person,Marshalls.base64_to_raw(encoded)),"portrait")
+  return
+ var picker=campaign_file_picker(parent,false,"*.png,*.jpg,*.jpeg","Portrait images")
+ picker.file_selected.connect(func(path):
+  var file=FileAccess.open(path,FileAccess.READ)
+  if file==null:status.text="Could not open the portrait image.";return
+  var size=file.get_length()
+  if size>limit:status.text="The portrait image exceeds 6 MB.";file.close();return
+  var bytes=file.get_buffer(size)
+  file.close()
+  apply_recruit_portrait(person,bytes))
+ picker.popup_centered_ratio(.72)
+
+func apply_recruit_portrait(person: Dictionary,bytes: PackedByteArray):
+ var problem=draft.import_recruit_portrait(person,bytes)
+ if not problem.is_empty():status.text=problem;return
+ refresh_recruit_portrait(person)
+
+func refresh_recruit_portrait(person: Dictionary):
+ changed()
+ if not is_same(draft.data.recruits[selected_person],person):return
+ var portrait=find_child("EditorRecruitPortrait",true,false)
+ portrait.texture=portrait_library.get_unit_portrait(recruit_preview_unit(person))
+ find_child("EditorResetPortrait",true,false).visible=person.has("portrait_image")
+ var control=find_child("EditorImportPortrait",true,false)
+ if control.is_visible_in_tree():control.grab_focus()
 
 func remove_custom_recruit():
  var recruit=draft.data.recruits[selected_person]
@@ -3444,7 +3489,7 @@ func open_campaign_file(parent: Window,feedback: Label):
   import_campaign_text(raw,feedback))
  picker.popup_centered_ratio(.72)
 
-func open_browser_file(parent: Node,feedback: Label,limit: int,accept: String,binary: bool,receive: Callable):
+func open_browser_file(parent: Node,feedback: Label,limit: int,accept: String,binary: bool,receive: Callable,image_name="atlas"):
  JavaScriptBridge.eval(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js"),true)
  var bridge=JavaScriptBridge.get_interface("poemCampaignFiles")
  if bridge==null:feedback.text="The browser file picker is unavailable.";return
@@ -3456,7 +3501,7 @@ func open_browser_file(parent: Node,feedback: Label,limit: int,accept: String,bi
   var problem=str(arguments[0])
   if not problem.is_empty():feedback.text=problem;return
   receive.call(str(arguments[1])))
- bridge.open(limit,browser_campaign_file_callback,accept,binary)
+ bridge.open(limit,browser_campaign_file_callback,accept,binary,false,image_name)
 
 func save_campaign_file(parent: Window,feedback: Label,include_setup: bool):
  var title=draft.data.title.validate_filename().strip_edges()
