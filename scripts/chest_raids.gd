@@ -34,6 +34,7 @@ static func execute(game,foe: Dictionary) -> String:
  if state(game,site)=="carried":
   mark_escape(game,site)
   game.units.erase(foe)
+  game.DeathDoor.release_passenger(game,foe)
   return foe.name+" escaped with the "+site.chest.name+"."
  game.story_seen.append(token(game.chapter,site.id,"carried"))
  foe.acted=true

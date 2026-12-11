@@ -1276,6 +1276,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097")
 		roads_between_template.content.prior_charter_signatures.push_front("4dd5fdf8a422c5bb6363c6463c888ecdd8444e31188fcf446a6c351b29cfc621")
 		roads_between_template.content.prior_charter_signatures.push_front("e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103")
+		roads_between_template.content.prior_charter_signatures.push_front("b36e736633102d2e7b265bf872a9afb4abcba43b8a458226e99a093d00d537c5")
 		roads_between_template.content.prior_charter_signatures.push_front("3ca6c092933743159acc3cef3642bdd44afd31d0fffe2a0c6d964270b74a76d9")
 		roads_between_template.content.prior_charter_signatures.push_front("3d1636e18fc0754214ca97ab9ee7960ea6b3b16d2075da1ffaadd806756bb904")
 		roads_between_template.content.prior_charter_signatures.push_front("b105ddda5400a865f88d54e8f4c913e742ae7e9e3891e83894758c30b5f63d29")
@@ -2813,9 +2814,9 @@ func update_side(presentation_sight=null):
 				var guard_pips=CombatHUD.HealthMeter.new();guard_pips.name="PartnerGuardPips";guard_pips.maximum=game.Pair.GUARD_MARKS
 				guard_pips.accent=Color("cbab68");guard_pips.custom_minimum_size=Vector2(58,9)
 				guard_pips.size_flags_vertical=Control.SIZE_SHRINK_CENTER;meter_row.add_child(guard_pips);guard_pips.change_to(marks,true)
-			if game.trials.flags.pair_up:conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
+			if game.Pair.enabled(game,selected):conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
 			condition_help.append("The partners move together at the lead’s normal pace.")
-			if not drop_mode and scout_targets.is_empty() and game.can_act(selected):
+			if selected.team=="player" and not drop_mode and scout_targets.is_empty() and game.can_act(selected):
 				if game.trials.flags.pair_up and game.trials.flags.partner_guard and not game.Pair.meter_enabled(game) and game.Pair.ready_guard(game,selected)==null:
 					button_in(side,"Brace together",brace_pair,busy).name="BraceTogether"
 				if game.trials.flags.pair_up:button_in(side,"Switch lead to "+passenger.name,switch_pair_lead,busy)

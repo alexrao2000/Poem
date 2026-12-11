@@ -1467,7 +1467,7 @@
         "enemies": [
           {"position": [12, 3], "job": "Arcanist", "ai": "guard", "name": "Surveyor Noll", "item": "thunder"},
           {"position": [12, 1], "job": "Ranger", "ai": "sentry", "name": "North bank bow", "item": "longbow"},
-          {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember"},
+          {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember", "guard_escort": "Winch guard"},
           {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
           {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember", "patrol_route": [[11, 13], [14, 13], [13, 9], [11, 10]]},

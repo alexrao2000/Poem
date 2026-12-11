@@ -690,6 +690,8 @@ func edit_tile(point: Vector2i,erase: bool):
   update_terrain_history()
  elif erase:
   layout.deployment_positions=layout.deployment_positions.filter(func(site):return not same_tile(site,point))
+  for enemy in layout.enemies:
+   if same_tile(enemy.position,point):clear_guard_escort(layout,enemy)
   for group in ["enemies","hard_enemies"]:
    layout[group]=layout[group].filter(func(enemy):return not same_tile(enemy.position,point))
   if not layout.enemies.is_empty():layout.enemies[0].erase("co_commander")
@@ -703,6 +705,7 @@ func edit_tile(point: Vector2i,erase: bool):
   var old=group.find_custom(func(enemy):return same_tile(enemy.position,point))
   var enemy={"position":position,"job":job_choice.get_selected_metadata(),"ai":ai_choice.get_selected_metadata(),"name":enemy_name.text}
   if old>=0:
+   if brush==2 and group[old].get("name","")!=enemy.name:clear_guard_escort(layout,group[old])
    if group[old].job!=enemy.job:group[old].erase("item");group[old].erase("wing_mount")
    group[old].merge(enemy,true)
   elif group.size()<Draft.MAX_ENEMY_PLACEMENTS:group.append(enemy)
@@ -772,6 +775,7 @@ func build_encounters():
    if not old_name.is_empty() and not enemies.any(func(other):return other!=enemy and other.get("name","")==old_name):
     for reserve in enemies:
      if reserve.get("summon_caster","")==old_name:reserve.summon_caster=value
+     if reserve.get(Draft.Rules.Pair.ENEMY_ESCORT,"")==old_name:reserve[Draft.Rules.Pair.ENEMY_ESCORT]=value
     for site in layout.get("site_scenes",[]):
      if site.get("floodgate",{}).get("eraser","")==old_name:site.floodgate.eraser=value
    last_name[0]=value
@@ -779,6 +783,7 @@ func build_encounters():
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
   changed())
  field_label(row(encounter_panel),"Display name",display)
+ build_guard_escort(layout,enemy_index)
  var fields=GridContainer.new();fields.columns=2
  fields.add_theme_constant_override("h_separation",12);fields.add_theme_constant_override("v_separation",8)
  encounter_panel.add_child(fields)
@@ -893,6 +898,7 @@ func build_encounters():
  membership.toggled.connect(func(enabled):
   if membership.disabled or enabled==hard_only:return
   var source_index=enemy_index-layout.enemies.size() if hard_only else enemy_index
+  if enabled:clear_guard_escort(layout,enemy)
   group.remove_at(source_index);other.append(enemy)
   selected_enemy=layout.enemies.size()+layout.hard_enemies.size()-1 if enabled else layout.enemies.size()-1
   grid.queue_redraw();changed();build_encounters())
@@ -997,6 +1003,7 @@ func build_encounters():
    previous.co_commander=true
    if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
   enemy.erase("patrol_route")
+  clear_guard_escort(layout,enemy)
   enemy.erase(Draft.Rules.Surrender.PASS_KEY)
   enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
@@ -1267,6 +1274,39 @@ func deployment_change(enemy: Dictionary,key: String) -> String:
  var before="%d, %d"%previous if key=="position" else str(previous)
  var after="%d, %d"%current if key=="position" else str(current)
  return after if before==after else before+" → "+after
+
+func clear_guard_escort(layout: Dictionary,enemy: Dictionary):
+ var field=Draft.Rules.Pair.ENEMY_ESCORT
+ enemy.erase(field)
+ var name_value=enemy.get("name","")
+ if name_value.is_empty():return
+ for lead in layout.enemies:
+  if lead.get(field,"")==name_value:lead.erase(field)
+
+func build_guard_escort(layout: Dictionary,index: int):
+ if index<=0 or index>=layout.enemies.size():return
+ var pair=Draft.Rules.Pair
+ var enemy=layout.enemies[index]
+ var field=pair.ENEMY_ESCORT
+ var current=enemy.get(field,"")
+ var assigned=layout.enemies.filter(func(other):return other!=enemy and other.has(field)).map(func(other):return other[field])
+ var escorts=[""]
+ if enemy.get("name","") not in assigned:
+  for candidate in range(1,layout.enemies.size()):
+   if pair.adjacent_escort(layout.enemies,index,candidate):
+    var name_value=layout.enemies[candidate].name
+    if name_value not in assigned:escorts.append(name_value)
+ if escorts.size()==1 and current.is_empty():return
+ if current not in escorts:escorts.append(current)
+ var picker=choice(escorts,current,func(value):
+  if value.is_empty():enemy.erase(field)
+  else:enemy[field]=value
+  changed())
+ picker.name="EditorShieldEscort"
+ picker.set_item_text(0,"None")
+ picker.fit_to_longest_item=false;picker.clip_text=true
+ picker.tooltip_text="With Enemy guard formations enabled, this Knight starts on the other enemy’s tile."
+ field_label(row(encounter_panel),"Shield escort",picker)
 
 func sync_encounter_arrival(enemy: Dictionary,index: int,standard_count: int,selector: OptionButton):
  selector.set_item_text(index,encounter_name(enemy,index,standard_count))

@@ -10,6 +10,9 @@ static func downed(unit: Dictionary) -> bool:
  return unit.get("downed",false)
 
 static func fall(game,unit: Dictionary):
+ if unit.team=="enemy":
+  release_passenger(game,unit)
+  return
  if unit.team!="player" or game.Paper.is_runner(unit):return
  game.FieldGuard.clear(game,unit)
  if unit.get("paired",false):unit.erase("paired");unit.erase("braced");unit.erase("guard_marks");unit.erase("carried_by")

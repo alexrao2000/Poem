@@ -1148,6 +1148,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if not level.get("deployment_positions") is Array or level.deployment_positions.size()>MAX_DEPLOYMENTS or not level.deployment_positions.all(point_valid):
   return "A battle supports up to %d deployment tiles."%MAX_DEPLOYMENTS
  var conduct_keys={}
+ var guard_escorts={}
  for key in ["enemies","hard_enemies"]:
   if not level.get(key) is Array or level[key].size()>MAX_ENEMY_PLACEMENTS:return "A battle supports up to 24 placements in each enemy group."
   for index in level[key].size():
@@ -1200,6 +1201,14 @@ func map_structure_problem(level: Dictionary) -> String:
     return "An enemy has equipment their class cannot use."
    if enemy.has("packed_gear") and not reward_gear().any(func(item):return item.id==enemy.packed_gear):
     return "Choose a specialty item for recoverable enemy gear."
+   if enemy.has(Rules.Pair.ENEMY_ESCORT):
+    var escort=enemy[Rules.Pair.ENEMY_ESCORT]
+    if key!="enemies" or not valid_text(escort,80) or guard_escorts.has(escort):
+     return "Assign a shield escort to only one enemy in the starting formation."
+    guard_escorts[escort]=index
+ for index in guard_escorts.values():
+  if Rules.Pair.enemy_escort_index(level.enemies,index)<0:
+   return "Choose a named Knight starting beside a regular enemy for the shield escort."
  return ""
 
 func gear_for(job: String) -> Array:

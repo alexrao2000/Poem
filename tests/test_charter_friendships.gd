@@ -47,6 +47,7 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	previous_draft.data.chapters[previous_draft.index_for("pale_weir")].level.enemies[2].erase(Rules.Pair.ENEMY_ESCORT)
 	assert(previous_draft.data.bonds.pop_back().id=="a_gate_both_ways")
 	assert(previous_draft.save_signature()=="e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103")
 	var prior=Rules.new(previous_draft.compile().content)

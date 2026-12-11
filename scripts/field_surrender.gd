@@ -81,6 +81,7 @@ static func accept(game,actor: Dictionary,foe: Dictionary,terms: String) -> bool
  game.Raids.recover(game,foe)
  game.surrenders[foe.id]=entry
  game.units.erase(foe)
+ game.DeathDoor.release_passenger(game,foe)
  actor.acted=true
  game.supports.earn(game,actor)
  var token=story_token(game.chapter,terms)

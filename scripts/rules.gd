@@ -633,6 +633,7 @@ func start_battle():
 	Press.deploy(self)
 	Watch.deploy(self)
 	trials.prepare_battle(self)
+	Pair.deploy_enemy_guards(self)
 	Fog.record_scouting(self)
 	rewind.begin_phase(self)
 
@@ -2148,7 +2149,8 @@ func valid_current_save(data) -> bool:
 			if not combat_ids.has(unit.carried_by):return false
 			var carriers=data.units.filter(func(other):return other.id==unit.carried_by)
 			var carrier=carriers[0]
-			if Paper.is_runner(carrier) or carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
+			if Paper.is_runner(carrier) or carrier.hp<=0 or carrier.team!=unit.team or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
+			if carrier.team!="player" and not Pair.valid_enemy_link(deployment_level,carrier,unit):return false
 			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
 	return Press.valid(self,data) and rewind.valid(self,data)
@@ -2245,7 +2247,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("last_ward_spent") and (not in_battle or not Skills.eligible(unit,"last_ward") or not unit.last_ward_spent is bool or not unit.last_ward_spent):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
-	if unit.has("guard_marks") and (not in_battle or unit.get("team")!="player" or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
+	if unit.has("guard_marks") and (not in_battle or unit.get("team") not in ["player","enemy"] or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false
 	if not Conditions.valid(unit,in_battle,STAT_CAPS.max_hp) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
