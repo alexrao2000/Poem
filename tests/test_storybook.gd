@@ -90,12 +90,18 @@ func run():
  var ink=arena.get_node("ArenaInkRoad").material_override
  assert(ink.get_shader_parameter("pigment")==Book.road_pigment(north))
  assert(not ink.get_shader_parameter("gilded") and not ink.get_shader_parameter("lit"))
+ var wash=arena.get_node("ArenaInkRiver").material_override
+ assert(wash.shader==world.get_node("RiverWash").material_override.shader and wash.get_shader_parameter("arena_wash"))
+ assert(not world.get_node("RiverWash").material_override.get_shader_parameter("arena_wash"))
+ assert(wash.get_shader_parameter("deck_pigment")==Book.road_pigment(north))
+ assert(arena.get_node("InkWell").position.z>0.0)
  arena.free();world.free()
  for direction in [-1.0,1.0]:
   var context=renderer.combat_context(resumed,{"x":28,"y":6},{"x":29,"y":6},direction)
   assert(context.folio_gate_side==direction and not context.ink_bridge)
   var court=Node3D.new();root.add_child(court)
   renderer.battle_landscape(court,Vector3.ZERO,context)
+  assert(not court.has_node("ArenaInkRiver"))
   var gate=court.get_node("PaperStronghold")
   assert(signf(gate.position.x)==direction and gate.has_node("FoldedKeep/GildedDoorArch") and gate.has_node("GiltFoldLines"))
   court.free()

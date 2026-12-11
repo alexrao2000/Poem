@@ -770,7 +770,11 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
-  scenery.block(parent,center+Vector3(0,-.01,-7.2),Vector3(61,.022,12.3),INK).name="ArenaInkRiver"
+  var wash=ShaderMaterial.new();wash.shader=River
+  wash.set_shader_parameter("arena_wash",true)
+  wash.set_shader_parameter("deck_pigment",crossing.get("pigment",ROAD))
+  var river=scenery.mesh(parent,scenery.plane_shape(Vector2(61,12.3)),center+Vector3(0,.001,-7.2),Vector3.ONE,wash)
+  river.name="ArenaInkRiver";river.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  arena_lane(scenery,parent,center,ink_bridge,crossing)
  if crossing.get("sheltered",false):
   var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -782,11 +786,12 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  for index in 8:
   var point=center+Vector3(-29.0+index*8.0,0,-19.0-(index*7)%5)
   folded_peak(relief,point,5.1+(index*3)%5,Color("a294a1").darkened((index%3)*.045))
+ var forest_edge=-14.2 if ink_bridge else -8.6
  for row in 3:
   for index in 16:
    var x=-25.0+index*3.35+(index*17%7-3)*.23+row*.92
    if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.9:continue
-   var point=center+Vector3(x,0,-8.6-row*3.9-(index*7+row*3)%6*.41)
+   var point=center+Vector3(x,0,forest_edge-row*3.9-(index*7+row*3)%6*.41)
    var tint=Color("4c6256").lerp(Color("7e8979"),row*.4).lightened((index%5)*.023)
    folded_pine(relief,point,2.0+(index*7+row*2)%6*.38,tint,index+row)
  ink_mesh(scenery,parent,relief,"ArenaPaperForest")
@@ -794,7 +799,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
   keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
   stronghold_court(scenery,parent,center,gate_side)
- inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05,crossing.get("pigment",ROAD))
+ var well_position=Vector3(-5.7,.008,2.03) if ink_bridge else Vector3(-5.7,0,-4.4)
+ inkwell(scenery,parent,center+well_position,2.05,crossing.get("pigment",ROAD))
 
 static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,crossing: Dictionary):
  var material=ShaderMaterial.new();material.shader=Lane
