@@ -49,17 +49,18 @@ func run():
  incomplete_player.remove_animation_library("");incomplete_player.add_animation_library("",private_library);private_library.remove_animation("Idle")
  assert(incomplete.get_node("Rig/Armature/Skeleton3D/WeaponHand/Grip").configure_animations(incomplete_player)=="The axe rig needs its idle clip","Missing finishing source returns a normal catalog error instead of a script failure")
  incomplete.free()
- await check_hales_finish(world,models,rules)
+ await check_personal_finish(world,models,rules,"hale",AxeFinish.HALE_FINISH,AxeFinish.HALE_DURATION)
+ await check_personal_finish(world,models,rules,"dax",AxeFinish.DAX_FINISH,AxeFinish.DAX_DURATION)
  world.queue_free();await process_frame
  print("PASS: ",count," axe finish samples, nine base/promoted outfits, four axes/hammers, both headings, weapon floor ",lowest," m, wrist lift ",peak_lift," m, fixed bone lengths, continuous arm motion and reset on every other pose")
  quit()
 
-func check_hales_finish(world,models,rules):
- var hale=rules.roster.filter(func(unit):return unit.id=="hale")[0]
+func check_personal_finish(world,models,rules,id: String,clip: String,duration: float):
+ var character=rules.roster.filter(func(unit):return unit.id==id)[0]
  var samples=0
  for promotion in ["","stormbreaker","trailguard"]:
   for item in ["iron_axe","hatchet","great_axe","war_hammer","bearded_axe","faultline_axe"]:
-   var unit=hale.merged({"team":"player","promotion":promotion,"item":item},true)
+   var unit=character.merged({"team":"player","promotion":promotion,"item":item},true)
    var actor=models.build(world,unit,Vector3.ZERO,true)
    assert(actor!=null and models.models.issues.is_empty())
    await process_frame
@@ -67,7 +68,7 @@ func check_hales_finish(world,models,rules):
    var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
    var arm=rig.get_node("AxeFinish")
    var reading=actor.poses.victory_flourish
-   assert(reading.clip==AxeFinish.HALE_FINISH and reading.duration==AxeFinish.HALE_DURATION)
+   assert(reading.clip==clip and reading.duration==duration and reading.camera=="sword_signal")
    var feet=["foot_l","foot_r"].map(rig.find_bone)
    var head=rig.find_bone("Head")
    var weapon=actor.equipment.get_node("Weapon")
@@ -78,7 +79,7 @@ func check_hales_finish(world,models,rules):
     var planted=[]
     var ready=Vector3.ZERO
     var gaze=Quaternion.IDENTITY
-    var descent=0.0
+    var weapon_travel=0.0
     var turned=0.0
     for frame in range(65):
      for listener in actor.pose_listeners:listener.combat_pose("victory_flourish")
@@ -90,15 +91,16 @@ func check_hales_finish(world,models,rules):
      if frame==0:
       ready=point;gaze=glance
       planted=feet.map(func(foot):return rig.get_bone_global_pose(foot).origin)
-     descent=maxf(descent,ready.y-point.y)
+     var distance=ready.y-point.y if id=="hale" else point.y-ready.y
+     weapon_travel=maxf(weapon_travel,distance)
      turned=maxf(turned,gaze.angle_to(glance))
      for index in 2:
       var shift=planted[index].distance_to(rig.get_bone_global_pose(feet[index]).origin)
       assert(shift<.010,"%s boot %d moved %.3f m at %.3f s"%[item,index,shift,time])
      if frame==64:assert(ready.distance_to(point)<.065 and gaze.angle_to(glance)<.065)
      samples+=1
-    assert(descent>.45 and turned>.35,"Hale lowers the weapon head and follows it with his eyes")
+    assert(weapon_travel>(.45 if id=="hale" else .07) and turned>.35,"The personal axe finish shifts the head and weapon as authored")
     for listener in actor.pose_listeners:listener.combat_pose("victory")
     assert(not arm.active and arm.lift==0)
    actor.queue_free();await process_frame
- print("PASS: ",samples," fitted Hale finishing poses across six held weapons and three outfits, with stable feet and a lower weapon head")
+ print("PASS: ",samples," fitted finishing poses for ",id,", six held weapons and three outfits, with stable feet, head turn and weapon clearance")

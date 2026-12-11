@@ -40,6 +40,8 @@ func observe(node):
  assert(winners.size()==1 and actors.any(func(value):return value.pose_name=="down"),"Only the surviving revised fighter flourishes")
  seen+=1;var winner=winners[0];var driver=winner.model.get_node("Rig/Armature/Skeleton3D/AxeFinish")
  assert(driver.active)
+ if mode=="dax":
+  assert(winner.player.current_animation==driver.DAX_FINISH and winner.poses.victory_flourish.camera=="sword_signal")
  if mode=="skip_flourish":app.skip_combat=true;return
  while winner.pose_name=="victory_flourish":
   peak=maxf(peak,driver.lift);await process_frame

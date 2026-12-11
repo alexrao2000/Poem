@@ -333,10 +333,11 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if not axe_preparation.is_empty():
   var axe=rig.get_node("WeaponHand/Grip")
   var error=axe.install_preparation(player,poses.windup,axe_preparation)
-  if not error.is_empty() or axe_preparation!="hale" or axe.equipped=="casting_axe":return error
+  if not error.is_empty() or axe.equipped=="casting_axe":return error
   var finish=axe.finish_arm
-  error=finish.install_hale_finish(player,poses)
-  if error.is_empty():motion.authored_clips.append(finish.HALE_FINISH)
+  if not finish.PERSONAL_FINISHES.has(axe_preparation):return ""
+  error=finish.install_personal_finish(player,poses,axe_preparation)
+  if error.is_empty():motion.authored_clips.append(poses.victory_flourish.clip)
   return error
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 

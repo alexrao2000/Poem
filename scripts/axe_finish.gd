@@ -1,10 +1,28 @@
 extends "res://scripts/weapon_floor.gd"
-# A restrained axe/hammer settle keeps the heavy head below the face.
-# Fit only arm rotations, then return to the existing relaxed victory hold.
+# Personal finishes keep the weapon fitted to the hand and return to the
+# same relaxed victory hold.
 const HALE_FINISH="HaleSettlesTheHead"
+const DAX_FINISH="DaxChecksTheQuay"
 const HALE_DURATION=.71
+const DAX_DURATION=.65
+const PERSONAL_FINISHES={
+ "hale":{
+  "clip":HALE_FINISH,"duration":HALE_DURATION,"camera":"sword_signal",
+  "weapon_keys":[[0,0],[.13,.30],[.29,.96],[.40,1.0],[.54,.55],[.71,0]],
+  "body_keys":[[0.0,0.0],[.13,.19],[.28,.76],[.39,1.0],[.52,.66],[.71,0.0]],
+  "joints":[["spine_02",-.14,.17],["Head",-.28,.28],["upperarm_l",.15,-.14]],
+  "wrist_position":Vector3(-.09,-.142,-.065),"wrist_turn":-.21,"wrist_pitch":.72,
+ },
+ "dax":{
+  "clip":DAX_FINISH,"duration":DAX_DURATION,"camera":"sword_signal",
+  "weapon_keys":[[0,0],[.12,.44],[.28,1.0],[.41,.70],[.56,.12],[.65,0]],
+  "body_keys":[[0.0,0.0],[.11,.32],[.27,.92],[.38,1.0],[.49,.67],[.65,0.0]],
+  "joints":[["spine_02",.17,-.075],["Head",.30,-.088],["upperarm_l",-.12,.16]],
+  "wrist_position":Vector3(.043,.095,-.046),"wrist_turn":.31,"wrist_pitch":-.35,
+ },
+}
 var lift=0.0
-var heavy_settle=false
+var finish_profile={}
 
 func setup(skeleton: Skeleton3D,grip: Node3D):
  configure(skeleton,Transform3D.IDENTITY);fit_prop(grip.get_parent(),grip.get_node("Weapon"));active=false
@@ -22,31 +40,32 @@ func flourish(player: AnimationPlayer,duration: float,keys: Array) -> Animation:
  for pair in keys:animation.track_insert_key(track,pair[0],float(pair[1]))
  return animation
 
-func install_hale_finish(player: AnimationPlayer,poses: Dictionary) -> String:
- var animation=flourish(player,HALE_DURATION,[[0,0],[.13,.30],[.29,.96],[.40,1.0],[.54,.55],[HALE_DURATION,0]])
+func install_personal_finish(player: AnimationPlayer,poses: Dictionary,id: String) -> String:
+ var profile: Dictionary=PERSONAL_FINISHES[id]
+ var animation=flourish(player,profile.duration,profile.weapon_keys)
  # Keep the boots on the first stance instead of carrying the source idle’s
  # weight shift into the transition back to guard.
  for track in animation.get_track_count():
   if animation.track_get_type(track) not in [Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]:continue
   for key in range(animation.track_get_key_count(track)-1,0,-1):animation.track_remove_key(track,key)
  var idle=player.get_animation("Idle")
- for joint in [["spine_02",-.14,.17],["Head",-.28,.28],["upperarm_l",.15,-.14]]:
+ for joint in profile.joints:
   var path=NodePath("Armature/Skeleton3D:"+joint[0])
   var track=idle.find_track(path,Animation.TYPE_ROTATION_3D)
   var bone=rig.find_bone(joint[0])
-  if track<0 or bone<0:return "Hale’s finishing pose needs "+joint[0]+"."
+  if track<0 or bone<0:return "The finishing pose for "+id+" needs "+joint[0]+"."
   var rest=rig.get_bone_global_rest(bone).basis.inverse()
   animation.remove_track(animation.find_track(path,Animation.TYPE_ROTATION_3D))
   var fresh=animation.add_track(Animation.TYPE_ROTATION_3D);animation.track_set_path(fresh,path)
-  for pair in [[0.0,0.0],[.13,.19],[.28,.76],[.39,1.0],[.52,.66],[HALE_DURATION,0.0]]:
+  for pair in profile.body_keys:
    var rotation=idle.rotation_track_interpolate(track,0.0)
    rotation*=Quaternion((rest*Vector3.UP).normalized(),joint[1]*pair[1])
    rotation*=Quaternion((rest*Vector3.RIGHT).normalized(),joint[2]*pair[1])
    animation.rotation_track_insert_key(fresh,pair[0],rotation.normalized())
  var library=player.get_animation_library("")
- if library.add_animation(HALE_FINISH,animation)!=OK:return "Could not add Hale’s heavy weapon settle."
- heavy_settle=true
- poses.victory_flourish={"clip":HALE_FINISH,"from":0.0,"to":HALE_DURATION,"duration":HALE_DURATION,"camera":"sword_signal"}
+ if library.add_animation(profile.clip,animation)!=OK:return "Could not add the axe finish for "+id+"."
+ finish_profile=profile
+ poses.victory_flourish={"clip":profile.clip,"from":0.0,"to":profile.duration,"duration":profile.duration,"camera":profile.camera}
  return ""
 
 func combat_pose(key: String):
@@ -54,9 +73,9 @@ func combat_pose(key: String):
  if not active:lift=0
 func target_pose() -> Transform3D:
  var goal=rig.get_bone_global_pose(chain[0]);var amount=smoothstep(0,1,lift)
- if heavy_settle:
-  goal.origin+=Vector3(-.09,-.142,-.065)*amount
-  goal.basis=Basis(Vector3.UP,-.21*amount)*Basis(Vector3.RIGHT,.72*amount)*goal.basis
+ if not finish_profile.is_empty():
+  goal.origin+=finish_profile.wrist_position*amount
+  goal.basis=Basis(Vector3.UP,finish_profile.wrist_turn*amount)*Basis(Vector3.RIGHT,finish_profile.wrist_pitch*amount)*goal.basis
  else:
   goal.origin+=Vector3(0,.10,.04)*amount
   goal.basis=Basis(Vector3.RIGHT,.30*amount)*goal.basis

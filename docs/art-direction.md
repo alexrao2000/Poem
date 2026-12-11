@@ -1047,6 +1047,8 @@ The new pose check covers all 24 recruits, class fallbacks, four facings and spe
 
 ## Revised axe finishing motion
 
+Dax rolls the axe up and glances along the quay, keeps his boots planted, then lowers it into guard. The same motion fits his Corsair, Stormbreaker and Trailguard outfits with six held weapons. The [Glass Harbor exchange](../build/review/dax-axe-finish/dax.mp4) shows the move after a Company axe victory, including the map transition and return. The fit checks cover both headings and continuous clearance. Hale retains his own axe settle.
+
 Revised Corsairs now make a restrained axe/hammer settle before the existing held victory pose. A private 200 ms animation is played over the shared 220 ms finishing beat: the fitted wrist rises about 10 cm while the head levels below the face. The native arm solver rotates fixed-length bones and retains the existing grip, source breathing, weapon dimensions and outfit attachments. Leaving the flourish clears its influence. Ordinary surviving exchanges do not flourish; enemy victories and both finish-phase skips use the existing cinematic ownership.
 
 The motion covers Mara, Dax and Hale, Stormbreaker and Trailguard, all four axe/hammer profiles and both headings. Dense fitting, finish-camera projection, actual exchanges, source/styled preview controls and packed-resource checks pass. An isolated untextured static study was inspected for geometry, and a slowed software motion study is available locally. Both omit painted faces, game shading, lighting, shadows and audio. Assembled rendered review remains outstanding. No new source artwork or third-party animation was added.
