@@ -68,6 +68,7 @@ func run():
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})
  await verify_suspended(app)
  await verify_forecast_preparation(app)
+ await verify_forecast_switch(app)
  await verify_fog_cut(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: four real encounters suspend hidden animation/skeleton work, resume after skip/victory, free replaced actors and reopen an animated outfit preview without changing campaign/RNG/speed");quit()
@@ -114,6 +115,43 @@ func verify_forecast_preparation(app):
   assert(app.forecast_stage.get_child_count()==0 and app.forecast_fighters.is_empty())
   if mode!="ready":assert(before.all(func(reference):return reference.get_ref()==null))
  print("PASS: attack previews prepare two suspended fighters, reuse them on Confirm, and release them on cancel or early Skip. Quick Map does no rig preparation.")
+
+func verify_forecast_switch(app):
+ app.busy=false;app.cancel_selection()
+ app.game.new_campaign();app.game.start_battle()
+ app.preferences.values.combat="all"
+ var ally=app.game.living("player")[0]
+ var enemies=app.game.living("enemy")
+ var east=enemies[0];var west=enemies[1]
+ app.game.units=[ally,east,west]
+ app.game.FieldAssists.place(app.game,ally,Vector2i(8,4))
+ app.game.FieldAssists.place(app.game,east,Vector2i(9,4))
+ app.game.FieldAssists.place(app.game,west,Vector2i(7,4))
+ app.make_map();app.show_battle()
+ var saved=app.game.save_data("battle").duplicate(true)
+ app.click_tile(app.game.pos(ally));app.click_tile(app.game.pos(east))
+ await create_timer(.3).timeout
+ assert(app.forecast_fighters.size()==2)
+ var actor=app.forecast_fighters[ally.id]
+ var retired=weakref(app.forecast_fighters[east.id])
+ app.move_map_cursor(Vector2i.LEFT)
+ assert(app.target==null and app.forecast_fighters.size()==1 and app.forecast_fighters[ally.id]==actor)
+ app.click_tile(app.game.pos(west))
+ await create_timer(.3).timeout
+ assert(retired.get_ref()==null and app.forecast_fighters.has(west.id) and app.forecast_fighters[ally.id]==actor)
+ # Retarget again before the delayed draw. Only the latest defender may enter.
+ app.click_tile(app.game.pos(east));app.click_tile(app.game.pos(west))
+ await create_timer(.3).timeout
+ assert(app.forecast_fighters.size()==2 and app.forecast_fighters.has(west.id) and app.forecast_fighters[ally.id]==actor)
+ assert(app.game.save_data("battle")==saved)
+ var defender=app.forecast_fighters[west.id]
+ var changed=weakref(actor);ally.hp-=1;app.update_side()
+ await create_timer(.3).timeout
+ assert(changed.get_ref()==null and app.forecast_fighters.has(ally.id) and app.forecast_fighters[west.id]==defender)
+ app.cancel_selection()
+ await process_frame
+ assert(app.forecast_fighters.is_empty() and app.forecast_stage.get_child_count()==0)
+ print("PASS: cursor and direct retargets keep the selected rig, release stale defenders, rebuild changed units and leave the forecast state untouched")
 
 func verify_fog_cut(app):
  app.game.new_campaign();app.game.chapter=2;app.game.deployed=["lyra","nell"]

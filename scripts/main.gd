@@ -134,7 +134,10 @@ var target = null:
 	set(value):
 		if target!=value:
 			attack_with_art=false;attack_with_encircle=false;attack_with_lunge=false
-			clear_forecast_fighters()
+			var keep=[]
+			if not busy and selected!=null and (value==null or can_show_exchange(selected,value)):
+				keep.append(selected)
+			clear_forecast_fighters(keep)
 		target=value
 var origin = null
 var busy = false
@@ -4928,7 +4931,7 @@ func model_identity(unit: Dictionary) -> Dictionary:
 
 func prepare_forecast_fighters(units: Array):
 	if busy or forecast_match==units:return
-	clear_forecast_fighters()
+	clear_forecast_fighters(units)
 	forecast_match=units.duplicate(true)
 	var preparation=forecast_preparation
 	# Let the forecast draw first. A short delay filters out quick target changes.
@@ -4937,13 +4940,24 @@ func prepare_forecast_fighters(units: Array):
 		if preparation!=forecast_preparation:return
 		if screen!="battle" or busy or is_instance_valid(battle_menu):
 			clear_forecast_fighters();return
+		if forecast_fighters.has(unit.id):continue
 		forecast_fighters[unit.id]=make_fighter(unit,Vector3.ZERO,forecast_stage)
 		await get_tree().process_frame
 
-func clear_forecast_fighters():
+func clear_forecast_fighters(keep: Array=[]):
 	forecast_preparation+=1
-	forecast_match=[]
-	release_prepared_fighters(forecast_fighters)
+	if keep.is_empty():
+		forecast_match=[]
+		release_prepared_fighters(forecast_fighters)
+		return
+	# The selected actor can follow the cursor between forecasts. Compare
+	# saved unit snapshots so equipment and stance changes rebuild their rig.
+	forecast_match=forecast_match.filter(func(unit):return unit in keep and forecast_fighters.has(unit.id))
+	var retained_ids=forecast_match.map(func(unit):return unit.id)
+	for id in forecast_fighters.keys():
+		if id in retained_ids:continue
+		forecast_fighters[id].queue_free()
+		forecast_fighters.erase(id)
 
 func take_forecast_fighters(units: Array) -> Dictionary:
 	var prepared={}
