@@ -3,6 +3,7 @@ const Looks=preload("res://scripts/equipment_visuals.gd")
 const Fighters=preload("res://scripts/fighters.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Rig=preload("res://tests/test_rig_batching.gd")
+const Stave=preload("res://scripts/watchtower_stave.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 var flights=[]
@@ -77,10 +78,16 @@ func run():
       for vertex in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:assert(mesh.to_global(vertex).y>-.01,"Every item stays above ground through ready, attack and finishing poses: "+item.id+" "+pose)
      if item.kind=="bow":
       var height=hand.get_meta("bow_height")
+      var string_depth=.22
+      if item.id=="longbow":
+       var tension=hand.get_node("WatchtowerStave").get_blend_shape_value(0)
+       assert(is_equal_approx(tension,actor.bow_draw),"The packed bow retains individual tension after batching")
+       height-=Stave.FLEX_INWARD*tension
+       string_depth+=Stave.FLEX_BACK*tension
       for i in range(2):
        var string=actor.bones["BowStringTop" if i==0 else "BowStringBottom"]
        var endpoint=string.to_global(Vector3(0,.5,0))
-       assert(endpoint.distance_to(hand.to_global(Vector3(0,height if i==0 else -height,.22)))<.0001,"Bowstrings meet the actual limb tips at every bow size and draw")
+       assert(endpoint.distance_to(hand.to_global(Vector3(0,height if i==0 else -height,string_depth)))<.0001,"Bowstrings meet the actual limb tips at every bow size and draw")
      samples+=1
    actor.queue_free();await process_frame
   unit.team="enemy";var enemy=painter.build(stage,unit,Vector3.ZERO)
@@ -110,9 +117,16 @@ func verify_longbow(hand: Node3D):
  var arrays=mesh.surface_get_arrays(0)
  var vertices=arrays[Mesh.ARRAY_VERTEX]
  var height=hand.get_meta("bow_height")
+ var bent=Stave.bent_surface(arrays,height)[Mesh.ARRAY_VERTEX]
+ assert(mesh.get_blend_shape_count()==1)
  for side in [-1,1]:
   var nock=Vector3(0,side*height,.22)
-  assert(vertices.has(nock),"The actual stave reaches the original string anchor")
+  var index=vertices.find(nock)
+  assert(index>=0,"The relaxed stave reaches the original string anchor")
+  assert(bent[index].distance_to(Vector3(0,side*(height-Stave.FLEX_INWARD),.22+Stave.FLEX_BACK))<.00001)
+ for index in vertices.size():
+  if absf(vertices[index].y)<=Stave.GRIP_HALF_HEIGHT:
+   assert(vertices[index]==bent[index],"The held grip cannot pull away from the fingers")
  assert(arrays[Mesh.ARRAY_COLOR].size()==vertices.size(),"The lamination and horn are painted on the stave")
 
 func verify_staff(actor: Node3D,hand: Node3D,look: Dictionary):

@@ -8,6 +8,7 @@ const Stride=preload("res://scripts/infantry_stride.gd")
 const Boot=preload("res://scripts/infantry_boot.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 const EquipmentVisuals=preload("res://scripts/equipment_visuals.gd")
+const WatchtowerStave=preload("res://scripts/watchtower_stave.gd")
 const PELVIS_CENTER=Vector3(0,-.16,0)
 const PELVIS_RADII=Vector3(.19,.19,.14)
 signal travel_contact(index: int)
@@ -236,10 +237,10 @@ func update_bow():
  if not bones.has("BowStringTop") or not bones.has("NockedArrow"):return
  var nock=Vector3(0,0,.22+.30*bow_draw)
  bones.NockedArrow.position=nock-Vector3(0,0,preload("res://scripts/combat_projectile.gd").ARROW_LENGTH*.5)
+ var tips=WatchtowerStave.set_draw(bones.Weapon,bow_draw)
  for i in range(2):
   var segment=bones["BowStringTop" if i==0 else "BowStringBottom"]
-  var height=bones.Weapon.get_meta("bow_height",.45)
-  var tip=Vector3(0,height if i==0 else -height,.22)
+  var tip=Vector3(0,tips.x if i==0 else -tips.x,tips.y)
   segment.position=(nock+tip)*.5
   segment.quaternion=Quaternion(Vector3.UP,(tip-nock).normalized())
   segment.scale=Vector3(1,tip.distance_to(nock),1)

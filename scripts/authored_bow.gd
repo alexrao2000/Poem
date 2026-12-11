@@ -4,6 +4,7 @@ extends Node3D
 @export var handle_radius=.014
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Quiver=preload("res://scripts/quiver_visuals.gd")
+const WatchtowerStave=preload("res://scripts/watchtower_stave.gd")
 const ARROW_TAIL=Vector3(0,0,Projectile.ARROW_LENGTH*.5)
 const PICK_UP=.26
 const CLEAR_QUIVER=.51
@@ -120,8 +121,10 @@ func update_string():
  if not has_node("Weapon/NockedArrow"):return
  var weapon=get_node("Weapon");var nock=Vector3(0,0,.22+draw_length()*draw)
  weapon.get_node("NockedArrow").position=nock-Vector3(0,0,preload("res://scripts/combat_projectile.gd").ARROW_LENGTH*.5)
+ var tips=WatchtowerStave.set_draw(weapon,draw)
  for i in range(2):
-  var segment=weapon.get_node("BowStringTop" if i==0 else "BowStringBottom");var height=weapon.get_meta("bow_height",.45);var tip=Vector3(0,height if i==0 else -height,.22)
+  var segment=weapon.get_node("BowStringTop" if i==0 else "BowStringBottom")
+  var tip=Vector3(0,tips.x if i==0 else -tips.x,tips.y)
   var thread=tip-nock
   # The string stays in the YZ plane, even at very small draw distances.
   segment.position=(nock+tip)*.5

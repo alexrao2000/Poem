@@ -1,5 +1,6 @@
 extends SceneTree
 const Models=preload("res://scripts/debug_source_models.gd")
+const Stave=preload("res://scripts/watchtower_stave.gd")
 var study_key="ranger_female"
 var character_id="sera"
 func _initialize():call_deferred("run")
@@ -50,8 +51,16 @@ func run():
        for vertex in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
         var point=mesh.to_global(vertex);lowest=minf(lowest,point.y-height);assert(point.is_finite() and point.y>height+.01,"Actual limbs, string and arrow clear relocated floors")
      var nock=weapon.to_global(Vector3(0,0,.22+.30*bow.draw))
+     var tip_height=float(weapon.get_meta("bow_height"))
+     var tip_depth=.22
+     if item=="longbow":
+      var tension=weapon.get_node("WatchtowerStave").get_blend_shape_value(0)
+      assert(is_equal_approx(tension,bow.draw),"The fitted hand drives its own stave")
+      tip_height-=Stave.FLEX_INWARD*tension
+      tip_depth+=Stave.FLEX_BACK*tension
      for i in range(2):
-      var segment=weapon.get_node("BowStringTop" if i==0 else "BowStringBottom");var tip=weapon.to_global(Vector3(0,weapon.get_meta("bow_height")*(1 if i==0 else -1),.22))
+      var segment=weapon.get_node("BowStringTop" if i==0 else "BowStringBottom")
+      var tip=weapon.to_global(Vector3(0,tip_height*(1 if i==0 else -1),tip_depth))
       assert(segment.to_global(Vector3.UP*.5).distance_to(tip)<.00001 and segment.to_global(Vector3.DOWN*.5).distance_to(nock)<.00001,"Both string segments meet the actual bow tips and nock throughout drawing")
      for name_value in ["index_04_leaf_r","middle_04_leaf_r","ring_04_leaf_r","pinky_04_leaf_r"]:
       var point=rig.get_bone_global_pose(rig.find_bone("hand_r")).affine_inverse()*rig.get_bone_global_pose(rig.find_bone(name_value)).origin
