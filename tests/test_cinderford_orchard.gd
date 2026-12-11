@@ -60,6 +60,8 @@ func run():
  var bridge=world.get_children().filter(func(node):
   return node is Node3D and node.position==Vector3(7,0,10) and node.has_node("BridgePlank"))
  assert(bridge.size()==1 and Surface.height_at(game,lower_bridge)==Surface.BRIDGE_HEIGHT)
+ check_valley_backdrop(scenery,world,game)
+ assert(game.save_data("battle")==initial and game.rng.state==rng)
  game.SupplyPosts.fixtures(scenery,world,game,func(tile):return Surface.height_at(game,tile))
  var sacks=world.get_node("SupplyPost_orchard_baskets/Sacks")
  assert(sacks.visible)
@@ -88,6 +90,32 @@ func run():
  print("PASS: Cinderford's four crossings, ferry visit, linked Reed opening, scheduled Hard rider, orchard raid plan, saved supplies and both orchard outcomes")
  check_ropewalk(edition)
  quit()
+
+func check_valley_backdrop(scenery,world: Node3D,game):
+ assert(not world.has_node("CinderfordRiverValley"))
+ var attacker={"x":8,"y":4}
+ for x in [7,9]:
+  var context=scenery.combat_context(game,attacker,{"x":x,"y":4})
+  assert(context.cinderford_valley and context.lighting.sun==Scenery.CinderfordStream.VALLEY_LIGHT.sun)
+  var arena=Node3D.new();root.add_child(arena)
+  scenery.battle_landscape(arena,Vector3(35,0,0),context)
+  var backdrop=arena.get_node("CinderfordRiverValley") as MeshInstance3D
+  assert(backdrop.material_override.get_shader_parameter("skyline").get_width()==1774)
+  assert(backdrop.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+  assert(arena.has_node("CinderfordMill/MillRotor") and arena.has_node("CinderfordMarketStall"))
+  assert(arena.has_node("CinderfordBridgeWater")==(x==7) and not arena.has_node("ArenaRidge0"))
+  if x==7:
+   var channel=arena.get_node("CinderfordBridgeWater")
+   var water_width=channel.mesh.size.x
+   assert(channel.position.y<-.15 and is_equal_approx(water_width,Scenery.CinderfordStream.BRIDGE_HALF_CHANNEL*2))
+   for site in arena.get_children().filter(func(node):return str(node.name).begins_with("ArenaLandmark") or str(node.name).begins_with("ArenaTree") or node.name in ["CinderfordMill","CinderfordMarketStall"]):
+    assert(absf(site.position.x-35.0)>water_width*.5)
+  arena.free()
+ var generic=Node3D.new();root.add_child(generic)
+ scenery.battle_landscape(generic,Vector3.ZERO,{"environment":"village"})
+ assert(generic.has_node("ArenaRidge0") and not generic.has_node("CinderfordRiverValley"))
+ generic.free()
+ print("PASS: Cinderford’s street and bridge carry the painted valley, working windmill, market and original river deck")
 
 func verify_greywood(game,edition: Dictionary,medicine_delivered: bool):
  for chapter in [1,2]:

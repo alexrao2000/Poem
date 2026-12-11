@@ -2,6 +2,8 @@ extends RefCounted
 ## The stream keeps its authored width through town and meanders beyond the grid.
 
 const RiverBank = preload("res://scripts/river_bank.gd")
+const PAINTED_VALLEY = preload("res://assets/art/cinderford-river-valley.webp")
+const VALLEY_LIGHT = {"sun":"f4ddba","energy":.68,"ambient":.56,"top":"9da8bb","horizon":"d3bf9c","haze":.39}
 const CHANNEL_COLUMN = 7
 const ROWS = 48
 const VEGETATION_EDGE = Vector2(.25,-.029)
@@ -12,8 +14,38 @@ const TREE_CLEARANCE = 1.95
 const ARENA_NEAR_BANK = -4.25
 const ARENA_FAR_BANK = -6.85
 const ARENA_WATER_LEVEL = -.12
+const BRIDGE_HALF_CHANNEL = 4.25
+const BRIDGE_BANK_CLEARANCE = 7.60
 static var cached_length = 0.0
 static var meshes: Dictionary = {}
+
+static func painted_valley(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",PAINTED_VALLEY)
+ paint.set_shader_parameter("horizon",.63)
+ paint.set_shader_parameter("vertical_span",.86)
+ scenery.painted_horizon(parent,center,paint,34.0,49.0,-2.3).name="CinderfordRiverValley"
+
+static func bridge_bank(lateral: float) -> float:
+ return -maxf(-lateral,BRIDGE_BANK_CLEARANCE) if lateral<0.0 else maxf(lateral,BRIDGE_BANK_CLEARANCE)
+
+static func bridge_arena(scenery,parent: Node3D,center: Vector3):
+ var bank_width=35.0-BRIDGE_HALF_CHANNEL
+ var bank_midpoint=BRIDGE_HALF_CHANNEL+bank_width*.5
+ var terrain=scenery.ground_material(0)
+ for side in [-1,1]:
+  scenery.ground(parent,center+Vector3(side*bank_midpoint,-.060,0),Vector2(bank_width,70),0,terrain).name="CinderfordBridgeBank"
+  var shore=center+Vector3(side*BRIDGE_HALF_CHANNEL,-.16,0)
+  scenery.block(parent,shore,Vector3(.36,.20,70),scenery.detail_material(3)).name="CinderfordBridgeShore"
+  for z in [-6.8,-3.8,3.3,6.7]:
+   var reed=scenery.ground_cover.plant(parent,{"kind":2,"position":shore+Vector3(side*.5,.10,z),
+    "height":.33+.05*cos(z),"yaw":z})
+   reed.name="CinderfordBridgeReed"
+ var water=scenery.mesh(parent,scenery.plane_shape(Vector2(BRIDGE_HALF_CHANNEL*2,70)),
+  center+Vector3(0,-.225,0),Vector3.ONE,scenery.water_material("village"))
+ water.name="CinderfordBridgeWater"
+ water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func section(distance: float,direction: int) -> Vector2:
  var phase = .7 if direction < 0 else -.9

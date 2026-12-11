@@ -1015,6 +1015,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    context.council.outer_side=-1.0 if lateral<0.0 else 1.0
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
+  if not tabletop and field_setting=="standard" and game.info().get("place","")=="Cinderford":
+   context.cinderford_valley=true
+   context.lighting=CinderfordStream.VALLEY_LIGHT.merged(context.lighting,true)
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
@@ -1131,10 +1134,11 @@ func battle_tree(parent,point,seed_value,scale_value,theme=""):
  var group=Node3D.new();group.name="ArenaTree";group.position=point;group.scale=Vector3.ONE*scale_value;parent.add_child(group,true)
  tree(group,Vector3.ZERO,seed_value,theme)
 
-func village_trees(parent: Node3D,center: Vector3,house_sites: Array):
+func village_trees(parent: Node3D,center: Vector3,house_sites: Array,bank_only=false):
  var sites=[]
  for index in VILLAGE_TREES.size():
   var tree_site=VILLAGE_TREES[index];var position=tree_site.position
+  if bank_only and absf(position.x)<CinderfordStream.BRIDGE_HALF_CHANNEL+.65:continue
   if house_sites.any(func(site):return absf(position.x-site.x)<4.7 and position.y>site.y-4.5):
    continue
   sites.append([center+Vector3(position.x,0,position.y),index*83,tree_site.scale])
@@ -1494,6 +1498,7 @@ func battle_landscape(parent,center,context={}):
  var mill=context.get("mill",{})
  var stretcher_crossing=mill.has("stretcher_x")
  var wooden_floor=(tile=="=" and not stretcher_crossing) or greywood_creek
+ var cinderford_bridge=wooden_floor and context.get("cinderford_valley",false)
  var mill_race=mill.get("race",false)
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
@@ -1515,6 +1520,8 @@ func battle_landscape(parent,center,context={}):
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif greywood_creek:
   CinderfordStream.arena(self,parent,center-Vector3.UP*.06,ground_material(0,true),1,"forest")
+ elif cinderford_bridge:
+  CinderfordStream.bridge_arena(self,parent,center)
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
   if setting=="night_beacon":
@@ -1551,7 +1558,7 @@ func battle_landscape(parent,center,context={}):
  if not register.is_empty():
   KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned,register.id)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
- if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race and not greywood_creek)):
+ if not lowwater and not cinderford_bridge and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race and not greywood_creek)):
   var water=water_material("harbor_mist" if harbor_mist else theme)
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
@@ -1603,6 +1610,8 @@ func battle_landscape(parent,center,context={}):
     var reed=ground_cover.plant(parent,{"kind":2,"position":position,"height":.28+(index%3)*.045,"yaw":index*2.399})
     reed.name="ArenaBankReed"
  var backdrop=context.get("landmarks",[])
+ if cinderford_bridge:
+  backdrop=backdrop.map(func(item):return item.merged({"x":CinderfordStream.bridge_bank(item.x)},true))
  if theme=="village":backdrop=separate_village_houses(backdrop)
  var tollhouse=Vector3(context.get("tollhouse_x",INF),0,RiverBank.ARENA_FAR_START-1.9)
  if is_finite(tollhouse.x):ReedTollhouse.build(self,parent,center+tollhouse,2.50)
@@ -1614,18 +1623,22 @@ func battle_landscape(parent,center,context={}):
   if theme!="forest" and not harbor_quayside and backdrop.is_empty():
    for i in range(3):
     var site=Vector2(-12+i*11,-17)
+    if cinderford_bridge:site.x=CinderfordStream.bridge_bank(site.x)
     house(parent,center+Vector3(site.x,0,site.y),2.0+i*.2)
     house_sites.append(site)
   if theme=="village":
    for item in backdrop:
     if item.kind in ["house","warehouse"]:house_sites.append(Vector2(item.x,item.z))
-   village_trees(parent,center,house_sites)
+   village_trees(parent,center,house_sites,cinderford_bridge)
    if setting==UnlockedMill.SETTING:
     UnlockedMill.arena(self,parent,center,mill,wooden_floor)
     if context.get("wagon_delivery",false):Valley.Orders.blockaded_bridge(self,parent,center,wooden_floor)
    else:
-    village_mill(parent,center+village_mill_site(house_sites),1.55)
+    var mill_site=village_mill_site(house_sites)
+    if cinderford_bridge:mill_site.x=CinderfordStream.bridge_bank(mill_site.x)
+    village_mill(parent,center+mill_site,1.55)
     var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
+    if cinderford_bridge:market_site.x=CinderfordStream.bridge_bank(market_site.x)
     CinderfordMarket.build(self,parent,center+market_site,1.4)
   elif not harbor_quayside:
    var sites=[]
@@ -1705,7 +1718,9 @@ func battle_landscape(parent,center,context={}):
   observatory(parent,mechanism,true)
   var chart_side=-1.0 if mechanism.x>=center.x else 1.0
   StarfallChart.build(self,parent,mechanism+Vector3(chart_side*3.23,-.06,1.72),1.52)
- if ArenaRidges.LANDSCAPES.has(theme):
+ if context.get("cinderford_valley",false):
+  CinderfordStream.painted_valley(self,parent,center)
+ elif ArenaRidges.LANDSCAPES.has(theme):
   ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
