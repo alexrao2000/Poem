@@ -1490,13 +1490,7 @@ func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,even
  dialog.hide();dialog.queue_free()
  active_tab=book.get_tab_idx_from_control(book.get_node("Story"))
  select_chapter(index)
- if not event.is_empty():
-  var sites=level().get("site_scenes",[])
-  var site=sites.find_custom(func(entry):return entry.id==event)
-  if site>=0:
-   selected_site_scene=site
-   build_tile_dialogue(tile_event_panel,level())
-   target_name="EditorTileScene"
+ if not event.is_empty():target_name=open_story_source(event)
  var target=book.find_child(target_name,true,false) as Control
  await get_tree().process_frame
  if not is_instance_valid(target) or not target.is_visible_in_tree():return
@@ -1505,6 +1499,32 @@ func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,even
  var offset=anchor.get_global_rect().position.y-scroll.get_global_rect().position.y
  scroll.scroll_vertical=maxi(0,roundi(scroll.scroll_vertical+offset)-8)
  target.grab_focus()
+
+func open_story_source(event: String) -> String:
+ var layout=level()
+ var site=Draft.Outcomes.source_site(layout,event)
+ if site>=0:
+  selected_site_scene=site
+  build_tile_dialogue(tile_event_panel,layout)
+  return "EditorTileScene"
+ if event==Draft.Outcomes.DISPATCH:
+  book.current_tab=0
+  return "EditorDispatch"
+ if event.begins_with("@ally_talk_"):
+  var talk=layout.get("ally_talks",[]).find_custom(func(entry):return entry.id==event.trim_prefix("@ally_talk_"))
+  if talk>=0:return "EditorAllyTalk_%d_0"%talk
+ if event.begins_with("@exchange_"):
+  var scene=chapter().get("exchanges",[]).find_custom(func(entry):return "@exchange_%s_%s"%[entry.kind,entry.recruit]==event)
+  if scene>=0:return "EditorEncounterSpeaker%d"%scene
+ if event.begins_with("@talk_"):
+  var recruit=event.trim_prefix("@talk_")
+  var enemies=layout.enemies+layout.hard_enemies
+  var encounter=enemies.find_custom(func(enemy):return enemy.get("parley",{}).get("recruit","")==recruit)
+  if encounter>=0:
+   selected_enemy=encounter
+   book.current_tab=book.get_tab_idx_from_control(encounter_panel.get_parent())
+   return "EditorEncounter"
+ return "EditorStoryLinks"
 
 func build_encounter_dialogue(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

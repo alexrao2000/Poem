@@ -14,6 +14,9 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const Surrender=preload("res://scripts/field_surrender.gd")
 const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
+const SITE_EVENT_PREFIXES=[RAISED_DECK,ReserveOrders.LATE_EVENT,"@detained_",
+ Civilians.FREED_EVENT,Civilians.REFUGE_EVENT,Civilians.FERRY_EVENT,Readings.LATE_ESCORT,
+ "@raid_","@post_raided_"]
 const BRANCH_LIMIT=32
 const ENCOUNTER_LIMIT=8
 
@@ -71,6 +74,14 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  if Surrender.supports_truce(level):ids.append(COMMANDER_TRUCE)
  if level.has("commander_withdrawal"):ids.append(Withdrawal.EVENT)
  return ids
+
+static func source_site(level: Dictionary,event: String) -> int:
+ var id=event
+ for prefix in SITE_EVENT_PREFIXES:
+  if event.begins_with(prefix):
+   id=event.trim_prefix(prefix)
+   break
+ return level.get("site_scenes",[]).find_custom(func(site):return site.id==id)
 
 static func token(index: int,event: String) -> String:
  if event.begins_with(RAISED_DECK):return preload("res://scripts/field_winch.gd").raised_token(index,event.trim_prefix(RAISED_DECK))
