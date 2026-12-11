@@ -3,6 +3,8 @@ extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Commanders=preload("res://scripts/commanders.gd")
+const Survivors=preload("res://scripts/story_survivors.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Hoist=preload("res://scripts/kingsroad_hoist.gd")
 const Surface=preload("res://scripts/map_surface.gd")
@@ -108,6 +110,8 @@ func run():
  var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty())
  var edition=reopened.compile()
  check_lamps(edition)
+ check_bonded_quay_lamp({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
+ check_bonded_quay_lamp(edition.content,edition.story)
  var game=Rules.new(edition.content)
  game.chapter=4;game.deployed=["lyra","bram","ivo","faye"];game.start_battle()
  assert(game.board_size()==Vector2i(34,22) and game.objective_position()==Vector2i(12,4))
@@ -178,6 +182,47 @@ func run():
  await process_frame
  print("PASS: 748 Kingsroad tile rays, the southern crossing, three-tile bow exchange at the weigh-yard, independent map and arena signals, timed reserves, two earned deployments, editor roundtrip and portable saves")
  quit()
+
+func check_bonded_quay_lamp(content: Dictionary,story: Dictionary):
+ for heard_orr in [false,true]:
+  var game=Rules.new(content)
+  game.new_campaign(true);game.chapter=4
+  game.trials.flags.fog=true;game.trials.flags.tactical_rewind=true
+  game.deployed=["lyra","faye","cassian"];game.start_battle()
+  var faye=unit(game,"faye");var cassian=unit(game,"cassian")
+  var orr=game.at(game.objective_position())
+  var faye_token=Commanders.exchange_token(4,"commander",faye.id)
+  var cassian_token=Commanders.exchange_token(4,"commander",cassian.id)
+  if heard_orr:
+   var reply=Commanders.take_exchange(game,"commander",faye,orr)
+   assert(reply.lines[0].unit==faye and "bonded quay" in reply.lines[1].line)
+   assert(Commanders.take_exchange(game,"commander",orr,faye).is_empty())
+   reply=Commanders.take_exchange(game,"commander",orr,cassian)
+   assert(reply.lines[0].unit==cassian and "yours last winter" in reply.lines[1].line)
+  assert((game.story_seen.has(faye_token) and game.story_seen.has(cassian_token))==heard_orr)
+  var resumed=Rules.new(content)
+  assert(resumed.import_code(game.export_code("battle"))=="battle")
+  assert(resumed.story_seen==game.story_seen)
+  var closing=game.Outcomes.lines(story,4,"closing",game.story_seen)
+  assert(closing.any(func(line):return "cart pin" in line.text)==heard_orr)
+  assert(closing.any(func(line):return "old tally" in line.text)==heard_orr)
+  var fallen=Survivors.resolve(closing,["faye","cassian"])
+  assert(fallen.any(func(line):return "Faye asked after" in line.text)==heard_orr)
+  assert(fallen.any(func(line):return "Cassian’s tally" in line.text)==heard_orr)
+  orr.hp=0;game.FieldAssists.place(game,unit(game,"lyra"),game.objective_position())
+  assert(game.finish_chapter() and game.chapter==5)
+  var opening=game.Outcomes.lines(story,5,"opening",game.story_seen)
+  assert(opening.any(func(line):return "both shutters" in line.text)==heard_orr)
+  game.start_battle()
+  var lamp=game.info().site_scenes.filter(func(site):return site.id=="bonded_quay_lamp")[0]
+  var cooperage=Vector2i(24,14)
+  assert(game.Fog.active(game) and game.Fog.signal_lit(game,lamp)==heard_orr)
+  assert(game.Fog.known(game,cooperage)==heard_orr)
+  assert(game.wait_unit(unit(game,"lyra")))
+  assert(resumed.import_code(game.export_code("battle"))=="battle")
+  assert(resumed.Fog.signal_lit(resumed,lamp)==heard_orr)
+  assert(resumed.rewind.use(resumed) and not unit(resumed,"lyra").acted)
+  assert(resumed.Fog.known(resumed,cooperage)==heard_orr)
 
 func check_wagon_barn(game,edition: Dictionary):
  var carters=Rules.Outcomes.token(3,"granary_screen")

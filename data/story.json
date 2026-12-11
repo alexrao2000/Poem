@@ -575,6 +575,12 @@
         ]},
         {"at": "closing", "event": "toll_register", "seen": false, "lines": [
           {"speaker": "lyra", "expression": "concerned", "text": "The register is gone. We can hear the drivers at the harbor. Start with the woman whose axle broke on the causeway."}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_faye", "seen": true, "lines": [
+          {"speaker": "faye", "expression": "concerned", "text": "All I found by the turn was a cart pin and a sack of wet flour. Mark the bonded quay on our chart. I want to know who made it.", "when_absent": [{"speaker": "lyra", "text": "Faye asked after the drivers. They were sent to the bonded quay. Mark it on the chart while we still know where to look."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_cassian", "seen": true, "lines": [
+          {"speaker": "cassian", "expression": "reflective", "text": "When we get to the harbor, leave the old tally where everyone can read it. I want the drivers to see what I signed for.", "when_absent": [{"speaker": "lyra", "text": "Put Cassian’s tally where the drivers can read it. It belongs with the record of what we took."}]}
         ]}
       ]
     },
@@ -628,6 +634,9 @@
         {"at": "opening", "chapter": "chapter_05", "event": "wagon_barn", "seen": true, "approach": {"name": "Flour wagons", "positions": [[18, 4], [19, 4]]}, "lines": [
           {"speaker": "dax", "text": "The first wagons are through. They can hide two of us under the empty sacks and bring us up at the east warehouses.", "when_absent": [{"speaker": "narrator", "text": "The carters roll their first load into the east warehouses. They have cleared room under the empty sacks for two company members."}]},
           {"speaker": "lyra", "text": "Send two if the road is still clear. The others will come through from the west."}
+        ]},
+        {"at": "opening", "chapter": "chapter_05", "event": "@exchange_commander_faye", "seen": true, "signal": "bonded_quay_lamp", "lines": [
+          {"speaker": "dax", "expression": "reassuring", "text": "The missing drivers reached the bonded quay after midnight. One of them has both shutters open. We can see as far as the cooperage.", "when_absent": [{"speaker": "narrator", "text": "The missing drivers have made it to the bonded quay. A carter opens both shutters. The light reaches the cooperage."}]}
         ]},
         {"at": "closing", "event": "@exchange_commander_dax", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "The dispatch boat is tied up at the old salt steps. We can send the families across again. This time I’ll leave someone at the light.", "when_absent": [{"speaker": "lyra", "text": "Send the families down to the old salt steps. And leave someone at the light. Dax told me where to find the dispatch boat."}]}

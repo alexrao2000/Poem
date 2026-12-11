@@ -1320,6 +1320,18 @@
       "boss": "Marshal Orr",
       "intro": "Cassian blocks the causeway with his own banner. Faye brokers a truce: together, take the imperial checkpoint.",
       "outro": "Cassian lowers his claim for now. Two banners travel east under the same rain.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "faye", "expression": "resolute",
+          "line": "Your watch painted over my trail marks. The millers missed the turn and walked straight into your toll pen.",
+          "reply": "I sent the drivers on to the harbor yesterday. The lamp at the bonded quay was to stay lit until they arrived."
+        },
+        {
+          "kind": "commander", "recruit": "cassian", "expression": "reflective",
+          "line": "I signed the order for the mills to pay my house. Has a single carter seen any of that flour again?",
+          "reply": "My men ate it. They were yours last winter, and you fed them the same way."
+        }
+      ],
       "map": [
         "f..~~~~~~~~...ff....f..hhhhfhhhhff",
         ".f.========...hpp...ff.hfh.fhhhff.",
