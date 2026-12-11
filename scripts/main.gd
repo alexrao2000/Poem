@@ -5419,7 +5419,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var gathering: Node3D
 		if unit.weapon=="magic" or magic_edge:
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
-			gathering.begin(who,spell,windup_duration if magic_edge else .4 if event.crit else .28,"trail_tip" if magic_edge else "projectile")
+			gathering.begin(who,spell,windup_duration,"trail_tip" if magic_edge else "projectile")
 		await combat_wait(who.pose(preparation,windup_duration))
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()

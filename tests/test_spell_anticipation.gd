@@ -11,8 +11,10 @@ func run():
   for promotion in ["","star_sage","spellwarden"]:
    for item in ["ember","gale","thunder"]:
     var unit=source.duplicate(true);unit.team="player";unit.promotion=promotion;unit.item=item
-    var actor=models.build(world,unit,Vector3.ZERO);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
+    var actor=models.build(world,unit,Vector3.ZERO,true);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var folio=rig.get_node("BookHand/Folio");var book=folio.get_node("Weapon");var arm=rig.find_bone("upperarm_l")
+    if id=="noor":check_noor_preparation(actor,rig)
+    else:assert(not actor.poses.windup.has("duration"),"Other Arcanists keep their standard timing")
     for side in [-1,1]:
      actor.rotation.y=-side*PI/2
      for key in ["critical_windup","critical_strike"]:
@@ -45,3 +47,27 @@ func run():
  world.queue_free();await process_frame
  print("PASS: ",count," critical casting samples, nine outfits, three folios, both headings, unchanged source bones/book support, minimum palm lift ",minimum_lift," m, book floor ",lowest," m, maximum arm step ",maximum_step," rad and exact ordinary launch endpoint")
  quit()
+
+func check_noor_preparation(actor,rig):
+ var motion=rig.get_node("CompanyMotion")
+ var gesture=motion.gesture
+ assert(actor.poses.windup.duration==.44 and actor.poses.critical_windup.duration==.52)
+ for phase in ["windup","critical_windup","strike"]:
+  for progress in [0.0,.58,1.0]:
+   var unchanged=preparation_palm(actor,motion,phase,progress,{})
+   var posed=preparation_palm(actor,motion,phase,progress,gesture)
+   if progress==.58:
+    assert(unchanged.distance_to(posed)>.045,"Noor traces a visible arc with her casting hand")
+   else:assert(unchanged.distance_to(posed)<.00001,"The accent joins the original pose at both endpoints")
+ motion.gesture=gesture
+
+func preparation_palm(actor,motion,phase: String,progress: float,gesture: Dictionary) -> Vector3:
+ var section=actor.poses[phase]
+ seek(actor,section.clip,lerpf(section.from,section.to,progress))
+ motion.gesture=gesture
+ motion.enter(phase,section,false)
+ motion.settling=false
+ motion.held_progress=progress
+ motion._process_modification()
+ actor.refresh_skeleton()
+ return actor.socket_position("projectile")

@@ -261,6 +261,9 @@ func configure_animations(player: AnimationPlayer) -> String:
  return Cut.configure(player,rig) if passing_cut else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
+ if motion.noor_casting:
+  poses.windup.duration=.44
+  poses.critical_windup.duration=.52
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 

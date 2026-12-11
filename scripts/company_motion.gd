@@ -61,6 +61,7 @@ const GESTURES={
  "flint":{"body":Vector3(.18,.12,-.041),"head":Vector3(.12,-.11,.06),"arm":Vector3(-.13,.08,.27),"wrist":Vector3.ZERO,"peak":.40},
  "regent_guard":{"body":Vector3(-.085,.17,.067),"head":Vector3(.08,-.08,-.12),"arm":Vector3(.13,-.076,-.18),"wrist":Vector3.ZERO,"peak":.60},
  "vael":{"body":Vector3(.12,-.19,.052),"head":Vector3(-.095,.087,.11),"arm":Vector3(.38,-.19,.25),"wrist":Vector3(-.21,.17,-.28),"peak":.67},
+ "noor":{"body":Vector3(.09,-.064,.052),"head":Vector3(.17,-.10,.035),"arm":Vector3(-.46,.24,-.31),"wrist":Vector3(.19,-.25,.15),"peak":.58},
  "recruit_sable":{"body":Vector3(.15,-.06,-.08),"head":Vector3(.08,.11,-.05),"arm":Vector3(-.12,.03,.19),"wrist":Vector3.ZERO,"peak":.30},
  "recruit_jory":{"body":Vector3(.13,.15,-.09),"head":Vector3(-.12,-.19,.06),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.42},
  "recruit_tem":{"body":Vector3(.045,-.18,.08),"head":Vector3(.09,.12,-.13),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.72},
@@ -69,6 +70,7 @@ const GESTURES={
  "recruit_linnet":{"body":Vector3(-.08,.14,-.05),"head":Vector3(-.08,-.13,.09),"arm":Vector3(-.16,.32,.22),"wrist":Vector3(.26,-.34,-.10),"peak":.67},
 }
 var gesture: Dictionary
+var noor_casting=false
 var free_arm: int
 var free_hand: int
 var player: AnimationPlayer
@@ -90,6 +92,8 @@ var previous_head=Vector3.ZERO
 
 func configure(rig: Skeleton3D,unit: Dictionary,id: String):
  gesture=GESTURES.get(id,{})
+ noor_casting=id=="noor" and unit.get("weapon","")=="magic"
+ if id=="noor" and not noor_casting:gesture={}
  free_arm=rig.find_bone("upperarm_l");free_hand=rig.find_bone("hand_l")
  profile=PROFILES[unit.job]
  style=IDENTITIES.get(id,Vector3(.94,0,0))
