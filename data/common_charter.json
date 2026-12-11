@@ -462,7 +462,7 @@
         "route_position": [0.229167, 0.53125],
         "route_note": "The east wagon road crosses the mill brook before the turn for Kiln Court.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "Protect the west flour shed and take the branch road to the east toll chest. The high bridge is covered by a bow. Needle Weir’s receipts bring out a side plank. The paved ford stays open through the storm. During a withdrawal, the chalk road turns north, the wagon road continues east, and the drovers’ cut runs south.",
+        "tactical_brief": "Protect the west flour shed. The East bridge bow patrols between the high bridge and the toll chest. Needle Weir’s receipts bring out a side plank. The paved ford stays open through the storm. During a withdrawal, the chalk road turns north, the wagon road continues east, and the drovers’ cut runs south.",
         "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
           "ffff....ppp.......ff..~fff...h.....",
@@ -512,7 +512,7 @@
           {"position": [1, 9], "job": "Corsair", "ai": "pursue", "name": "Foraging gang", "item": "hatchet", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword", "tonic_thief": true},
-          {"position": [24, 4], "job": "Ranger", "ai": "sentry", "name": "East bridge bow", "item": "longbow"},
+          {"position": [24, 4], "job": "Ranger", "ai": "sentry", "name": "East bridge bow", "item": "longbow", "patrol_route": [[24, 4], [25, 5], [26, 8], [24, 8]], "safe_conduct_event": "east_bridge_bow", "surrender_line": "Put my name on the pass. I can get you through the stoking gate at the kiln. My sister feeds its fire."},
           {"position": [26, 7], "job": "Corsair", "ai": "pursue", "name": "Toll chest porter", "item": "hatchet"}
         ],
         "hard_enemies": [
@@ -781,6 +781,10 @@
         {"at": "opening", "chapter": "bent_mile", "event": "@raid_east_toll_chest", "seen": true, "cache": "impounded_warrants", "lines": [
           {"speaker": "narrator", "text": "The potter saw the stolen toll chest come in with the coal. Olt had it carried to the east drying floor. The guard there has the key."},
           {"speaker": "lyra", "text": "If we go after it, take the long way round the wash channel. The potter says the old plank is coming apart."}
+        ]},
+        {"at": "opening", "chapter": "bent_mile", "event": "@safe_conduct_east_bridge_bow", "seen": true, "approach": {"name": "Stokers’ yard", "positions": [[8, 8], [9, 8]]}, "lines": [
+          {"speaker": "narrator", "text": "The East bridge bow shows his pass to a woman raking ash. She pulls the iron pin from the stoking gate and puts it in her apron."},
+          {"speaker": "lyra", "text": "Send two through with her. Keep the guards at the front gate looking at us."}
         ]},
         {"at": "closing", "chapter": "kiln", "event": "impounded_warrants", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The potter puts the warrants on a cooling rack and reads the scraped names out to the first bread queue. When she gets to her mother’s, somebody at the end answers for her."}

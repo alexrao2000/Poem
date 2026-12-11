@@ -408,6 +408,8 @@ Open **The weight of the shield** in Debug. Oren has one phase left, and Ivo wai
 
 ## Field surrender
 
+At the Bent Mile, the East bridge bow walks four stops between the main bridge and the toll chest. Inspect him to see when his rounds take him away from the bridge. With **Field surrender** on, reduce him to a third of his health and place two allies beside him. Grant safe conduct to unlock **Stokers’ yard** in Kiln Court’s **Positions**. It moves slots five and six to the stoking gate flank. Impounding his bow sends the weapon to the convoy on victory if **Supply convoy** is also on.
+
 Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-third health or less, the soldier will accept terms if two standing allies occupy adjacent tiles. The ally who makes the offer spends their action. The other ally can have already acted. Commanders and named recruits available for a field conversation keep their own encounters.
 
 **Grant safe conduct** removes the soldier alive and reveals the approach of one unreported enemy reserve, if one remains. Deselect the active unit and choose **Reserve reports** to focus its entry tile. **Impound** is available when the convoy is enabled and the soldier carries a specialty weapon or staff. Win the battle to collect that copy with its remaining uses. Either agreement recovers any chest keys currently held by the soldier. Accepted surrenders count toward clearing the field.
