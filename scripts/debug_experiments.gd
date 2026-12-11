@@ -269,6 +269,7 @@ const SETUPS=[
  {"id":"reed_command_range","title":"Orders under the chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["command_range","tactical_rewind"],"rules":"Renn calls the crossing guard’s steps from the tollhouse. Tarin can hear Renn but is just out of reach of Lyra’s orders. Oren has reached the tollhouse door.","steps":"Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin into command range. Have Oren defeat Renn one tile north to take away the guard’s bonus. Compare Tarin’s forecast after each move."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
+ {"id":"kingsroad_wagon_barn","title":"The carts below the weigh-yard","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The toll escorts have turned away. The East gate rider arrives on enemy phase eight. Cassian can release the wagons before the rider reaches the barn.","steps":"Send Bram over the south crossing. Sera can shoot the barn guard from three tiles away. Move Cassian two tiles east and wait at the barn. Choose Flour wagons in Positions when you reach Glass Harbor."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
  {"id":"disarming_blow","title":"Catch the guard’s weapon","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["disarming_blows","durability","tactical_rewind"],"rules":"Lyra carries a Hookguard sword. A damaging Disarming Blow disables the standing guard’s weapon after the exchange. Oren starts disarmed, and Ivo can use Restore.","steps":"Attack one tile east with Lyra and choose Disarming Blow in the forecast. Then move Oren out of danger or have Ivo restore his weapon before the phase ends."},
@@ -1094,9 +1095,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(site):return site.id=="toll_register" and Vector2i(site.position[0],site.position[1])==Vector2i(12,9) and site.get("stop_reserve","")=="Crown relief rider"):return false
  if id=="kingsroad_freight":
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Kingsroad" or level.map.size()!=19 or level.map[0].length()!=28 or level.deployment<4:return false
+  if level.place!="Kingsroad" or Vector2i(level.map[0].length(),level.map.size()) not in [Vector2i(28,19),Vector2i(34,22)] or level.deployment<4:return false
   if not ["bram","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="freight_orders" and Vector2i(site.position[0],site.position[1])==Vector2i(24,12) and site.get("stop_reserve","")=="East toll escort"):return false
+ if id=="kingsroad_wagon_barn":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Kingsroad" or level.map.size()!=22 or level.map[0].length()!=34 or level.deployment<4:return false
+  if not ["cassian","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="wagon_barn" and game.Winch.point(site.position)==Vector2i(30,16)):return false
  if id=="exposing_strikes" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="disarming_blow" and (game.content.chapters[setup.chapter].title!="Salt and Embers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
@@ -1535,6 +1541,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="kingsroad_freight":
   game.deployed=["lyra","bram","sera","ivo"]
+  for member in game.roster:
+   if member.id=="sera" and not game.equip(member,"longbow"):return false
+ if id=="kingsroad_wagon_barn":
+  game.deployed=["lyra","cassian","sera","bram"]
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id=="spell_exertion":
@@ -2032,6 +2042,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=5;game.phase="enemy";game.bring_in_enemy_waves();game.phase="player";game.turn=6
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+ elif id=="kingsroad_wagon_barn":
+  var placements={"lyra":Vector2i(11,4),"cassian":Vector2i(28,16),"sera":Vector2i(27,16),"bram":Vector2i(22,19)}
+  game.turn=7
+  for member in game.living("player"):game.FieldAssists.place(game,member,placements[member.id])
+  for id_seen in ["toll_register","freight_orders"]:game.story_seen.append(game.Outcomes.token(game.chapter,id_seen))
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.unit.name=="East gate rider")
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="spell_exertion":
   var placements={"lyra":Vector2i(7,5),"oren":Vector2i(7,6),"ivo":Vector2i(8,5),"tarin":Vector2i(8,6)}
   for member in game.living("player"):

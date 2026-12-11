@@ -566,6 +566,10 @@
           {"speaker": "narrator", "text": "The towpath clerk recognizes the wagon names from the abbey roll. She leaves her lamp burning and puts the duplicate register on the desk by the water."},
           {"speaker": "rook", "expression": "somber", "text": "I used to sign that copy. The rider takes his orders from the desk. We can reach it by the towpath.", "when_absent": [{"speaker": "lyra", "text": "The clerk left a light where the wagons turn. Follow it to the duplicate register before the relief rider gets his orders."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_04", "event": "granary_screen", "seen": true, "approach": {"name": "Carters’ track", "positions": [[18, 15], [19, 15]]}, "lines": [
+          {"speaker": "narrator", "text": "One of the carters who brought flour out of Hallow waits by the road. She points out a wheel track along the south bank. It goes behind the toll pens without passing the standard."},
+          {"speaker": "lyra", "text": "Two of us can follow her as far as the crossing. The rest need to hold the checkpoint road."}
+        ]},
         {"at": "closing", "event": "toll_register", "seen": true, "lines": [
           {"speaker": "cassian", "expression": "resolute", "text": "I put my seal beneath the drivers’ names. If they bring the receipts to my tent, I will hear them myself.", "when_absent": [{"speaker": "lyra", "text": "I have the drivers’ names. Anyone owed flour can bring a receipt to my tent."}]}
         ]},
@@ -620,6 +624,10 @@
         ]},
         {"at": "opening", "chapter": "chapter_05", "event": "freight_orders", "seen": true, "bridge": [20, 10], "lines": [
           {"speaker": "dax", "expression": "resolute", "text": "The freight orders list a second seal for those wagons. The porters laid a sling bridge across the crosswalk gap. We can reach both warehouse doors from the water.", "when_absent": [{"speaker": "lyra", "text": "The porters made a bridge where the crosswalk breaks. Cross there and look for the second seal."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_05", "event": "wagon_barn", "seen": true, "approach": {"name": "Flour wagons", "positions": [[18, 4], [19, 4]]}, "lines": [
+          {"speaker": "dax", "text": "The first wagons are through. They can hide two of us under the empty sacks and bring us up at the east warehouses.", "when_absent": [{"speaker": "narrator", "text": "The carters roll their first load into the east warehouses. They have cleared room under the empty sacks for two company members."}]},
+          {"speaker": "lyra", "text": "Send two if the road is still clear. The others will come through from the west."}
         ]},
         {"at": "closing", "event": "@exchange_commander_dax", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "The dispatch boat is tied up at the old salt steps. We can send the families across again. This time I’ll leave someone at the light.", "when_absent": [{"speaker": "lyra", "text": "Send the families down to the old salt steps. And leave someone at the light. Dax told me where to find the dispatch boat."}]}

@@ -1321,29 +1321,32 @@
       "intro": "Cassian blocks the causeway with his own banner. Faye brokers a truce: together, take the imperial checkpoint.",
       "outro": "Cassian lowers his claim for now. Two banners travel east under the same rain.",
       "map": [
-        "f..~~~~~~~~...ff....f..hhhhf",
-        ".f.========...hpp...ff.hfh.f",
-        "...=~~~~~~=...ppp#...ff.p...",
-        "...=ppp#pp=...p..h....ppp#..",
-        "...pppppppp.opppppp.pppp.ppp",
-        "...p+pppppp+.pp#ppp..f.ppp.p",
-        "...pppp#ppp..pp#h...ff.p##.p",
-        "...~~~~~~~~p.pppp.....p~~..p",
-        "...~~~~~~~~pfpp.p.....p=pppp",
-        "...~~~~~~~~pppppp.....p~~p..",
-        "..ppp~~~~pppp.++p....pp~~p.f",
-        "..p.ff~~f..ppp..pp..ppp~~p#f",
-        ".ppppppppppp...hpp..ppp=ppp.",
-        ".ff..h.....f..hhp....fp~ppp.",
-        "..ff.....f.....f......p~~p.f",
-        ".....ffff.f..ffffppp.pp~~ff.",
-        "..ff.fh........fppp.ppp~~hh.",
-        "..fff....fffffppp....ppp~~ff",
-        "......fff.....p..hhh...~~~.."
+        "f..~~~~~~~~...ff....f..hhhhfhhhhff",
+        ".f.========...hpp...ff.hfh.fhhhff.",
+        "...=~~~~~~=...ppp#...ff.p...hhfpp.",
+        "...=ppp#pp=...p..h....ppp#..ffppp.",
+        "...pppppppp.opppppp.pppp.ppppppph.",
+        "...p+pppppp+.pp#ppp..f.ppp.ppffpp.",
+        "...pppp#ppp..pp#h...ff.p##.pp#hpp.",
+        "...~~~~~~~~p.pppp.....p~~..ppffpp.",
+        "...~~~~~~~~pfpp.p.....p=pppppp.pp.",
+        "...~~~~~~~~pppppp.....p~~p..ppppp.",
+        "..ppp~~~~pppp.++p....pp~~p.fp.fpp.",
+        "..p.ff~~f..ppp..pp..ppp~~p#fpffpp.",
+        ".ppppppppppp...hpp..ppp=ppp.ppppp.",
+        ".ff..h.....f..hhp....fp~ppp.p..##f",
+        "..ff.....f.....f......p~~p.fp..##f",
+        ".....ffff.f..ffffppp.pp~~ff.pp.ppf",
+        "..ff.fh........fppp.ppp~~hh.ppp+pf",
+        "..fff....fffffppp....ppp~~ffffpppf",
+        "......fff.....p..hhh...~~~...ppppf",
+        ".fff.fhh..ffff....ppppp===ppppppp.",
+        ".fff.fhh..ffff....hppp~~~~pppff.f.",
+        ".fff.fhh..ffff....hh..~~~~..ff..f."
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 11,
+      "enemy_count": 12,
       "environment": "road",
       "objective_position": [
         12,
@@ -1470,9 +1473,10 @@
           "item": "javelin",
           "arrival_turn": 6,
           "arrival_phase": "enemy"
-        }
+        },
+        {"position": [29, 15], "name": "Wagon barn guard", "job": "Knight", "ai": "sentry", "item": "light_lance"}
       ],
-      "tactical_brief": "Seize the checkpoint standard. With Fog and scouting on, light the North bridge lamp to reveal the patrol along the barricade. The Towpath lamp lights the southern approach to the register. Read the register before enemy phase four to recall the relief rider. Farther east, the weigh-yard bow covers the freight orders that can recall the toll escort before enemy phase six.",
+      "tactical_brief": "Seize the checkpoint standard. With Fog and scouting on, light the North bridge lamp to reveal the patrol along the barricade. The Towpath lamp lights the register. Read it before enemy phase four to recall the relief rider. The weigh-yard bow covers the freight orders that recall the toll escort before enemy phase six. The south crossing skirts the bow’s range and reaches the guarded wagon barn. Release the carts to earn a split deployment at Glass Harbor.",
       "site_scenes": [
         {
           "id": "north_bridge_lamp",
@@ -1512,6 +1516,16 @@
             {"speaker": "faye", "expression": "resolute", "text": "The bridge signal tells the escort whether the wagons are coming. Turn it inland. The porters can follow the orders we copy here.", "when_absent": [{"speaker": "lyra", "text": "Turn the bridge signal inland. We’ll bring copies of both orders to the porters."}]},
             {"speaker": "cassian", "expression": "somber", "text": "I signed the second order months ago. My father’s riders were going hungry. Leave my name legible.", "when_absent": [{"speaker": "lyra", "text": "Cassian’s seal is on the second order. Keep that page with the drivers’ receipts."}]}
           ]
+        },
+        {
+          "id": "wagon_barn",
+          "position": [30, 16],
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The carter has put blocks under all four wheels. Two wagons are still loaded. The horses have been standing in their harness since dawn."},
+            {"speaker": "cassian", "expression": "somber", "text": "Those are my father’s locks. Give her the key. My family can ask at the harbor like everyone else.", "when_absent": [{"speaker": "lyra", "text": "Give the carter the key. Her receipt says the flour goes to the harbor."}]},
+            {"speaker": "narrator", "text": "The last carter takes the south crossing. At the turn she looks back and holds up two fingers. She can bring two of the company into the harbor with the first load."}
+          ]
         }
       ],
       "landmarks": [
@@ -1530,7 +1544,8 @@
           ]
         },
         {"kind": "tower", "position": [25, 3]},
-        {"kind": "house", "position": [26, 11]}
+        {"kind": "house", "position": [26, 11]},
+        {"kind": "warehouse", "position": [31.5, 13.5], "footprint": [31, 13, 2, 2]}
       ],
       "hard_enemies": [
         {
@@ -1542,9 +1557,10 @@
           "ai": "pursue",
           "item": "field_staff",
           "name": "Field Warden"
-        }
+        },
+        {"position": [32, 7], "name": "East gate rider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 8, "arrival_phase": "enemy"}
       ],
-      "hard_brief": "A field Warden supports the garrison behind the standard. Wounded guards can recover if the healer reaches them."
+      "hard_brief": "A field Warden supports the garrison behind the standard. The East gate rider arrives on enemy phase eight. The wagon barn is closer from the south crossing."
     },
     {
       "id": 5,

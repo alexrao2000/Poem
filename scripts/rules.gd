@@ -154,6 +154,7 @@ func _init(campaign: Dictionary={}):
 		var abbey_legacy={"chapter":3,"fields":hallow_before_sickroom_grate(content.chapters[3])}
 		for signature in [abbey_layout]+PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
 			content.battle_revisions[signature]=abbey_legacy
+		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
 		content.battle_revisions["eb3c2373e217ca7f9092564955b16086371c5007872bebb548f86e352163ce23"]=reddeep_before_steam(content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
@@ -1830,6 +1831,25 @@ func chapters_for_save(data) -> Array:
 static func reddeep_before_steam(level: Dictionary,index: int) -> Dictionary:
 	var sites=level.site_scenes.filter(func(site):return site.id!="quench_relief_valve")
 	return {"chapter":index,"fields":{"site_scenes":sites},"remove":["flood","opening_hazard"]}
+
+static func register_kingsroad_wagon_barn_revision(revisions: Dictionary,level: Dictionary,index: int):
+	var old={
+		"map":level.map.slice(0,19).map(func(row):return row.left(28)),
+		"enemies":level.enemies.filter(func(enemy):return enemy.get("name","")!="Wagon barn guard"),
+		"hard_enemies":level.hard_enemies.filter(func(enemy):return enemy.name!="East gate rider"),
+		"landmarks":level.landmarks.filter(func(item):return item.position[0]<28 and item.position[1]<19),
+		"site_scenes":level.site_scenes.filter(func(site):return site.id!="wagon_barn"),
+		"tactical_brief":"Seize the checkpoint standard. With Fog and scouting on, light the North bridge lamp to reveal the patrol along the barricade. The Towpath lamp lights the southern approach to the register. Read the register before enemy phase four to recall the relief rider. Farther east, the weigh-yard bow covers the freight orders that can recall the toll escort before enemy phase six.",
+		"hard_brief":"A field Warden supports the garrison behind the standard. Wounded guards can recover if the healer reaches them.",
+	}
+	old.enemy_count=old.enemies.size()
+	var revision={"chapter":index,"fields":old,"remove":["forward_approach"]}
+	var latest=["ba9eb7a9c7d5c38acb3de5eaa617fb3fe4b60a7ee0cc6ad1a52fc407ee0367d3",
+		"fde26d638d28c0a0cbdb44041d2e3e9363e8ac3a5de0501db8467b37c4a09c20"]
+	for signature in latest:
+		revisions[signature]=revision
+		for previous in PRIOR_BATTLE_LAYOUTS[signature]:
+			revisions[previous]=revision
 
 static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
 	var map=level.map.duplicate()

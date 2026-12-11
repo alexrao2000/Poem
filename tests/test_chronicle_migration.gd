@@ -37,7 +37,7 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   standard.chapter=index;harder.chapter=index
   if index<previous.content.chapters.size():
    prior.chapter=index
-   if index in [1,2,3,9,10,11]:
+   if index in [1,2,3,4,9,10,11]:
     prior.start_battle()
     var previous_battle=prior.save_data("battle")
     var resumed=Rules.new(compiled.content)
@@ -54,6 +54,9 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
      assert(resumed.board_size()==prior.board_size() and resumed.info().map==prior.info().map,
       "%s keeps the original battle layout" % prior.info().place)
      assert(not resumed.info().has("site_scenes") and not resumed.info().has("opening_hazard"))
+    elif index==4:
+     assert(standard.board_size()==Vector2i(34,22) and resumed.board_size()==Vector2i(28,19))
+     assert(not resumed.info().site_scenes.any(func(site):return site.id=="wagon_barn"))
     elif index==10:
      assert(standard.Fog.reflectors(standard.info()).size()==1)
      assert(not resumed.Fog.supports_fog(resumed.info()) and resumed.Fog.reflectors(resumed.info()).is_empty())
