@@ -1,20 +1,23 @@
 extends Node3D
-# Original elemental silhouettes rise from the recipient's floor at contact.
+# Original elemental silhouettes are staged around the recipient at contact.
 # Cached colored ribbons use one additive draw per effect, no shadow casting,
 # and a bounded presentation clock independent of the resolved combat result.
 
 const Spell=preload("res://scripts/combat_spell.gd")
 const DURATION=.46
+const EMBER_CENTER=.43
 static var meshes={}
 var spell=""
 var progress=0.0
 var body: MeshInstance3D
 var height_scale=1.0
 var critical_scale=1.0
+var ember_offset=Vector3.ZERO
 
-func begin(folio: String,ground: Vector3,contact_height: float,critical: bool,surface: StandardMaterial3D):
+func begin(folio: String,ground: Vector3,contact_height: float,critical: bool,surface: StandardMaterial3D,contact=Vector3.INF):
  name="ElementalBurst";spell=folio;global_position=ground;global_basis=Basis.IDENTITY
  height_scale=clampf(contact_height/1.1,.8,1.8);critical_scale=1.15 if critical else 1.0
+ ember_offset=Vector3.UP*contact_height if contact==Vector3.INF else contact-ground
  body=MeshInstance3D.new();body.name=folio.capitalize()+"Impact";body.mesh=shape(folio)
  body.material_override=surface;body.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(body);apply_progress()
@@ -32,6 +35,11 @@ func apply_progress():
   body.rotation.y=progress*TAU*.65
   width=(.7+growth*.5)*critical_scale;height=(.55+growth*.55)*height_scale
  elif Spell.is_thunder(spell):width=critical_scale;height=height_scale
+ elif spell=="ember":
+  width=(.60+growth*.68)*critical_scale
+  height=(.83+growth*.25)*critical_scale
+  body.position=ember_offset+Vector3.UP*(.16*progress-EMBER_CENTER*height)
+  body.rotation.y=progress*.57
  body.scale=Vector3(width,height,width)
  body.material_override.albedo_color.a=pow(1.0-progress,1.3)*(.85 if Spell.is_thunder(spell) else .7)
 
@@ -62,24 +70,43 @@ static func shape(folio: String) -> ArrayMesh:
     var side=direction.cross(Vector3.UP)*.10;var top=Vector3.UP*.071
     quad(surface,center-side,center+top,center+side,center-top,colors.accent if i%2 else colors.core)
  else:
-  for tongue in range(7):
-   var angle=tongue*TAU/7;var side=Vector3(cos(angle),0,sin(angle))
-   var root=side*(.13 if tongue==0 else .32)
-   var height=1.8 if tongue==0 else 1.2+(tongue%3)*.22
-   for step in range(14):
-    var t=step/14.0;var next=(step+1)/14.0
-    var a=flame_point(root,side,t,height,tongue);var b=flame_point(root,side,next,height,tongue)
-    var wa=.13*pow(1-t,.65);var wb=.13*pow(1-next,.65)
-    var color=colors.core.lerp(colors.accent,t) if tongue%2==0 else colors.accent.lerp(colors.wake,t)
-    strip(surface,a,b,side,wa,wb,color)
+  ember_flare(surface,colors)
  var result=surface.commit();meshes[folio]=result;return result
 
 static func wind_point(strand: int,t: float) -> Vector3:
  var angle=strand*TAU/3+t*TAU*1.15;var radius=.4+t*.15
  return Vector3(cos(angle)*radius,.08+t*1.65,sin(angle)*radius)
 
-static func flame_point(root: Vector3,side: Vector3,t: float,height: float,tongue: int) -> Vector3:
- return root*(1-t*.7)+Vector3.UP*(.035+t*height)+side*sin(t*TAU+tongue*.7)*sin(t*PI)*.11
+static func ember_flare(surface: SurfaceTool,colors: Dictionary):
+ for tongue in range(6):
+  var angle=tongue*TAU/6.0+.23
+  var outward=Vector3(cos(angle),0,sin(angle))
+  var side=outward.cross(Vector3.UP)
+  var height=.57+(tongue%3)*.13
+  for step in range(12):
+   var t=step/12.0;var next=(step+1)/12.0
+   var first=ember_point(outward,side,t,height)
+   var last=ember_point(outward,side,next,height)
+   var waist=.14*pow(1-t,.72)
+   var taper=.14*pow(1-next,.72)
+   var pigment=colors.accent.lerp(colors.wake,smoothstep(.1,.91,t))
+   if tongue%2==0:pigment=pigment.lerp(colors.core,.54*(1-t))
+   pigment.a=.71-.42*t
+   strip(surface,first,last,side,waist,taper,pigment)
+ for index in range(9):
+  var angle=index*2.39996
+  var direction=Vector3(cos(angle),0,sin(angle))
+  var center=direction*(.49+(index%3)*.077)+Vector3.UP*(.41+(index%5)*.13)
+  var side=direction.cross(Vector3.UP)*.023
+  var lift=Vector3.UP*(.037+(index%3)*.016)+direction*.023
+  var color=colors.accent if index%2==0 else colors.core
+  color.a=.43 if index%2==0 else .62
+  quad(surface,center-side,center+lift,center+side,center-lift*.64,color)
+
+static func ember_point(outward: Vector3,side: Vector3,t: float,height: float) -> Vector3:
+ var reach=.105+.46*sin(t*PI*.63)
+ var curl=sin(t*PI)*.17*pow(t,.6)
+ return outward*reach+side*curl+Vector3.UP*(.13+t*height)
 
 static func strip(surface: SurfaceTool,a: Vector3,b: Vector3,axis: Vector3,wa: float,wb: float,color: Color):
  quad(surface,a-axis*wa,a+axis*wa,b+axis*wb,b-axis*wb,color)

@@ -65,6 +65,16 @@ func run():
     assert(reference.get_ref()==null and is_instance_valid(effect.amount),"Element clears promptly while the readable damage number can finish")
    effect.queue_free();await process_frame
  assert(triangles.ember!=triangles.gale and triangles.gale!=triangles.thunder,"Element geometries differ beyond recoloring")
+ var ember=Burst.new();stage.add_child(ember)
+ var footing=Vector3(34,2.3,-7);var contact=footing+Vector3(.27,1.85,-.33)
+ ember.begin("ember",footing,1.85,false,Impact.accent_material(),contact)
+ ember.set_process(false)
+ assert(ember.body.to_global(Vector3.UP*Burst.EMBER_CENTER).is_equal_approx(contact))
+ ember.progress=.25;ember.apply_progress()
+ var flame=ember.body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ assert(Array(flame).all(func(point):return ember.body.to_global(point).y<contact.y+.8),
+  "Ember fans out around a mounted contact without turning into a floor-to-sky column")
+ ember.queue_free()
  var effect=Burst.new();stage.add_child(effect);effect.begin("gale",Vector3.ZERO,1.1,false,Impact.accent_material())
  var reference=weakref(effect);stage.queue_free();await process_frame
  assert(reference.get_ref()==null,"Skipping or clearing the arena removes its active effect immediately")

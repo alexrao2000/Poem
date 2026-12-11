@@ -57,7 +57,7 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
   if not blocked and (spell in ["ember","gale"] or Spell.is_thunder(spell)):
    var floor_point=point-Vector3.UP*1.1 if ground==null else ground
    elemental=SpellBurst.new();add_child(elemental)
-   elemental.begin(spell,floor_point,point.y-floor_point.y,event.crit,accent_material())
+   elemental.begin(spell,floor_point,point.y-floor_point.y,event.crit,accent_material(),point)
   if not blocked and (event.crit or elemental!=null):
    cast_contact_light(glow.material_override.albedo_color,event.crit)
   motion.tween_property(glow,"scale",Vector3.ONE*1.3,.2).from(Vector3.ONE*.4)
