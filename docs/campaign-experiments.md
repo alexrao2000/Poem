@@ -640,6 +640,8 @@ If the copper courier escapes the Drowned Archive with the counterproof, the Eas
 
 The plate proof at (12, 18) in the Drowned Archive gives the Reed carters the measurements to rebuild their bridge. Finish an action on the proof tile before defeating the commanders. On the Council War Table, the bridge spans (12, 18) and (12, 19) across the west channel. The path from (12, 20) to the north bank costs three movement points once it opens. Both armies can cross.
 
+Finish an allied action at the weights cupboard (7, 10) in **Weights and Measures** to refill tonics and take the night clerk’s survey. In **The Roads We Keep**, the lock crews use the three marked footings to build a crossing at (28, 18) through (28, 20). The route from the south-bank road to the lock stair goes from 19 movement points to 4. Both armies can cross. An older save that already records the cupboard visit also gets the bridge.
+
 The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew gives different evidence depending on the scales ledger. Ada’s ferry mark and the final landing register also respond to earlier map actions. These branches use the company’s actual campaign history when the chapter or its Debug replay opens.
 
 In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile, delivered dispatch or named opponent recruited. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.

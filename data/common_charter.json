@@ -1242,7 +1242,10 @@
             "id": "survey_cupboard",
             "position": [7, 10],
             "lines": [
-              {"speaker": "narrator", "text": "The night clerk left his spare medicines in the weights cupboard."}
+              {"speaker": "narrator", "text": "The night clerk left his spare medicines in the weights cupboard. Under the bottles lies a survey of Pale Weir. Three chalk crosses mark old stone footings under the river."},
+              {"speaker": "recruit_meret", "text": "Keep the survey with our route papers. The lock crews could lay a footbridge on those stones.", "when_absent": [
+                {"speaker": "narrator", "text": "The company folds the survey into its bundle of route orders."}
+              ]}
             ],
             "refill_tonics": true
           },
@@ -3129,6 +3132,10 @@
         ]},
         {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
+        ]},
+        {"at": "opening", "chapter": "measures", "event": "survey_cupboard", "seen": true, "bridge": [[28, 18], [28, 19], [28, 20]], "lines": [
+          {"speaker": "narrator", "text": "The Pale lock crews worked by lantern on the three footings marked in the night clerk’s survey. By morning their planks reached the south-bank road."},
+          {"speaker": "lyra", "text": "Put a company on the lock stair. If we can cross there, so can Vey."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "anwen_vault", "seen": true, "reserve_route": {"name": "Terrace levy", "position": [41, 14], "turn": 11}, "lines": [
           {"speaker": "narrator", "text": "Anwen finds both names on the Terrace levy order. She puts her receipt down across the seal. The captain reads the date, sends his runner back to the clerk, and tells his company to wait at the stair."},

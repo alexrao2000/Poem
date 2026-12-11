@@ -1385,6 +1385,7 @@ func roads_between_campaign() -> Dictionary:
 		var original_battle_revisions=JSON.parse_string(FileAccess.get_file_as_string("res://data/roads_between_13_battle_revisions.json"))
 		roads_between_template.content.battle_revisions.merge(original_battle_revisions,true)
 		roads_between_template.content.prior_charter_signatures.push_front("a1d204d34f5d2e3dd830c701f27e46e8fad6b4f73780711f13d340660561b957")
+		roads_between_template.content.prior_charter_signatures.push_front("90eea999170b90cda77fadba13fa4b40dbe157aed15ebd708b55a686dcc65ec3")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
