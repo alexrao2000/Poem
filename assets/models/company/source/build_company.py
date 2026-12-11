@@ -258,6 +258,49 @@ def ivo_waves(art, skull, fixed):
                  .0046, .0030, "Hair", fixed, .96 + .08 * index)
 
 
+def nell_waves(art, skull, point, fixed):
+    """Sweep the courier's long fringe away from the shorter, tucked side."""
+    for side, count in [(-1,7),(1,9)]:
+        for index in range(count):
+            t=index/(count-1)
+            root=-.14+.43*t
+            angle=side*lerp(.36,1.91,t)
+            curl=.013*math.sin(index*2.2)
+            end=(lerp(.136,.068,smooth(0,.82,t)) if side>0 else lerp(.166,.118,t))+curl
+            curl_out=.017+.010*math.sin(math.pi*t)
+            path=[skull(.241-.015*t,root,.008)+Vector((0,0,.022)),
+                  skull(.226-.013*t,side*lerp(.19,.78,t),.030)+Vector((0,0,.018)),
+                  skull(.184-.019*t,angle+side*.13,.030+.007*t),
+                  skull(end+.037,angle+side*.21,curl_out+.010),
+                  skull(end+.005,angle+side*.12,curl_out),
+                  skull(end,angle+side*(.13*math.sin(index*1.27)-.085),curl_out-.004)]
+            tone=.85+.18*math.sin(index*1.89+.34)**2
+            lock(art,path,.0085+.006*t,.0053,"Hair",fixed,tone)
+            ridge=[p+Vector((side*.003,-.004,.003)) for p in path[1:-1]]
+            lock(art,ridge,.0033,.0021,"Hair",fixed,tone+.13)
+
+    for index in range(12):
+        t=index/11
+        angle=lerp(1.52,TAU-1.60,t)
+        wisp=.20*math.sin(index*1.94)
+        end=.053+.016*math.cos(index*2.07)
+        path=[skull(.230-.012*math.cos(index),angle-.39,.006)+Vector((0,0,.014)),
+              skull(.199,angle-.10,.023),skull(.143,angle+.21+wisp,.027),
+              skull(end+.022,angle+.095,.028),skull(end,angle-.16+wisp,.022)]
+        lock(art,path,.0124,.0056,"Hair",fixed,.87+.15*math.cos(index*1.26)**2)
+
+    for index in range(3):
+        angle=.16+.16*index
+        path=[skull(.231,angle-.22,.026)+Vector((0,0,.022)),
+              skull(.234,angle-.15,.025)+Vector((0,0,.039)),
+              skull(.228,angle+.61,.032)+Vector((0,0,.037)),
+              skull(.211,angle+.83,.030)+Vector((0,0,.019))]
+        lock(art,path,.0029+.0012*index,.0030,"Hair",fixed,.95+.06*index)
+    earring=[point(-.096,-.009+.010*math.sin(a),.068+.013*math.cos(a))
+             for a in (i*TAU/16 for i in range(17))]
+    lock(art,earring,.0028,.0025,"Thread",fixed,.97,density=1)
+
+
 def scalp_coils(art, skull, fixed, hair_edge, fullness=1.0):
     """Lay small overlapping coils against the scalp."""
     counts = (24, 21, 17, 13, 8, 4)
@@ -2742,6 +2785,7 @@ def make_head(bone,entry,gender):
     linnet=entry["id"]=="recruit_linnet"
     arden=entry["id"]=="recruit_arden"
     ivo=entry["id"]=="ivo"
+    nell=entry["id"]=="nell"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -2810,6 +2854,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.158,.004,.05,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
+        if nell:
+            hairline,volume,part,strands=.185,.027,.16,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -2829,14 +2875,18 @@ def make_head(bone,entry,gender):
                     ridge=math.cos(wave)*.0045*math.sin(math.pi*t)**.55
                     p+=Vector((math.sin(a),-math.cos(a),.55))*ridge
                     dye=.88+.096*math.cos(wave)+.058*math.cos(wave*2-.79)+.085*math.cos(a*4+t*8)
+                if nell:
+                    wave=math.cos(13*a+7*t+1.15*math.sin(4*a-4*t))
+                    p+=Vector((math.sin(a),-math.cos(a),.67))*(.0041*wave*math.sin(math.pi*t)**.62)
+                    dye=.91+.12*wave+.067*math.cos(a*8+t*5)
                 if hair_style=="braided_bun":
                     wave=math.cos(a*18-t*8+.9*math.sin(a*4))
                     p+=Vector((math.sin(a),-math.cos(a),.24))*(.0022*wave*(1-t*.55))
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden or ivo:
-            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo else .006))
+        if arden or ivo or nell:
+            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
@@ -2928,6 +2978,8 @@ def make_head(bone,entry,gender):
         jory_hair(art,skull,fixed)
     elif ivo:
         ivo_waves(art,skull,fixed)
+    elif nell:
+        nell_waves(art,skull,point,fixed)
     elif sable:
         sable_coils(art,skull,point,fixed,hair_edge)
     elif arden:
@@ -3175,6 +3227,7 @@ def generate(entry):
     if identity=="vael":palette["SurveySeam"]="3a2d4a"
     if identity=="the_binder":palette.update({"SurveySeam":"56354B","ScarfStripe":"822f35","SilverHair":"afa39b"})
     if identity=="ivo":palette["Hair"]="3a2e28"
+    if identity=="nell":palette["Hair"]="403534"
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)

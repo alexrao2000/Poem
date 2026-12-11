@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-10
 
+- **Shape Nell’s layered fringe** makes the hair longer on one side, tucks it behind the opposite ear and adds her small gold hoop. [Compare the portrait and Blender head views](build/review/nell-hair/nell-fringe-and-nape.jpg) or [watch the new profile turn toward Cale](build/review/nell-hair/follow-nell-through-the-rain.mp4). Import [Nell at the lamp](build/review/nell-hair/nell-at-the-last-lamp.txt) and attack one tile east. The face texture, facial mesh, ears, fitted coat and both promotion bodies match the previous asset. Checked head tracking and both local packages.
+
 - **Keep fog through the camera cut** holds the field’s scouting layer when the camera closes in on the map sprites and pulls back from the arena. [Compare the same moment on the return](build/review/fog-cut/same-camera-return.jpg) or [watch the complete exchange and map return](build/review/fog-cut/keep-the-fog.mp4). Import [Nell at the last lantern](build/review/fog-cut/nell-at-the-last-lantern.txt) and attack Cale one tile east. Verified the ordinary cut, Skip, delayed staff reveals and relocations, hidden enemies, scout saves and both local packages.
 
 - **Fit Nell’s courier clothes** gives her Duelist a folded blue scarf, a raised collar, two leather straps with brass buckles and the waymark from her portrait. [Compare the same Greywood stance](build/review/nell-coat/same-greywood-stance.jpg) or [watch her exchange with Cale](build/review/nell-coat/nell-at-the-crossing.mp4). Import [Nell beside Cale](build/review/nell-coat/nell-facing-cale.txt) and attack one tile east. Verified the sword exchange, the cloak in motion, both promotion outfits, and both local packages.

@@ -36,7 +36,7 @@ Mara’s unpromoted Corsair selects `MaraRiverCoat`. The brass-edged coat collar
 
 Tarin’s unpromoted Arcanist selects `TarinObservatoryCoat`. Its high indigo collar, folded linen, shoulder embroidery and linked chart clasps share the original torso and arm joints. His existing robe and folio remain in use. Star Sage and Spellwarden use the standard company costume.
 
-Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf, brass waymark, and leather dispatch harness. Both Duelist promotions use the standard company costume. The original blue cape follows the existing combat animation on all three outfits.
+Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf, brass waymark, and leather dispatch harness. Both Duelist promotions use the standard company costume. All three outfits retain the original blue cape animation and share the asymmetric fringe and gold hoop fitted to the head joint.
 
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 

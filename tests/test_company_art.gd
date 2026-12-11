@@ -89,6 +89,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible)
   if base:
    assert("ScarfStripe" in materials and "SurveySeam" in materials and "Linen" in materials)
+  var head=rig.get_node("CompanyHead")
+  var head_materials=range(head.mesh.get_surface_count()).map(func(slot):return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert("Hair" in head_materials and "Thread" in head_materials,"The loose fringe and earring follow the head on all three outfits")
  if id=="bram":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
