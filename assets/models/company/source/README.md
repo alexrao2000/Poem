@@ -38,6 +38,8 @@ Petra’s unpromoted Knight selects `PetraAqueductArmor`. Her engraved breastpla
 
 Ivo’s unpromoted Warden selects `IvoInfirmaryClothes`. The shoulders carry his violet stole, and the leather strap ends at a pelvis-bound medicine pouch with a bottle and lavender. The outfit uses the existing robe hem and staff attachment. Luminary and Wayfarer use the standard company costume. All three revised outfits share his wavy fringe and nape curls, fitted to the existing head joint and face texture.
 
+Galen’s unpromoted Warden selects `GalenGardenClothes`. The embroidered mantle and crossed lapels follow the shoulders and chest, and the herb pouch follows his belt. The robe, cape and staff retain their attachments. Luminary and Wayfarer use the standard costume with the same tied silver hair and curled beard.
+
 Mara’s unpromoted Corsair selects `MaraRiverCoat`. The brass-edged coat collar, wrapped scarf and laced linen front follow her torso, and the fitted leather shoulders follow her arms through the axe swing. Stormbreaker and Trailguard use the standard company costume.
 
 Dax’s unpromoted Corsair selects `DaxQuayClothes`, with a folded indigo scarf, brass buckles and doubled hemp line. Both straps follow his torso. Stormbreaker and Trailguard use the standard company costume. All three share his rounder shaved crown and full beard.
