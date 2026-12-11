@@ -99,7 +99,7 @@ func verify_lower_patrol(draft,edition: Dictionary):
    assert(resumed.wait_unit(resumed.at(Vector2i(7,13))))
    assert(resumed.rewind.use(resumed) and resumed.at(target).patrol_next==surveyor.patrol_next)
   game=resumed
- assert(game.turn==5 and game.scouting_reports[id]==[11,13,5])
+ assert(game.turn==5 and game.scouting_reports[id].slice(0,3)==[11,13,5])
 
  var interruption=Rules.new(edition.content)
  assert(interruption.import_code(opening)=="battle")

@@ -174,7 +174,8 @@ static func record_scouting(game):
   if seen.has(Vector2i(report[0],report[1])):game.scouting_reports.erase(id)
  for enemy in game.living("enemy"):
   var tile=game.pos(enemy)
-  if seen.has(tile):game.scouting_reports[enemy.id]=[tile.x,tile.y,game.turn]
+  if seen.has(tile):
+   game.scouting_reports[enemy.id]=[tile.x,tile.y,game.turn,enemy.name,game.item_for(enemy).name]
 
 static func ground_rows(game) -> Array:
  var bounds=game.board_size()
@@ -220,7 +221,9 @@ static func unconfirmed_reports(game,seen: Dictionary) -> Dictionary:
  for id in game.scouting_reports:
   var report=game.scouting_reports[id]
   var tile=Vector2i(report[0],report[1])
-  if not seen.has(tile) and not visible.has(id):result[tile]=maxi(result.get(tile,0),int(report[2]))
+  if seen.has(tile) or visible.has(id):continue
+  var previous=result.get(tile,[])
+  if previous.is_empty() or int(report[2])>int(previous[2]):result[tile]=report
  return result
 
 static func valid_reports(game,data: Dictionary,level: Dictionary) -> bool:
@@ -232,8 +235,11 @@ static func valid_reports(game,data: Dictionary,level: Dictionary) -> bool:
  if reports.size()>width*height*2:return false
  for id in reports:
   var report=reports[id]
-  if not id is String or id.is_empty() or id.length()>80 or not report is Array or report.size()!=3:return false
+  if not id is String or id.is_empty() or id.length()>80 or not report is Array or report.size() not in [3,5]:return false
   if not game.trials.integer(report[0],0,width-1) or not game.trials.integer(report[1],0,height-1) or not game.trials.integer(report[2],1,int(data.turn)):return false
+  if report.size()==5:
+   if not report[3] is String or report[3].length()>80:return false
+   if not report[4] is String or report[4].length()>120:return false
  return true
 
 static func supports_fog(level: Dictionary) -> bool:

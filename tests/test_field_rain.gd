@@ -118,7 +118,7 @@ func verify_greywood(app,canon: Dictionary):
  DirAccess.remove_absolute(app.save_path)
  app.save_path=original_path
  assert(not app.unit_nodes.has(watch.id) or not app.unit_nodes[watch.id].visible)
- assert(game.Fog.unconfirmed_reports(game,game.Fog.sight(game)).get(landing,0)==1)
+ assert(game.Fog.unconfirmed_reports(game,game.Fog.sight(game))[landing][2]==1)
  assert(landing in game.Fog.hand_lantern_preview(game,ranger))
  var wet=game.export_code("battle")
  var resumed=Rules.new(canon.content)

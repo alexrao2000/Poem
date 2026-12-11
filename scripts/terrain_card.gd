@@ -18,6 +18,7 @@ var returning_fog: Label
 var command: Label
 var staff_warning: Label
 var recovery: Label
+var last_sighting: Label
 var staff_reach: Dictionary={}
 var show_survey=false
 var places: Dictionary={}
@@ -67,7 +68,11 @@ func configure(parent: Control):
  recovery.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(recovery)
  # Hidden labels have no container layout until they are shown.
  recovery.size.x=custom_minimum_size.x-get_theme_stylebox("panel").get_minimum_size().x
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning,recovery]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ last_sighting=Label.new();last_sighting.name="TerrainLastSighting";last_sighting.hide()
+ last_sighting.add_theme_font_size_override("font_size",14);last_sighting.add_theme_color_override("font_color",Color("76522f"))
+ last_sighting.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(last_sighting)
+ last_sighting.size.x=recovery.size.x
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning,recovery,last_sighting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_command_preview(message: String):
  var changed=command.text!=message
@@ -105,6 +110,14 @@ func set_recovery_preview(game,point: Vector2i,healer,known: bool):
  recovery.visible=not message.is_empty()
  if changed:reset_size()
 
+func set_last_sighting(report: Array):
+ var message=""
+ if report.size()==5:message="%s\n%s"%[report[3],report[4]]
+ var changed=last_sighting.text!=message
+ last_sighting.text=message
+ last_sighting.visible=not message.is_empty()
+ if changed:reset_size()
+
 func set_scouting_preview(lit: int,shadow=0,uncertain=false,landings=0):
  var opening="If reached" if uncertain else "After moving"
  var gained="%s · %d new %s in sight"%[opening,lit,"tile" if lit==1 else "tiles"] if lit>0 else ""
@@ -135,6 +148,7 @@ func inspect(game,point: Vector2i,selected=null):
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:
   set_recovery_preview(game,point,null,false)
+  set_last_sighting([])
   return
  var limited=game.Fog.active(game)
  var seen=game.Fog.sight(game) if limited else {}
@@ -180,9 +194,9 @@ func inspect(game,point: Vector2i,selected=null):
  if (known or not ink_tide) and (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Ink-stained ground" if ink_tide else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
- if not known:
-  var last_seen=game.Fog.unconfirmed_reports(game,seen).get(point,0)
-  if last_seen>0:detail.text+="\nEnemy last seen · Turn %d"%last_seen
+ var report=game.Fog.unconfirmed_reports(game,seen).get(point,[]) if not known else []
+ if not report.is_empty():detail.text+="\nEnemy last seen · Turn %d"%int(report[2])
+ set_last_sighting(report)
  if limited:
   for site in game.Fog.relay_sites(game.info()):
    if point==Vector2i(site.position[0],site.position[1]):

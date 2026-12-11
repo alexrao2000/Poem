@@ -350,46 +350,61 @@ func verify_scouting_reports(app):
  assert(game.undo_move(scout) and not game.Fog.known(game,original))
  app.click_tile(game.pos(scout));app.raise_field_lantern()
  while app.busy:await process_frame
- assert(game.scouting_reports[patrol.id]==[original.x,original.y,1])
+ var sighting=[original.x,original.y,1,patrol.name,game.item_for(patrol).name]
+ assert(game.scouting_reports[patrol.id]==sighting)
  game.next_player_turn()
  assert(not game.Fog.known(game,original))
  var moved=Vector2i(20,8)
  patrol.x=moved.x;patrol.y=moved.y
+ var alternate=game.equipment.filter(func(item):return item.kind==patrol.weapon and item.id!=patrol.item)[0]
+ patrol.item=alternate.id;game.normalize_equipment(patrol)
  game.Fog.record_scouting(game)
  app.make_map();app.field_map_enabled=true;app.show_battle()
- assert(app.field_map.reports.get(original)==1 and not app.field_map.reports.has(moved))
+ assert(app.field_map.reports.get(original)==sighting and not app.field_map.reports.has(moved))
  assert(not original in app.field_map.enemies and not moved in app.field_map.enemies)
  app.field_map.tile_pressed.emit(original)
  assert(app.terrain_card.tile==original and "Enemy last seen · Turn 1" in app.terrain_card.detail.text)
  assert("Charted · outside current sight" in app.terrain_card.detail.text)
+ assert(app.terrain_card.last_sighting.text=="%s\n%s"%[sighting[3],sighting[4]])
+ await process_frame;await process_frame
+ assert(app.terrain_card.last_sighting.visible and app.terrain_card.size.y<170,"The archived sighting keeps its observed weapon in a compact card")
  var resumed=Rules.new(edition.content)
  assert(resumed.import_code(game.export_code("battle"))=="battle")
  assert(resumed.scouting_reports==game.scouting_reports)
  assert(resumed.scouted_ground==game.scouted_ground and resumed.scouted_ground.has(original))
+ var older=game.save_data("battle")
+ older.scouting_reports[patrol.id]=sighting.slice(0,3)
+ assert(resumed.restore_save(older)=="battle" and resumed.scouting_reports[patrol.id]==sighting.slice(0,3))
+ app.terrain_card.inspect(resumed,original)
+ assert("Enemy last seen · Turn 1" in app.terrain_card.detail.text and not app.terrain_card.last_sighting.visible)
  var prior=game.save_data("battle").duplicate(true);prior.erase("scouting_reports");prior.trials.flags.erase("scouting_reports")
  prior.rewind.opening.erase("scouting_reports");prior.rewind.opening.trials.flags.erase("scouting_reports")
  assert(resumed.restore_save(prior)=="battle" and resumed.scouting_reports.is_empty())
  var invalid=game.save_data("battle").duplicate(true);invalid.scouting_reports[patrol.id]=[11.5,9,1]
  assert(not resumed.valid_save(invalid))
+ invalid.scouting_reports[patrol.id]=[original.x,original.y,1,patrol.name,{"item":alternate.id}]
+ assert(not resumed.valid_save(invalid))
  assert(game.Fog.raise_lantern(game,scout))
  game.Fog.record_scouting(game)
  assert(not game.scouting_reports.has(patrol.id) and not game.Fog.known(game,moved))
- assert(game.rewind.use(game) and game.scouting_reports[patrol.id]==[original.x,original.y,1])
+ assert(game.rewind.use(game) and game.scouting_reports[patrol.id]==sighting)
  scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
  patrol=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
  assert(game.pos(patrol)==original)
  patrol.x=moved.x;patrol.y=moved.y
+ patrol.item=alternate.id;game.normalize_equipment(patrol)
  scout.x=21;scout.y=8
  game.Fog.record_scouting(game)
- assert(game.scouting_reports[patrol.id]==[moved.x,moved.y,2] and not game.Fog.known(game,original))
+ var resighted=[moved.x,moved.y,2,patrol.name,alternate.name]
+ assert(game.scouting_reports[patrol.id]==resighted and not game.Fog.known(game,original))
  scout.x=6;scout.y=8
  var report=game.Fog.unconfirmed_reports(game,game.Fog.sight(game))
- assert(report.get(moved)==2 and not report.has(original))
+ assert(report.get(moved)==resighted and not report.has(original))
  game.trials.flags.scouting_reports=false
  assert(game.Fog.unconfirmed_reports(game,game.Fog.sight(game)).is_empty())
  game.start_battle()
  assert(game.scouting_reports.is_empty())
- print("PASS: committed lantern sightings persist on the chart through fog and saves, move only when resighted, clear when scouted empty, and rewind with the phase")
+ print("PASS: committed lantern sightings retain the observed weapon through fog, save and recall, read old coordinates, reject invalid snapshots, update only once resighted and clear when scouted empty")
 
 func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  guide.x=6;guide.y=8

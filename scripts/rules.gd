@@ -2352,7 +2352,7 @@ func restore_save(data) -> String:
 	var reports: Dictionary=data.get("scouting_reports",{})
 	for id in reports:
 		var report=reports[id]
-		scouting_reports[id]=[int(report[0]),int(report[1]),int(report[2])]
+		scouting_reports[id]=[int(report[0]),int(report[1]),int(report[2])]+report.slice(3)
 	standard_hold_turn=int(data.get("standard_hold_turn",0))
 	raid_head_start=int(data.get("raid_head_start",0))
 	# Older authored camps let the player select six allies on smaller maps.
