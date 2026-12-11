@@ -4259,16 +4259,22 @@ func raise_field_lantern():
 			if overlay.name not in game.Fog.MAP_LAYERS:overlay.hide()
 		battle_hint.text="Tab · Skip lantern";arrange_battle_hint()
 		if await combat_wait(bearer.lift_hand_lamp(scenery)):
-			var sight=game.Fog.sight(game)
-			var wash=game.Fog.receding_fog(markers,before_sight,sight,game.pos(selected),map_height,game,charted)
-			if wash!=null:
-				game.Fog.draw(markers,game,map_height,null,sight)
-				await combat_wait(wash)
-				var fading=markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
-				if is_instance_valid(fading):
-					markers.remove_child(fading);fading.queue_free()
+			await finish_light_spread(begin_light_spread(before_sight,game.pos(selected),charted))
 		busy=false;skip_combat=false
 	await finish_action(before_sight)
+
+func begin_light_spread(before_sight: Dictionary,tile: Vector2i,charted: Dictionary) -> Tween:
+	var sight=game.Fog.sight(game)
+	var spread=game.Fog.receding_fog(markers,before_sight,sight,tile,map_height,game,charted)
+	if spread!=null:game.Fog.draw(markers,game,map_height,null,sight)
+	return spread
+
+func finish_light_spread(spread: Tween):
+	if spread==null:return
+	await combat_wait(spread)
+	var fading=markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
+	if is_instance_valid(fading):
+		markers.remove_child(fading);fading.queue_free()
 
 func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
@@ -8175,6 +8181,7 @@ func cast_aimed_staff():
 	var art=game.StaffArts.name_for(game,caster)
 	var mirror=art==game.StaffArts.MIRROR_ART
 	var before_sight=game.Fog.sight(game)
+	var charted={} if mirror else game.scouted_ground.duplicate()
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
 	var prepared=take_forecast_fighters([caster])
 	var changed=game.Decoy.raise(game,caster,tile) if mirror else game.StaffArts.kindle(game,caster,tile)
@@ -8208,13 +8215,17 @@ func cast_aimed_staff():
 			var tint=game.Decoy.TINT if mirror else game.Fog.STAFF_LIGHT
 			var bloom=light.cast(map_release_point(actor),point+Vector3.UP*.44,point,not close_up,tint,art)
 			var rise: Tween
+			var spreading: Array[Tween]=[null]
 			if mirror:
 				var reflection=game.Decoy.figure(pieces,point,map_catalog)
 				rise=game.Decoy.rise(reflection)
 				rise.pause()
 				light.arrived.connect(rise.play,CONNECT_ONE_SHOT)
+			else:
+				light.arrived.connect(func():spreading[0]=begin_light_spread(before_sight,tile,charted),CONNECT_ONE_SHOT)
 			await combat_wait(bloom)
 			if rise!=null and not skip_combat:await combat_wait(rise)
+			await finish_light_spread(spreading[0])
 			if is_instance_valid(light):light.queue_free()
 	if not wide_view.is_empty():
 		if not skip_combat:await combat_pause(.20)

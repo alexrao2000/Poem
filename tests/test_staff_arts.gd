@@ -871,7 +871,7 @@ func verify_charter_lanterns():
   var saved=Rules.new(canon.content)
   assert(saved.load_game(app.save_path)=="battle" and saved.staff_lights==[aim])
   assert(saved.Wear.remaining(saved,member(saved,caster.id),saved.item_for(caster))==2)
-  var flash_seen=false;var seal_seen=false;var deadline=Time.get_ticks_msec()+7000
+  var flash_seen=false;var seal_seen=false;var spread_seen=false;var deadline=Time.get_ticks_msec()+7000
   while app.busy and Time.get_ticks_msec()<deadline:
    await process_frame
    if app.busy and app.world.visible:
@@ -887,9 +887,15 @@ func verify_charter_lanterns():
    if observed_seal(app,game.StaffArts.LANTERN_ART,aim):
     seal_seen=true
     assert(not app.unit_nodes[hidden.id].visible and not app.pieces.has_node("MapHeal/StaffInvocation"))
+   var spread=app.markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
+   if spread!=null:
+    spread_seen=true
+    assert(seal_seen and not app.unit_nodes[hidden.id].visible)
+    assert(spread.material_override.get_shader_parameter("wash_origin")==Vector2(aim))
    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
   assert(not app.busy and app.world.visible and not app.stage.visible)
-  assert(flash_seen and seal_seen!=skip and app.unit_nodes[hidden.id].visible)
+  assert(flash_seen and seal_seen!=skip and spread_seen!=skip and app.unit_nodes[hidden.id].visible)
+  assert(not app.markers.has_node(NodePath(game.Fog.WASH_REVEAL)))
   assert(app.markers.has_node("StaffLights") and not app.stage.has_node("KindleLightFlash"))
   assert(game.rewind.use(game) and game.staff_lights.is_empty() and not game.Fog.known(game,game.pos(hidden)))
  await Shutdown.dispose(app)
