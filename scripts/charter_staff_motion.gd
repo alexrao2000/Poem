@@ -29,6 +29,7 @@ const TREATMENT_END=1.26
 const TREATMENT_RECOVERY=.68
 const IVO_TREATMENT="IvoOffersTheSeal"
 const GALEN_TREATMENT="GalenSettlesTheBlessing"
+const ESME_TREATMENT="EsmeOpensTheSeal"
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
 const STAGGER_PEAK=.27
@@ -61,9 +62,21 @@ const GALEN_GESTURE=[
  [1.08,Vector3(.118,-.383,.131),Vector3(.29,-.51,.80),Vector3(.68,-.54,-.35),Vector3(.022,.016,.006),.42],
  [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
+const ESME_GESTURE=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.13,Vector3(-.072,-.302,.181),Vector3(-.38,.24,.89),Vector3(.32,.94,-.12),Vector3(.047,-.076,.016),.52],
+ [.25,Vector3(-.034,-.184,.282),Vector3(-.23,.69,.68),Vector3(.55,.64,-.55),Vector3(.045,-.094,.023),.81],
+ [PREPARED,Vector3(.069,-.135,.317),Vector3(.05,.89,.45),Vector3(.71,.29,-.65),Vector3(.039,-.036,.018),.94],
+ [RELEASED,Vector3(.164,-.190,.354),Vector3(.08,.93,.42),Vector3(.17,-.38,.91),Vector3(.028,.074,-.025),1.0],
+ [.73,Vector3(.159,-.219,.336),Vector3(.24,.89,.39),Vector3(.19,-.44,.87),Vector3(.042,.052,-.019),.96],
+ [.91,Vector3(.103,-.285,.272),Vector3(.30,.51,.81),Vector3(.48,-.81,.36),Vector3(.045,.042,-.007),.74],
+ [1.07,Vector3(.065,-.354,.172),Vector3(.31,-.04,.95),Vector3(.82,-.48,-.30),Vector3(.038,.016,.001),.47],
+ [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
 const FIELD_TREATMENTS={
  "ivo":{"clip":IVO_TREATMENT,"gesture":IVO_GESTURE},
  "galen":{"clip":GALEN_TREATMENT,"gesture":GALEN_GESTURE},
+ "esme":{"clip":ESME_TREATMENT,"gesture":ESME_GESTURE},
 }
 
 # Time, wrist offset, finger direction, palm normal, torso tilt, and hand opening.

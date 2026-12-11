@@ -10,13 +10,13 @@ func _initialize():
 func run():
  var world=Node3D.new();root.add_child(world)
  var rules=Rules.new()
- var models=Studies.new(["warden"])
- for id in ["ivo","galen"]:
+ var models=Studies.new(["warden","warden_female"])
+ for id in ["ivo","galen","esme"]:
   var warden=rules.roster.filter(func(member):return member.id==id)[0].duplicate(true)
   warden.team="player";warden.item="field_staff"
   await verify_field_treatment(world,models,warden)
  world.queue_free();await process_frame
- print("PASS: 768 fitted treatment poses, three outfits per Warden, both facings, an upright staff and exact planted feet and ready poses")
+ print("PASS: 1152 fitted treatment poses, three outfits per Warden, both facings, an upright staff and exact planted feet and ready poses")
  await super.run()
 
 func verify_field_treatment(world: Node3D,models,warden: Dictionary):
@@ -47,6 +47,7 @@ func verify_field_treatment(world: Node3D,models,warden: Dictionary):
     if time==.54:
      assert(palm.origin.z>home.origin.z+.13,"The low palm opens toward the patient")
      if warden.id=="galen":assert(palm.basis.x.y<-.73,"Galen settles the seal with his palm facing the ground")
+     if warden.id=="esme":assert(palm.basis.x.z>.61,"Esme opens her palm toward the patient")
     if time==Staff.TREATMENT_END:assert(palm.is_equal_approx(home),"The warden settles exactly into the ready stance")
     for index in feet.size():assert(rig.get_bone_global_pose(feet[index]).is_equal_approx(planted[index]))
     var upright=weapon.global_basis.y.normalized().dot(Vector3.UP)
