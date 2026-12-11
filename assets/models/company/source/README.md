@@ -109,6 +109,8 @@ The ordinary Imperial Arcanist and Warden use a fitted plum hood and ivory veil.
 
 The ordinary Imperial Knight uses a closed plate visor and a red horsehair crest. The crest follows the motion of the existing head and hair joints.
 
+The ordinary Imperial Vanguard wears a vented faceplate, a brass-edged cuirass and a pinned oxblood wrap. The faceplate follows the head joint. The wrap and harness follow the existing collar and torso joints. To regenerate only this outfit with the shipped face texture, copy `imperial_vanguard_imperial_vanguard.png` from the parent directory over `faces/imperial_vanguard.png` in the bake directory and pass `imperial_vanguard` as the final Blender argument.
+
 ```sh
 godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
   -- "$PWD/build/review/commander-sprite-bake"

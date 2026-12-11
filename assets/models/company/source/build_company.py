@@ -2825,6 +2825,61 @@ def officer_mask(art,skull,fixed,vented):
             swirl=[plate(.27+.13*math.sin(t*TAU*1.25)+.06*t,side*lerp(.14,.64,t),.003) for t in (i/18 for i in range(19))]
             lock(art,swirl,.0019,.0013,"SurveySeam",fixed)
 
+def imperial_vanguard_mask(art, skull, fixed):
+    """Shape the engraved lower-face armor from the infantry portrait."""
+    edge = 1.38
+    columns = 96
+    layers = 30
+
+    def plate(t, angle, relief=0.0):
+        cheek = abs(math.sin(angle))
+        low = .012+.033*cheek**1.45
+        high = .126-.024*cheek**.78
+        depth = .022+.016*math.cos(angle)**2+.006*math.sin(math.pi*t)
+        return skull(lerp(low, high, t), angle, depth+relief)
+
+    def vent(t, angle):
+        if not .20<t<.74:
+            return False
+        center = min((-.62, -.37, -.13, .13, .37, .62), key=lambda slot: abs(angle-slot))
+        rake = center*lerp(.82, 1.0, t)
+        return abs(angle-rake)<.031*math.sin(math.pi*(t-.20)/.54)**.65
+
+    rows = []
+    for layer in range(layers+1):
+        t = layer/layers
+        row = []
+        for column in range(columns+1):
+            u = column/columns
+            angle = lerp(-edge, edge, u)
+            point = plate(t, angle, -.004 if vent(t, angle) else 0.0)
+            dye = .94+.09*math.cos(angle*3-t*5)+.038*math.sin(29*angle+t*16)
+            row.append((point, fixed(point), (u,t), dye))
+        rows.append(row)
+
+    def metal(layer, column):
+        if layer in (0, layers-1) or column in (0, columns-1):
+            return "BurnishedBrass"
+        t = (layer+.5)/layers
+        angle = lerp(-edge, edge, (column+.5)/columns)
+        return "VisorSlit" if vent(t, angle) else "Faceplate"
+
+    art.rings(rows, metal, wrapped=False)
+    for height in (0,1):
+        lip = [plate(height, lerp(-edge,edge,i/42), .0018) for i in range(43)]
+        lock(art, lip, .0019, .0015, "BurnishedBrass", fixed, density=1)
+    for side in (-1,1):
+        for height in (.24,.79):
+            rivet = plate(height, side*1.16, .004)
+            tube(art, [(rivet+Vector((0,0,z)),w,w) for z,w in [(-.003,.0025),(0,.0045),(.003,.0025)]],
+                 "Thread", fixed, sides=9)
+        ornament = [plate(t,side*a,.0023) for t,a in ((.45,.86),(.58,.92),(.70,.90),(.83,.98),(.89,1.07))]
+        lock(art, ornament, .0015, .0012, "BurnishedBrass", fixed, density=2)
+        for height,angle in ((.57,.918),(.72,.912),(.81,.963)):
+            leaf = [plate(height,side*angle,.0026),plate(height+.039,side*(angle-.05),.0028),
+                    plate(height+.086,side*(angle-.091),.0020)]
+            lock(art, leaf, .0023, .0014, "BurnishedBrass", fixed, density=3)
+
 def lined_hood(art,point,pose,chapel=False,peak=.013):
     # The opening is a separate, padded lip ahead of the coat's back folds.
     def hood(t,a,lift=0.0):
@@ -5313,6 +5368,96 @@ def imperial_warden_vestments(art, neck, chest, waist, torso, spine, collar_weig
         art.rings(rings,lambda i,j:"BurnishedBrass" if i==1 else "Thread")
 
 
+def imperial_vanguard_wrap(art, neck, chest, depth, waist, torso, spine, collar_weight):
+    def breastplate(t, u, relief=0.0):
+        shoulder = abs(u)
+        x = u*chest*lerp(.79,1.04,math.sin(math.pi*t*.76))
+        z = lerp(waist+.003+.052*shoulder,neck.z-.053-.051*shoulder,t)
+        y = bodice_front_y(torso,x,z,neck.y-.076)
+        rib = .012*math.cos(math.pi*u*.5)**1.3+.014*math.sin(math.pi*t)
+        return Vector((x,y-.022-rib-relief,z))
+
+    plate = []
+    for layer in range(22):
+        t = layer/21
+        row = []
+        for column in range(43):
+            u = column/21-1
+            point = breastplate(t,u)
+            dye = .96+.14*math.cos(u*4)*math.sin(t*math.pi)+.058*math.sin(u*18+t*31)
+            row.append((point,spine(point),(column/42,t),dye))
+        plate.append(row)
+    art.rings(plate,lambda i,j:"BurnishedBrass" if i in (0,19) or j in (0,41) else "Steel",wrapped=False)
+    for side in (-1,1):
+        fillet = [breastplate(t,side*(.63-.14*math.sin(t*math.pi)),.003) for t in (i/20 for i in range(21))]
+        lock(art,fillet,.0023,.0016,"BurnishedBrass",spine,density=1)
+        for i in range(4):
+            t=.24+i*.105
+            u=side*(.63-.14*math.sin(t*math.pi))
+            blade = [breastplate(t,u,.002),breastplate(t+.031,u+side*.101,.004),
+                     breastplate(t+.084,u+side*.164,.002)]
+            lock(art,blade,.0030,.0018,"Thread",spine,density=2)
+
+    def wrap(t, angle, relief=0.0):
+        front = max(0, math.cos(angle))
+        ripple = math.sin(t*18+angle*2+math.cos(angle)*.7)*math.sin(math.pi*t)
+        shoulder = abs(math.sin(angle))
+        width = lerp(chest*1.13,.077,t)+ripple*.007+relief
+        reach = lerp(depth*(.95+.53*front),.071,t)+ripple*.009+relief
+        bottom = -.127-.074*front-.021*math.sin(angle-.65)
+        top = .032+.023*shoulder
+        return Vector((width*math.sin(angle),neck.y-reach*math.cos(angle),neck.z+lerp(bottom,top,t)))
+
+    sections = []
+    for layer in range(22):
+        t = layer/21
+        row = []
+        for column in range(61):
+            u = column/60
+            angle = lerp(.39,TAU-.21,u)
+            point = wrap(t,angle)
+            dye = .95+.12*math.sin(t*17+angle*1.7)+.045*math.cos(11*angle+2*t)
+            row.append((point,collar_weight(point),(u,t),dye))
+        sections.append(row)
+    art.rings(sections,lambda i,j:"BurnishedBrass" if i in (1,19) or j in (0,59) else
+              "ScarfStripe" if i in (4,5,11,12) else "Trim",wrapped=False)
+
+    def belt(t, u, relief=0.0):
+        x = chest*lerp(-.75,.44,t)+.057*u
+        z = lerp(neck.z-.129,waist-.032,t)+.03*u
+        y = bodice_front_y(torso,x,z,neck.y-.073)
+        return Vector((x,y-.058-relief-.007*math.cos(math.pi*u),z))
+
+    strap = []
+    for layer in range(24):
+        t = layer/23
+        row = []
+        for column in range(9):
+            u = column/8-.5
+            point = belt(t,u)
+            row.append((point,spine(point),(u+.5,t),.91+.14*math.cos(13*u+17*t)))
+        strap.append(row)
+    art.rings(strap,lambda i,j:"BurnishedBrass" if j in (0,7) else "Leather",False)
+    buckle = [belt(t,u,.006) for t,u in ((.29,-.41),(.29,.41),(.39,.41),(.39,-.41),(.29,-.41))]
+    for start,end in zip(buckle,buckle[1:]):
+        lock(art,[start,start.lerp(end,.5),end],.0028,.0024,"BurnishedBrass",spine,density=1)
+
+    center = wrap(.21,TAU-.61,.024)
+    boss = []
+    for radius,lift in ((.002,.019),(.014,.019),(.022,.017),(.026,.013),(.029,.008),(.030,0.0)):
+        row = []
+        for column in range(32):
+            angle = TAU*column/32
+            point = center+Vector((radius*math.sin(angle),-lift,radius*math.cos(angle)))
+            row.append((point,spine(point),(column/32,radius/.030),.94+.15*math.cos(angle*8)))
+        boss.append(row)
+    art.rings(boss,lambda i,j:"ScarfStripe" if i==2 else "BurnishedBrass",reverse=True)
+    for arm in range(4):
+        angle = arm*math.pi*.5
+        mark = [center+Vector((r*math.sin(a),-.021,r*math.cos(a))) for r,a in
+                ((.014,angle-.26),(.007,angle),(.014,angle+.26))]
+        lock(art,mark,.0018,.0013,"Thread",spine,density=2)
+
 def gallery_ranger_scarf(art, neck, depth):
     """Fold the red face scarf down over the back of the collar."""
     wrap = []
@@ -6222,6 +6367,8 @@ def make_outfit(bone,entry,gender):
         imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_warden":
         imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
+    elif identity=="imperial_vanguard":
+        imperial_vanguard_wrap(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_ranger":
         gallery_ranger_scarf(art,neck,depth)
         gallery_ranger_harness(art,neck,chest,waist,torso,spine)
@@ -6713,6 +6860,8 @@ def make_head(bone,entry,gender):
         river_helmet(art,skull,fixed,helmet_style)
     if entry["id"] in {"voss","vale"}:
         officer_mask(art,skull,fixed,entry["id"]=="voss")
+    elif enemy_headgear and entry["id"]=="imperial_vanguard":
+        imperial_vanguard_mask(art,skull,fixed)
     elif enemy_headgear and entry["job"] in {"Vanguard","Duelist","Ranger"}:
         mask=[]
         hunter=entry["id"] in {"cale","imperial_ranger"}
@@ -6851,6 +7000,8 @@ def generate(entry):
         "Mantle":"633e58","Trim":"553549","ScarfStripe":"805c6b","BurnishedBrass":"ac8258"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f",
         "Trim":"713c43","ScarfStripe":"9a6f65","Linen":"e7ddc8","LinenSeam":"c1b39d","BurnishedBrass":"ac8159"})
+    if identity=="imperial_vanguard":palette.update({"Faceplate":"666975","VisorSlit":"26282f","Trim":"81424a",
+        "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70"})
     if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
         "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
         "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})
