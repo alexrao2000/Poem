@@ -3612,6 +3612,20 @@ func open_library():
  var scroll=ScrollContainer.new();scroll.custom_minimum_size=Vector2(360,240);dialog.add_child(scroll)
  scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  var list=VBoxContainer.new();list.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(list)
+ heading(list,"Saved drafts",21)
+ var records=library.list_drafts()
+ if records.is_empty():heading(list,"Save a draft to add it here.",17)
+ var feedback=heading(list,"",15)
+ for record in records:
+  var entry=VBoxContainer.new();entry.add_theme_constant_override("separation",4);list.add_child(entry)
+  var title=record.document.get("title","Campaign")
+  var open=action(entry,title,func():open_saved_draft(record,false,dialog,feedback))
+  open.name="EditorOpenDraft_"+record.key
+  open.alignment=HORIZONTAL_ALIGNMENT_LEFT;open.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;open.tooltip_text=title
+  var actions=row(entry)
+  action(actions,"Copy",func():open_saved_draft(record,true,dialog,feedback)).name="EditorCopyDraft_"+record.key
+  action(actions,"Use chapter…",open_saved_chapter.bind(record,dialog,feedback),draft.data.chapters.size()>=Draft.MAX_CHAPTERS).name="EditorUseSavedChapter_"+record.key
+  action(actions,"Remove",func():confirm_remove_draft(record,dialog,feedback)).name="EditorRemoveDraft_"+record.key
  heading(list,"Campaign templates",21)
  action(list,"Copy Poem’s campaign",open_template.bind(draft.load_poem_template.bind(false)))
  action(list,"Copy The Roads Between",open_template.bind(draft.load_roads_between_template)).name="EditorRoadsBetweenTemplate"
@@ -3628,21 +3642,36 @@ func open_library():
  action(signals,"Copy Signals in the Valley",func():
   open_template(draft.load_valley_signals_trial.bind(permanent.button_pressed),true))
  signals.add_child(permanent)
- heading(list,"Saved drafts",21)
- var records=library.list_drafts()
- if records.is_empty():heading(list,"Save a draft to add it here.",17)
- var feedback=heading(list,"",15)
- for record in records:
-  var actions=row(list)
-  var title=record.document.get("title","Campaign")
-  var open=action(actions,title,func():open_saved_draft(record,false,dialog,feedback))
-  open.name="EditorOpenDraft_"+record.key
-  open.alignment=HORIZONTAL_ALIGNMENT_LEFT;open.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-  var copy=action(actions,"Copy",func():open_saved_draft(record,true,dialog,feedback))
-  copy.name="EditorCopyDraft_"+record.key;copy.size_flags_horizontal=SIZE_FILL
-  var remove=action(actions,"Remove",func():confirm_remove_draft(record,dialog,feedback))
-  remove.name="EditorRemoveDraft_"+record.key;remove.size_flags_horizontal=SIZE_FILL
  dialog.popup_centered(Vector2i(440,360))
+
+func open_saved_chapter(record: Dictionary,library_dialog: AcceptDialog,feedback: Label):
+ var source=Draft.new()
+ var error=source.decode(JSON.stringify(record.document,"",true,true))
+ if not error.is_empty():feedback.text=error;return
+ var destination=selected
+ var dialog=ConfirmationDialog.new();dialog.name="EditorUseSavedChapterDialog"
+ dialog.title="Use a saved chapter";dialog.ok_button_text="Copy chapter";dialog.dialog_hide_on_ok=false
+ library_dialog.add_child(dialog)
+ dialog.canceled.connect(dialog.queue_free)
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ heading(panel,source.data.title,19)
+ heading(panel,"Insert after %02d · %s."%[destination+1,chapter().level.title],16)
+ var picker=OptionButton.new();picker.name="EditorSavedChapterChoice"
+ picker.fit_to_longest_item=false;picker.clip_text=true;picker.custom_minimum_size.y=42
+ for index in source.data.chapters.size():
+  picker.add_item("%02d · %s"%[index+1,source.data.chapters[index].level.title])
+ picker.select(maxi(0,source.index_for(library.editor_state(record).chapter)))
+ panel.add_child(picker)
+ heading(panel,"The copy uses this draft’s company, rules and route atlas.",15)
+ var message=heading(panel,"",15);message.name="EditorSavedChapterFeedback"
+ dialog.confirmed.connect(func():
+  var result=draft.copy_saved_chapter(destination,source.data.chapters,picker.selected)
+  if result.has("error"):message.text=result.error;return
+  dirty=true;active_tab=0
+  library_dialog.queue_free()
+  select_chapter.call_deferred(result.index))
+ popup_editor_dialog(dialog,Vector2i(480,228))
+ picker.grab_focus()
 
 func open_saved_draft(record: Dictionary,make_copy: bool,dialog: AcceptDialog,feedback: Label):
  if dirty and not save_draft():feedback.text=status.text;return

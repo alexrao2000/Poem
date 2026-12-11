@@ -254,6 +254,8 @@ The chapter picker and editing controls sit above the Battle, Encounters, Story,
 
 Use Copy in Open drafts to start a separate edition of a saved campaign. Use Remove to free its place in the library.
 
+To bring one chapter into the draft you are editing, select the chapter it should follow. Open **Open drafts**, choose **Use chapter…** under the source draft, and pick the chapter to copy. The copy keeps its map, placements, story, and chapter rules. It uses the destination campaign’s company, global rules, and route atlas. Earlier event links still need their source chapters in the destination campaign. Check those links in Story before starting a playtest. Choose **Save draft** when you want to keep the change. The source draft stays as it was.
+
 Check campaign lists the battles that need edits and flags required standards, defense positions, and ink wells that are cut off. Select a chapter to open its Battle workspace, or choose the button below a route warning to focus the exact square. Jumping to an ink well also turns on the Ink well access overlay. You can still test a disconnected objective while you work on the map.
 
 In Rules, Playtest setup lets you override the combat seed or choose a starting level of retry pressure. Enable Enemies prepare after resets to set the starting pressure. A saved draft remembers its selected chapter and setup when you save or start a playtest. Each setup opens its own playtest save. The campaign JSON carries the campaign rules while the local library remembers these playtest choices on this device.

@@ -255,6 +255,11 @@ func cache_route_atlas(encoded) -> bool:
  atlas_source=encoded
  return true
 
+func next_chapter_key() -> String:
+ var number=1
+ while index_for("chapter_%02d"%number)>=0:number+=1
+ return "chapter_%02d"%number
+
 func insert_chapter(after: int,copy_current: bool,valley_table=false) -> int:
  if data.chapters.size()>=MAX_CHAPTERS:return -1
  var record={"source":-1,"section":false,"level":blank_level(),"opening":[],"closing":[]}
@@ -270,14 +275,35 @@ func insert_chapter(after: int,copy_current: bool,valley_table=false) -> int:
   record=data.chapters[after].duplicate(true)
   record.level.title+=" (copy)"
   record.section=false
- var number=1
- while index_for("chapter_%02d"%number)>=0:number+=1
- record.key="chapter_%02d"%number
+ record.key=next_chapter_key()
  if copy_current:
   for beat in record.get("outcomes",[]):
    if beat.chapter==data.chapters[after].key:beat.chapter=record.key
  data.chapters.insert(after+1,record)
  return after+1
+
+func copy_saved_chapter(after: int,chapters: Array,source: int) -> Dictionary:
+ if data.chapters.size()>=MAX_CHAPTERS:return {"error":"This campaign already has %d chapters."%MAX_CHAPTERS}
+ if source<0 or source>=chapters.size() or after<0 or after>=data.chapters.size():
+  return {"error":"Choose a saved chapter and a destination in the current draft."}
+ var record=chapters[source].duplicate(true)
+ var original: String=record.key
+ record.key=next_chapter_key()
+ for beat in record.get("outcomes",[]):
+  if beat.chapter==original:beat.chapter=record.key
+  if beat.get("guard",{}).get("standard","")==original:beat.guard.standard=record.key
+ for scene in record.level.get("site_scenes",[]):
+  if scene.get("route_key","")==original:scene.route_key=record.key
+ var pins=record.level.get("extra_standard_pins",[])
+ if original in pins:pins[pins.find(original)]=record.key
+ var index=after+1
+ var candidate=data.duplicate()
+ candidate.chapters=data.chapters.duplicate()
+ candidate.chapters.insert(index,record)
+ var issue=structural_problem(candidate)
+ if not issue.is_empty():return {"error":issue}
+ data=candidate
+ return {"index":index}
 
 func insert_blank_war_table(after: int) -> int:
  var index=insert_chapter(after,false)
