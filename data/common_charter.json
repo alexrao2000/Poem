@@ -4359,6 +4359,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "where_the_pears_will_grow",
+      "members": ["galen", "hale"],
+      "chapters": ["kiln", "mill", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Pear on the Stair",
+          "lines": [
+            {"speaker": "galen", "text": "Could you hold this cloth? Keep it damp where the twigs are cut."},
+            {"speaker": "hale", "text": "I know that pear. The children used to stand on the furnace-house stair to pick it. By the time the foreman came out, there were never any left below the roof."},
+            {"speaker": "galen", "text": "The kilnkeeper asked me to save a few cuttings. She says the ash against the wall is knee-deep now."},
+            {"speaker": "hale", "text": "We banked ash there to keep rain out of the shaft. Nobody thought what it would do to a tree.", "expression": "concerned"},
+            {"speaker": "galen", "text": "It’s no use putting these straight back in the same ground. I’ll need somewhere to keep them through winter."},
+            {"speaker": "hale", "text": "Leave me one. I can ask the woman who used to live at the top of the stair. She’ll want to know where we mean to put it."}
+          ]
+        },
+        {
+          "title": "The Piece with the Thumbprint",
+          "lines": [
+            {"speaker": "hale", "text": "The miller lent me a shovel. I opened the old drain on my way here. It still ran all the way to the river."},
+            {"speaker": "galen", "text": "That would leave room for a row of pears. What’s the piece of clay for?"},
+            {"speaker": "hale", "text": "It was a roof tile. See the thumbprint? They used to let the younger ones press their mark while the clay was wet."},
+            {"speaker": "galen", "text": "Shall we put it at the end of the row, where people can see it?"},
+            {"speaker": "hale", "text": "Would you come with me when I ask? Some of them don’t want to go near that stair. I don’t know whether I do, either.", "expression": "concerned"},
+            {"speaker": "galen", "text": "I’ll come. Leave the shovel here. We can listen before we mark out a row."}
+          ]
+        },
+        {
+          "title": "Where the Pears Will Grow",
+          "lines": [
+            {"speaker": "galen", "text": "They chose the old yard after all. The woman from the stair wants a bench there, in sight of the river."},
+            {"speaker": "hale", "text": "And a gate that opens all the way. I put up the narrow one for a foreman who liked to count us through."},
+            {"speaker": "galen", "text": "All the way it is. Which end are you putting the piece of tile at?"},
+            {"speaker": "hale", "text": "In the back of the bench, if it’ll hold. I asked around. Nobody remembers whose thumb it was, but everyone remembers getting clay on their best shirt."},
+            {"speaker": "galen", "text": "Set the first tree low against the wall. If somebody wants a pear, I’d like them to reach one from the bench.", "expression": "reassuring"},
+            {"speaker": "hale", "text": "That’s one less ladder. The children will be put out. We’ll leave a taller tree at the far end."}
+          ]
+        }
+      ]
     }
   ]
 }

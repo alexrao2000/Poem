@@ -986,6 +986,8 @@ Jory and Maelin’s **A Lamp Under the Eaves** begins with a patient transport a
 
 Petra and Arden’s **The Width of the Road** starts at Mill Gate once Arden joins. They investigate cracks left by the flour levy and follow the dispute over a passing place through Charter Steps to the final council. The three scenes require one, three and five bond points. Fight within two tiles of your partner or use an assist such as **Swap** to build the bond.
 
+Galen and Hale’s **Where the Pears Will Grow** starts at Kiln Court, follows the old furnace drain through Mill Gate, and ends at the final council. The scenes require one, three and five bond points. Galen earns progress when he heals Hale in the field.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |
@@ -995,6 +997,7 @@ Petra and Arden’s **The Width of the Road** starts at Mill Gate once Arden joi
 | Linnet and Noor | Sixteen and a Half | Room on the Page |
 | Arden and Rhea | The Brass Hook | Off Duty |
 | Petra and Arden | The Gouge in the Stone | The Width of the Road |
+| Galen and Hale | The Pear on the Stair | Where the Pears Will Grow |
 
 In the campaign editor, **Bonds → Add friendship** creates three conversations. Either member may have other friendships and one paired bond. Each pair has one set of scenes. **Add bond** creates a relationship that can also have a shared epilogue.
 

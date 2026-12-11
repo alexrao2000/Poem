@@ -2,6 +2,8 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Finish=preload("res://scripts/combat_finish.gd")
+const ORCHARD="where_the_pears_will_grow"
+const PRIOR_ORCHARD_SIGNATURE="cc64f7c3bd4d583d9320166d36434d2a839a8729e7270a49fd8c1a20398ad6cc"
 
 func _initialize():call_deferred("run")
 
@@ -12,9 +14,9 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==10)
+	assert(friends.size()==11)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road"]):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
@@ -47,6 +49,14 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id==ORCHARD)
+	assert(previous_draft.save_signature()==PRIOR_ORCHARD_SIGNATURE)
+	var previous_orchard=Rules.new(previous_draft.compile().content)
+	previous_orchard.chapter=23;previous_orchard.start_battle()
+	previous_orchard.supports.state.the_width_of_the_road={"points":3,"rank":2,"chapter":23,"earned":2,"turn":2}
+	var orchard_copy=Rules.new(app.roads_between_campaign().content)
+	assert(orchard_copy.import_code(previous_orchard.export_code("battle"))=="battle")
+	assert(orchard_copy.supports.progress("the_width_of_the_road").rank==2 and orchard_copy.supports.progress(ORCHARD).points==0)
 	var archive=previous_draft.data.chapters[previous_draft.index_for("archive")]
 	archive.level.site_scenes=archive.level.site_scenes.filter(func(site):return site.id!="marta_intake")
 	archive.outcomes=archive.outcomes.filter(func(beat):return beat.get("prisoner","")!="marta_intake")
@@ -97,6 +107,7 @@ func run():
 	verify_gate_bond(app)
 	verify_maelin_bond(app)
 	verify_petra_bond(app)
+	verify_orchard_bond(app)
 	app.show_campaign_editor("title")
 	var editor=app.campaign_editor;editor.draft=draft;editor.rebuild()
 	var count=draft.data.bonds.size()
@@ -104,7 +115,7 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: ten friendship arcs and thirty conversations, ordinary tactical support for Petra and Arden, staff treatment after Maelin enlists, previous saves, independent epilogues, dossiers and campaign authoring")
+	print("PASS: eleven friendship arcs and thirty-three conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
 	quit()
 
 func verify_gate_bond(app):
@@ -195,3 +206,33 @@ func verify_maelin_bond(app):
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var resumed=Rules.new(app.roads_between_campaign().content)
 	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(bond.id).rank==3)
+
+func verify_orchard_bond(app):
+	var content=app.roads_between_campaign().content
+	var game=Rules.new(content)
+	var bond=game.supports.entry_for(ORCHARD)
+	assert(bond.members==["galen","hale"] and bond.chapters==[16,22,25] and bond.ending.is_empty())
+	game.new_campaign(true);game.death_door=false;game.action_saves=true
+	for rank in 3:
+		game.chapter=bond.chapters[rank];game.deployed=["lyra","galen","hale"]
+		game.start_battle()
+		assert(game.bond_available(bond) and not game.supports.can_read(ORCHARD,game.chapter))
+		var galen=game.living("player").filter(func(unit):return unit.id=="galen")[0]
+		var hale=game.living("player").filter(func(unit):return unit.id=="hale")[0]
+		var origin=game.pos(galen)
+		var adjacencies=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].map(func(offset):return origin+offset)
+		var near=adjacencies.filter(func(tile):return game.at(tile)==null and game.travel_cost(hale,game.terrain(tile))>0)[0]
+		game.FieldAssists.place(game,hale,near)
+		for turn in (1 if rank==0 else 2):
+			if turn>0:game.next_player_turn()
+			hale.hp=hale.max_hp-5
+			assert(game.heal(galen,hale))
+		assert(game.supports.progress(ORCHARD).points==bond.points[rank])
+		assert(not game.supports.can_read(ORCHARD,game.chapter-1) and game.supports.complete_scene(ORCHARD,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var copy=Rules.new(content)
+	assert(copy.import_code(game.export_code("camp"))=="camp" and copy.supports.progress(ORCHARD).rank==3)
+	var hale=game.living("player").filter(func(unit):return unit.id=="hale")[0]
+	hale.hp=0;game.commit_casualties()
+	assert("hale" in game.lost_ids() and not game.bond_available(bond) and game.supports.progress(ORCHARD).rank==3)
