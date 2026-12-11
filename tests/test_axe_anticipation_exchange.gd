@@ -8,6 +8,7 @@ var enemy_class="Corsair"
 var weapon_kind="axe"
 var items=["iron_axe","hatchet","great_axe","war_hammer"]
 var normal_clip="Sword_Attack"
+var normal_clips_by_character={}
 var critical_clip="AxeCriticalAttack"
 var app
 var mode=""
@@ -22,7 +23,8 @@ func observe(node):
  if not node is Trail:return
  await process_frame
  var attacker=node.followed.get_ref();assert(attacker is Imported and attacker.pose_name=="strike")
- assert(attacker.player.current_animation==(critical_clip if strikes==0 else normal_clip),"Actual critical then ordinary swings select distinct private clips")
+ var ordinary=normal_clips_by_character.get(attacker.model.get_meta("company_art",""),normal_clip)
+ assert(attacker.player.current_animation==(critical_clip if strikes==0 else ordinary),"The ordinary follow-up returns to the fighter’s fitted strike")
  assert(attacker.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Grip").critical_prepared==(strikes==0),"The ordinary follow-up clears critical preparation on the same actor")
  strikes+=1;total+=1
  if mode=="skip_strike":app.skip_combat=true

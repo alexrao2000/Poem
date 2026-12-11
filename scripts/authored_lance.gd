@@ -1,4 +1,21 @@
 extends "res://scripts/authored_sword.gd"
+const ShieldMotion=preload("res://scripts/sable_knight_motion.gd")
+const OREN_GUARD="OrenLeadsWithTheShield"
+const OREN_SET=.46
+const OREN_CONTACT=.63
+const OREN_RETURN=.98
+const OREN_GUARD_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+ [.10,Vector3(.018,-.025,.020),Vector3(.05,-.08,.028),Vector3(.064,-.24,.239),Vector3(.09,.28,.12),.50],
+ [.22,Vector3(.032,-.056,.041),Vector3(.11,-.16,.053),Vector3(.060,-.23,.374),Vector3(.12,.29,.12),.94],
+ [.30,Vector3(.030,-.059,.032),Vector3(.11,-.15,.043),Vector3(.078,-.24,.338),Vector3(.13,.31,.12),.91],
+ [OREN_SET,Vector3(.018,-.042,.025),Vector3(.085,-.11,.018),Vector3(.116,-.27,.246),Vector3(.09,.37,.09),.69],
+ [.54,Vector3(.010,-.064,.073),Vector3(.15,.02,-.018),Vector3(.126,-.289,.231),Vector3(.10,.37,.09),.70],
+ [OREN_CONTACT,Vector3(-.013,-.083,.111),Vector3(.22,.095,-.043),Vector3(.146,-.287,.249),Vector3(.11,.41,.07),.75],
+ [.76,Vector3(-.010,-.064,.078),Vector3(.15,.065,-.014),Vector3(.112,-.29,.212),Vector3(.10,.36,.052),.62],
+ [.86,Vector3(.002,-.032,.034),Vector3(.07,.02,0),Vector3(.090,-.30,.156),Vector3(.04,.19,.030),.39],
+ [OREN_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+]
 var arms: SkeletonModifier3D
 var lift=0.0
 var thrust=0.0
@@ -75,6 +92,33 @@ func configure_animations(player: AnimationPlayer) -> String:
  for pair in curves[gender]:death.track_insert_key(track,pair[0],Vector3(0,pair[1],0))
  preload("res://scripts/authored_fall_fit.gd").reset_other_clips(player)
  return ""
+
+func install_oren_guard(player: AnimationPlayer,poses: Dictionary) -> String:
+ var rig=get_parent().get_parent() as Skeleton3D
+ var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D
+ var body=["pelvis","spine_02","neck_01","upperarm_l","lowerarm_l"].map(func(joint):return rig.find_bone(joint))
+ var legs=[]
+ for side in ["l","r"]:
+  legs.append(["thigh","calf","foot","ball"].map(func(joint):return rig.find_bone(joint+"_"+side)))
+ if shield==null or body.has(-1) or legs.any(func(leg):return leg.has(-1)):
+  return "Oren’s shield preparation needs the fitted Knight rig."
+ var source=player.get_animation("LanceIdle")
+ var before=[]
+ for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
+ var preparation=ShieldMotion.bake(source,rig,shield.transform,body,legs,OREN_GUARD_KEYS)
+ for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
+ rig.force_update_all_bone_transforms()
+ ShieldMotion.key_grip(preparation,"lift",[[0.0,0.0],[.124,.14],[.30,.63],[OREN_SET,1.0],[OREN_CONTACT,1.0],[.76,.79],[OREN_RETURN,0.0]])
+ ShieldMotion.key_grip(preparation,"thrust",[[0.0,0.0],[OREN_SET,0.0],[.54,.56],[OREN_CONTACT,1.0],[.76,.53],[OREN_RETURN,0.0]])
+ if player.get_animation_library("").add_animation(OREN_GUARD,preparation)!=OK:
+  return "Could not install Oren’s shield preparation."
+ poses.critical_recover=poses.recover.duplicate()
+ poses.critical_recover.duration=.16
+ poses.windup={"clip":OREN_GUARD,"from":0.0,"to":OREN_SET,"duration":OREN_SET}
+ poses.strike={"clip":OREN_GUARD,"from":OREN_SET,"to":OREN_CONTACT}
+ poses.recover={"clip":OREN_GUARD,"from":OREN_CONTACT,"to":OREN_RETURN,"duration":.30}
+ return ""
+
 func additional_poses() -> Dictionary:
  return {"victory_flourish":{"clip":"LanceFinish","from":0.0,"to":.24},"critical_windup":{"clip":"LanceWindup","from":0.0,"to":1.0},"critical_strike":{"clip":"LanceStrike","from":0.0,"to":1.0},"critical_throw_windup":{"clip":"LanceThrowWindup","from":0.0,"to":1.0},"critical_throw":{"clip":"LanceThrow","from":0.0,"to":1.0}}
 
