@@ -1045,6 +1045,10 @@ The previous code continued idle and set a Sprite3D node roll. Source inspection
 
 The new pose check covers all 24 recruits, class fallbacks, four facings and spent states (384 combinations), plus 2,304 projected quad/countdown bounds at three sizes and two zooms. Real casualty, countdown refresh, rescue/carry/drop, revival and checkpoint flows verify that wounded presentation persists until recovery without changing simulation or shared artwork.
 
+## Jory’s on-foot defense
+
+Jory rotates his shoulder and keeps the spear in carry when he takes an ordinary hit on foot. A critical counter makes him lean back, drop through both knees, and rise into guard. The motion uses both planted boots across Rider, Outrider, and Iron Lancer with five lances. The 3D viewer replays the same hit and recovery as combat. [Compare the Archive counter](../build/review/jory-foot-recoil/the-archive-counter.jpg).
+
 ## Revised axe finishing motion
 
 Dax rolls the axe up and glances along the quay, keeps his boots planted, then lowers it into guard. The same motion fits his Corsair, Stormbreaker and Trailguard outfits with six held weapons. The [Glass Harbor exchange](../build/review/dax-axe-finish/dax.mp4) shows the move after a Company axe victory, including the map transition and return. The fit checks cover both headings and continuous clearance. Hale retains his own axe settle.

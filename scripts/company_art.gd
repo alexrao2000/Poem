@@ -314,7 +314,9 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if not foot_lance_preparation.is_empty():
   var lance=rig.get_node("WeaponHand/Grip")
   var error=lance.install_guard(player,poses,foot_lance_preparation)
-  if error.is_empty():motion.authored_clips.append(poses.windup.clip)
+  if error.is_empty():
+   motion.authored_clips.append(poses.windup.clip)
+   if foot_lance_preparation=="recruit_jory":motion.authored_clips.append_array([lance.JORY_FOOT_RECOIL,lance.JORY_FOOT_STAGGER])
   return error
  if rook_recoil:
   var lance=rig.get_node("WeaponHand/Grip")

@@ -44,6 +44,29 @@ const JORY_FOOT_KEYS=[
  [.86,Vector3(.003,-.027,.030),Vector3(.06,-.04,.02),Vector3(.102,-.33,.13),Vector3(.04,-.08,.01),.19],
  [JORY_FOOT_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
 ]
+const JORY_FOOT_RECOIL="JoryTurnsIntoTheCounter"
+const JORY_FOOT_STAGGER="JoryCatchesHisWeight"
+const JORY_RECOIL_PEAK=.16
+const JORY_STAGGER_PEAK=.24
+const JORY_RECOVER=.44
+const JORY_STAND=.68
+const JORY_REACTION_START=[0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+const JORY_FOOT_RECOIL_KEYS=[
+ JORY_REACTION_START,
+ [.07,Vector3(.027,-.023,-.034),Vector3(-.06,-.14,.075),Vector3(.085,-.260,.16),Vector3(.10,-.18,.12),.46],
+ [JORY_RECOIL_PEAK,Vector3(.043,-.058,-.073),Vector3(-.16,-.23,.14),Vector3(.069,-.203,.21),Vector3(.15,-.30,.16),.74],
+ [.26,Vector3(.033,-.043,-.053),Vector3(-.10,-.15,.10),Vector3(.084,-.25,.17),Vector3(.105,-.19,.11),.48],
+ [JORY_RECOVER,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+]
+const JORY_FOOT_STAGGER_KEYS=[
+ JORY_REACTION_START,
+ [.08,Vector3(.051,-.039,-.055),Vector3(-.12,-.20,.16),Vector3(.058,-.211,.22),Vector3(.16,-.32,.17),.70],
+ [.16,Vector3(.079,-.094,-.117),Vector3(-.24,-.36,.22),Vector3(.009,-.154,.27),Vector3(.20,-.46,.19),.93],
+ [JORY_STAGGER_PEAK,Vector3(.072,-.137,-.150),Vector3(.04,-.34,.23),Vector3(.035,-.165,.24),Vector3(.13,-.39,.17),.88],
+ [.38,Vector3(.049,-.094,-.086),Vector3(.11,-.23,.15),Vector3(.076,-.215,.17),Vector3(.10,-.25,.13),.66],
+ [.52,Vector3(.017,-.039,-.041),Vector3(.061,-.105,.07),Vector3(.13,-.28,.13),Vector3(.06,-.13,.07),.37],
+ [JORY_STAND,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+]
 const GUARDS={
  "oren":{"clip":OREN_GUARD,"body":OREN_GUARD_KEYS,"ready":OREN_SET,"contact":OREN_CONTACT,"end":OREN_RETURN,
   "lift":[[0.0,0.0],[.124,.14],[.30,.63],[OREN_SET,1.0],[OREN_CONTACT,1.0],[.76,.79],[OREN_RETURN,0.0]],
@@ -179,7 +202,11 @@ func bake_shield_clips(player: AnimationPlayer,curves: Dictionary) -> Dictionary
 
 func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) -> String:
  var guard=GUARDS[character]
- var clips=bake_shield_clips(player,{guard.clip:guard.body})
+ var curves={guard.clip:guard.body}
+ if character=="recruit_jory":
+  curves[JORY_FOOT_RECOIL]=JORY_FOOT_RECOIL_KEYS
+  curves[JORY_FOOT_STAGGER]=JORY_FOOT_STAGGER_KEYS
+ var clips=bake_shield_clips(player,curves)
  if clips.is_empty():return "The lance preparation needs the fitted foot rig."
  var preparation: Animation=clips[guard.clip]
  ShieldMotion.key_grip(preparation,"lift",guard.lift)
@@ -192,6 +219,19 @@ func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) 
  if guard.has("camera"):poses.windup.camera=guard.camera
  poses.strike={"clip":guard.clip,"from":guard.ready,"to":guard.contact}
  poses.recover={"clip":guard.clip,"from":guard.contact,"to":guard.end,"duration":.30}
+ return _install_jory_reactions(player,poses,clips) if character=="recruit_jory" else ""
+
+func _install_jory_reactions(player: AnimationPlayer,poses: Dictionary,clips: Dictionary) -> String:
+ var library=player.get_animation_library("")
+ for name_value in [JORY_FOOT_RECOIL,JORY_FOOT_STAGGER]:
+  var clip: Animation=clips[name_value]
+  ShieldMotion.key_grip(clip,"lift",[[0.0,0.0],[clip.length,0.0]])
+  ShieldMotion.key_grip(clip,"thrust",[[0.0,0.0],[clip.length,0.0]])
+  if library.add_animation(name_value,clip)!=OK:return "Could not install Jory’s on-foot recoil."
+ poses.braced_hit={"clip":JORY_FOOT_RECOIL,"from":0.0,"to":JORY_RECOIL_PEAK,"duration":JORY_RECOIL_PEAK}
+ poses.hit_recover={"clip":JORY_FOOT_RECOIL,"from":JORY_RECOIL_PEAK,"to":JORY_RECOVER,"duration":JORY_RECOVER-JORY_RECOIL_PEAK}
+ poses.critical_stagger={"clip":JORY_FOOT_STAGGER,"from":0.0,"to":JORY_STAGGER_PEAK,"duration":JORY_STAGGER_PEAK,"camera":"shield_recoil"}
+ poses.critical_hit_recover={"clip":JORY_FOOT_STAGGER,"from":JORY_STAGGER_PEAK,"to":JORY_STAND,"duration":JORY_STAND-JORY_STAGGER_PEAK}
  return ""
 
 func install_rook_recoil(player: AnimationPlayer,poses: Dictionary) -> String:

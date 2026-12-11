@@ -59,6 +59,9 @@ func play(key: String):
  elif key=="hit" and actor is Imported and actor.poses.has("shield_hit"):
   pending=[["guard",actor.poses.guard.get("duration",.18)],["shield_hit",actor.poses.shield_hit.duration],
    ["shield_recover",actor.poses.shield_recover.duration],["idle",.18]]
+ elif key=="hit" and actor is Imported and actor.poses.has("hit_recover"):
+  pending=[["idle",.16],["braced_hit",actor.poses.braced_hit.duration],
+   ["hit_recover",actor.poses.hit_recover.duration],["idle",.18]]
  elif key=="critical_hit" and actor is Imported and actor.poses.has("critical_hit_recover"):
   var preparation="guard" if actor.poses.critical_stagger.get("contact","")=="guard" else "idle"
   pending=[[preparation,.18 if preparation=="guard" else .16],["critical_stagger",actor.poses.critical_stagger.duration],["critical_hit_recover",actor.poses.critical_hit_recover.duration],["idle",.18]]
