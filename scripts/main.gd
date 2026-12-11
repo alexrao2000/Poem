@@ -5104,7 +5104,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var folio_cut=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var veil=CombatTransition.new();veil.configure(ui,func():return camera.unproject_position(focus),horizon,
 		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2(),folio_cut)
-	var preserve_map_frame=OS.has_feature("web")
+	var match_arena=not folio_cut and solo_art.is_empty()
+	var preserve_map_frame=OS.has_feature("web") or (match_arena and DisplayServer.get_name()!="headless")
 	veil.conceal_framed(preserve_map_frame)
 	var chart_ink=ValleyBattle.grid_material(world)
 	play_sfx("folio-fold" if folio_cut else "valley-approach" if chart_ink!=null else "approach")
@@ -5124,7 +5125,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var refit_approach=map_navigation.refit_combat_approach.bind(focus,combat_sprites)
 	map_viewport.size_changed.connect(refit_approach)
 	if map_viewport.get_visible_rect().size!=approach_extent:refit_approach.call()
-	if preserve_map_frame and not skip_combat:await veil.keep_map_frame(camera)
+	if preserve_map_frame and not skip_combat:await veil.keep_map_frame(camera,match_arena)
 	if veil.motion.is_running():await veil.motion.finished
 	map_viewport.size_changed.disconnect(refit_approach)
 	var close_map_view=map_navigation.capture_view()
@@ -5180,11 +5181,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	entrance.pause()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if preserve_map_frame:await veil.close_map_frame()
+	var matched_cut=veil.can_match_map_frame() and not skip_combat
+	if preserve_map_frame and not matched_cut:await veil.close_map_frame()
 	entrance.play()
 	var reveal_height=1.25 if mounted else .95
 	if not skip_combat:music_mix(true)
-	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
+	var reveal_focus=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)
+	if matched_cut:await veil.reveal_through_map(reveal_focus)
+	else:await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,reveal_focus).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]
 	var opens_with_counter=events[0].get("first_draw",false)

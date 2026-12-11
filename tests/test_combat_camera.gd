@@ -142,9 +142,35 @@ func run():
  assert(veil.cover_alpha()==1,"Closing the held frame makes the reveal start from full cover")
  print("PASS: the framed combat approach holds the aperture before the arena swap")
  verify_focused_reveal(host,veil)
+ await verify_map_aperture(host)
  host.queue_free();await process_frame
  print("PASS: camera framing, axis continuity, mounted framing, impact settling, transition coverage and cleanup")
  quit()
+
+func verify_map_aperture(host: Control):
+ var veil=Transition.new()
+ veil.configure(host,func():return Vector2(410,340))
+ veil.progress=Transition.FRAMED_APERTURE
+ veil.map_frame=TextureRect.new()
+ veil.add_child(veil.map_frame)
+ assert(not veil.can_match_map_frame())
+ var aperture=ShaderMaterial.new();aperture.shader=Transition.COMBAT_APERTURE
+ veil.map_frame.material=aperture
+ assert(veil.can_match_map_frame())
+ var held=veil.map_frame
+ veil.reveal_through_map(func():return Vector2(820,460))
+ veil.motion.pause()
+ var start=Vector2(410,340)/veil.size
+ var finish=Vector2(820,460).clamp(veil.size*.10,veil.size*.90)/veil.size
+ assert(aperture.get_shader_parameter("focus").is_equal_approx(start))
+ veil.motion.custom_step(Transition.ARENA_REVEAL_SECONDS*.5)
+ assert(is_equal_approx(aperture.get_shader_parameter("opening"),.5))
+ assert(aperture.get_shader_parameter("focus").is_equal_approx(start.lerp(finish,.5)))
+ assert(held.visible and veil.cover_alpha()==0.0,"The retained map stays visible around the incoming arena")
+ veil.motion.custom_step(Transition.ARENA_REVEAL_SECONDS*.5+.001)
+ await process_frame
+ assert(veil.map_frame==null and veil.progress==0.0 and not veil.can_match_map_frame())
+ print("PASS: the map aperture follows the incoming camera and releases its held frame")
 
 func verify_mixed_weapon_pair():
  var viewport=SubViewport.new();root.add_child(viewport)

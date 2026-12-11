@@ -12,6 +12,7 @@ const FRAMED_HOLD_SECONDS=.08
 const APPROACH_COVER_SECONDS=.10
 const ARENA_REVEAL_SECONDS=.26
 const FOLIO_CUT=preload("res://assets/shaders/storybook-combat-cut.gdshader")
+const COMBAT_APERTURE=preload("res://assets/shaders/combat-aperture.gdshader")
 static var opening_mask: GradientTexture2D
 var progress=0.0:
  set(value):progress=clampf(value,0,1);queue_redraw()
@@ -54,7 +55,7 @@ func conceal_framed(hold_open=false) -> Tween:
  if not hold_open:motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
  return motion
 
-func keep_map_frame(camera: Camera3D):
+func keep_map_frame(camera: Camera3D,match_arena: bool):
  # Render the finished tactical shot once into a shared-world viewport. Its
  # texture stays on the canvas while the main camera draws the first arena frame.
  var view=camera.get_viewport()
@@ -87,11 +88,41 @@ func keep_map_frame(camera: Camera3D):
  map_frame.z_as_relative=false
  map_frame.z_index=0
  map_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ if match_arena:
+  # The opaque first map frame also compiles the aperture before we move it.
+  var aperture=ShaderMaterial.new()
+  aperture.shader=COMBAT_APERTURE
+  map_frame.material=aperture
 
 func close_map_frame():
  motion=create_tween()
  motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
  await motion.finished
+ discard_map_frame()
+
+func can_match_map_frame() -> bool:
+ return is_instance_valid(map_frame) and map_frame.material is ShaderMaterial
+
+func reveal_through_map(source: Callable):
+ # Open over the held map image once the first rendered arena frames exist.
+ # Keep the centers aligned as the 3D camera settles behind the opening.
+ var start=projected_focus()/size.max(Vector2.ONE)
+ var aperture=map_frame.material as ShaderMaterial
+ aperture.set_shader_parameter("edge_color",cool_streak.lerp(warm_streak,.28))
+ aperture.set_shader_parameter("focus",start)
+ revealing=true;focal_source=source
+ motion=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+ motion.tween_method(open_arena_aperture.bind(aperture,start,progress),0.0,1.0,ARENA_REVEAL_SECONDS)
+ await motion.finished
+ discard_map_frame()
+
+func open_arena_aperture(weight: float,aperture: ShaderMaterial,start: Vector2,initial_shade: float):
+ var destination=projected_focus()/size.max(Vector2.ONE)
+ aperture.set_shader_parameter("focus",start.lerp(destination,weight))
+ aperture.set_shader_parameter("opening",weight)
+ progress=initial_shade*(1.0-weight)
+
+func discard_map_frame():
  if is_instance_valid(map_frame):map_frame.hide();map_frame.queue_free();map_frame=null
  if is_instance_valid(map_snapshot):map_snapshot.queue_free();map_snapshot=null
 
