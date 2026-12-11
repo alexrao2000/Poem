@@ -1243,6 +1243,20 @@ func verify_reddeep_furnaces():
  assert(extra.size()==2 and extra.all(func(hearth):return hearth.position.z==center.z-8 and hearth.scale.is_equal_approx(Vector3.ONE*2.1)))
  for hearth in extra:verify_hearth(hearth)
  verify_reddeep_service_sheds(map,arena,fallback,game.board_size())
+ var washhouse=Node3D.new();root.add_child(washhouse)
+ for points in [[{"x":30,"y":12},{"x":32,"y":12}],[{"x":32,"y":12},{"x":30,"y":12}]]:
+  var lower=scenery.combat_context(game,points[0],points[1])
+  assert(lower.reddeep_valley and lower.reddeep_washhouse)
+  scenery.battle_landscape(washhouse,center,lower)
+  var lower_view=washhouse.get_node("ReddeepWashhouseView") as MeshInstance3D
+  var painting=lower_view.material_override.get_shader_parameter("skyline") as Texture2D
+  assert(painting.get_width()==3*painting.get_height())
+  assert(lower_view.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+  assert(not washhouse.has_node("ReddeepFurnaceValley") and washhouse.has_node("ReddeepGantry"))
+  assert(washhouse.get_node("ReddeepServiceSheds").scale.is_equal_approx(Vector3(1.68,.56,1)))
+  for child in washhouse.get_children():child.free()
+ assert(not context.reddeep_washhouse and not map.has_node("ReddeepWashhouseView"))
+ washhouse.free()
  await verify_reddeep_gantry(arena,center,staged)
  await verify_reddeep_gantry(fallback,center,extra)
  assert(game.rng.state==rng_state)

@@ -4,6 +4,7 @@ extends RefCounted
 const RockForms = preload("res://scripts/rock_forms.gd")
 const Masonry = preload("res://scripts/fortification.gd")
 const VALLEY = preload("res://assets/art/reddeep-furnace-valley.webp")
+const LOWER_WORKS = preload("res://assets/art/reddeep-lower-works.webp")
 const DARK_IRON = Color("42373b")
 const SHED_STONE = Color("988172")
 const BAYS = [
@@ -17,13 +18,21 @@ var shed_batches: Array[Dictionary] = []
 static func ash(scenery) -> StandardMaterial3D:
  return scenery.material(Color("574841"))
 
-static func painted_valley(scenery, parent: Node3D, center: Vector3):
+static func near_washhouse(level: Dictionary, midpoint: Vector2) -> bool:
+ for site in level.get("site_scenes",[]):
+  if site.id!="washhouse_shutter" or not site.has("opens_tile"):continue
+  var doorway=Vector2(site.opens_tile[0],site.opens_tile[1])
+  return midpoint.x>=doorway.x-2.0 and midpoint.distance_squared_to(doorway)<=49.0
+ return false
+
+static func painted_valley(scenery, parent: Node3D, center: Vector3, washhouse=false):
  var paint = ShaderMaterial.new()
  paint.shader = preload("res://assets/shaders/arena-panorama.gdshader")
- paint.set_shader_parameter("skyline", VALLEY)
- paint.set_shader_parameter("horizon", .665)
- paint.set_shader_parameter("vertical_span", .61)
- scenery.painted_horizon(parent, center, paint, 48.0, 55.0, -11.0).name = "ReddeepFurnaceValley"
+ paint.set_shader_parameter("skyline", LOWER_WORKS if washhouse else VALLEY)
+ paint.set_shader_parameter("horizon", .68 if washhouse else .665)
+ paint.set_shader_parameter("vertical_span", .43 if washhouse else .61)
+ var skyline=scenery.painted_horizon(parent,center,paint,48.0,55.0,-11.0)
+ skyline.name="ReddeepWashhouseView" if washhouse else "ReddeepFurnaceValley"
 
 static func washhouse_gate(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
  var gate=Node3D.new();gate.name="WashhouseShutter"

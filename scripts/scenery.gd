@@ -1002,6 +1002,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  context.lighting=authored if authored is Dictionary else {}
  if theme=="furnace" and field_setting=="standard" and source.get("place","")=="Reddeep" and not tabletop:
   context.reddeep_valley=not context.get("scheduled_rain",false)
+  context.reddeep_washhouse=ReddeepWorks.near_washhouse(source,midpoint)
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if theme=="harbor" and not tabletop and has_harbor_mist(game):
@@ -1905,11 +1906,13 @@ func battle_landscape(parent,center,context={}):
     position.y=PassEscarpment.height_at(slope,position)
     battle_tree(parent,position,i*47,2.2+i%3*.2,theme)
  if theme=="furnace":
-  if context.get("reddeep_valley",false):ReddeepWorks.painted_valley(self,parent,center)
+  var washhouse=context.get("reddeep_washhouse",false)
+  if context.get("reddeep_valley",false):ReddeepWorks.painted_valley(self,parent,center,washhouse)
   if backdrop.is_empty():
    for x in [-5,5]:furnace(parent,center+Vector3(x,0,-8),2.1)
   var gantry=reddeep_gantry(parent,center,backdrop)
-  reddeep_works.build(self,parent,gantry.position+Vector3(0,-.06,-4.3),Vector3(1.68,1,1))
+  var sheds=Vector3(1.68,.56,1) if washhouse else Vector3(1.68,1,1)
+  reddeep_works.build(self,parent,gantry.position+Vector3(0,-.06,-4.3),sheds)
   if context.get("slag_cart",false):
    ReddeepCart.build(self,parent,center+ReddeepCart.ARENA_SITE,ReddeepCart.ARENA_SCALE,ReddeepCart.ARENA_YAW)
  if theme=="engine":

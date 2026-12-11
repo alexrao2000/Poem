@@ -25,6 +25,10 @@ A three-tile longbow shot opens a wider arena lane than a two-tile shot. The arr
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### Reddeep’s washhouse
+
+Fights near the east washhouse open onto the lower valley. A 2,172 × 724 panorama wraps the broken ridge, charcoal sheds and stream behind the physical gantry. The foreground service roofs sit lower here so the valley reads behind a foot duel or a longer throw. The new painting was made with built-in image generation on December 11, 2026. [Committed panorama](../assets/art/reddeep-lower-works.webp) · [Generation prompt](reddeep-lower-works-prompt.txt)
+
 ### Kiln Court’s outer yard
 
 The [1774 × 887 skyline](../assets/art/kiln-court-skyline.webp) is an original matte painting made with built-in image generation on December 10, 2026. The arena wraps the painted sheds, brick kiln and low walls around the physical brick stacks and carts. The eye-height projection keeps the yard in view as the bow camera turns down the shooting lane. [Generation prompt](kiln-court-skyline-prompt.txt)
