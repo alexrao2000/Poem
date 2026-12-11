@@ -60,7 +60,7 @@ func check_reader(world: Node3D,rules):
   assert(actor!=null and models.models.issues.is_empty())
   await process_frame;actor.set_process(false)
   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
-  assert(actor.poses.windup.camera=="enemy_folio" and not actor.poses.critical_windup.has("camera"))
+  assert(actor.poses.windup.camera=="ranged_preparation" and not actor.poses.critical_windup.has("camera"))
   check_folio_preparation(actor,rig,"imperial_arcanist")
   actor.queue_free();await process_frame
  print("PASS: 366 Imperial reader preparation poses across both facings and all three folios")

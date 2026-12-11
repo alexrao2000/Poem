@@ -9,7 +9,7 @@ const PREPARATIONS={
  "tarin":{"clip":"TarinReadsTheWind","duration":.49,
   "positions":[Vector3(-.160,.016,.036),Vector3(.138,-.064,.041)],
   "rotations":[Vector3(.08,.18,-.42),Vector3(-.07,-.08,.29)]},
- "imperial_arcanist":{"clip":"ReaderUnsealsTheFolio","duration":.41,"camera":"enemy_folio",
+ "imperial_arcanist":{"clip":"ReaderUnsealsTheFolio","duration":.41,"camera":"ranged_preparation",
   "positions":[Vector3(-.139,-.163,.022),Vector3(-.118,.148,-.061)],
   "rotations":[Vector3(.18,.13,-.28),Vector3(-.24,-.13,.23)]},
 }

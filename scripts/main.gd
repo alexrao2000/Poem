@@ -5483,8 +5483,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
-		var enemy_reads=attacking_side and not event.crit and who is ImportedFighter and who.poses.get("windup",{}).get("camera","")=="enemy_folio"
-		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_reads) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
+		var enemy_preparation=attacking_side and not event.crit and who is ImportedFighter and who.poses.get("windup",{}).get("camera","")=="ranged_preparation"
+		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
 		if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
 		else:director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var gathering: Node3D

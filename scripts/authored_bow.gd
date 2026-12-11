@@ -21,6 +21,10 @@ const PREPARATIONS={
   "clip":"TovinSetsHisSight","duration":.52,"raise":Vector2(.06,.88),"easing":.60,"pull":Vector2(.16,.98),
   "cant":-.16,"cant_in":Vector2(.10,.38),"cant_out":Vector2(.44,.95),
  },
+ "imperial_ranger":{
+  "clip":"GalleryBowTakesAim","duration":.48,"raise":Vector2(.06,.62),"easing":1.0,"pull":Vector2(.38,.88),
+  "cant":-.23,"cant_in":Vector2(.075,.25),"cant_out":Vector2(.34,.79),"camera":"ranged_preparation",
+ },
 }
 
 var equipped=""
@@ -193,6 +197,7 @@ func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -
   draw_clip.track_insert_key(tracks.cant,t,tilt)
  if player.get_animation_library("").add_animation(profile.clip,draw_clip)!=OK:return "Could not install the bow preparation for "+id+"."
  poses.windup={"clip":profile.clip,"from":0.0,"to":1.0,"duration":profile.duration}
+ if profile.has("camera"):poses.windup.camera=profile.camera
  return ""
 
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key

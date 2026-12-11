@@ -60,6 +60,38 @@ func run():
       sample(actor,"windup",1);assert(is_equal_approx(bow.draw_length(),.30),"Ordinary shots restore their original draw")
       actor.clear_aim();assert(not arms.has_aim)
     actor.queue_free();await process_frame
+ if not critical:await verify_imperial_draw(world,rules)
  world.queue_free();await process_frame
  print("PASS: ",count," critical" if critical else " ordinary", " bow draw/release/recovery samples, twelve outfits, three bows, both directions/heights, connected fingertips gap ",finger_gap," m, floor ",lowest," m, maximum joint step ",worst_step," rad, aimed arrows, ordinary reset and clear aim")
  quit()
+
+func verify_imperial_draw(world: Node3D,rules):
+ var models=load("res://scripts/revised_enemy_models.gd").new()
+ var unit=rules.roster.filter(func(member):return member.id=="sera")[0].duplicate(true)
+ unit.id="gallery_bow";unit.team="enemy"
+ for item in ["scout_bow","recurve","longbow"]:
+  unit.item=item
+  var actor=models.build(world,unit,Vector3.ZERO,true)
+  assert(actor!=null and models.models.issues.is_empty())
+  await process_frame;actor.set_process(false)
+  var prep=actor.poses.windup
+  assert(prep.clip=="GalleryBowTakesAim" and prep.duration==.48 and prep.camera=="ranged_preparation")
+  assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  var bow=rig.get_node("WeaponHand/Bow")
+  var weapon=bow.get_node("Weapon")
+  var arrow=weapon.get_node("NockedArrow")
+  for side in [-1,1]:
+   actor.rotation.y=-side*PI/2
+   for height in [1.1,1.85]:
+    var target=Vector3(side*6.8,height,0)
+    actor.aim_at(target)
+    for step in range(61):
+     sample(actor,"windup",step/60.0)
+     if step==20:assert(bow.lift>.45 and is_zero_approx(bow.draw) and bow.cant<-.2)
+     if step>=54:assert(is_equal_approx(bow.draw,1.0) and is_equal_approx(bow.lift,1.0) and is_zero_approx(bow.cant))
+    var nock=weapon.to_global(Vector3(0,0,.52))
+    assert(BowFit.draw_pad(rig).distance_to(nock)<.001)
+    assert((-arrow.global_basis.z.normalized()).dot((target-arrow.global_position).normalized())>.999999)
+  actor.queue_free();await process_frame
+ print("PASS: 732 Gallery bow samples, both headings, three bows and two distant target heights")
