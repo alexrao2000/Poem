@@ -5126,6 +5126,7 @@ func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exc
 	var limits={healer.id:old_max,recipient.id:invocation.get("limit_before",recipient.max_hp)}
 	var event={"actor":healer.id,"target":recipient.id,"healing":amount,"health_limits":limits,"revived":revived}
 	if invocation.has("limit_before"):event.health_limit_after=recipient.max_hp
+	if invocation.has("repair"):event.gear_repair=invocation.repair
 	if not art.is_empty():event.staff_art=art
 	if not game.Wear.usable(game,healer):event.broken=game.item_for(healer).name
 	await cinematic(healer,recipient,[event],{healer.id:old_hp,recipient.id:invocation.get("health_before",recipient.hp-amount)},exchange)
@@ -5406,10 +5407,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var authored_rise=revived and whom is ImportedFighter and whom.poses.has("revive")
 			var rise_time=whom.poses.revive.get("duration",.45) if authored_rise else .45
 			var warding=invocation==CombatHeal.WARD
-			var gesture=who is ImportedFighter and who.select_staff_motion(binding,revived,warding)
+			var repair=event.get("gear_repair",{})
+			var gesture=false
+			if who is ImportedFighter:
+				gesture=who.select_staff_motion(binding,revived,warding) if repair.is_empty() else who.select_staff_clip(ImportedFighter.CharterStaff.RIVET)
 			var treatment=int(event.healing)>0 and invocation.is_empty()
 			var standing_treatment=treatment and not revived and who is ImportedFighter
-			var detail=not mounted and (standing_treatment or (gesture and (treatment or binding or revived or warding)))
+			var detail=not mounted and (standing_treatment or (gesture and (treatment or binding or revived or warding or not repair.is_empty())))
 			director.shot(who.position,whom.position,"gesture" if detail else "invoke",true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
@@ -5421,10 +5425,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
 			if warding:recovery.amount.text="+%d RES"%game.StaffArts.WARD_RESISTANCE
 			if event.has("health_limit_after"):recovery.amount.text="%d MAX HP"%event.health_limit_after
+			if not repair.is_empty():
+				recovery.amount.text="%d TO %d USES"%[repair.before,repair.after]
+				recovery.amount.font_size=42
 			if detail or authored_rise:
 				recovery.arrived.connect(func():
 					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise)
-					if treatment or warding:
+					if treatment or warding or not repair.is_empty():
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
 					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
@@ -5436,7 +5443,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))
-			if event.has("staff_art") and not warding:caption.show_line(event.staff_art+" · "+recipient.name,"revival")
+			if event.has("staff_art") and not warding:
+				var subject=recipient.name if repair.is_empty() else repair.item.name
+				caption.show_line(event.staff_art+" · "+subject,"revival")
 			var rise: Tween
 			if revived:
 				rise=whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
@@ -9501,6 +9510,7 @@ func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_T
 func map_heal_feedback(healer,recipient,amount: int,revived=false,art="",cast_on_map=true,invocation: Dictionary={}):
 	var cue_text=art if not art.is_empty() else ("Revived · +" if revived else "+")+str(amount)
 	if invocation.has("limit_before"):cue_text+=" · %d max HP"%recipient.max_hp
+	if invocation.has("repair"):cue_text="%d to %d uses"%[invocation.repair.before,invocation.repair.after]
 	var actor=unit_nodes.get(healer.id);var patient=unit_nodes.get(recipient.id)
 	if patient!=null:
 		var old_hp=invocation.get("health_before",recipient.hp-amount)
@@ -9521,6 +9531,7 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art="",cast_on
 	recovery.cast(healer_point,recipient_point,map_position(game.pos(recipient)),connection,crystal,art)
 	await recovery.arrived
 	var text_label=map_recovery_label(recipient,cue_text,28);text_label.name="MapRecoveryCue"
+	if invocation.has("repair"):text_label.add_theme_color_override("font_color",CombatHeal.invocation_tint(art).lightened(.24))
 	if patient!=null:patient.recover_health(float(recipient.hp)/maxf(1,recipient.max_hp),revived)
 	var bloom=create_tween().set_parallel(true)
 	bloom.tween_property(text_label,"position:y",text_label.position.y-22,.35);bloom.tween_property(text_label,"modulate:a",0.0,.35)

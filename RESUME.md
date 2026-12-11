@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Give Meret and Linnet their own Rivet staff casts.** Meret steadies a low palm and presses down. Linnet rolls their hand up and pushes forward. The close-up shows the repaired item and its restored uses, and Quick Map shows the same count. [Watch Meret repair Lyra’s sword](build/review/rivet-staff-gesture/meret-sword.mp4) or [watch Linnet repair Sera’s packed bow](build/review/rivet-staff-gesture/linnet-bow.mp4). Import [Meret at the archive](build/review/rivet-staff-gesture/recruit_meret-rivet.txt) or [Linnet at the archive](build/review/rivet-staff-gesture/recruit_linnet-rivet.txt), select the Warden and choose **Mend gear**. Verified both browser casts, both play modes, Skip, save before playback, 222 pose samples across six outfits, and three focused suites.
+
 - **Leave a trace of the washed road.** Erased and faded Folio roads leave small stains at the ends of the span when the company can see them. Inspect the ink pool to read what happened. Import [after the ink washed away](build/review/ink-road-stains/after-the-ink-washed-away.txt), move Lyra south to the near well, and choose **Redraw ink road**. [Compare the stain and redrawn road](build/review/ink-road-stains/washed-and-redrawn.jpg). Verified the browser redraw and Phase Recall, older transfer codes, fog and terrain-card behavior, and three focused suites.
 
 - **Let the canal fog spill beyond the banks.** At Pale Weir and Needle Weir, the fog fades over the off-board fields and channels. [Compare both weirs before and after](build/review/canal-fog-rim/the-weirs-in-fog.jpg). Verified both browser maps, the two older battle saves, the clear view with Fog off, exact scouting masks, and four focused suites.

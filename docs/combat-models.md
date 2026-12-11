@@ -50,6 +50,8 @@ With a Mirror staff, Meret sweeps her free hand low and turns her palm upright. 
 
 Meret opens **Warp** from her waist. Linnet lifts their hand before sweeping it forward. Both reach out and draw the hand inward for **Recall**, with Meret gathering low and Linnet bringing the hand across their collar. The staff lights during the close-up. The ally stays at the departure tile until the map seals open. Equip Horizon or Waymark to replay either motion on Warden, Luminary and Wayfarer in the model viewer.
 
+With a Rivet staff, Meret steadies her free hand low before pressing down. Linnet rolls their palm up and pushes it forward to set the rivet. A close-up shows each gesture, then the camera cuts to the recipient for the amber seal and the item’s old and new uses. Quick Map shows the same change. Equip the Rivet staff and choose **Mend gear** to replay the cast on Warden, Luminary and Wayfarer.
+
 Meret ducks behind her forearm when an attack misses. Linnet pulls their free hand in and turns side-on. Both keep their feet planted and their staves in hand, then return to ready. **Evasion** in the model viewer plays each motion through recovery.
 
 When they survive a critical blow from a physical weapon, Meret lowers into a deeper brace and holds her ribs with both feet down. Linnet turns and catches their weight with a back step, then draws that foot under them. Both keep their staves in hand. The camera moves closer after impact and widens once they recover. **Critical reaction** in the model viewer shows the full motion on Warden, Luminary and Wayfarer outfits.
