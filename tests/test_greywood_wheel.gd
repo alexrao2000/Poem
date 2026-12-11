@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 
 func _initialize():call_deferred("run")
 
@@ -11,6 +12,9 @@ func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
  var edition=draft.compile()
+ var stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+ verify_lantern_story(Rules.new(),stock_story)
+ verify_lantern_story(Rules.new(edition.content),edition.story)
  var game=Rules.new(edition.content)
  game.chapter=2;game.start_battle()
  assert(game.board_size()==Vector2i(30,22) and game.objective_position()==Vector2i(3,4))
@@ -65,6 +69,35 @@ func run():
  verify_lamp(draft,edition)
  await verify_old_escort()
  quit()
+
+func verify_lantern_story(game,story: Dictionary):
+ game.chapter=1
+ game.deployed=["lyra","mara","tarin"]
+ game.start_battle()
+ var before=game.Outcomes.lines(story,2,"opening",game.story_seen)
+ var mara=game.living("player").filter(func(unit):return unit.id=="mara")[0]
+ var renn=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ assert(Commanders.take_exchange(game,"commander",mara,renn).lines.size()==2)
+ var brought_forward=game.Outcomes.lines(story,2,"opening",game.story_seen)
+ assert(brought_forward.size()==before.size()+1 and brought_forward[-1].speaker=="nell")
+ assert(brought_forward[-1].text.contains("family boats") and brought_forward[-1].when_absent[0].speaker=="lyra")
+ game.chapter=2
+ game.deployed=["lyra","nell","bram"]
+ game.start_battle()
+ var cale=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
+ var nell=game.living("player").filter(func(unit):return unit.id=="nell")[0]
+ var closing=game.Outcomes.lines(story,2,"closing",game.story_seen)
+ var wagon=Commanders.take_exchange(game,"commander",cale,bram).lines
+ assert(wagon[0].unit.id=="bram" and wagon[1].line.contains("the patrol"))
+ assert(game.Outcomes.lines(story,2,"closing",game.story_seen)==closing)
+ var lantern=Commanders.take_exchange(game,"commander",nell,cale).lines
+ assert(lantern[0].unit.id=="nell" and lantern[1].line.contains("following is yours"))
+ assert(game.restore_save(game.save_data("battle"))=="battle")
+ var afterwards=game.Outcomes.lines(story,2,"closing",game.story_seen)
+ assert(afterwards.size()==closing.size()+1 and afterwards[-1].speaker=="nell")
+ assert(afterwards[-1].text.contains("where the ruts stop") and afterwards[-1].when_absent[0].speaker=="lyra")
+ print("PASS: the toll list reaches Greywood, both personal encounters work, and Nell’s closing decision survives a save")
 
 func verify_lamp(draft,edition: Dictionary):
  var game=Rules.new(edition.content);game.chapter=2;game.deployed=["lyra","oren","bram","sera"]

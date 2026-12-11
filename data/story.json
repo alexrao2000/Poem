@@ -316,6 +316,12 @@
             {"speaker": "ivo", "expression": "relieved", "text": "The ferryman laid the boards. His boy carried out the lamp himself this morning.", "when_absent": [{"speaker": "lyra", "text": "The ferryman laid those boards after we brought the medicine. His boy is up and out with the lamp already."}]},
             {"speaker": "lyra", "text": "Send two across while we can see the bank. Keep someone at this end. The watch can use those boards as well as we can."}
           ]},
+        {"at": "opening", "chapter": "chapter_02", "event": "@exchange_commander_mara", "seen": true, "lines": [
+          {"speaker": "nell", "expression": "uneasy", "text": "Three children recognized the names of their family boats when Mara read the toll list at the mill. They’re walking in my line now.", "when_absent": [{"speaker": "lyra", "text": "Three children came forward when the millers read the toll list. Their boats never made it to the landing. Keep them near the front."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_nell", "seen": true, "lines": [
+          {"speaker": "nell", "expression": "resolute", "text": "The watch used our lamps to count the wagons. Leave two where the ruts stop. They can count those until dawn.", "when_absent": [{"speaker": "lyra", "text": "Put two lights where the wagon ruts stop. Nell was right about what the watch can see from the trees."}]}
+        ]},
         {"at": "closing", "event": "eda_wheel", "seen": true, "lines": [
           {"speaker": "bram", "expression": "relieved", "text": "Eda’s wheel will take the ridge. She wants me to put the bent one in the wagon so she can see where it failed.", "when_absent": [{"speaker": "lyra", "text": "Eda’s wheel will take the ridge. Strap the bent one to the wagon so she can see where it failed."}]}
         ]},

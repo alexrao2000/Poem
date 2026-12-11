@@ -933,6 +933,18 @@
       "boss": "Hunter Cale",
       "intro": "Refugees are hidden in the wood. Hold the lantern road for six turns while Nell guides them to safety.",
       "outro": "The final lantern disappears into the rain. Bram brings horses and news of the occupied abbey.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "nell", "expression": "uneasy",
+          "line": "They can see one lamp from the next. That’s all the little ones have to know.",
+          "reply": "They can keep walking. The lamp I’m following is yours."
+        },
+        {
+          "kind": "commander", "recruit": "bram", "expression": "concerned",
+          "line": "I have a bad wheel and six people riding it. Give me long enough to get them around the bend.",
+          "reply": "Tell them to leave the trunks. I can hold my own bow. I can’t promise what the patrol will do."
+        }
+      ],
       "map": [
         "fffffffff..ffff.fhfhhff~~fffff",
         "fff..f#ff..ffff..ffhffh~~hffff",
