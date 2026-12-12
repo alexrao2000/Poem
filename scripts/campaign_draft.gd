@@ -173,6 +173,7 @@ func recruit_in_use(id: String) -> bool:
   if chapter.level.get("ally_reserves",[]).any(func(order):return order.recruit==id):return true
   if dialogue_uses(chapter.opening,id) or dialogue_uses(chapter.closing,id):return true
   for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
+   if enemy.get("portrait_guest")==id:return true
    if enemy.has("parley") and (id in [enemy.parley.recruit,enemy.parley.speaker] or dialogue_uses(enemy.parley.lines,id)):return true
   if chapter.get("exchanges",[]).any(func(exchange):return exchange.recruit==id):return true
   for talk in chapter.level.get("ally_talks",[]):
@@ -742,6 +743,9 @@ func structural_problem(document) -> String:
   if not integer(chapter.get("source"),-1,templates.chapters.size()-1):return "A chapter has an invalid scenery reference."
   var level_issue=map_structure_problem(chapter.level)
   if not level_issue.is_empty():return level_issue
+  for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
+   if enemy.has("portrait_guest") and (not enemy.portrait_guest is String or not guest_ids.has(enemy.portrait_guest)):
+    return "An encounter portrait refers to a guest speaker outside this draft."
   if not dialogue_valid(chapter.get("opening")) or not dialogue_valid(chapter.get("closing")):return "A chapter has an invalid dialogue line."
   var outcomes=chapter.get("outcomes",[])
   if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most %d story consequences."%Outcomes.BRANCH_LIMIT

@@ -2416,6 +2416,13 @@ func verify_guest_speakers():
  var portrait_code=guest.portrait_image
  assert(not draft.import_guest_portrait(guest,PackedByteArray([1,2,3])).is_empty() and guest.portrait_image==portrait_code)
  dialog.confirmed.emit();await process_frame
+ var encounter_portrait=editor.find_child("EditorEnemyPortrait",true,false)
+ if encounter_portrait==null:
+  editor.build_encounters()
+  encounter_portrait=editor.find_child("EditorEnemyPortrait",true,false)
+ assert(encounter_portrait.get_item_text(1)=="Miro")
+ encounter_portrait.item_selected.emit(1)
+ assert(draft.data.chapters[0].level.enemies[0].portrait_guest==guest.id and not draft.remove_guest_speaker(guest))
  var opening=editor.find_child("EditorChapterDialogue_opening",true,false)
  opening.text="lyra | I can show you where I left the lamp.";opening.text_changed.emit()
  editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
@@ -2433,14 +2440,26 @@ func verify_guest_speakers():
  assert(transfer.structural_problem(malformed).contains("unique ID"))
  malformed=transfer.data.duplicate(true);malformed.guest_speakers[0].portrait_image="plain text"
  assert(transfer.structural_problem(malformed).contains("invalid imported portrait"))
+ malformed=transfer.data.duplicate(true);malformed.chapters[0].level.enemies[0].portrait_guest="guest_missing"
+ assert(transfer.structural_problem(malformed).contains("outside this draft"))
  await verify_dialogue_preview(app,"EditorChapterDialogue_opening","Story","Miro","I’ve left an empty chair by the door.","opening")
  app.game=Rules.new(edition.content);app.story=edition.story
  app.show_dialogue(app.chapter_dialogue(0,"opening"),func():pass)
  await process_frame
  assert(app.dialogue_name.text=="Miro" and app.dialogue_portrait.texture is ImageTexture)
+ var portrait=app.dialogue_portrait.texture
+ app.finish_dialogue()
+ Draft.prepare_playtest(app.game,edition.settings,0,71904,0);app.game.start_battle()
+ var commander=app.game.living("enemy")[0]
+ assert(commander.id=="enemy_0" and commander.portrait_guest==guest.id)
+ assert(app.portraits.get_unit_portrait(commander)==portrait and app.portraits.get_forecast_portrait(commander)==portrait)
+ assert(app.portraits.get_critical_portrait(commander).atlas==portrait)
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(app.game.export_code("battle"))=="battle")
+ assert(app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
  assert(not app.game.recruit_templates.has("guest_01"))
  await Shutdown.dispose(app)
- print("PASS: portable guest names and portraits, editor dialogue previews, live opening, safe removal and invalid imports")
+ print("PASS: portable guest portraits in dialogue and combat, exact encounter restore, safe removal and invalid imports")
 
 func run():
  check_document()

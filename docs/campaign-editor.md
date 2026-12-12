@@ -332,4 +332,6 @@ Open **Edit line details** in a dialogue panel to choose the speaker’s portrai
 
 Use **Backdrop** in the same dialog to choose **Riverside inn** for a line. The cue appears as `{folio_inn}` after any expression. A surviving alternate uses the line’s backdrop unless it names its own. Choose **Chapter art** to restore the chapter’s painting. **Preview dialogue** shows the backdrop change in sequence.
 
-Open **Story → Guest speakers** to give a civilian or other story character a name and an optional PNG or JPEG portrait. Use the displayed ID in dialogue, such as `guest_01 | I’ve left an empty chair by the door.` The speaker and portrait travel with the exported campaign. **Preview dialogue** shows them before playtest, and a guest can be removed once the dialogue no longer refers to them.
+Open **Story → Guest speakers** to give a civilian or other story character a name and an optional PNG or JPEG portrait. Use the displayed ID in dialogue, such as `guest_01 | I’ve left an empty chair by the door.` The speaker and portrait travel with the exported campaign. **Preview dialogue** shows them before playtest.
+
+In **Encounters**, choose a **Guest portrait** for a commander, regular opponent or reserve. The same image appears in dialogue, enemy inspection, combat forecasts and close-up health panels. Select **Default portrait** to clear the link. A guest can be deleted after removing their dialogue and encounter references.

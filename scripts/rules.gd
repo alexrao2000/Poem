@@ -652,6 +652,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	enemy.job=entry.job;enemy.color="#ce7771";enemy.level=level;enemy.xp=0
 	enemy.hp+=growth*2;enemy.pow+=growth;enemy.defense+=growth/2;enemy.resistance+=growth/2;enemy.max_hp=enemy.hp
 	enemy.team="enemy";enemy.acted=false;enemy.moved=false
+	if entry.has("portrait_guest"):enemy.portrait_guest=entry.portrait_guest
 	if index>0 and entry.get("co_commander",false):enemy.co_commander=true
 	enemy.boss=index==0 or enemy.get("co_commander",false)
 	if enemy.boss and entry.has("reserve_health"):enemy.reserve_health=int(entry.reserve_health)
@@ -2278,6 +2279,8 @@ static func valid_patrol(route) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if unit.has("portrait_guest") and (not in_battle or unit.get("team")!="enemy" or not unit.portrait_guest is String or not content.get("guest_speakers",{}).has(unit.portrait_guest)):
+		return false
 	if unit.has("patrol_route") or unit.has("patrol_next"):
 		if not in_battle or unit.get("team")!="enemy" or unit.get("boss",false):return false
 		if not valid_patrol(unit.get("patrol_route")) or not trials.integer(unit.get("patrol_next"),0,unit.patrol_route.size()-1):return false

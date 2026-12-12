@@ -838,6 +838,18 @@ func build_encounters():
  gear_choice.set_item_text(0,"Class default")
  for index in gear.size():gear_choice.set_item_text(index+1,gear[index].name)
  field_label(fields,"Equipment",gear_choice)
+ var guests=draft.data.get("guest_speakers",[])
+ if not guests.is_empty():
+  var cast=choice([""]+guests.map(func(guest):return guest.id),enemy.get("portrait_guest",""),func(value):
+   if value.is_empty():enemy.erase("portrait_guest")
+   else:enemy.portrait_guest=value
+   changed())
+  cast.name="EditorEnemyPortrait"
+  cast.fit_to_longest_item=false;cast.clip_text=true
+  cast.set_item_text(0,"Default portrait")
+  for index in guests.size():cast.set_item_text(index+1,guests[index].name)
+  cast.tooltip_text="Use a portrait imported in Story → Guest speakers."
+  field_label(fields,"Guest portrait",cast)
  var spares=draft.reward_gear()
  var packed=choice([""]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
   if value.is_empty():enemy.erase("packed_gear")
@@ -1498,7 +1510,7 @@ func show_guest_details(dialog: AcceptDialog,details: VBoxContainer,cast: Option
   add.disabled=false;changed()
   show_guest_details(dialog,details,cast,add);add.grab_focus(),in_use)
  remove.name="EditorGuestRemove"
- if in_use:remove.tooltip_text="Remove this speaker’s dialogue references before deleting them."
+ if in_use:remove.tooltip_text="Remove this speaker from dialogue and encounter portraits before deleting them."
 
 func show_story_links():
  var chapters=draft.data.chapters

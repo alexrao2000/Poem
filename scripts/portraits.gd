@@ -32,7 +32,12 @@ func imported_portrait(id: String,encoded=null) -> Texture2D:
  return texture
 
 func unit_imported_portrait(unit: Dictionary) -> Texture2D:
+ var guest=linked_guest_portrait(unit)
+ if guest!=null:return guest
  return imported_portrait(str(unit.get("parley_id",unit.get("id",""))),unit.get("portrait_image"))
+
+func linked_guest_portrait(unit: Dictionary) -> Texture2D:
+ return imported_portrait(unit.portrait_guest) if unit.has("portrait_guest") else null
 
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
  var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)
@@ -70,6 +75,8 @@ func get_unit_dialogue_portrait(unit: Dictionary,expression="") -> Texture2D:
 
 func get_forecast_portrait(unit: Dictionary) -> Texture2D:
  if unit.get("team","player")!="enemy":return get_unit_dialogue_portrait(unit)
+ var guest=linked_guest_portrait(unit)
+ if guest!=null:return guest
  var commander=Commanders.portrait_profile(unit)
  if commander.is_empty():return get_unit_portrait(unit)
  var cutout=commander_cutout(commander.id)
@@ -90,9 +97,9 @@ func get_unit_portrait(unit: Dictionary) -> Texture2D:
   var section="press-"+str(unit.press_role)
   if not textures.has(section):textures[section]=load("res://assets/portraits/"+section+".png")
   return textures[section]
- if unit.get("team","player")!="enemy" or unit.has("parley_id"):
-  var imported=unit_imported_portrait(unit)
-  return imported if imported!=null else get_portrait(CharterArt.identity(unit))
+ var imported=unit_imported_portrait(unit)
+ if imported!=null:return imported
+ if unit.get("team","player")!="enemy" or unit.has("parley_id"):return get_portrait(CharterArt.identity(unit))
  var commander=Commanders.portrait_profile(unit)
  if not commander.is_empty():
   return commander_portrait(commander)

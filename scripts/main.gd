@@ -93,7 +93,10 @@ const CLASSES = ["Vanguard","Knight","Ranger","Arcanist","Warden","Rider","Corsa
 var game = Rules.new():
 	set(value):
 		game=value
-		portraits.set_campaign_portraits(game.content.get("recruit_portraits",{}))
+		var artwork: Dictionary=game.content.get("recruit_portraits",{}).duplicate()
+		for guest in game.content.get("guest_speakers",{}).values():
+			if guest.has("portrait_image"):artwork[guest.id]=guest.portrait_image
+		portraits.set_campaign_portraits(artwork)
 		map_catalog.set_campaign_sprites(game.content.get("recruit_map_sprites",{}))
 var preferences=preload("res://scripts/preferences.gd").new()
 var settings_path="user://preferences.json"
