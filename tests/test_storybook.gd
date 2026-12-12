@@ -1560,12 +1560,33 @@ func check_last_margin_title(app):
  assert(migrated.restore_save(ongoing)=="battle" and migrated.Civilians.active(migrated).is_empty())
  check_cover_migration(folio)
  check_compositor_proof(folio)
+ check_clasp_story(folio)
  app.start_campaign_preview(folio,0,false,"title")
  assert(app.game.content.chapters.size()==3 and app.campaign_save_path()==app.save_path+".binders-folio")
  assert(app.persist_campaign("camp"))
  app.close_campaign_preview();await process_frame
  assert(FileAccess.file_exists(app.save_path+".last-margin") and FileAccess.file_exists(app.save_path+".binders-folio"))
  print("PASS: The Last Margin starts, resumes and imports through its own title slot, and all title actions remain reachable in a compact viewport")
+
+func check_clasp_story(folio: Dictionary):
+ const PREVIOUS="e05fedc57b1773fdc199828f792f457adb88ba6cdbcf2306dc3564ca72618ead"
+ var older=folio.content.duplicate(true)
+ older.authoring_signature=PREVIOUS
+ var prior=Rules.new(older)
+ Draft.prepare_playtest(prior,folio.settings,2,40504,0);prior.start_battle()
+ var current=Rules.new(folio.content)
+ assert(current.import_code(prior.export_code("battle"))=="battle" and current.chapter==2)
+ assert(current.layout_signature()==prior.layout_signature())
+ var endings=Draft.Outcomes.lines(folio.story,2,"closing",current.story_seen)
+ var survivors=preload("res://scripts/story_survivors.gd")
+ var intact=survivors.resolve(endings,[])
+ assert(intact.any(func(line):return line.speaker=="oren" and line.text.contains("pull up another")))
+ for loss in ["oren","sera","ivo"]:
+  var altered=survivors.resolve(endings,[loss])
+  assert(altered.any(func(line):return line.speaker=="lyra" and line.text.begins_with("Leave the empty chairs")))
+  assert(not altered.any(func(line):return line.speaker==loss or line.text.contains("pull up another")))
+ assert(intact.any(func(line):return line.get("painting","")=="folio_inn"))
+ print("PASS: the clasp recalls the bridge from the opening, the inn honors missing company members, and the previous Cover battle imports with its exact layout")
 
 func check_cover_migration(folio: Dictionary):
  var prior=folio.content.previous_chronicle

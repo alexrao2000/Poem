@@ -428,15 +428,34 @@
   "closing": [
     {
       "speaker": "the_binder",
-      "text": "Wait. One of you didn’t make it in the first draft. I could put them back."
-    },
-    {
-      "speaker": "lyra",
-      "text": "You can leave the cover open. We’ll see who comes through."
+      "text": "I can draw the bridge again. In the second draft, the ferry made it halfway."
     },
     {
       "speaker": "narrator",
-      "text": "The clasp comes loose in her hand. In the room beyond the page, a fly buzzes against the glass."
+      "text": "Under his thumb, Lyra sees three crossings drawn over one another. On every bank, the same figures are waiting to go home."
+    },
+    {
+      "speaker": "the_binder",
+      "text": "If I let the pages move, they’ll go where I can’t see them."
+    },
+    {
+      "speaker": "lyra",
+      "text": "Leave the cover open. We’ll put a lamp in the inn window so they know where to find us."
+    },
+    {
+      "speaker": "narrator",
+      "text": "The Binder takes his hand away. The clasp comes loose in Lyra’s palm. In the room beyond the page, a fly buzzes against the glass."
+    },
+    {
+      "speaker": "oren",
+      "text": "I’ll put the chairs back where we left them. Anyone coming through can pull up another.",
+      "requires": ["sera", "ivo"],
+      "when_absent": [
+        {
+          "speaker": "lyra",
+          "text": "Leave the empty chairs where they stood. I want to remember how we all sat round the table."
+        }
+      ]
     }
   ],
   "outcomes": [
