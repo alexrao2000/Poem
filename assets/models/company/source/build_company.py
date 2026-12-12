@@ -5528,19 +5528,42 @@ def arden_padded_jack(art, neck, waist, torso, spine):
         lock(art,[clasp+Vector((-.022,-.008,0)),clasp+Vector((.022,-.008,.001))],
              .0029,.0028,"Thread",spine,density=2)
     folded = []
-    for index in range(10):
-        t = index/9
+    for index in range(13):
+        t = index/12
         row = []
         for column in range(41):
             u = column/40
-            a = lerp(.49,TAU-.49,u)
-            width=lerp(.079,.097,t)
-            radius=lerp(.062,.069,t)
-            p=Vector((width*math.sin(a),neck.y-radius*math.cos(a),
-                      neck.z+lerp(-.055,.026,t)+.013*t*smooth(0,1,-math.cos(a))))
-            row.append((p,spine(p),(u,t),.88+.16*t))
+            a = lerp(lerp(.23,.66,t),TAU-lerp(.26,.68,t),u)
+            front = smooth(.10, .83, math.cos(a))
+            roll = math.sin(math.pi*smooth(.70,1,t))
+            width = lerp(.131,.079,t)+.009*roll
+            radius = lerp(.092,.065,t)+.024*front*(1-t)+.007*roll
+            height = neck.z+lerp(-.072,.048,t)-front*lerp(.056,.027,t)
+            p = Vector((width*math.sin(a),lerp(.026,neck.y,t)-radius*math.cos(a),height))
+            row.append((p,spine(p),(u,t),.86+.15*t+.050*math.cos(15*u+5*t)))
         folded.append(row)
-    art.rings(folded,lambda i,j:"Linen" if i==8 else "Leather",False)
+    art.rings(folded,lambda i,j:"Linen" if i>=10 or j in (0,39) else "SashSeam" if i==9 else "Leather",False)
+
+
+def arden_shoulder_binding(art, a, b, radius, sleeve, side):
+    def binding(t, angle, relief=0):
+        center = a.lerp(b,lerp(-.11,.32,t))
+        size = radius*(.90+.17*math.sin(math.pi*t*.90))+relief
+        return center+Vector((0,size*.98*math.cos(angle),size*math.sin(angle)))
+    leather = []
+    for across in range(9):
+        t = across/8
+        row = []
+        for index in range(29):
+            u = index/28
+            angle = lerp(.51,3.51,u)
+            point = binding(t,angle)
+            row.append((point,sleeve(point),(u,t),.91+.09*math.sin(math.pi*t)+.04*math.cos(u*11)))
+        leather.append(row)
+    art.rings(leather,lambda i,j:"SashSeam" if i==7 or j in (0,27) else "Leather",False,side=="r")
+    for angle in [1.2,1.61,2.02,2.43,2.84,3.25]:
+        rivet = [binding(.79,angle-.037,.003),binding(.79,angle,.007),binding(.79,angle+.037,.003)]
+        lock(art,rivet,.0036,.0033,"Thread",sleeve,density=1)
 
 
 def bodice_front_y(torso, x, z, fallback):
@@ -6826,6 +6849,8 @@ def make_outfit(bone,entry,gender):
                       False, side=="r")
         if identity=="recruit_sable":
             sable_shoulder(art,a,b,shoulder_rx,sleeve,side)
+        if identity=="recruit_arden":
+            arden_shoulder_binding(art,a,b,shoulder_rx,sleeve,side)
         if identity in {"oren_bridge","rook_abbey","petra_aqueduct","elian_officer"}:
             oren_shoulder(art,a,b,shoulder_rx,sleeve,side)
         if identity=="recruit_meret" and side=="l":
