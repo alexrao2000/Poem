@@ -15,6 +15,8 @@ const WeaponIcons=preload("res://scripts/weapon_icons.gd")
 const MapUnit=preload("res://scripts/campaign_map_unit.gd")
 const MapStaffTransfer=preload("res://scripts/map_staff_transfer.gd")
 const PreviewMapSprite=preload("res://scripts/preview_map_sprite.gd")
+const PreviewCamera=preload("res://scripts/preview_camera.gd")
+const PROMOTION_STATS={"max_hp":"HP","pow":"Power","defense":"Defense","resistance":"Resistance","speed":"Speed","move":"Move","heal":"Staff healing","hit":"Hit","crit":"Crit"}
 const ActionRange=preload("res://scripts/action_range.gd")
 const MapOverlay=preload("res://scripts/map_overlay.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
@@ -4057,6 +4059,9 @@ func _unhandled_input(event):
 		interface_audio.cue("back");show_title();get_viewport().set_input_as_handled();return
 	if screen in ["model","arena_preview"] and back:
 		interface_audio.cue("back");close_model_view();get_viewport().set_input_as_handled();return
+	if screen=="promotion_reveal" and back:
+		ui.find_child("TrainingRevealAction",true,false).pressed.emit()
+		get_viewport().set_input_as_handled();return
 	if screen=="editor_reveal_preview" and back:
 		interface_audio.cue("back");close_editor_reveal_preview();get_viewport().set_input_as_handled();return
 	if screen=="retreat_route" and back:
@@ -7881,7 +7886,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 		choice.add_item(entry[0]);choice.set_item_metadata(choice.item_count-1,entry[1])
 	panel.add_child(choice)
 	var action_player=preload("res://scripts/preview_action.gd").new();action_player.name="PreviewActionPlayer";stage.add_child(action_player);action_player.configure(preview_actor,equipped_cast)
-	var framing=preload("res://scripts/preview_camera.gd").new();framing.name="PreviewCamera";stage.add_child(framing)
+	var framing=PreviewCamera.new();framing.name="PreviewCamera";stage.add_child(framing)
 	var play_action=func(action: String):
 		if action!="idle" and close_up.button_pressed:
 			close_up.set_pressed_no_signal(false)
@@ -8178,10 +8183,7 @@ func show_promotions(unit):
 		label_in(details,path.name,32,GOLD);label_in(details,path.description,19)
 		if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
 			label_in(details,"Also trains with "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+".",18,GOLD)
-		var gains=[];var names={"max_hp":"HP","pow":"Power","defense":"Defense","resistance":"Resistance","speed":"Speed","move":"Move","heal":"Staff healing","hit":"Hit","crit":"Crit"}
-		var actual_gains=game.promotion_gains(unit,path.id)
-		for key in actual_gains:gains.append("%s +%d"%[names[key],actual_gains[key]])
-		label_in(details,"   ·   ".join(gains),20)
+		label_in(details,training_gain_text(game.promotion_gains(unit,path.id)),20)
 		var chosen=unit.get("promotion","")==path.id
 		var title="Chosen path" if chosen else ("Choose "+path.name if game.can_promote(unit,path.id) else "Requires level 10" if unit.level<10 else "Path unavailable")
 		if limited and seals==0 and unit.get("promotion","").is_empty() and unit.level>=path.min_level:title="Needs a training seal"
@@ -8198,15 +8200,90 @@ func confirm_promotion(unit,path):
 	if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
 		label_in(panel,"You can also equip "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+" after training.",19,GOLD)
 	if game.trials.flags.limited_promotions:label_in(panel,"Spend one of %d training seals."%game.training_seals_remaining(),19,GOLD)
-	button_in(frame,"Confirm training",func():
-		if game.promote(unit,path.id):
-			show_promotions(unit)
-			show_notice("Training complete. Campaign saved." if persist_campaign("camp",false) else "Training complete. Save failed; keep the game open and try saving again.")
-		else:show_promotions(unit),not game.can_promote(unit,path.id))
+	button_in(frame,"Confirm training",finish_training.bind(unit,path.id),not game.can_promote(unit,path.id))
 	button_in(frame,"Keep considering",func():show_promotions(unit))
 	button_in(frame,"Preview outfit",func():
 		var preview=unit.duplicate(true);preview.promotion=path.id
 		show_model_view(preview,func():confirm_promotion(unit,path)))
+
+func training_gain_text(gains: Dictionary) -> String:
+	var labels=PackedStringArray()
+	for key in gains:labels.append("%s +%d"%[PROMOTION_STATS[key],gains[key]])
+	return "   ·   ".join(labels)
+
+func finish_training(unit: Dictionary,path_id: String):
+	if screen!="promotion_confirm":return
+	var previous=unit.duplicate(true)
+	var gains=game.promotion_gains(unit,path_id)
+	if not game.promote(unit,path_id):
+		show_promotions(unit)
+		return
+	var saved=persist_campaign("camp",false)
+	var status_text="Campaign saved." if saved else "Save failed. Keep the game open and try saving again."
+	if not preferences.show_cinematic("player"):
+		show_promotions(unit)
+		show_notice("Training complete. "+status_text)
+		return
+	show_training_reveal(unit,previous,gains,status_text)
+
+func show_training_reveal(unit: Dictionary,previous: Dictionary,gains: Dictionary,status_text: String):
+	screen="promotion_reveal";reset_ui()
+	var location=game.info()
+	prepare_stage_preview({"environment":location.get("environment","village"),"field_setting":location.get("field_setting",""),"lighting":location.get("lighting")})
+	var mark=Vector3(35,0,0)
+	var old_actor=make_fighter(previous.merged({"team":"player"},true),mark)
+	var new_actor=make_fighter(unit.merged({"team":"player"},true),mark)
+	old_actor.name="TrainingOriginalOutfit";new_actor.name="TrainingPromotedOutfit"
+	old_actor.rotation.y=PI-.40;new_actor.rotation.y=PI-.56;new_actor.hide()
+	old_actor.pose("idle",.01);new_actor.pose("idle",.01)
+	var veil=ColorRect.new();veil.name="TrainingVeil";veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	veil.color=Color("453544");veil.modulate.a=0;ui.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel=menu_panel(304,true,410)
+	label_in(panel,"ADVANCED TRAINING",17,GOLD)
+	label_in(panel,unit.name,38,GOLD)
+	var title=label_in(panel,game.class_name_for(previous),27);title.name="TrainingOutfitClass"
+	var stats=label_in(panel,training_gain_text(gains),20,GOLD);stats.name="TrainingResultGains";stats.hide()
+	var space=Control.new();space.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(space)
+	var status=label_in(panel,status_text,16);status.name="TrainingResultSave";status.hide()
+	var framing=PreviewCamera.new();stage.add_child(framing)
+	framing.configure(old_actor,camera,panel.get_parent(),[],false)
+	framing.set_process_input(false);framing.set_process_unhandled_input(false)
+	var reveal=func():
+		if new_actor.visible:return
+		old_actor.hide();new_actor.show()
+		framing.set_process(false)
+		var next_frame=PreviewCamera.new();stage.add_child(next_frame)
+		next_frame.configure(new_actor,camera,panel.get_parent(),["victory_flourish","victory"],false)
+		next_frame.set_process_input(false);next_frame.set_process_unhandled_input(false)
+		title.text=game.class_name_for(unit)
+		play_sfx("levelup")
+	var reveal_action=Button.new();reveal_action.name="TrainingRevealAction";reveal_action.text="Skip reveal";reveal_action.custom_minimum_size.y=42
+	panel.add_child(reveal_action);interface_audio.watch(reveal_action)
+	var settle=func():
+		reveal.call()
+		veil.modulate.a=0
+		stats.show();status.show()
+		reveal_action.text="Return to training"
+	var salute=func():
+		reveal.call()
+		var flourish=new_actor.finish_flourish()
+		if flourish==null:new_actor.pose("victory",.24)
+		else:flourish.finished.connect(func():new_actor.pose("victory",.24))
+	var pace=.6 if preferences.values.combat_speed=="fast" else 1.0
+	var motion=veil.create_tween()
+	motion.tween_property(old_actor,"rotation:y",PI-.18,.64*pace).set_trans(Tween.TRANS_SINE)
+	motion.tween_property(veil,"modulate:a",1.0,.26*pace)
+	motion.tween_callback(salute)
+	motion.tween_property(veil,"modulate:a",0.0,.45*pace)
+	motion.parallel().tween_property(new_actor,"rotation:y",PI-.25,.45*pace).set_trans(Tween.TRANS_SINE)
+	motion.tween_callback(settle)
+	reveal_action.pressed.connect(func():
+		if not stats.visible:
+			motion.kill();settle.call();new_actor.pose("victory",.01);return
+		make_map(false)
+		show_promotions(unit))
+	reveal_action.grab_focus()
 
 func show_supports(unit,reading_position: Dictionary={},feedback=""):
 	screen="supports";reset_ui()

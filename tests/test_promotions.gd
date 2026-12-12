@@ -62,8 +62,36 @@ func run():
  app.ui.find_children("*","Button",true,false)[0].pressed.emit();await process_frame
  assert(unit.promotion=="standard_bearer")
  var saved=Rules.new();assert(saved.load_game(app.save_path)=="camp" and saved.roster[0].promotion==unit.promotion,"UI commits and saves the selected path")
+ assert(app.screen=="promotion_reveal" and app.stage.get_node("TrainingOriginalOutfit").visible)
+ assert(not app.stage.get_node("TrainingPromotedOutfit").visible)
+ var training_bytes=FileAccess.get_file_as_string(app.save_path)
+ var reveal=app.ui.find_child("TrainingRevealAction",true,false)
+ reveal.pressed.emit();await process_frame
+ assert(not app.stage.get_node("TrainingOriginalOutfit").visible and app.stage.get_node("TrainingPromotedOutfit").visible)
+ assert(app.ui.find_child("TrainingOutfitClass",true,false).text=="Standard Bearer")
+ assert(app.ui.find_child("TrainingResultGains",true,false).visible)
+ reveal.pressed.emit();await process_frame
+ assert(app.screen=="promotions" and not app.stage.visible and FileAccess.get_file_as_string(app.save_path)==training_bytes)
+ app.preferences.values.combat="map"
+ var knight=app.game.roster[1];knight.level=10
+ var quick_path=app.game.promotion_options(knight)[0]
+ app.confirm_promotion(knight,quick_path);await process_frame
+ app.ui.find_children("*","Button",true,false)[0].pressed.emit();await process_frame
+ assert(app.screen=="promotions" and knight.promotion==quick_path.id and not app.stage.visible)
+ app.preferences.values.combat="all";app.preferences.values.combat_speed="fast"
+ app.game.chapter=2
+ var rider=app.game.available().filter(func(member):return member.id=="bram")[0];rider.level=10
+ var rider_path=app.game.promotion_options(rider)[0]
+ app.confirm_promotion(rider,rider_path);await process_frame
+ app.ui.find_children("*","Button",true,false)[0].pressed.emit();await process_frame
+ var mounted_reveal=app.ui.find_child("TrainingRevealAction",true,false)
+ await app.get_tree().create_timer(1.4).timeout
+ assert(app.screen=="promotion_reveal" and mounted_reveal.text=="Return to training")
+ assert(app.stage.get_node("TrainingPromotedOutfit").visible)
+ mounted_reveal.pressed.emit();await process_frame
+ assert(app.screen=="promotions" and not app.stage.visible)
  app.show_dossier(unit);await process_frame;await process_frame
  for control in app.ui.find_children("*","Button",true,false):assert(control.get_global_rect().end.y<=app.ui.size.y,"Dossier controls fit after adding training")
  await Shutdown.dispose(app);await process_frame
- print("PASS: 16 promotion paths, eligibility, stat and combat bonuses, persistence and confirmation flow")
+ print("PASS: 16 promotion paths, confirmation, immediate persistence, outfit swap, skipping, camera cleanup and Quick Map")
  quit()

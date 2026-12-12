@@ -110,6 +110,8 @@ Fitted ears, necks and exposed hands use the same skin base color and diffuse sh
 
 The arena starts in a higher, wider shot after the tactical zoom. The camera descends over 360 ms as the veil opens, with most of that movement visible after the opaque cut. It reaches the working shot before the first attack or staff cast.
 
+Confirm **Advanced training** at the war council to see the recruit’s original outfit turn and give way to their promoted outfit. The recruit performs their finishing gesture when one is available. The result lists the applied gains. The campaign saves at confirmation, before the scene begins. **Skip reveal** opens the result immediately. **Quick Map** returns straight to training with a save notice.
+
 The authoring scripts and in-engine capture commands are in the [company art source guide](../assets/models/company/source/README.md).
 
 ## Authoring contract

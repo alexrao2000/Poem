@@ -21,7 +21,7 @@ var face_height=1.8
 var close_up=false
 var hint: Label
 
-func configure(subject: Node3D,view: Camera3D,panel: Control,poses: Array):
+func configure(subject: Node3D,view: Camera3D,panel: Control,poses: Array,sample_all_imported=true):
  actor=subject;camera=view;controls=panel
  for mesh in actor.find_children("*","MeshInstance3D",true,false):
   if mesh.mesh==null:continue
@@ -48,7 +48,8 @@ func configure(subject: Node3D,view: Camera3D,panel: Control,poses: Array):
   actor.pose("idle",1).custom_step(1);actor.apply_constraints()
  elif actor is Imported:
   # Imported mesh AABBs describe the rest pose, not the animated silhouette.
-  for key in actor.poses:
+  for key in actor.poses.keys() if sample_all_imported else poses:
+   if not actor.poses.has(key):continue
    var mapping=actor.poses[key]
    # Pose listeners enable fitted hands, throws and flourishes. Sampling only
    # the clip would miss those silhouettes and expand the camera during replay.
