@@ -5406,35 +5406,61 @@ def meret_surgeon_coat(art, neck, chest, depth, waist, spine, collar_weight):
              .0032,.0017,"Steel",spine)
 
 
-def tem_wayfarer_cowl(art, neck, chest, depth, waist, spine):
+def tem_mantle_shoulders(art, upper, elbow, sleeve_radius, sleeve_skin):
+    mantle = []
+    for index in range(13):
+        t = index/12
+        row = []
+        for column in range(25):
+            u = column/24
+            angle = lerp(-.38, math.pi+.36, u)
+            end = .43 + .17*math.sin(angle)
+            center = upper.lerp(elbow, lerp(-.31, end, t))
+            fall = .006*math.sin(angle*5-t*6)*math.sin(math.pi*t)
+            radius = sleeve_radius*lerp(.76, 1.03, smooth(0,.36,t)) + .009 + fall
+            p = center + Vector((0, radius*math.cos(angle), radius*math.sin(angle)))
+            row.append((p,sleeve_skin(p),(u,t),.93+.10*math.sin(angle*9+t*4)))
+        mantle.append(row)
+    art.rings(mantle,lambda i,j:"Trim" if i in (9,10) else "Thread" if i==11 else "Mantle",False,elbow.x<upper.x)
+
+
+def tem_wayfarer_cowl(art, neck, chest, depth, waist, torso, spine):
     def fold(t, u, relief=0):
-        angle = lerp(.31, TAU-.31, u)
+        opening = lerp(.31, .54, t)
+        angle = lerp(opening, TAU-opening, u)
         front = max(0, math.cos(angle))
-        drop = .115 + .111 * front ** 2 + .030 * math.sin(angle-.8)
-        shoulder = math.sin(angle) ** 2
-        lift = .054 * shoulder
-        scallop = .0042 * math.cos(8*angle + 6*t) * math.sin(t*math.pi)
-        width = lerp(.075, chest*(1.05-.51*shoulder**2), t) + scallop
-        radius = lerp(.073, depth*1.26, t) + scallop
+        back = max(0, -math.cos(angle))
+        shoulder = abs(math.sin(angle))
+        drop = .106 + .114 * front ** 2 + .090 * shoulder ** 2 + .074 * back
+        scallop = .009 * math.cos(8*angle + 6*t) * math.sin(t*math.pi)
+        width = lerp(.075, chest*(1.17+.23*shoulder), t) + scallop
+        radius = lerp(.073, depth*(1.23+.14*front+.22*back), t) + scallop
         return Vector(((width+relief)*math.sin(angle), neck.y-(radius+relief)*math.cos(angle),
-                       neck.z+.042+t*(lift-drop)+.010*math.cos(5*angle+t*5)*math.sin(math.pi*t)))
+                       neck.z+.046+.034*back-t*drop+.013*math.cos(5*angle+t*5)*math.sin(math.pi*t)))
+
+    def shoulder_skin(point):
+        arm = .62 * smooth(chest*.78, chest*1.36, abs(point.x))
+        skin = {joint: weight*(1-arm) for joint, weight in spine(point).items()}
+        skin["upperarm_l" if point.x>0 else "upperarm_r"] = arm
+        return skin
+
     cowl = []
-    for index in range(15):
-        t = index/14
+    for index in range(19):
+        t = index/18
         row = []
         for column in range(51):
             u = column/50
             p = fold(t,u)
-            row.append((p,spine(p),(u,t),.91+.119*math.cos(u*42+t*9)))
+            row.append((p,shoulder_skin(p),(u,t),.91+.13*math.cos(u*42+t*9)))
         cowl.append(row)
-    art.rings(cowl,lambda i,j:"Thread" if i==13 or j in (0,49) else "Trim",False,True)
+    art.rings(cowl,lambda i,j:"Thread" if i==17 or j in (0,49) else "Trim" if i>=15 else "Mantle",False,True)
     for index in range(10):
         begin = .027 + index*.096
         line = []
         for column in range(11):
             t = column/10
-            line.append(fold(.91-.088*math.sin(t*math.pi*1.40),begin+t*.081,.004))
-        lock(art,line,.0031,.0026,"SurveySeam",spine,1.03,density=1)
+            line.append(fold(.89-.113*math.sin(t*math.pi*1.46),begin+t*.081,.005))
+        lock(art,line,.0041,.0030,"SurveySeam",shoulder_skin,1.03,density=1)
     # A compact toggle crosses the opening over the linen undershirt.
     left, right = fold(.56,.02,.012), fold(.59,.98,.012)
     tie = [left,(left+right)*.5 + Vector((.010,-.013,-.015)),right]
@@ -5450,6 +5476,19 @@ def tem_wayfarer_cowl(art, neck, chest, depth, waist, spine):
             row.append((p,spine(p),(u,t),.87+.12*math.sin(u*12+t*3)))
         undershirt.append(row)
     art.rings(undershirt,"Linen",False)
+    strap = []
+    for index in range(16):
+        t = index/15
+        row = []
+        z = lerp(neck.z-.091,waist-.018,t)
+        for column in range(7):
+            u = column/6
+            x = lerp(.111,-.114,t)+(u-.5)*.041
+            front = bodice_front_y(torso,x,z,neck.y-.080)
+            p = Vector((x,front-.019-.003*math.sin(u*math.pi),z))
+            row.append((p,spine(p),(u,t),.93+.09*math.sin(u*math.pi*2+t*3)))
+        strap.append(row)
+    art.rings(strap,lambda i,j:"Thread" if j in (0,5) else "Leather",False,True)
 
 
 def linnet_reader_layers(art, neck, chest, depth, waist, spine):
@@ -6802,7 +6841,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","imperial_corsair","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey","compositor"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","imperial_corsair","recruit_linnet","recruit_tem","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey","compositor"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -6856,6 +6895,8 @@ def make_outfit(bone,entry,gender):
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
+        if identity=="recruit_tem":
+            tem_mantle_shoulders(art,a,b,shoulder_rx,sleeve)
         if identity=="una_embassy":
             una_embassy_sleeve(art,a,b,shoulder_rx,sleeve)
         if identity=="yuna_palace":
@@ -7130,7 +7171,7 @@ def make_outfit(bone,entry,gender):
     if identity=="recruit_sable":
         sable_lamellar(art,neck,chest,depth,waist,spine)
     if identity=="recruit_tem":
-        tem_wayfarer_cowl(art,neck,chest,depth,waist,spine)
+        tem_wayfarer_cowl(art,neck,chest,depth,waist,torso,spine)
     return art
 
 def make_head(bone,entry,gender):
@@ -7720,7 +7761,8 @@ def generate(entry):
     if identity=="voss":palette["Hair"]="40312c"
     if identity=="recruit_sable":palette.update({"Steel":"467184","Cloth":"365963","Trim":"d8bd79", "Linen":"d5cbad", "SurveySeam":"7e6846", "Jewel":"dab681"})
     if identity=="recruit_meret":palette.update({"Cloth":"734453","Trim":"777a51","Jewel":"886339","Linen":"e1d3b9","Hair":"6f4035"})
-    if identity=="recruit_tem":palette.update({"Trim":"697454","Cloth":"4c5946","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"90a398"})
+    if identity=="recruit_tem":palette.update({"Trim":"7a7d53","Mantle":"7d855d","Cloth":"59644b",
+        "Leather":"80583c","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"a7b5a1"})
     if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4","Linen":"d9cfbb","ScarfStripe":"985858"})
     if identity=="recruit_arden":palette.update({"Hair":"594034","Cloth":"865044","Quilt":"586784","Leather":"5d3d35","SashSeam":"ad7f62"})
     if identity=="recruit_jory":palette.update({"Cloth":"354761","Trim":"bd8c37","Leather":"624432"})
@@ -7951,7 +7993,8 @@ def generate(entry):
     print(f"ART {identity}: {sum(len(fitting.data.vertices) for fitting in fittings)} vertices",flush=True)
 
 entries=json.loads((WORK/"identities.json").read_text())
-entries["lyra_promotion"]={**entries["lyra"],"id":"lyra_promotion"}
+if "lyra" in entries:
+    entries["lyra_promotion"]={**entries["lyra"],"id":"lyra_promotion"}
 chosen=sys.argv[sys.argv.index("--")+2:]
 for id,entry in entries.items():
     if id!="lyra" and (not chosen or id in chosen):generate(entry)
