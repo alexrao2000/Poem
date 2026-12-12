@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Carry the paper doorway into combat.** The painted fold and its moth impressions keep the same geometry on the map and in the arena. A scouted doorway stays upright until opened, then lies flat between its folded walls. Compare [the two close-ups](build/review/folio-door/door-before-and-after.jpg), or replay [before drawing the door](build/review/folio-door/before-the-fold.txt) and [after drawing it](build/review/folio-door/through-the-fold.txt). Both browser exchanges use the same fighters, and drawing the door remains reversible with Phase Recall.
+
 - **Give the Binder a spare leaf.** This optional rule restores 22 HP on his first fall and leaves the clasp shut while he counters. The forecast shows the reserve before you confirm. Import [The spare leaf](build/review/reserve-health/the-spare-leaf.txt) and attack him with Sera, or [watch the browser exchange](build/review/reserve-health/the-spare-leaf.mp4). The same reserve works in Quick Map, after a siege shot, and through action saves and Phase Recall. Authors can set **Reserve HP** for their own commanders in **Encounters**.
 
 - **Hear Mothlight’s flight.** The folio has separate wingbeats for release, a dry impact and a rising return cue. [Watch the Compositor’s counter](build/review/mothlight-audio/mothlight-at-the-fold.mp4). The browser recording contains all three cues. Quick Map uses the same sounds, and Skip preserves combat without playing the remaining cues.

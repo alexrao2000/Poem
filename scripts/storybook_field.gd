@@ -366,7 +366,31 @@ static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String,materia
 static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
  var up=Vector3(0,.41,-.16)
- triangle(mesh,a,a+up,b+up,tint);triangle(mesh,a,b+up,b,tint)
+ var fold=(a+b)*.5
+ var crest=fold+Vector3(0,.445,.045)
+ triangle(mesh,a,a+up,crest,tint.lightened(.09))
+ triangle(mesh,a,crest,fold,tint.lightened(.09))
+ triangle(mesh,fold,crest,b+up,tint.darkened(.09))
+ triangle(mesh,fold,b+up,b,tint.darkened(.09))
+
+static func moth_impressions(scenery,paper: Node3D):
+ var ink=SurfaceTool.new();ink.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var wing=[Vector2.ZERO,Vector2(.8,.54),Vector2(1,.4),Vector2(.7,.06),
+  Vector2(.68,-.21),Vector2(.45,-.4)]
+ for index in 5:
+  var tint=Color("d7ac91").lerp(Color("643c55"),float(index)/4.0)
+  var at=Vector2(-.32+.157*index,.24+.25*sin(float(index)*PI/4.0))
+  var size=.043+index*.009
+  var turn=-.3+index*.14
+  for face in [-1.0,1.0]:
+   for side in [-1.0,1.0]:
+    var points=PackedVector3Array()
+    for point in wing:
+     var mark=at+(point*Vector2(side,1)).rotated(turn)*size
+     points.append(Vector3(mark.x,mark.y,face*.020))
+    for point in range(1,points.size()-1):
+     triangle(ink,points[0],points[point],points[point+1],tint)
+ ink_mesh(scenery,paper,ink,"MothImpressions")
 
 static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_draw: bool):
  var tile=Winch.point(site.opens_tile)
@@ -376,6 +400,15 @@ static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_
  door.rotation.y=atan2(step.x,step.y)-.30
  door.set_meta("draw_from",Winch.point(site.position))
  door.set_meta("scouting_tile",tile)
+ build_door_leaf(scenery,door,opened,can_draw,site.id=="compositor_door")
+ if can_draw and not opened:
+  var approaches=[Winch.point(site.position)]
+  if site.get(Winch.TWO_SIDED_DOOR,false):approaches.append(Winch.door_end(site))
+  for approach in approaches:
+   var well=inkwell(scenery,parent,Vector3(approach.x-.27,.024,approach.y-.21),.55)
+   well.set_meta("scouting_tile",approach)
+
+static func build_door_leaf(scenery,door: Node3D,opened: bool,can_draw: bool,moths: bool):
  var paper=Node3D.new();paper.name="PaperFold";door.add_child(paper);paper.rotation.x=DOOR_LEAN
  var panel=scenery.block(paper,Vector3(0,.34,0),Vector3(.87,.68,.035),Color("a9868e"))
  panel.name="PaperLeaf"
@@ -391,12 +424,34 @@ static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_
   if opened:
    paper.rotation.x=-PI*.5
    scenery.block(door,Vector3(0,.014,-.31),Vector3(.88,.023,.35),Color("b78367"))
- if can_draw and not opened:
-  var approaches=[Winch.point(site.position)]
-  if site.get(Winch.TWO_SIDED_DOOR,false):approaches.append(Winch.door_end(site))
-  for approach in approaches:
-   var well=inkwell(scenery,parent,Vector3(approach.x-.27,.024,approach.y-.21),.55)
-   well.set_meta("scouting_tile",approach)
+ if moths:moth_impressions(scenery,paper)
+
+static func nearby_door(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var result={}
+ var radius_squared=14.5
+ var level=game.info()
+ for site in level.get("site_scenes",[]):
+  if not Winch.paper_door(level,site):continue
+  var tile=Winch.point(site.opens_tile)
+  var offset=Vector2(tile)-midpoint
+  var distance=offset.length_squared()
+  if distance>radius_squared or not game.Fog.known(game,tile):continue
+  radius_squared=distance
+  var lateral=offset.dot(axis)
+  var side=-1.0 if lateral<0.0 else 1.0
+  result={"id":site.id,"x":clampf(absf(lateral)*2.4,3.0,8.1)*side,
+   "opened":game.terrain(tile)!="#","can_draw":game.trials.flags.engineering}
+ return result
+
+static func arena_door(scenery,parent: Node3D,at: Vector3,look: Dictionary):
+ var door=Node3D.new();door.name="ArenaPaperDoor_"+look.id;parent.add_child(door)
+ door.position=at;door.scale=Vector3.ONE*4.55
+ door.rotation.y=.27 if look.x<0.0 else -.22
+ build_door_leaf(scenery,door,look.opened,look.can_draw,look.id=="compositor_door")
+ var wall=SurfaceTool.new();wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+ paper_wall(wall,Vector3(-.91,0,-.11),Color("866378"))
+ paper_wall(wall,Vector3(.91,0,-.11),Color("a27b89"))
+ ink_mesh(scenery,door,wall,"FoldedSides")
 
 static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,skip_requested: Callable):
  var door=parent.get_node_or_null("PaperDoor_"+site.id)
@@ -885,7 +940,7 @@ static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable)
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF,door={}):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
@@ -916,6 +971,7 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
    var x=-25.0+index*3.35+(index*17%7-3)*.23+row*.92
    if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.9:continue
    if is_finite(clasp_x) and absf(x-clasp_x)<3.1:continue
+   if not door.is_empty() and row==0 and absf(x-door.x)<3.9:continue
    var point=center+Vector3(x,0,forest_edge-row*3.9-(index*7+row*3)%6*.41)
    var tint=Color("3e584c").lerp(Color("7c8275"),row*.4).lightened((index%5)*.027)
    var delay=(2-row)*.10+(index%3)*.04
@@ -930,6 +986,7 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
    keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
   stronghold_court(scenery,parent,center,gate_side,is_finite(clasp_x))
+ if not door.is_empty():arena_door(scenery,parent,center+Vector3(door.x,.018,-9.4 if ink_bridge else -5.75),door)
  if crossing.get("promised",false):
   ink_inscription(parent,crossing.name,center+Vector3(0,.023,-1.40),5.6)
  else:
