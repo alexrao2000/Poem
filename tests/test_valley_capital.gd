@@ -103,6 +103,7 @@ func verify_countermarch(edition: Dictionary):
  legacy.authoring_signature="0b6397c2994956c00f5a46052ec2b8815fbf17981140fa900ccd4c8c7a5620ae"
  legacy.chapters[25].enemies[0].ai="guard"
  legacy.chapters[25].site_scenes=legacy.chapters[25].site_scenes.filter(func(site):return site.id!="abbey_medicine")
+ legacy.chapters[25].erase("opening_supply_raids")
  var old=Rules.new(legacy);Draft.prepare_playtest(old,edition.settings,25,69517,0);old.start_battle()
  var migrated=Rules.new(edition.content)
  assert(migrated.import_code(old.export_code("battle"))=="battle")
@@ -164,6 +165,7 @@ func verify_diverted_outriders(app,edition: Dictionary):
  previous.authoring_signature="2fff24639ad9650d09428b5d31fb2788c0203d9d0b03d2c0085af280fe88a3dd"
  previous.chapters[chapter].erase("reserve_routes")
  previous.chapters[chapter].site_scenes=previous.chapters[chapter].site_scenes.filter(func(site):return site.id!="abbey_medicine")
+ previous.chapters[chapter].erase("opening_supply_raids")
  var old=Rules.new(previous);Draft.prepare_playtest(old,edition.settings,chapter,22727,0)
  old.trials.flags.hard_campaign=true;old.story_seen.append(raid);old.start_battle()
  var migrated=Rules.new(edition.content)

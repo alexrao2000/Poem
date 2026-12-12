@@ -38,7 +38,11 @@ static func raid_turn(game,site: Dictionary,from_camp=false) -> int:
     var pending=game.enemy_waves.find_custom(func(order):return order.unit.name==post.raider)
     if pending>=0:arrival=int(game.enemy_waves[pending].turn)
   if game.trials.flags.reserve_pause and wave.get("phase","")=="enemy":arrival+=1
- return maxi(arrival,game.raid_order_turn(int(post.turn),from_camp))
+ var alternate_order=level.get("opening_supply_raids",{}).get(site.id,{})
+ var order_turn=int(post.turn)
+ if not alternate_order.is_empty() and (alternate_order.token in game.story_seen)==alternate_order.seen:
+  order_turn=int(alternate_order.turn)
+ return maxi(arrival,game.raid_order_turn(order_turn,from_camp))
 
 static func holder_order(game,unit: Dictionary) -> Dictionary:
  if unit.team!="enemy" or not game.trials.flags.supply_raids:return {}

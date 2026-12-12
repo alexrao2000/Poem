@@ -1215,21 +1215,26 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		var before_engine_anchors="a93041f5694e35c84cfa16a0082e393c6a9ced7eb7611d18c9da10fc6ece823e"
+		var finale_index=draft.index_for("council_roads")
+		var old_finale_fields=["opening_supply_raids"]
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
 		roads_between_template.content.battle_revisions={
 			"794ae2b1622076fd1f9ba45281c91f87b3ff30ae8713904e5637b42369154fc6":{
-				"chapter":draft.index_for("council_roads"),
+				"chapter":finale_index,"remove":old_finale_fields,
 				"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/council_table_legacy.json"))}}
 		var council_table_30x20={
-			"chapter":draft.index_for("council_roads"),
+			"chapter":finale_index,"remove":old_finale_fields,
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/council_table_30x20.json"))}
 		for signature in ["c648b1d5fe6a947427bbb1a6c0b99db2296fe580bfc7b80d8c1f599bd7dad730","cbaf547bce852b25ac64c6c65c960acacc868c34f0afba7240720dbfd5a94634"]:
 			roads_between_template.content.battle_revisions[signature]=council_table_30x20
-		var finale_index=draft.index_for("council_roads")
+		var before_infirmary_order={
+			"chapter":finale_index,"fields":{},"remove":old_finale_fields}
+		for signature in ["22ee987e535cadc3b04a3d3478464796eaa6fbb813ebf0a7ef6d8df358061e32","9729a744af67275db7570e6fe4d7d54b458a307832159f90d1e147c06c532532"]:
+			roads_between_template.content.battle_revisions[signature]=before_infirmary_order
 		var finale=roads_between_template.content.chapters[finale_index]
 		var before_abbey_post="7bb48f48120f19bcfe356c9c35cf3cb93a3163939203ea8eb3ac748200652cf1"
 		var finale_without_medicine=finale.site_scenes.filter(func(site):return site.id!="abbey_medicine")
-		var finale_revision={"chapter":finale_index,"fields":{"site_scenes":finale_without_medicine}}
+		var finale_revision={"chapter":finale_index,"fields":{"site_scenes":finale_without_medicine},"remove":old_finale_fields}
 		for signature in [before_abbey_post]+Rules.PRIOR_BATTLE_LAYOUTS[before_abbey_post]:
 			roads_between_template.content.battle_revisions[signature]=finale_revision
 		var bent_mile_legacy={
@@ -1369,6 +1374,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("196152a3e60494512829aae2de1bf0043352d20e593e8721596ac6ce93dce84a")
 		roads_between_template.content.prior_charter_signatures.push_front("7d00a5c28199db8606c23bb79a44e3cec2ac085a226cd69fe2f8e07f9299f608")
 		roads_between_template.content.prior_charter_signatures.push_front("881c0c108bc610750c89538c6b0ca466334697ecfaa753e467da7c19eacd9c2d")
+		roads_between_template.content.prior_charter_signatures.push_front("c81d76963594b16c6c4622305ebd0816789fdcc94679448dccaef134934f05f6")
 		roads_between_template.content.prior_charter_signatures.push_front("45f78d93425cda4691563e8a68dce544f21d7d79a47e0dcce443923b6d451e15")
 		roads_between_template.content.prior_charter_signatures.push_front("ba534a81d6a716d540bad73aeebc30234038cae8cf592fbccf9c713a05e69e22")
 		roads_between_template.content.prior_charter_signatures.push_front("6429668e5924ddc6c101ef60df4d3f5bb093aa1c71c3a3868824df31486a2090")

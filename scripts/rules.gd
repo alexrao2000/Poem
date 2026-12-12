@@ -1912,6 +1912,8 @@ func layout_data() -> Array:
 		result.append({"current_surge":info().flood})
 	if info().has("opening_hazard"):
 		result.append({"opening_hazard":info().opening_hazard,"schedule":info().flood})
+	if info().has("opening_supply_raids"):
+		result.append({"opening_supply_raids":info().opening_supply_raids})
 	var escort_ferries=Ferries.escort_sites(info())
 	if not escort_ferries.is_empty():result.append({"escort_ferries":escort_ferries})
 	if info().get("presentation","")=="valley_table":

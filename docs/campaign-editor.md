@@ -190,6 +190,8 @@ Choose the **Road** environment and **Bent Mile** scenery for a weigh station an
 
 On a battlefield or tactical atlas, open **Story → Tile events** and enable **Place a supply post under threat**. Set its name and earliest enemy phase, and pick a mobile, named enemy present on all difficulties. **Reinforcements wait on arrival** delays attacks and raids until the following enemy phase. Give the post its own tile and a walkable route from both sides. The post can use the same **Refill the visiting ally’s field tonics** and dialogue settings as other tile scenes. **Battlefield consequences** can respond to securing the post or to an enemy raid.
 
+In an opening **Battlefield consequence**, select a post under **Change Supply Raid** and set its **Alternate Raid Phase**. The new date applies when the earlier event matches. The war council and terrain card show the resulting date after retry pressure and the raider’s arrival are taken into account. Choose **None** to restore the post’s regular schedule.
+
 Enable **Place a field armory** on its own accessible tile. Give the armory a name, set a price from one to five forge ingots, and choose up to four distinct specialty weapons or staves. The site dialogue plays when a recruit buys an item. Use **Battlefield consequences** to let the purchase affect later scenes. Turn on **Field armories** and **Supply convoy and trading** in Rules before playtesting the shop.
 
 To conceal an armory, make a dialogue-only tile event on a different reachable square. Select that event under **Reveal Armory After Reading**. The chest, map entry, and **Visit** command appear once an ally finishes an action and reads the clue. Choose **Always available** for a shop players can visit as soon as they reach it.

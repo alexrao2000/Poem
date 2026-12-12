@@ -3217,6 +3217,12 @@
           {"speaker": "narrator", "text": "Marta’s correction reaches the surgeons before they put their first cart in the ford. The lead surgeon puts a pole down and finds water above the axle. He turns the chests back to the high road."},
           {"speaker": "lyra", "text": "Give the bridge watch the same reading. If they’re all coming by the high road, it will be the sixth bell before the first cart gets here."}
         ]},
+        {"at": "opening", "chapter": "archive", "event": "infirmary_ledger", "seen": true,
+          "supply_raid": {"site": "abbey_medicine", "turn": 5},
+          "lines": [
+            {"speaker": "narrator", "text": "The infirmarian compares his list with the abbey’s collection order. The same patients appear on both sheets. Some were due to lose their bottles at the third bell and wait till dark for the same dose."},
+            {"speaker": "lyra", "text": "Write the real hours on the door. Tell the north company they’ll have to wait for the fifth bell. Give the runners anything that has a name beside it."}
+          ]},
         {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "bridge_name": "Reed carters’ bridge", "lines": [
           {"speaker": "narrator", "text": "At Reed, a carter lays the copper proof on the bank and feels for the beam sockets with his thumb. By dawn the cart bridge is back over the west channel."},
           {"speaker": "lyra", "text": "Cross there for the north bank. Leave the old bridge free for the wagons."}

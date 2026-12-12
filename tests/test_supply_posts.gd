@@ -8,6 +8,8 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const PREVIOUS="13a35f35615a2d036f8ea4591d3ac85e4057bf35717adc265f41ec5104f9772f"
 const BEFORE_ABBEY_POST="91f418d72328745453b7df9d3fb9fe7bf30d21536406bb1465fa02fba55efbe3"
 const BEFORE_ABBEY_LAYOUT="7bb48f48120f19bcfe356c9c35cf3cb93a3163939203ea8eb3ac748200652cf1"
+const BEFORE_INFIRMARY_ORDER="c81d76963594b16c6c4622305ebd0816789fdcc94679448dccaef134934f05f6"
+const BEFORE_INFIRMARY_LAYOUT="22ee987e535cadc3b04a3d3478464796eaa6fbb813ebf0a7ef6d8df358061e32"
 
 func _initialize():call_deferred("run")
 
@@ -89,6 +91,7 @@ func run():
  verify_retry_orders(canon.content,draft.index_for("witness"))
  verify_retimed_raider(draft,index)
  verify_abbey_medicine(canon,draft.index_for("council_roads"),editor)
+ verify_infirmary_raid_order(canon,draft.index_for("council_roads"),editor)
  panel.free();await Shutdown.dispose(app)
  print("PASS: supply post raids honor the experiment, plan and commit a real enemy move, persist the first outcome, branch the next opening, and round trip editor changes")
  quit()
@@ -173,6 +176,7 @@ func verify_abbey_medicine(canon: Dictionary,index: int,editor):
  var previous=content.duplicate(true)
  previous.authoring_signature=BEFORE_ABBEY_POST
  previous.chapters[index]=previous.chapters[index].merged(previous.battle_revisions[BEFORE_ABBEY_LAYOUT].fields,true)
+ previous.chapters[index].erase("opening_supply_raids")
  var dry=battles(previous,index,true)
  assert(dry.layout_signature()==BEFORE_ABBEY_LAYOUT and resumed.import_code(dry.export_code("battle"))=="battle")
  assert(resumed.SupplyPosts.sites(resumed.info()).is_empty() and resumed.trials.flags.supply_raids)
@@ -192,3 +196,74 @@ func verify_abbey_medicine(canon: Dictionary,index: int,editor):
  assert(imported.decode(editor.draft.encode()).is_empty() and imported.playtest_problem(index).is_empty())
  panel.free()
  print("PASS: the North saddle reaches the medicine on the Council War Table, both owners shape the closing, the outcomes save and recall, and earlier active finales keep their original sites")
+
+func verify_infirmary_raid_order(canon: Dictionary,index: int,editor):
+ var content=canon.content
+ var take=preload("res://scripts/debug_experiments.gd")
+ var archive=Rules.new(content)
+ assert(take.start(archive,"archive_infirmary",73))
+ var nell=archive.at(Vector2i(28,14))
+ var ledger=archive.info().site_scenes.filter(func(site):return site.id=="infirmary_ledger")[0]
+ assert(nell.id=="nell" and archive.move_unit(nell,Vector2i(29,14)) and archive.wait_unit(nell))
+ archive.complete_site_scene(ledger)
+ var token=archive.site_scene_token(ledger)
+ assert(token in archive.story_seen)
+ archive.chapter=index
+ var post=archive.SupplyPosts.sites(archive.info())[0]
+ assert(medicines_order(canon,index,archive))
+ assert(archive.SupplyPosts.raid_turn(archive,post,true)==5)
+ archive.story_seen.erase(token)
+ assert(not medicines_order(canon,index,archive) and archive.SupplyPosts.raid_turn(archive,post,true)==3)
+
+ var game=Rules.new(content)
+ assert(take.start(game,"council_infirmary_order",73))
+ var raider=game.at(Vector2i(21,6))
+ game.begin_enemy_phase()
+ var planner=Tactics.new()
+ assert(planner.plan(game,raider).action!="supply_raid" and game.SupplyPosts.state(game,post)=="pending")
+ assert(game.SupplyPosts.raid_turn(game,post)==5)
+ game.raid_head_start=1
+ assert(game.SupplyPosts.raid_turn(game,post)==4)
+ game.raid_head_start=0
+ var resumed=Rules.new(content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.SupplyPosts.raid_turn(resumed,post)==5)
+ game.next_player_turn()
+ game.turn=5;game.begin_enemy_phase()
+ var order=planner.plan(game,raider)
+ assert(order.action=="supply_raid" and order.position==Vector2i(18,7))
+ planner.apply_plan(game,raider,order)
+ assert(game.SupplyPosts.state(game,post)=="raided")
+
+ var previous=content.duplicate(true)
+ previous.authoring_signature=BEFORE_INFIRMARY_ORDER
+ previous.chapters[index].erase("opening_supply_raids")
+ var old=battles(previous,index,true);old.story_seen.append(token)
+ assert(old.layout_signature()==BEFORE_INFIRMARY_LAYOUT)
+ assert(resumed.import_code(old.export_code("battle"))=="battle")
+ assert(resumed.layout_signature()==BEFORE_INFIRMARY_LAYOUT and resumed.SupplyPosts.raid_turn(resumed,post)==3)
+ resumed.new_campaign()
+ resumed.chapter=index;resumed.story_seen.append(token)
+ resumed.start_battle()
+ assert(resumed.SupplyPosts.raid_turn(resumed,post)==5)
+
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.selected=index
+ var chapter=editor.draft.data.chapters[index]
+ var row_index=chapter.outcomes.find_custom(func(beat):return beat.has("supply_raid"))
+ editor.build_outcomes(panel,chapter)
+ var picker=panel.find_child("OutcomeSupplyRaid%d"%row_index,true,false)
+ var turn=panel.find_child("OutcomeSupplyRaidTurn%d"%row_index,true,false)
+ assert(picker.get_selected_metadata()=="abbey_medicine" and turn.value==5)
+ turn.value=6
+ var copy=Draft.new()
+ assert(copy.decode(editor.draft.encode()).is_empty() and copy.playtest_problem(index).is_empty())
+ assert(copy.compile().content.chapters[index].opening_supply_raids.abbey_medicine.turn==6)
+ turn.value=chapter.level.site_scenes.filter(func(site):return site.id==post.id)[0].supply_post.turn
+ assert(editor.draft.playtest_problem(index).ends_with("Choose a different raid phase for the supply post."))
+ picker.select(0);picker.item_selected.emit(0)
+ assert(not chapter.outcomes[row_index].has("supply_raid") and editor.draft.playtest_problem(index).is_empty())
+ panel.free()
+ print("PASS: the Archive ledger moves the Council War Table raid from three to five, still applies retry pressure, round-trips authoring, and preserves the original order on older active finales")
+
+func medicines_order(canon: Dictionary,index: int,game: Rules) -> bool:
+ return Draft.Outcomes.lines(canon.story,index,"opening",game.story_seen).any(func(line):return "real hours on the door" in line.text)

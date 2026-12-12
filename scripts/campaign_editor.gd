@@ -38,7 +38,7 @@ const GOLD=Color("896937")
 const STORY_LINK_EFFECTS={
  "bridge":"Crossing","ferry":"Ferry","signal":"Signal lamp","cache":"Chest supplies",
  "prisoner":"Detention","reserve_route":"Reserve orders","hazard_turn":"Hazard timing",
- "approach":"Deployment approach","truce":"Ceasefire","guard":"Local company",
+ "approach":"Deployment approach","truce":"Ceasefire","guard":"Local company","supply_raid":"Supply raid",
 }
 var draft: RefCounted
 var library: RefCounted
@@ -2337,6 +2337,7 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      cache.name="OutcomeCache"+str(index)
      for number in cache.item_count:cache.set_item_text(number,names[cache.get_item_metadata(number)])
      field_label(panel,"Stock chest at deployment",cache)
+    build_outcome_supply_raid(panel,record,beat,index)
     var prisoners=Draft.Rules.Civilians.holding_sites(record.level)
     if not prisoners.is_empty() or beat.has("prisoner"):
      var names={"":"None"}
@@ -2426,6 +2427,34 @@ func build_reserve_route(panel: VBoxContainer,record: Dictionary,beat: Dictionar
   var position=spin(route.position[axis],0,dimensions[axis]-1,func(value):route.position[axis]=int(value);changed())
   position.name="OutcomeReserveTile_%d_%d"%[index,axis]
   field_label(coordinates,"Arrival X" if axis==0 else "Arrival Y",position)
+
+func build_outcome_supply_raid(panel: VBoxContainer,record: Dictionary,beat: Dictionary,index: int):
+ var posts={}
+ for site in Draft.Rules.SupplyPosts.sites(record.level):posts[site.id]=site.supply_post
+ var order=beat.get("supply_raid",{})
+ if posts.is_empty() and order.is_empty():return
+ var current=order.get("site","")
+ var options=[""]+posts.keys()
+ if current not in options:options.append(current)
+ var picker=choice(options,current,func(value):
+  if value.is_empty():beat.erase("supply_raid")
+  else:
+   var original=int(posts[value].turn)
+   beat.supply_raid={"site":value,"turn":original+1 if original<99 else 98}
+  build_outcomes(panel,record);changed())
+ picker.name="OutcomeSupplyRaid%d"%index
+ picker.clip_text=true;picker.fit_to_longest_item=false
+ picker.set_item_text(0,"None")
+ for i in range(1,options.size()):
+  var post=posts.get(options[i],{})
+  picker.set_item_text(i,post.get("name","Missing supply post"))
+  picker.set_item_disabled(i,post.is_empty())
+ field_label(panel,"Change Supply Raid",picker)
+ if order.is_empty():return
+ var turn=spin(order.turn,1,99,func(value):order.turn=int(value);changed())
+ turn.name="OutcomeSupplyRaidTurn%d"%index
+ turn.tooltip_text="Enemy phase when this raid order takes effect. Retry pressure and the raider’s arrival still apply."
+ field_label(panel,"Alternate Raid Phase",turn)
 
 func build_forward_approach(panel: VBoxContainer,record: Dictionary,beat: Dictionary,index: int):
  var authored=beat.get("approach",{})
