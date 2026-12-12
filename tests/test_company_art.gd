@@ -13,6 +13,7 @@ const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 const Reins=preload("res://scripts/mounted_reins.gd")
 const BowFit=preload("res://tests/test_authored_bow.gd")
+const Capes=preload("res://scripts/character_cape.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const PreviewAction=preload("res://scripts/preview_action.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
@@ -171,6 +172,13 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(("RheaGold" in fabric)==base and layer.identity.cloak.anchor.visible)
   assert("CopperHair" in hair and "RheaGold" in hair)
   if base:assert("Steel" in fabric and "LinenSeam" in fabric and "Jewel" in fabric)
+  var cape=layer.identity.cloak.cloth
+  assert(cape.mesh==Capes.mesh("officer") and cape.mesh.get_aabb().size.y<Capes.mesh("forked").get_aabb().size.y)
+  assert(cape.material_override.get_shader_parameter("cape_trim")==Color("8e7254").lightened(.10))
+  assert(cape.material_override.get_shader_parameter("cloth_floor_enabled"))
+  for sample in range(13):
+   var shoulder=float(sample)/12.0
+   assert(Capes.point("officer",shoulder,0.0)==Capes.point("forked",shoulder,0.0))
   assert(actor.poses.windup.clip==Cut.CLIP and is_equal_approx(actor.poses.windup.duration,.42))
  if id=="sera":
   var base=unit.get("promotion","").is_empty()

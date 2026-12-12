@@ -103,7 +103,7 @@ func build(parent,u,p) -> Node3D:
  if u.weapon=="bow":
   preload("res://scripts/quiver_visuals.gd").build(self,torso,leather,gold)
  var cape=joint(torso,"Cape",Vector3(0,.35,.12));actor.register_bone("Cape",cape)
- cape_surface(cape,cape_color,company,gold,Capes.cut_for(u.job,appearance.get("cape_cut","")))
+ cape_surface(cape,cape_color,company,Color(appearance.get("cape_thread",gold)),Capes.cut_for(u.job,appearance.get("cape_cut","")))
  if company and u.id=="ivo" and str(u.get("promotion","")).is_empty():
   preload("res://scripts/warden_stole.gd").add(self,torso,Transform3D(Basis(Vector3.UP,PI),Vector3(0,.49,0)),cape_color,false)
  if company and u.id=="sera":

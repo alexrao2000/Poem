@@ -133,7 +133,9 @@ func configure_identity(id: String,commander: Dictionary={},personal_look: Dicti
  neck_material.set_shader_parameter("tint",skin);neck_material.set_shader_parameter("dye_mode",3)
  neck_material.set_shader_parameter("reference_luma",reference_luma(neck_mesh,0,source_skin.albedo_texture,3))
  neck_material.set_meta("identity",id);neck_material.set_meta("dye_mode",3);neck.material_override=neck_material;painted_materials.append(neck_material)
- cloak=preload("res://scripts/authored_cloak.gd").new();cloak.name="CloakDriver";add_child(cloak);cloak.configure(model,rig,painter,appearance,cloak_cut,enemy_job.is_empty())
+ cloak=preload("res://scripts/authored_cloak.gd").new()
+ cloak.name="CloakDriver";add_child(cloak)
+ cloak.configure(model,rig,painter,appearance,appearance.get("cape_cut",cloak_cut),enemy_job.is_empty())
  if id=="sera" and enemy_job.is_empty():fit_feather_clasp(rig,painter)
  if id=="ivo" and enemy_job.is_empty() and promotion_unit.is_empty():fit_warden_stole(rig,painter,Color(appearance.cape))
  if mantle_enabled and promotion_unit.is_empty():

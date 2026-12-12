@@ -31,7 +31,8 @@ func run():
  for recruit in game.roster:
   var unit=recruit.duplicate(true);unit.team="player"
   var actor=painter.build(stage,unit,Vector3.ZERO);actor.set_process(false);actor.pose_tween.kill()
-  assert(actor.bones.Cape.get_meta("cape_cut")==Fighters.Capes.cut_for(unit.job),"The actual recruit uses its class-specific cloak silhouette")
+  var personal=painter.profiles[unit.id].appearance.get("cape_cut","")
+  assert(actor.bones.Cape.get_meta("cape_cut")==Fighters.Capes.cut_for(unit.job,personal),"The actual recruit uses its fitted cloak silhouette")
   assert(actor.cape_motion.surfaces.size()==2,"Each cape binds fabric and outline after batching")
   var cloth=actor.cape_motion.surfaces[0];var ink=actor.cape_motion.surfaces[1]
   assert(cloth.next_pass==ink and ink!=painter.Outline.material())
@@ -79,7 +80,7 @@ func run():
  for frame in range(3):await process_frame
  assert(held.cape_motion.surfaces[0].get_shader_parameter("cloth_clock")>frozen,"Cloth resumes with the restored actor")
  stage.queue_free();await process_frame
- print("PASS: five distinct shared cloak cuts, exposed ranger quivers, 24 independently animated cape pairs, 48 promoted and eight enemy embroidery bindings, transparent sparse mipmapped marks, contrasting thread, anchored geometry, bounded motion, matching fabric/outline clocks, idle settling and local hit-stop restoration")
+ print("PASS: six distinct cloak cuts, exposed ranger quivers, 24 independently animated cape pairs, 48 promoted and eight enemy embroidery bindings, transparent sparse mipmapped marks, contrasting thread, anchored geometry, bounded motion, matching fabric/outline clocks, idle settling and local hit-stop restoration")
  quit()
 
 func verify_cuts():
@@ -87,7 +88,8 @@ func verify_cuts():
  for cut in Fighters.Capes.CUTS:
   var mesh=Fighters.Capes.mesh(cut);assert(mesh==Fighters.Capes.mesh(cut),"Each original cut shares immutable geometry across the roster")
   var arrays=mesh.surface_get_arrays(0);var vertices=arrays[Mesh.ARRAY_VERTEX];var normals=arrays[Mesh.ARRAY_NORMAL];var uv=arrays[Mesh.ARRAY_TEX_UV]
-  assert(vertices.size()==216,"Distinct cape cuts retain the existing 72-triangle budget")
+  var triangles=288 if cut=="officer" else 72
+  assert(vertices.size()==triangles*3,"Keep shared class cuts at 72 triangles and bound the officer drape's denser folds")
   assert(vertices.to_byte_array() not in shapes,"Class cuts differ in geometry rather than only metadata or palette");shapes.append(vertices.to_byte_array())
   for i in range(0,vertices.size(),3):
    var cross=(vertices[i+1]-vertices[i]).cross(vertices[i+2]-vertices[i])
