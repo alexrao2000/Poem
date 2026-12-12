@@ -5,6 +5,7 @@ const Commanders=preload("res://scripts/commanders.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Ground=preload("res://scripts/map_ground.gd")
 const Surface=preload("res://scripts/map_surface.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 
@@ -137,11 +138,30 @@ func check_valley_backdrop(scenery,world: Node3D,game):
    for site in arena.get_children().filter(func(node):return str(node.name).begins_with("ArenaLandmark") or str(node.name).begins_with("ArenaTree") or node.name in ["CinderfordMill","CinderfordMarketStall"]):
     assert(absf(site.position.x-35.0)>water_width*.5)
   arena.free()
+ var meadow={ "x":8,"y":5 }
+ var other_bank={ "x":11,"y":5 }
+ for side in [-1.0,1.0]:
+  var context=scenery.combat_context(game,meadow,other_bank,side)
+  var control: Image=context.cinderford_ground
+  assert(control.get_pixelv(Ground.NEIGHBORHOOD_RADIUS)==Ground.WEIGHTS[0])
+  var roadside=Ground.NEIGHBORHOOD_RADIUS+Vector2i(0,roundi(-3.0*side))
+  assert(control.get_pixelv(roadside)==Ground.WEIGHTS[1])
+  var arena=Node3D.new();root.add_child(arena);arena.position=Vector3(10,0,8)
+  scenery.battle_landscape(arena,Vector3(35,0,0),context)
+  var paint=arena.get_node("ArenaGround").material_override
+  var weights: ImageTexture=paint.get_shader_parameter("surface_weights")
+  assert(weights.get_image().get_pixelv(roadside)==Ground.WEIGHTS[1])
+  var can_land: Callable=arena.get_meta("arrow_ground_check")
+  assert(can_land.call(Vector3(45,0,8)) and not can_land.call(Vector3(45,0,8-3*side)))
+  for node in arena.get_children():node.free()
+  scenery.battle_landscape(arena,Vector3(35,0,0),{"environment":"village","terrain":"."})
+  assert(not arena.has_meta("arrow_ground_check"))
+  arena.free()
  var generic=Node3D.new();root.add_child(generic)
  scenery.battle_landscape(generic,Vector3.ZERO,{"environment":"village"})
  assert(generic.has_node("ArenaRidge0") and not generic.has_node("CinderfordRiverValley"))
  generic.free()
- print("PASS: Cinderford’s street and bridge carry the painted valley, working windmill, market and original river deck")
+ print("PASS: Cinderford’s painted valley, working mill, market, intact river deck and projected roads follow the tactical view")
 
 func verify_greywood(game,edition: Dictionary,medicine_delivered: bool):
  for chapter in [1,2]:

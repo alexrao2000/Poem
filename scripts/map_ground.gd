@@ -84,7 +84,7 @@ static func arena_material(surface: int,center: Vector3,atlas: Texture2D) -> Sha
 	result.set_shader_parameter("control_origin",Vector2(center.x,center.z)-Vector2(ARENA_CONTROL_RADIUS))
 	return result
 
-static func arena_neighborhood(game,midpoint: Vector2,axis: Vector2) -> Image:
+static func arena_neighborhood(game,midpoint: Vector2,axis: Vector2,theme="mountain") -> Image:
 	var size=NEIGHBORHOOD_RADIUS*2+Vector2i.ONE
 	var control=Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
 	var depth=Vector2(-axis.y,axis.x)
@@ -95,10 +95,16 @@ static func arena_neighborhood(game,midpoint: Vector2,axis: Vector2) -> Image:
 			var offset=Vector2(Vector2i(column,row)-NEIGHBORHOOD_RADIUS)
 			var tile=Vector2i((midpoint+(axis*offset.x+depth*offset.y)/2.6).round())
 			if not surfaces.has(tile):
-				surfaces[tile]=maxi(0,surface_for(game.terrain(tile),"mountain")) if bounds.has_point(tile) else 0
+				surfaces[tile]=maxi(0,surface_for(game.terrain(tile),theme)) if bounds.has_point(tile) else 0
 			var edge=(1.0-smoothstep(16.0,20.0,absf(offset.x)))*(1.0-smoothstep(9.0,12.0,absf(offset.y)))
 			control.set_pixel(column,row,WEIGHTS[0].lerp(WEIGHTS[surfaces[tile]],edge))
 	return control
+
+static func soft_neighborhood_floor(point: Vector3,control: Image,origin: Vector2) -> bool:
+	var pixel=Vector2i((Vector2(point.x,point.z)-origin).round())
+	if not Rect2i(Vector2i.ZERO,control.get_size()).has_point(pixel):return true
+	var weights=control.get_pixelv(pixel)
+	return weights.r+weights.b>weights.g+weights.a
 
 static func neighborhood_material(control: Image,center: Vector3,atlas: Texture2D) -> ShaderMaterial:
 	var result=blended_material(atlas,ImageTexture.create_from_image(control),0.0)

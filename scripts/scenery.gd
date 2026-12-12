@@ -1195,6 +1195,7 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   if not tabletop and field_setting=="standard" and game.info().get("place","")=="Cinderford":
    context.cinderford_valley=true
    context.lighting=CinderfordStream.VALLEY_LIGHT.merged(context.lighting,true)
+   if tile!="=":context.cinderford_ground=MapGround.arena_neighborhood(game,midpoint,axis,theme)
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
  if theme=="river" and not tabletop and field_setting=="standard" and game.info().get("place","")=="Reed Crossing":
   context.reed_flats=true
@@ -1699,6 +1700,7 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
 func battle_landscape(parent,center,context={}):
  if parent.has_meta("greywood_deck"):parent.remove_meta("greywood_deck")
  if parent.has_meta("arrow_landing_y"):parent.remove_meta("arrow_landing_y")
+ if parent.has_meta("arrow_ground_check"):parent.remove_meta("arrow_ground_check")
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
   cylinders.clear();cylinder_environment=theme
@@ -1783,6 +1785,12 @@ func battle_landscape(parent,center,context={}):
   CinderfordStream.bridge_arena(self,parent,center)
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
+  if context.has("cinderford_ground"):
+   var world_center=parent.to_global(center) if parent.is_inside_tree() else center
+   paint=MapGround.neighborhood_material(context.cinderford_ground,world_center,atlas)
+   if parent.has_meta("arrow_landing_y"):
+    var origin=paint.get_shader_parameter("control_origin")
+    parent.set_meta("arrow_ground_check",MapGround.soft_neighborhood_floor.bind(context.cinderford_ground,origin))
   if context.has("ravine_neighborhood"):
    paint=MapGround.neighborhood_material(context.ravine_neighborhood,center,atlas)
   if setting=="night_beacon":

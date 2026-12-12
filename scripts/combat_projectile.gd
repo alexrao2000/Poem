@@ -61,6 +61,7 @@ var axe_tip=Vector3.ZERO
 var axe_release_basis=Basis.IDENTITY
 var axe_has_release_basis=false
 var miss_floor=INF
+var soft_ground_at: Callable
 var settling=false
 
 func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_flight_trace=true) -> Tween:
@@ -161,14 +162,17 @@ func finish_flight(miss: bool):
  if not miss or kind!="bow" or not is_finite(miss_floor) or global_position.y<=miss_floor or forward.is_zero_approx():
   queue_free()
   return
- settling=true
- set_process(false)
  var start=global_position
  var distance=clampf((start.y-miss_floor)*1.13,.62,1.72)
  var step=forward.normalized()*distance
  var shoulder=start+step*.64-Vector3.UP*.045
  var landing=start+step
  landing.y=miss_floor-.025
+ if soft_ground_at.is_valid() and not soft_ground_at.call(landing):
+  queue_free()
+  return
+ settling=true
+ set_process(false)
  var settle=create_tween()
  settle.tween_method(func(weight):
   var incoming=start.lerp(shoulder,weight)

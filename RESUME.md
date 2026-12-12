@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Follow Cinderford’s roads into combat.** The streets and grassy verges now follow the tiles around the exchange when the camera cuts to the arena. Sera’s missed arrow can still plant in the grass. A miss over paving keeps flying. [Compare the same draw before and after](build/review/cinderford-closeup-paths/cinderford-roads.jpg) or [import the Cinderford position](build/review/arrow-landings/shot-in-the-grass.txt).
+
 - **The cart at Cinderford.** The village cart now sits at an angle beside the combat lane. Its oak boards, iron straps and wheel collars are shared with the map wagons and mill blockade. [See it during Sera’s draw](build/review/cart-detail/cinderford-cart.jpg) or [import the Cinderford position](build/review/arrow-landings/shot-in-the-grass.txt).
 
 - **See where a missed arrow lands.** On the grass at Cinderford, Sera’s arrow clears the defender and plants in the ground before the counterattack. [See the arrow beside the Sun sworn](build/review/arrow-landings/arrow-in-the-grass.jpg), [watch the complete exchange](build/review/arrow-landings/shot-in-the-grass.mp4), or [import the position](build/review/arrow-landings/shot-in-the-grass.txt).
