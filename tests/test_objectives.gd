@@ -81,6 +81,7 @@ func run():
  await verify_defense(app,viewport)
  await verify_second_watch(app,viewport)
  await verify_deployment_routes(app,viewport)
+ await verify_standard_flags(app)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d chapter layouts and 72 Debug status layouts, separate chapter and phase plates at 720 pixels, inset text and readable palette; exact objective descriptions, phase counters, attack contact ordering and both survival finishes"%layouts)
  quit()
@@ -269,6 +270,42 @@ func verify_deployment_routes(app,viewport: SubViewport):
  picker.select(0);picker.item_selected.emit(0)
  assert(not legend.visible and editor.grid.deployment_costs.is_empty())
  print("PASS: deployment routes compare class terrain, flying over water, indoor footing and opening weather without editing the draft")
+
+func verify_standard_flags(app):
+ var draft=Draft.new();draft.load_second_watch_template()
+ var game=Rules.new(draft.compile().content)
+ game.info().fog_enabled=true
+ game.trials.flags.fog=true
+ game.start_battle()
+ var north=game.objective_position();var south=Vector2i(6,7)
+ var road=game.info().map[north.y]
+ game.info().map[north.y]=road.left(north.x)+"o"+road.substr(north.x+1)
+ app.game=game;app.make_map(false,{north:true})
+ var poles=app.world.get_node("FieldStandards")
+ var marker=poles.get_node("Standard_6_4")
+ for old in app.world.find_children("WindStandard*","Node3D",false,false):
+  assert(Vector2(old.position.x,old.position.z).distance_to(Vector2(north))>.65)
+ assert(marker.claim=="unheld" and is_equal_approx(marker.flag.position.y,marker.LOWERED))
+ assert(not poles.has_node("Standard_6_7"))
+ var lyra=game.at(Vector2i(5,4))
+ assert(game.move_unit(lyra,north))
+ app.refresh_pieces({north:true,south:true})
+ var second=poles.get_node("Standard_6_7")
+ assert(marker.claim=="player" and second.claim=="unheld")
+ assert(marker.flag.cloth.mesh==second.flag.cloth.mesh and marker.flag.material!=second.flag.material)
+ await marker.hoist.finished
+ assert(is_equal_approx(marker.flag.position.y,marker.RAISED))
+ lyra.hp=0
+ var enemy=game.living("enemy")[0];enemy.x=north.x;enemy.y=north.y
+ app.refresh_pieces({south:true})
+ assert(not marker.visible and marker.claim=="player")
+ app.refresh_pieces({north:true,south:true})
+ assert(marker.visible and marker.claim=="enemy")
+ assert(is_equal_approx(marker.flag.position.y,marker.RAISED) and second.claim=="unheld")
+ game.info().objective="rout"
+ app.refresh_pieces()
+ assert(poles.get_child_count()==0)
+ print("PASS: field flags reuse cloth meshes, hoist on a claim, hide enemy claims in fog, and clear when the objective changes")
 
 func verify_chain_release(app,viewport: SubViewport):
  for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:

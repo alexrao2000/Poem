@@ -461,7 +461,7 @@ func house(parent,p,scale_value=1.0,roof_variant=-1,warehouse=false,vented=false
   mesh(root,shrub,Vector3(x,.13,.78),Vector3(1,.8,1),detail_material(1))
  return root
 
-func landscape(parent,game):
+func landscape(parent,game,dynamic_objectives=false):
  cylinders.clear();cylinder_environment=""
  if game.info().get("presentation","")=="valley_table":
   Valley.build(parent,game,self)
@@ -477,6 +477,7 @@ func landscape(parent,game):
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
+ var objective_poles=game.marked_objective_tiles(game.info()) if dynamic_objectives else []
  if field_setting=="print_room" and game.Fog.supports_fog(game.info()):
   var cabinets=ArchiveCabinetSight.new()
   cabinets.configure(board)
@@ -657,7 +658,7 @@ func landscape(parent,game):
      for col in range(3):
       var stone=block(parent,p+Vector3((col-1)*.32+(.04 if row%2 else 0),.17+row*.28,0),Vector3(.3,.26,.7),Color.WHITE)
       stone.material_override=detail_material(3)
-   elif t=="o":
+   elif t=="o" and point not in objective_poles:
     if field_setting==CharterSteps.SETTING:
      CharterSteps.standard(self,parent,p+Vector3(.30,0,-.30),point==game.objective_position(),1.0)
     else:

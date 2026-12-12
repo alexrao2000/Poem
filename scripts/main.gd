@@ -76,6 +76,7 @@ var phase_banner_active=false
 var chapter_card_active=false
 var chapter_card_skip=false
 const ValleyBattle=preload("res://scripts/world_map_battle.gd")
+const FieldStandard=preload("res://scripts/field_standard.gd")
 var valley_reveal_active=false
 var editor_reveal_close_pending=false
 var valley_reveal_skip=false
@@ -644,7 +645,7 @@ func make_map(change_score=true,presentation_sight=null):
 	world.set_meta("scheduled_snow",game.Snow.active(game))
 	world.set_meta("nightfall",game.Fog.nightfall(game))
 	world.set_meta("ink_blotting",game.trials.flags.ink_blotting)
-	scenery.landscape(world,game)
+	scenery.landscape(world,game,true)
 	game.Treasure.fixtures(scenery,world,game,map_height)
 	game.SupplyPosts.fixtures(scenery,world,game,map_height)
 	world.set_meta("supply_raids",game.trials.flags.supply_raids)
@@ -679,6 +680,8 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 	if tabletop:
 		ValleyBattle.update_standard_claims(world,game.mission_tiles(),first_occupants,scenery,game.local_companies())
 		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile,selected)
+	else:
+		FieldStandard.refresh(world,game,scenery,map_position,seen if limited else null)
 	for u in visible_units:
 		var tile=game.pos(u)
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)

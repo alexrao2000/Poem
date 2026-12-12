@@ -206,6 +206,8 @@ Place up to twelve deployment tiles per battle. The war council and section rall
 
 For a seize battle, use Extra standard in Battle to add more objectives. Win by holding every standard at once with standing allies. Right-click or press Backspace to remove an extra standard. The Battle grid, Positions screen, and war table show all required tiles. During battle, the objective shows how many are held. Press **G** to locate a single standard or cycle through several. Check campaign flags standards cut off from deployment.
 
+On the tactical field, the flag rises and changes color when a company takes the square. The neutral flag hangs lower. Fog hides the flag where the company has no current sight.
+
 In a commander battle, **Find commander [G]** jumps to a commander in sight and cycles through them when more than one is visible. The field chart marks the same positions. A commander hidden by fog keeps their position concealed until scouted.
 
 On a seize map, turn on **Defend the Standards** and set **Enemy Phases to Hold** to one, two, or three. Have a standing ally on every standard at the start and end of each enemy phase. A phase that starts or ends with a standard unheld resets progress. Action saves keep the phase in progress and the number already completed. Choose **Open drafts → Copy The Second Watch → Play chapter** to defend the Cinderford landing and ford through two phases.
