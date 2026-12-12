@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. The Yard watcher walks between the upper fold and the lamp. Read the loose names below the clasp. With Field surrender on, two allies can offer the wounded loose-leaf keeper a pass.",
+    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The Compositor’s Mothlight heals him on a damaging hit, even on a counter. Use a bow from three squares away or take the longer path south. Its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. The Yard watcher walks between the upper fold and the lamp. Read the loose names below the clasp. With Field surrender on, two allies can offer the wounded loose-leaf keeper a pass.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -163,7 +163,7 @@
         "lines": [
           {
             "speaker": "narrator",
-            "text": "Two small brushes lean toward the same fold. When one touches the paper, the other leaves a wet mark. The wall drops flat between them."
+            "text": "Two small brushes lean toward the same fold. When one touches the paper, the other leaves a wet mark. The wall drops flat. Along its crease are the wing prints of moths, pale where they took off, dark where they landed."
           },
           {
             "speaker": "lyra",
@@ -301,7 +301,7 @@
           8
         ],
         "job": "Arcanist",
-        "item": "gale",
+        "item": "mothlight",
         "ai": "sentry"
       },
       {
