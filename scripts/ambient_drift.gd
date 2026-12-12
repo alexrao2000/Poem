@@ -3,6 +3,8 @@ extends Node3D
 # Greywood rain leaves rings at the end of the same fall cycle.
 const THEMES=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine","snow"]
 const RIPPLE_DURATION=.22
+const PASS_SNOW_WIND=Vector2(.96,.28)
+const GUST_FREQUENCY=1.60
 static var unit_quad: QuadMesh
 static var appearances: Dictionary={}
 static var ripple_mesh: ArrayMesh
@@ -15,9 +17,11 @@ var elapsed=0.0
 var instance_buffer=PackedFloat32Array()
 var ripples: MultiMeshInstance3D
 var ripple_buffer=PackedFloat32Array()
+var snow_direction=Vector2.ZERO
 
-func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpour=false):
+func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpour=false,wind=Vector2.ZERO):
  name="AmbientDrift";extent=dimensions
+ snow_direction=wind
  match theme:
   "forest":kind="rain"
   "snow":kind="snow"
@@ -60,6 +64,7 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
   var offset=i*16
   var fixed_scale=Vector3.ONE*states[i].scale
   if kind=="wind":fixed_scale*=Vector3(1,.70,1)
+  elif kind=="snow" and not snow_direction.is_zero_approx():fixed_scale*=1.18
   write_basis(offset,Basis.from_euler(Vector3.ZERO).scaled(fixed_scale))
   instance_buffer[offset+12]=color.r
   instance_buffer[offset+13]=color.g
@@ -145,6 +150,14 @@ func particle_position(state: Dictionary,phase: float) -> Vector3:
  if kind=="rain":
   return Vector3((state.x+(phase-.5)*.044)*extent.x,.15+(1-phase)*(extent.y-.3),state.z*extent.z)
  if kind=="snow":
+  if not snow_direction.is_zero_approx():
+   var age=phase*state.life
+   # Integrate the common gust over each flake's own time in the air.
+   var gust=(cos((elapsed-age)*GUST_FREQUENCY)-cos(elapsed*GUST_FREQUENCY))/GUST_FREQUENCY
+   var advance=(phase-.5)*3.8+gust*.62
+   var sway=.10*sin(phase*TAU+state.spin)
+   var drift=snow_direction*advance+snow_direction.orthogonal()*sway
+   return Vector3(state.x*extent.x+drift.x,.11+(1-phase)*(extent.y-.22),state.z*extent.z*.66+drift.y)
   var sway=sin(phase*TAU+state.spin)*.014
   return Vector3((state.x+(phase-.5)*.20+sway)*extent.x,.11+(1-phase)*(extent.y-.22),(state.z+sway*.6)*extent.z)
  if kind=="wind":

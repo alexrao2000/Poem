@@ -823,7 +823,8 @@ func map_drift(parent: Node3D,game,weather: String) -> AmbientDrift:
  var board: Vector2i=game.board_size()
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
  atmosphere.position=Vector3((board.x-1)*.5,0,(board.y-1)*.5)
- atmosphere.configure(weather,Vector3(board.x+6,3,board.y+6),false,game.chapter,game.Rain.shrouds_sight(game))
+ var wind=AmbientDrift.PASS_SNOW_WIND if weather=="snow" and PassEscarpment.has_approaches(game.info()) else Vector2.ZERO
+ atmosphere.configure(weather,Vector3(board.x+6,3,board.y+6),false,game.chapter,game.Rain.shrouds_sight(game),wind)
  return atmosphere
 
 func add_harbor_gulls(atmosphere: AmbientDrift,site: Vector3,size: float,heading: float):
@@ -1081,6 +1082,9 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if not tabletop and game.Snow.active(game):
   context.scheduled_snow=true
   context.snowdrifts=Snowdrifts.arena_patches(game,midpoint,axis)
+  if context.get("windscar_saddle",false):
+   var wind=AmbientDrift.PASS_SNOW_WIND
+   context.snow_direction=Vector2(wind.dot(axis),wind.dot(depth))
  var source=earlier_site if tabletop else game.info()
  var authored=source.get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
@@ -2100,7 +2104,7 @@ func add_arena_drift(parent: Node3D,center: Vector3,theme: String,context: Dicti
  var weather="snow" if context.get("scheduled_snow",false) else "forest" if context.get("scheduled_rain",false) else theme
  if weather=="snow":Snowdrifts.build_arena(parent,center,context.get("snowdrifts",[]))
  atmosphere.configure(weather,
-  Vector3(28,4,14),true,context.get("chapter",0),context.get("downpour",false))
+  Vector3(28,4,14),true,context.get("chapter",0),context.get("downpour",false),context.get("snow_direction",Vector2.ZERO))
  return atmosphere
 
 func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool,frost: bool):

@@ -100,13 +100,29 @@ func verify_snow(app,canon: Dictionary):
  assert(app.terrain_card.values.text.begins_with("Move 2"))
  var snow=app.world.get_node("AmbientDrift")
  assert(snow.kind=="snow" and snow.particle_position(snow.states[0],.2).y>snow.particle_position(snow.states[0],.8).y)
+ assert(snow.snow_direction==snow.PASS_SNOW_WIND)
  var stage=Node3D.new();root.add_child(stage)
  var context=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)))
  assert(context.snowdrifts.any(func(sample):return sample.tile==Vector2i(9,2)))
+ var north=app.scenery.combat_context(game,{"x":8,"y":3},{"x":8,"y":2})
+ assert(north.snow_direction.is_equal_approx(Vector2(-snow.snow_direction.y,snow.snow_direction.x)))
+ var reversed=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)),-1)
+ assert(reversed.snow_direction.is_equal_approx(-snow.snow_direction))
  app.scenery.battle_landscape(stage,Vector3.ZERO,context)
  var arena=stage.get_node("AmbientDrift")
  snow.seek_elapsed(1.71);app.scenery.transfer_environment_motion(app.world,stage,"mountain")
- assert(arena.kind=="snow" and is_equal_approx(arena.elapsed,snow.elapsed))
+ assert(arena.kind=="snow" and arena.snow_direction.is_equal_approx(snow.snow_direction) and is_equal_approx(arena.elapsed,snow.elapsed))
+ var state: Dictionary=arena.states[0]
+ var before=arena.particle_position(state,.55)
+ arena.seek_elapsed(3.70)
+ var after=arena.particle_position(state,.55)
+ assert(before.y==after.y and not is_equal_approx(before.x,after.x))
+ for effect in [snow,arena]:
+  for elapsed in [0.0,.74,1.71,2.84,3.70]:
+   effect.seek_elapsed(elapsed)
+   for flake in effect.states:
+    for age in [0.0,.25,.5,.75,1.0]:
+     assert(effect.cloud.multimesh.custom_aabb.has_point(effect.particle_position(flake,age)))
  var frosted_sky=windscar_panorama(stage)
  assert(frosted_sky.resource_path.ends_with("windscar-storm.webp") and frosted_sky.get_size()==Vector2(1774,887))
  assert(stage.find_children("*","MeshInstance3D",true,false).any(func(node):
