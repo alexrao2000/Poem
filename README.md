@@ -135,6 +135,8 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 **Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
 
+Open **Route** at the war council and choose a completed chapter to read what happened after the battle. **Revisit closing scene** plays its dialogue using the outcomes and surviving company from that chapter.
+
 The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard on a 34 × 23 chart. Chapter 26 uses a 42 × 28 chart with routes through Needle Weir, the north saddle, and the outer council terraces. Hold both standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal. Use **Both sides of the warrant** in Debug to start with six allies split across the final chart.
 
 ## The Binder’s Folio

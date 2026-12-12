@@ -116,6 +116,7 @@ func run():
  await verify_atlas_draws(app)
  await verify_campaign_name(app)
  await verify_route_memorial(app)
+ await verify_atlas_aftermath(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: ",count," campaign route layouts, all twelve chapter markers selectable at 720, live focus and reflow, locked briefing protection, read-only campaign state and Escape return")
  print("PASS: unequal section ranges and reached rally points agree in the route, war council and Debug report")
@@ -176,6 +177,59 @@ func verify_route_memorial(app):
  atlas.select_chapter(3)
  assert(atlas.selected==2 and not app.ui.find_child("RouteMemorial",true,false).visible)
  print("PASS: reached atlas briefings remember committed deaths by chapter and keep downed allies out of the memorial")
+
+func verify_atlas_aftermath(app):
+ var game=Rules.new()
+ app.game=game
+ game.new_campaign(true)
+ game.action_saves=true
+ game.chapter=1
+ game.story_seen.append(game.Outcomes.token(0,"orchard_baskets"))
+ game.start_battle()
+ var ivo=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ ivo.hp=0
+ game.commit_casualties()
+ var before=game.export_code("battle")
+ app.show_campaign_route()
+ await process_frame
+ var route=app.ui.find_child("CampaignRoute",true,false)
+ var aftermath=app.ui.find_child("RouteAftermath",true,false)
+ var revisit=app.ui.find_child("RouteRevisitClosing",true,false)
+ assert(not aftermath.visible and not revisit.visible)
+ route.select_chapter(0)
+ assert(aftermath.visible and aftermath.text==game.content.chapters[0].outro and revisit.visible)
+ revisit.pressed.emit()
+ assert(app.screen=="dialogue" and app.dialogue_lines[0].speaker=="ivo")
+ assert(app.dialogue_lines.any(func(line):return line.text.contains("one bottle")))
+ app.finish_dialogue()
+ await process_frame
+ route=app.ui.find_child("CampaignRoute",true,false)
+ revisit=app.ui.find_child("RouteRevisitClosing",true,false)
+ assert(app.screen=="campaign_route" and route.selected==0 and revisit.has_focus())
+ assert(game.export_code("battle")==before)
+ var recruit=game.roster.filter(func(unit):return unit.id=="ivo")[0]
+ recruit.fallen_chapter=0
+ revisit.pressed.emit()
+ assert(app.dialogue_lines[0].speaker=="lyra" and app.dialogue_lines[0].text.contains("south road"))
+ assert(app.dialogue_lines.any(func(line):return line.text.contains("baskets made it across")))
+ app.finish_dialogue()
+
+ var edition=app.roads_between_campaign()
+ app.story=edition.story
+ game=Rules.new(edition.content)
+ app.game=game
+ var junction=0
+ while not game.content.chapters[junction].has("march_fork"):junction+=1
+ game.story_seen.append(game.Forks.token(junction,0))
+ game.chapter=junction+3
+ app.show_campaign_route()
+ route=app.ui.find_child("CampaignRoute",true,false)
+ revisit=app.ui.find_child("RouteRevisitClosing",true,false)
+ route.select_chapter(junction+1)
+ assert(revisit.visible)
+ route.select_chapter(junction+2)
+ assert(not revisit.visible and not app.ui.find_child("RouteAftermath",true,false).visible)
+ print("PASS: the atlas revisits completed closing scenes with recorded outcomes and chapter-specific losses, preserves the save, and hides scenes for local crews")
 
 func verify_atlas_draws(app):
  app.show_campaign_route();await process_frame;await process_frame

@@ -2034,7 +2034,7 @@ func show_formation():
 			show_camp();persist_campaign("camp",true,"formation")).name="ApplyFormation"
 	button_in(actions,"Cancel",show_camp).name="CancelFormation"
 
-func show_campaign_route(view: String="campaign_route"):
+func show_campaign_route(view: String="campaign_route",review_chapter=-1):
 	var retreat_view=view=="retreat_route"
 	var battle_view=view=="battle_route"
 	screen=view
@@ -2044,7 +2044,7 @@ func show_campaign_route(view: String="campaign_route"):
 	var campaign_name: String=game.content.get("title","").strip_edges()
 	var atlas_name="THE MARCH OF THE STANDARD" if campaign_name.is_empty() else "ATLAS / "+campaign_name.to_upper()
 	campaign_heading(frame,"WITHDRAWAL ROUTE" if retreat_view else atlas_name,30).name="RouteCampaignName"
-	var route_intro="A chronicle of the valley · Select a reached destination to review its briefing."
+	var route_intro="Select a reached destination to review its chapter."
 	if retreat_view:
 		var rally=game.content.chapters[retreat]
 		var destination=rally.place if not rally.place.is_empty() else rally.title
@@ -2084,6 +2084,15 @@ func show_campaign_route(view: String="campaign_route"):
 		chapter_choice.visible=crowded)
 	var reading=scrolling_column(details)
 	var objective=label_in(reading,"",17,GOLD);objective.name="RouteObjective"
+	var aftermath_heading=label_in(reading,"After the battle",17,GOLD)
+	var aftermath=label_in(reading,"",19);aftermath.name="RouteAftermath"
+	aftermath.add_theme_font_override("font",InterfaceSkin.reading_font())
+	var revisit=button_in(reading,"Revisit closing scene",func():
+		var index=route.selected
+		var lines=game.Outcomes.lines(story,index,"closing",game.story_seen)
+		var losses=game.roster.filter(func(recruit):return recruit.get("fallen",false) and recruit.fallen_chapter<=index).map(func(recruit):return recruit.id)
+		show_dialogue(lines,func():show_campaign_route(view,index),"closing",index,false,-1,losses))
+	revisit.name="RouteRevisitClosing"
 	var briefing=label_in(reading,"",20)
 	var note_heading=label_in(reading,"Survey note",16,GOLD)
 	var note=label_in(reading,"",17);note.name="RouteNote"
@@ -2101,6 +2110,10 @@ func show_campaign_route(view: String="campaign_route"):
 		if index in route.local_fronts:state="LOCAL CREWS"
 		if retreat_view and index==retreat:state="RALLY DESTINATION"
 		progress.text="CHAPTER %02d / %02d · %s"%[index+1,game.content.chapters.size(),state]
+		var cleared=view=="campaign_route" and state=="COMPLETED"
+		aftermath.text=chapter.outro if cleared else ""
+		aftermath.visible=not aftermath.text.strip_edges().is_empty();aftermath_heading.visible=aftermath.visible
+		revisit.visible=cleared and index<story.chapters.size() and not game.Outcomes.lines(story,index,"closing",game.story_seen).is_empty()
 		title.text=chapter.title;place.text=chapter.place.to_upper()
 		survey.text=ValleyBattle.survey_mark(route.survey_cells[index])
 		var start=game.trials.section_start(index)
@@ -2118,7 +2131,9 @@ func show_campaign_route(view: String="campaign_route"):
 	if battle_view and cursor_visible:
 		var inspected=route.survey_cells.find(cursor_tile)
 		if inspected>=0 and inspected<=game.chapter:initial=inspected
+	if review_chapter>=0:initial=review_chapter
 	route.chapter_selected.connect(refresh);route.select_chapter(initial)
+	if review_chapter>=0 and revisit.visible:revisit.grab_focus()
 	var route_hint="Numbered seals mark the road traveled. The standard marks your company’s current chapter."
 	if sectioned:route_hint="Diamonds mark section starts."+(" The chronicle is complete." if game.completed else " Your current retreat point is Chapter %02d."%(retreat+1))
 	if retreat_view:route_hint="Arrows point back to the rally. The gold diamond marks the destination."

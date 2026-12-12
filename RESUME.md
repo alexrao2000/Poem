@@ -4,7 +4,9 @@
 
 Use feature branches in the existing Poem checkout.
 
-Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
+Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
+
+- **Read a completed chapter on the atlas.** At the Greywood war council, open **Route**, choose Cinderford, and select **Revisit closing scene**. The company saved the orchard medicine in this setup, and Ivo was still alive at Cinderford. The scene returns to the selected seal when it ends. [See the atlas and scene](build/review/atlas-aftermath/ash-on-the-water.jpg) or [import the Greywood council](build/review/atlas-aftermath/after-the-toll.txt).
 
 - **Watch Ivo raise a hand lantern.** On the Folio’s first page, the shutters open during the lift and their light reaches across the binding before the fog clears. [Watch the lantern uncover the landing](build/review/hand-lantern-shutters/light-at-the-binding.mp4) or [import the position](build/review/binding-light/light-across-the-binding.txt).
 
