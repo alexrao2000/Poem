@@ -74,13 +74,15 @@ func run():
   if stroke.scale.x<.08 or stroke.scale.x>.94:return
   var brush=world.get_node("DrawingBrush")
   assert(brush.has_node("InkBristles") and absf(brush.position.x-(13.5+stroke.scale.x))<.028)
+  var wet=stroke.get_node("WetInk")
+  assert(wet.material_override.albedo_color.a>0 and wet.mesh.get_aabb().size.x<stroke.get_meta("length"))
   partially_painted[0]=true
  process_frame.connect(observe_stroke)
  var sound_edges=[]
  var sound=func():sound_edges.append(world.get_node("DrawingBrush").position.x)
  await Book.draw_crossing(renderer,world,north,sound)
  process_frame.disconnect(observe_stroke)
- assert(partially_painted[0] and not world.has_node("DrawingBrush"))
+ assert(partially_painted[0] and not world.has_node("DrawingBrush") and world.find_child("WetInk",true,false)==null)
  assert(sound_edges.size()==game.Winch.water_span(north).size())
  for index in sound_edges.size():assert(is_equal_approx(sound_edges[index],13.5+index))
  assert(is_equal_approx(world.get_node(Book.ink_name(Vector2i(15,8))+"/Stroke").scale.x,1))
@@ -2057,6 +2059,7 @@ func check_ink_blotting(app,compiled: Dictionary):
  assert(app.busy and app.world.has_node("DrawingBrush"));app._input(skip)
  while app.busy:await process_frame
  assert(app.screen=="battle" and span.all(func(tile):return game.terrain(tile)=="="))
+ assert(app.world.find_child("WetInk",true,false)==null)
  assert(game.story_seen.count(painted)==1 and blotted not in game.story_seen)
  print("PASS: the company can blot an empty road from the far bank, saves before the animation, restores it on phase recall, and redraws without erasing the enemy warning or replaying dialogue")
 

@@ -4,7 +4,9 @@
 
 Use feature branches in the existing Poem checkout.
 
-Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
+Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. The local browser helper keeps its temporary Chrome profile beside a Web build staged under `/private/tmp/poem-*`. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
+
+- **Watch an ink road dry in the Folio.** The bristles leave wet streaks as Oren paints across the upper pool. The light fades when the brush lifts. [Watch the stroke](build/review/folio-ink-sheen/wet-ink.mp4) or [import Oren’s position at the well](build/review/folio-brush/the-brush-crosses-first.txt).
 
 - **Test scaled terrain recovery at Cinderford.** With the rule enabled, select Sera at the sanctuary. The terrain card forecasts 12 → 16 HP. Leave her there through the enemy phase and she starts turn two at 16 HP. [Compare the two turns](build/review/scaled-terrain-recovery/the-sanctuary.jpg) or [import the opening position](build/review/scaled-terrain-recovery/sera-at-the-sanctuary.txt).
 

@@ -874,11 +874,26 @@ static func stroke_edge(stroke: Node3D,far: bool) -> Vector3:
  var start=stroke.get_parent().position+stroke.position
  return start+stroke.basis.x.normalized()*float(stroke.get_meta("length")) if far else start
 
+static func wet_stroke(stroke: Node3D,pigment: Color) -> MeshInstance3D:
+ var surface=SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var length=float(stroke.get_meta("length"))
+ var height=Surface.BRIDGE_HEIGHT+.019
+ var highlight=Color(pigment.lightened(.70),.72)
+ for track in [[.06,.87,-.21,.026],[.29,.98,-.08,.038],[.08,.72,.073,.024],[.31,.94,.22,.035]]:
+  var start=Vector3(track[0]*length,height,track[2])
+  var end=Vector3(track[1]*length,height,track[2]+.028)
+  var middle=start.lerp(end,.59)-Vector3.FORWARD*.014
+  Overlay.ribbon(surface,start,middle,track[3]*.56,0,Color(highlight,.48))
+  Overlay.ribbon(surface,middle,end,track[3],0,highlight)
+ return Overlay.finish(stroke,surface,"WetInk")
+
 static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable(),skip_requested: Callable=Callable(),from_far=false):
  var strokes=ink_strokes(parent,site)
  if strokes.is_empty():return
  if from_far:strokes.reverse()
- var brush=drawing_brush(scenery,parent,road_pigment(site))
+ var pigment=road_pigment(site)
+ var brush=drawing_brush(scenery,parent,pigment)
  var bank=Winch.far_bank(site) if from_far else Winch.point(site.position)
  var turn=PI if from_far else 0.0
  var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.026)
@@ -887,6 +902,9 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
  brush.scale=Vector3.ONE*.41
  var motion=parent.create_tween()
  var origins=strokes.map(func(stroke):return stroke.position)
+ var highlights=strokes.map(func(stroke):return wet_stroke(stroke,pigment))
+ var gloss=highlights[0].material_override.duplicate()
+ for highlight in highlights:highlight.material_override=gloss
  var start=stroke_edge(strokes[0],from_far)+height
  motion.tween_property(brush,"position",start,.19).set_trans(Tween.TRANS_SINE)
  motion.parallel().tween_property(brush,"scale",Vector3.ONE,.19)
@@ -906,6 +924,7 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
   motion.parallel().tween_property(brush,"position",painted_edge,duration)
  motion.tween_property(brush,"position",Vector3.UP*.57,.18).as_relative()
  motion.parallel().tween_property(brush,"scale",Vector3.ONE*.001,.18)
+ motion.parallel().tween_property(gloss,"albedo_color:a",0.0,.18)
  while motion.is_running():
   if skip_requested.is_valid() and skip_requested.call():
    motion.kill()
@@ -914,6 +933,7 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
  for index in strokes.size():
   strokes[index].scale.x=1.0
   strokes[index].position=origins[index]
+  strokes[index].remove_child(highlights[index]);highlights[index].queue_free()
  parent.remove_child(brush);brush.queue_free()
 
 static func blot_crossing(scenery,parent: Node3D,site: Dictionary,from_far: bool,sound: Callable,skip_requested: Callable):
