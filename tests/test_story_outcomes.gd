@@ -35,6 +35,7 @@ func run():
  game.finish_chapter()
  assert(game.chapter==19 and Draft.Outcomes.lines(built.story,19,"opening",game.story_seen)[-1].text.contains("bolt"))
  verify_promised_bridge(game,reopened)
+ verify_beacon_closing(reopened,built)
  verify_opening_signal(reopened)
  var beat=reopened.data.chapters[15].outcomes[0];beat.chapter="council_roads"
  assert(reopened.battle_readiness(15).title=="Needs edits")
@@ -244,6 +245,28 @@ func verify_epilogues(draft,earlier):
  editor.free();panel.free()
  await Shutdown.dispose(app)
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
+
+func verify_beacon_closing(draft,built: Dictionary):
+ var index=draft.index_for("beacon")
+ var survivors=preload("res://scripts/story_survivors.gd")
+ for lit in [false,true]:
+  var game=Rules.new(built.content)
+  Draft.prepare_playtest(game,built.settings,index,804,0)
+  game.permadeath=true;game.trials.flags.fog=true
+  game.start_battle()
+  if lit:
+   var visitor=game.living("player")[0]
+   for site in game.Fog.relay_sites(game.info()):
+    game.record_site_scene(site,visitor)
+  else:game.turn=int(game.info().turn_limit)+1
+  assert(game.result()=="victory" and game.Fog.relay_ready(game)==lit and game.finish_chapter())
+  var lines=Draft.Outcomes.lines(built.story,index,"closing",game.story_seen)
+  assert(lines.any(func(line):return "all three points of light" in line.text)==lit)
+  assert(lines.any(func(line):return "tore a flour sack" in line.text)!=lit)
+  if not lit:
+   var resolved=survivors.resolve(lines,["recruit_tem"])
+   assert(resolved.any(func(line):return line.speaker=="lyra" and "kitchen lantern" in line.text))
+ print("PASS: West Beacon’s completed and incomplete relay choose different closing scenes, including a fallback for a fallen Tem")
 
 func verify_opening_signal(draft):
  var index=draft.index_for("beacon")

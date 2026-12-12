@@ -1829,6 +1829,10 @@
           {"speaker": "narrator", "text": "From the ladder, all three points of light are visible at once. A fourth appears on the abbey roof. Someone there lifts the lantern twice, then sets it down by the water."},
           {"speaker": "recruit_tem", "text": "They’ve run the guide rope across the ferry ditch. Show it to the people behind us. A lantern gets hard to see when you’re standing right under it.", "when_absent": [{"speaker": "lyra", "text": "The abbey has answered. There’s a guide rope down by the ferry ditch. Send someone back to show the others where it starts."}]}
         ]},
+        {"at": "closing", "chapter": "beacon", "event": "@signal_relay", "seen": false, "lines": [
+          {"speaker": "narrator", "text": "The first delegates followed the charcoal road. At the last bend they tore a flour sack into strips and tied them along the wall. A girl is still out there, holding up the last strip where the wall ends."},
+          {"speaker": "recruit_tem", "text": "Give me the kitchen lantern. Tell her I’ll take the next watch.", "when_absent": [{"speaker": "lyra", "text": "Bring the kitchen lantern. She’s been out there long enough. We can take the next watch."}]}
+        ]},
         {
           "at": "closing", "chapter": "beacon", "event": "@commander_survives", "seen": true,
           "lines": [

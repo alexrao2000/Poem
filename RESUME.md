@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Read West Beacon’s closing after the company holds until dawn.** When the relay is incomplete, the delegates mark the charcoal road with flour-sack strips and Tem takes over the watch. Lyra steps in if Tem fell. I lit the third signal in the browser and verified the abbey’s answer, then checked the alternate ending from a prepared timed victory. Both paths reached Scribe’s Close. [See Tem take the next watch](build/review/west-beacon-closing/the-next-watch.jpg).
+
 - **Read why a foe cannot counter.** The forecast identifies range, staff-only equipment, blocking statuses, depleted weapons, and casting HP. At Windscar I cast Silence with Ivo’s Beacon staff, forecast Lyra’s attack, and played her strike through to the map. The four forecast, staff, guard, and spell-cost suites passed. [See the forecast after Silence](build/review/counter-forecast-reasons/silence-on-the-ridge.jpg).
 
 - **See the Black Pennant’s pleated cloak.** The fitted enemy Arcanists use a curved hem and a finer, shared cloth mesh. The folds begin below the original shoulder seam. I checked the Black Pennant’s Gale counter and return to the Windscar map. Four suites passed, including combat framing and 2,052 Arcanist fall poses. [See the cloak during the counter](build/review/arcanist-pleated-cloak/the-pennants-cloak.jpg).
