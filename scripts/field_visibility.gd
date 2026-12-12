@@ -583,7 +583,30 @@ static func uses_fog_rim(level: Dictionary) -> bool:
  if setting=="canal":return true
  return setting in ["","standard"] and level.get("environment","village") in ["forest","harbor","mountain","river","road","village"]
 
-static func draw_fog_rim(parent: Node3D,edge_sight: Image):
+static func outdoor_fog_palette(game) -> Array:
+ var level=game.info()
+ if level.get("field_setting","standard") not in ["","standard"]:return []
+ match level.get("environment",""):
+  "forest":return [Color("263442"),Color("3a514d")] if not game.Rain.active(game) else [Color("222e41"),Color("475969")]
+  "mountain":return [Color("283743"),Color("445663")] if not game.Snow.active(game) else [Color("28394a"),Color("576c81")]
+ return []
+
+static func outdoor_fog_material(board: Vector2i,visible: Dictionary,palette: Array) -> ShaderMaterial:
+ var mask=Image.create_empty(board.x,board.y,false,Image.FORMAT_R8)
+ mask.fill(Color.BLACK)
+ var bounds=Rect2i(Vector2i.ZERO,board)
+ for tile in visible:
+  if bounds.has_point(tile):mask.set_pixelv(tile,Color.WHITE)
+ var paint=ShaderMaterial.new()
+ paint.shader=RIDGE_FOG
+ paint.set_shader_parameter("shadow",palette[0])
+ paint.set_shader_parameter("haze",palette[1])
+ paint.set_shader_parameter("feather_sight",true)
+ paint.set_shader_parameter("sight_mask",ImageTexture.create_from_image(mask))
+ paint.set_shader_parameter("board_size",Vector2(board))
+ return paint
+
+static func draw_fog_rim(parent: Node3D,edge_sight: Image,outdoor: ShaderMaterial):
  # Four strips follow the outside edge. The mask extends each edge tile's
  # existing fog opacity onto the scenery without covering any playable cell.
  var board=Vector2(edge_sight.get_size())
@@ -597,6 +620,11 @@ static func draw_fog_rim(parent: Node3D,edge_sight: Image):
  var rim=Overlay.finish(parent,surface,"UnscoutedRim")
  var paint=ShaderMaterial.new();paint.shader=FIELD_FOG_RIM
  paint.set_shader_parameter("ink",GROUND_INK)
+ if outdoor!=null:
+  paint.set_shader_parameter("outdoor_paint",true)
+  paint.set_shader_parameter("ink",outdoor.get_shader_parameter("shadow"))
+  paint.set_shader_parameter("haze",outdoor.get_shader_parameter("haze"))
+  paint.set_shader_parameter("sight_mask",outdoor.get_shader_parameter("sight_mask"))
  paint.set_shader_parameter("edge_sight",ImageTexture.create_from_image(edge_sight))
  paint.set_shader_parameter("board_size",board)
  paint.set_shader_parameter("reach",RIM_REACH)
@@ -613,15 +641,17 @@ static func receding_fog(parent: Node3D,before: Dictionary,after: Dictionary,ori
   shade_tile(surface,tile,before,height_at,charted.has(tile),harbor_water)
   radius=maxf(radius,origin.distance_to(tile))
  var wash=Overlay.finish(parent,surface,WASH_REVEAL)
- var material=ShaderMaterial.new()
+ var palette=outdoor_fog_palette(game) if game!=null else []
+ var material=ShaderMaterial.new() if palette.is_empty() else outdoor_fog_material(game.board_size(),before,palette)
  match setting:
   "storybook":material.shader=FOLIO_WASH
   "lantern_quay":
    material.shader=QUAY_FOG
    material.set_shader_parameter("board_size",Vector2(game.board_size()))
   _:
-   material.shader=RIDGE_FOG
-   material.set_shader_parameter("ground_tint",setting!="night_beacon")
+   if palette.is_empty():
+    material.shader=RIDGE_FOG
+    material.set_shader_parameter("ground_tint",setting!="night_beacon")
  material.set_shader_parameter("wash_origin",Vector2(origin))
  wash.material_override=material
  var motion=wash.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -632,11 +662,12 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
  var limited=active(game)
  var current=sight(game) if limited else {}
  var visible=presentation_sight if presentation_sight!=null else current
+ var palette=outdoor_fog_palette(game) if limited else []
  var state=[]
  if limited:
   # Story tokens change the elevation of opened bridges as well as illuminating signals.
   state=[game.get_instance_id(),game.chapter,game.trials.flags.high_ground,height_at,
-   visible,game.story_seen.duplicate(),game.staff_lights.duplicate(),game.scouted_ground.size(),presentation_sight!=null,current]
+   visible,game.story_seen.duplicate(),game.staff_lights.duplicate(),game.scouted_ground.size(),presentation_sight!=null,current,palette]
  if parent.get_meta(MAP_STATE,[])==state:return
  parent.set_meta(MAP_STATE,state)
  if field!=null and game.info().get("field_setting","")=="night_beacon":
@@ -667,6 +698,7 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    if rim_allowed and (x==0 or y==0 or x==bounds.x-1 or y==bounds.y-1):
     if edge_sight==null:edge_sight=Image.create_empty(bounds.x,bounds.y,false,Image.FORMAT_R8)
     edge_sight.set_pixel(x,y,Color(opacity,0,0))
+ var outdoor: ShaderMaterial
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
   if setting=="storybook":
@@ -683,7 +715,10 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    var mist=ShaderMaterial.new();mist.shader=QUAY_FOG
    mist.set_shader_parameter("board_size",Vector2(bounds))
    fog.material_override=mist
- if edge_sight!=null:draw_fog_rim(parent,edge_sight)
+  elif not palette.is_empty():
+   outdoor=outdoor_fog_material(bounds,visible,palette)
+   fog.material_override=outdoor
+ if edge_sight!=null:draw_fog_rim(parent,edge_sight,outdoor)
  if game.staff_lights.is_empty():return
  var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in game.staff_lights:

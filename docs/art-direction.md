@@ -230,6 +230,8 @@ In the snowy arena, the main ridge uses that same slate finish. Shared lighting 
 
 The pass braziers use staggered stone courses, forged straps, an iron rim, and charred fuel. Animated flame and ember meshes keep their phase from the tactical view into the arena. The cairns sit on the same slope positions in clear weather and snow.
 
+Standard forest and mountain maps carry a moving wash over unscouted ground. Rain cools the forest wash, while snow gives the mountain wash a lighter edge. The board and surrounding scenery share the same pigment and drift. The wash feathers within the adjacent unscouted square using a texture of the current sight mask. Enemy sprites, sites, and targeting still follow the exact tile boundaries. A raised lantern uses the same paint as the wash recedes.
+
 ## Contact timing and guarded hits
 
 Damaging contact holds actor processing locally for 55 ms (100 ms for criticals), after a 35 ms recoil lead. The camera, effects, UI and shared music timeline continue. This uses node-bound tween processing, described in the [Godot 4.5 Tween documentation](https://docs.godotengine.org/en/4.5/classes/class_tween.html); tests cover procedural joints, imported AnimationPlayers, cancellation and combat skipping. No global time scale changes. Zero-damage hits have a guard stance and restrained gray glint instead of damaging sparks. `scripts/combat_accents.py` generates the original short metallic sound without rewriting the soundtrack; the main score generator also includes it.

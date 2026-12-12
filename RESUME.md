@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Let fog drift across Greywood and Windscar.** The wash softens the edges of scouted ground and carries onto the scenery. Rain cools the forest haze, and snow lightens the mountain haze. In Greywood, the Creek watch stays hidden until Sera raises her lantern. [Compare the earlier view at left and the moving wash at right](build/review/soft-outdoor-fog/greywood-fog-before-and-after.jpg), [watch the lantern reveal](build/review/soft-outdoor-fog/lantern-in-the-mist.mp4), or [import the same position](build/review/soft-outdoor-fog/beyond-the-watch.txt).
+
 - **Refit the pass braziers.** The ridge signals have staggered stone courses, a forged rim, charred fuel, and layered orange flame. Snow catches the raised stones. The flame stays in step through the map-to-combat transition. [Compare one cairn in the same exchange](build/review/windscar-signal-cairns/signal-cairn-before-and-after.jpg) or [watch the fight](build/review/windscar-signal-cairns/fight-by-the-cairn.mp4).
 
 - **Carry Windscar’s shale into the snowy arena.** The close-up ridge uses the tactical cliffs’ slate finish, with exposed seams and lighter snow on the high faces. The beacons and trees still sit on the same ridge geometry. [Compare the ridge during the counterattack](build/review/windscar-arena-slate/slate-in-the-arena.jpg) or [watch Lyra close in](build/review/windscar-arena-slate/rock-under-snow.mp4).

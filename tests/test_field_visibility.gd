@@ -54,6 +54,7 @@ func run():
  verify_wall_sight()
  verify_enemy_scouting()
  verify_creek_watch(built.content)
+ verify_outdoor_fog_paint(built.content)
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
@@ -117,6 +118,40 @@ func verify_creek_watch(content: Dictionary):
  var attack=planner.plan(game,lookout)
  assert(attack.action=="attack" and attack.target=="ivo" and attack.position==Vector2i(24,8))
  print("PASS: Creek watch holds in the downpour or crosses to fire in the same position with Enemy scouting off")
+
+func verify_outdoor_fog_paint(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,Debug.GREYWOOD_RAIN.id,91377))
+ var field=Node3D.new();root.add_child(field)
+ var ground=func(_tile):return 0.0
+ var visible=game.Fog.sight(game)
+ var before=game.save_data("battle").duplicate(true)
+ game.Fog.draw(field,game,ground)
+ var material=field.get_node("UnscoutedGround").material_override
+ var clear=material.get_shader_parameter("shadow")
+ assert(material.shader==game.Fog.RIDGE_FOG and material.get_shader_parameter("feather_sight"))
+ var mask=material.get_shader_parameter("sight_mask").get_image()
+ for y in mask.get_height():
+  for x in mask.get_width():
+   assert(is_equal_approx(mask.get_pixel(x,y).r,1.0 if visible.has(Vector2i(x,y)) else 0.0))
+ assert(game.save_data("battle")==before)
+ game.turn=2
+ game.Fog.draw(field,game,ground,null,visible)
+ var wet=field.get_node("UnscoutedGround").material_override
+ assert(wet!=material and wet.get_shader_parameter("shadow")!=clear)
+ assert(wet.get_shader_parameter("sight_mask").get_image().get_data()==mask.get_data())
+ var rim=field.get_node("UnscoutedRim").material_override
+ assert(rim.get_shader_parameter("outdoor_paint"))
+ assert(rim.get_shader_parameter("ink")==wet.get_shader_parameter("shadow"))
+ assert(rim.get_shader_parameter("haze")==wet.get_shader_parameter("haze"))
+ assert(rim.get_shader_parameter("sight_mask")==wet.get_shader_parameter("sight_mask"))
+ game.Fog.draw(field,game,ground)
+ assert(field.get_node("UnscoutedGround").material_override.get_shader_parameter("sight_mask").get_image().get_pixelv(Vector2i(27,8)).r==0)
+ game.trials.flags.fog=false
+ game.Fog.draw(field,game,ground)
+ assert(not field.has_node("UnscoutedGround") and not field.has_node("UnscoutedRim"))
+ field.queue_free()
+ print("PASS: the outdoor fog mask matches tactical sight, rain updates its palette, and fog leaves no overlay when disabled")
 
 func verify_needle_fog(built: Dictionary):
  var game=Rules.new(built.content)
