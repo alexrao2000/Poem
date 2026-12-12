@@ -228,6 +228,8 @@ In Encounters, set a chapter’s Hard enemy bonuses for maximum HP, attack, spee
 
 Use Hard only on a selected enemy to move it between difficulty groups. Its position, equipment, and arrival stay with it. The commander deploys in every difficulty.
 
+Open **Encounters → Enemy arrivals** to read the reserve schedule in phase order. Choose **Hard** to include its additional troops. The list shows reserve tiles, signal and crossing triggers, standard defense, summoners, and changes from earlier events. Arrivals that depend entirely on a field event appear under **Field triggers**. Select a reserve to jump to its orders. The difficulty choice controls this list and can be changed without editing the draft.
+
 Set Retry deployment on an enemy who starts on the map to choose whether they advance as a raider. Class default uses the campaign’s usual raider classes. The commander stays at their deployment tile during retry preparation. Timed reinforcements enter on their assigned phase.
 
 Preview deployment compares the chapter’s initial enemies at pressure zero with a chosen pressure. The list includes positions, combat stats, and held tonics. It uses the authored chapter, its Hard settings, and a fresh company, with the same preparation rules as a playtest.

@@ -33,6 +33,7 @@ const TILE_EVENTS=11
 const SNOWDRIFT=12
 const COPY_TERRAIN=13
 const PASTE_TERRAIN=14
+const UNSCHEDULED_ARRIVAL=200
 const GOLD=Color("896937")
 const STORY_LINK_EFFECTS={
  "bridge":"Crossing","ferry":"Ferry","signal":"Signal lamp","cache":"Chest supplies",
@@ -57,6 +58,7 @@ var selected_scene=0
 var selected_site_scene=0
 var selected_stock=0
 var selected_arrival=0
+var arrival_schedule_hard=false
 var survey_chapter=""
 var encounter_panel: VBoxContainer
 var tile_event_panel: VBoxContainer
@@ -102,6 +104,7 @@ var dirty: bool:
 
 func configure(model,storage,key: String,index: int,setup: Dictionary,faces: RefCounted,sprites: RefCounted,rehearsal: Dictionary):
  draft=model;library=storage;draft_key=key;playtest_setup=setup
+ arrival_schedule_hard=draft.data.settings.get("hard_campaign",false)
  rehearsal_state=rehearsal
  portrait_library=faces;sprite_catalog=sprites
  selected=clampi(index,0,draft.data.chapters.size()-1)
@@ -926,6 +929,7 @@ func build_encounters():
  heading(encounter_panel,"Use 0 to scale by chapter number.",15)
  build_hard_bonuses(layout)
  action(encounter_panel,"Preview deployment",show_deployment_preview).name="EditorPreviewDeployment"
+ action(encounter_panel,"Enemy arrivals",show_enemy_arrivals).name="EditorEnemyArrivals"
  build_allied_reserves(layout)
  var enemies=layout.enemies+layout.hard_enemies
  if enemies.is_empty():
@@ -1414,6 +1418,97 @@ func build_hard_bonuses(layout: Dictionary):
   if enabled:layout.hard_bonuses=bonuses
   else:layout.erase("hard_bonuses")
   changed())
+
+func show_enemy_arrivals():
+ var dialog=AcceptDialog.new();dialog.name="EditorArrivalSchedule";dialog.title="Enemy arrivals";add_child(dialog)
+ dialog.get_ok_button().text="Close"
+ dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ var layout=level()
+ var standard_count=layout.enemies.size()
+ var reserves=[]
+ for index in standard_count+layout.hard_enemies.size():
+  var enemy=layout.enemies[index] if index<standard_count else layout.hard_enemies[index-standard_count]
+  var schedule=Draft.Rules.reinforcement_schedule(enemy,layout)
+  if schedule.is_empty():continue
+  var triggered=schedule.get("arrive_on_defense",false) or (schedule.has("arrival_site") and not schedule.get("arrival_on_schedule",false))
+  var order=UNSCHEDULED_ARRIVAL if triggered else (int(schedule.turn)-1)*2+int(schedule.phase=="enemy")
+  reserves.append({"enemy":enemy,"schedule":schedule,"order":order,"index":index})
+ reserves.sort_custom(func(left,right):
+  if left.order==right.order:return left.index<right.index
+  return left.order<right.order)
+ var sites={}
+ for site in Draft.Rules.reserve_controls(layout):sites[site.id]=site
+ var alternate={}
+ for outcome in chapter().get("outcomes",[]):
+  if outcome.get("at","")=="opening" and outcome.has("reserve_route"):
+   alternate[outcome.reserve_route.name]=outcome.reserve_route
+ var scroll=ScrollContainer.new();scroll.name="EditorArrivalList"
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.follow_focus=true
+ scroll.custom_minimum_size=Vector2(472,264);scroll.size_flags_vertical=SIZE_EXPAND_FILL
+ var list=VBoxContainer.new();list.size_flags_horizontal=SIZE_EXPAND_FILL
+ list.add_theme_constant_override("separation",8);scroll.add_child(list)
+ var refresh=func(difficulty):
+  arrival_schedule_hard=difficulty=="Hard"
+  for child in list.get_children():list.remove_child(child);child.queue_free()
+  scroll.scroll_vertical=0
+  var previous=-1
+  for reserve in reserves:
+   var hard_only=reserve.index>=standard_count
+   if hard_only and not arrival_schedule_hard:continue
+   var schedule=reserve.schedule
+   if reserve.order!=previous:
+    var caption="Field triggers" if reserve.order==UNSCHEDULED_ARRIVAL else arrival_phase_label(schedule.phase,schedule.turn)
+    heading(list,caption,19).name="EditorArrivalGroup_%d"%reserve.order
+    previous=reserve.order
+   var enemy=reserve.enemy
+   var name=enemy.get("name","").strip_edges()
+   if name.is_empty():name=enemy.job
+   var marker="%s · Tile %d, %d"%[name,enemy.position[0],enemy.position[1]]
+   if hard_only:marker+=" · Hard only"
+   var button=action(list,marker,edit_scheduled_enemy.bind(dialog,reserve.index))
+   button.name="EditorScheduledEnemy_%d"%reserve.index
+   button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.clip_text=true;button.tooltip_text=marker
+   if schedule.has("arrival_site"):
+    var site=sites.get(schedule.arrival_site,{})
+    var trigger="Missing tile event"
+    if not site.is_empty():
+     var site_name=site.get("name","").strip_edges()
+     if site_name.is_empty():site_name=tile_scene_label(site)
+     trigger="Light %s"%site_name if site.get("signal_light",false) else "Open %s"%site_name
+    var timing="Can arrive earlier after this event" if schedule.get("arrival_on_schedule",false) else "Arrives on enemy phase after this event"
+    heading(list,"%s · %s"%[trigger,timing],15)
+   elif schedule.get("arrive_on_defense",false):
+    heading(list,"Arrives on the first enemy phase of the standard defense.",15)
+   if enemy.has("summon_caster"):
+    heading(list,"Requires %s to cast when Enemy summons is on."%enemy.summon_caster,15)
+   if alternate.has(name):
+    var route=alternate[name]
+    heading(list,"Earlier event can change arrival to %s at tile %d, %d."%[
+     arrival_phase_label(schedule.phase,route.get("turn",schedule.turn)).to_lower(),route.position[0],route.position[1]],15)
+  if previous==-1:heading(list,"No enemy reserves have an arrival order.",17)
+ var difficulty=choice(["Standard","Hard"],"Hard" if arrival_schedule_hard else "Standard",refresh)
+ difficulty.name="EditorArrivalDifficulty"
+ field_label(row(panel),"Difficulty",difficulty)
+ heading(panel,"Select a reserve to edit its orders.",15,false)
+ panel.add_child(scroll)
+ refresh.call(difficulty.get_item_metadata(difficulty.selected))
+ popup_editor_dialog(dialog,Vector2i(536,424))
+
+func arrival_phase_label(phase: String,turn: int) -> String:
+ return "%s phase %d"%["Enemy" if phase=="enemy" else "Player",turn]
+
+func edit_scheduled_enemy(dialog: AcceptDialog,index: int):
+ dialog.hide();dialog.queue_free()
+ selected_enemy=index
+ build_encounters()
+ var selector=encounter_panel.get_node("EditorEncounter")
+ var page=book.get_current_tab_control() as ScrollContainer
+ await get_tree().process_frame
+ if is_instance_valid(selector) and selector.is_visible_in_tree():
+  page.ensure_control_visible(selector)
+  selector.grab_focus()
 
 func show_deployment_preview():
  var dialog=AcceptDialog.new();dialog.name="EditorDeploymentPreview";dialog.title="Enemy deployment";add_child(dialog)

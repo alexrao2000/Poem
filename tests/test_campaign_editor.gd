@@ -1189,6 +1189,8 @@ func verify_editor_dialog_layout(app):
   await process_frame
   controls(app,"Preview deployment").pressed.emit()
   await verify_dialog_bounds(editor,"EditorDeploymentPreview",["EditorDeploymentSummary","EditorDeploymentPressure","EditorDeploymentList"])
+  controls(app,"Enemy arrivals").pressed.emit()
+  await verify_dialog_bounds(editor,"EditorArrivalSchedule",["EditorArrivalDifficulty","EditorArrivalList"])
   var deployments=editor.level().deployment_positions
   editor.level().deployment_positions=[]
   controls(app,"Preview deployment").pressed.emit()
@@ -1200,6 +1202,62 @@ func verify_editor_dialog_layout(app):
   await verify_dialog_bounds(editor,"EditorLossDialogue",["EditorLossLine","EditorLineExpression","EditorLinePainting","EditorLossWords","EditorLossRequires","EditorLossAlternatives","EditorLossError"])
  tabs.current_tab=previous_tab
  assert(editor.draft.encode()==before)
+
+func verify_enemy_arrival_schedule(app):
+ var editor=app.campaign_editor
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ var previous_tab=tabs.current_tab
+ var previous_enemy=editor.selected_enemy
+ var previous_hard=editor.arrival_schedule_hard
+ var record=editor.chapter()
+ var original=record.level
+ var original_outcomes=record.get("outcomes")
+ record.level=original.duplicate(true)
+ var layout=record.level
+ layout.objective="seize";layout.hold_enemy_phase=true
+ layout.site_scenes=[{"id":"lamp","name":"High lamp","position":[2,2],"signal_light":true}]
+ layout.enemies=[layout.enemies[0],
+  {"name":"Road riders","position":[3,3],"job":"Rider","arrival_turn":4,"arrival_phase":"enemy","arrival_site":"lamp","arrival_on_schedule":true},
+  {"name":"Bridge watch","position":[4,3],"job":"Knight","arrival_turn":2,"arrival_phase":"enemy","summon_caster":"Marsh keeper"},
+  {"name":"River levy","position":[5,3],"job":"Corsair","arrive_on_defense":true}]
+ layout.hard_enemies=[{"name":"Hill watch","position":[6,3],"job":"Knight","arrival_turn":2}]
+ record.outcomes=[{"at":"opening","reserve_route":{"name":"Bridge watch","position":[6,4],"turn":3}}]
+ var before=editor.draft.encode()
+ var dirty=editor.dirty
+ editor.arrival_schedule_hard=false
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Encounters",true,false))
+ await process_frame
+ controls(app,"Enemy arrivals").pressed.emit()
+ var dialog=editor.get_node("EditorArrivalSchedule")
+ var difficulty=dialog.find_child("EditorArrivalDifficulty",true,false)
+ var list=dialog.find_child("EditorArrivalList",true,false).get_child(0)
+ var text_for_list=func():return list.get_children().map(func(control):return control.text)
+ var standard=text_for_list.call()
+ assert(standard[0]=="Enemy phase 2" and standard[4]=="Enemy phase 4" and standard[7]=="Field triggers",str(standard))
+ assert("Requires Marsh keeper to cast when Enemy summons is on." in standard)
+ assert("Earlier event can change arrival to enemy phase 3 at tile 6, 4." in standard)
+ assert("Light High lamp · Can arrive earlier after this event" in standard)
+ assert("Arrives on the first enemy phase of the standard defense." in standard)
+ difficulty.select(1);difficulty.item_selected.emit(1)
+ var hard=text_for_list.call()
+ assert(hard.slice(0,3)==["Player phase 2","Hill watch · Tile 6, 3 · Hard only","Enemy phase 2"],str(hard))
+ list.get_node("EditorScheduledEnemy_4").pressed.emit()
+ await process_frame;await process_frame
+ assert(not editor.has_node("EditorArrivalSchedule") and editor.selected_enemy==4)
+ var selector=editor.find_child("EditorEncounter",true,false)
+ assert(selector.selected==4 and selector.has_focus())
+ assert(editor.draft.encode()==before and editor.dirty==dirty)
+ controls(app,"Enemy arrivals").pressed.emit()
+ dialog=editor.get_node("EditorArrivalSchedule")
+ assert(dialog.find_child("EditorArrivalDifficulty",true,false).selected==1)
+ dialog.canceled.emit()
+ await process_frame
+ record.level=original
+ if original_outcomes==null:record.erase("outcomes")
+ else:record.outcomes=original_outcomes
+ editor.selected_enemy=previous_enemy;editor.arrival_schedule_hard=previous_hard
+ tabs.current_tab=previous_tab
+ print("PASS: arrival order follows player then enemy phase, explains field conditions and alternate routes, filters Hard, and opens the exact reserve without editing the draft")
 
 func verify_map_search(app):
  var editor=app.campaign_editor
@@ -2733,6 +2791,7 @@ func run():
  await process_frame
  assert(app.screen=="campaign_editor" and app.campaign_editor.draft.data.chapters.size()==12)
  await verify_editor_dialog_layout(app)
+ await verify_enemy_arrival_schedule(app)
  await verify_map_search(app)
  await verify_crop_preview(app)
  var editor=app.campaign_editor
