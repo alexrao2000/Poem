@@ -52,5 +52,37 @@
       "cutout": true
     },
     "critical_focus": [0.487, 0.222]
+  },
+  "Compositor": {
+    "id": "compositor",
+    "job": "Arcanist",
+    "field_character": true,
+    "fitted_study": true,
+    "appearance": {
+      "skin": "a47150",
+      "hair": "302923",
+      "cloth": "465e59",
+      "cape": "805d43",
+      "metal": "b79962",
+      "body_rig": "caster_female",
+      "face_shape": "soft",
+      "hair_detail": "short",
+      "open_head": true,
+      "face_variant": 3
+    },
+    "portrait": {
+      "path": "res://assets/portraits/compositor.webp",
+      "region": [
+        0,
+        0,
+        1024,
+        1160
+      ],
+      "cutout": true
+    },
+    "critical_focus": [
+      0.517,
+      0.233
+    ]
   }
 }

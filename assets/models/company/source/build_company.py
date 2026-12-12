@@ -6491,6 +6491,131 @@ def ivo_infirmary_clothes(art, neck, waist, chest, torso, spine, collar_weight):
         lock(art, buds, .0057, .0040, "Lavender", kit_skin, density=3)
 
 
+def compositor_press_clothes(art, neck, chest, depth, waist, torso, spine, collar_weight):
+    """An open collar, a short press shawl and a close-fitted leather apron."""
+    collar = []
+    for i in range(8):
+        t = i / 7
+        row = []
+        for j in range(35):
+            u = j / 34
+            a = lerp(.45, TAU-.45, u)
+            radius = lerp(.079, .065,t)
+            p = Vector((radius*math.sin(a), neck.y-radius*math.cos(a),
+                        neck.z+lerp(-.032,.040,t)-.018*max(0,math.cos(a))))
+            row.append((p,collar_weight(p),(u,t),.91+.12*t))
+        collar.append(row)
+    art.rings(collar,lambda i,j:"Linen" if i==6 or j in (0,33) else "Trim",False)
+
+    shawl = []
+    for i in range(19):
+        t = i / 18
+        row = []
+        for j in range(36):
+            u = j / 35
+            a = lerp(-.40,-2.32,u)
+            bulge = math.sin(math.pi*t)*math.sin(14*a-8*t)
+            reach = lerp(.074,chest*1.19,t)+.009*bulge
+            fore = lerp(.069,depth*1.43,t)+.007*bulge
+            drop = .134+.075*math.sin(math.pi*u)
+            p = Vector((math.sin(a)*reach,neck.y-math.cos(a)*fore,
+                        neck.z+.006-drop*t+.008*bulge))
+            arm = .44*smooth(chest*.72,chest*1.17,abs(p.x))
+            row.append((p,weights("spine_03","upperarm_r",arm),(u,t),.94+.12*bulge))
+        shawl.append(row)
+    art.rings(shawl,lambda i,j:"WrapHem" if i>=16 or j in (0,34) else "WrapWool",False,True)
+
+    def body_point(x,z,lift):
+        return Vector((x,bodice_front_y(torso,x,z,neck.y-.060)-lift,z))
+
+    bib = []
+    for i in range(19):
+        t = i / 18
+        z = lerp(neck.z-.19,waist-.024,t)
+        width = chest*lerp(.70,.91,t)
+        row = []
+        for j in range(26):
+            u = j / 25
+            wave = math.sin(u*TAU*2-t*3)
+            lift = .011+.008*math.sin(math.pi*t)*wave
+            p = body_point((u*2-1)*width,z,lift)
+            row.append((p,spine(p),(u,t),.90+.085*wave+.078*t))
+        bib.append(row)
+    art.rings(bib,lambda i,j:"Trim" if i in (0,17) or j in (0,24) else "Leather",False)
+
+    for side in [-1,1]:
+        strap = []
+        for i in range(15):
+            t = i / 14
+            row = []
+            for j in range(7):
+                u = j / 6
+                x = side*chest*lerp(.54,.66,t)+(u-.5)*.032
+                p = body_point(x,lerp(neck.z-.073,neck.z-.216,t),.011+.003*t)
+                row.append((p,spine(p),(u,t),.91+.13*t))
+            strap.append(row)
+        art.rings(strap,lambda i,j:"LinenSeam" if j in (0,5) else "Leather",False)
+
+    skirt = []
+    for i in range(21):
+        t = i/20
+        row = []
+        for j in range(28):
+            u = j/27
+            a = lerp(-1.05,1.05,u)
+            fold = .011*math.cos(16*a+t*4)*t
+            x = chest*math.sin(a)*lerp(.98,1.23,t)
+            p = Vector((x,.030-depth*math.cos(a)*lerp(1.17,1.57,t)-fold,
+                        waist-.033-.273*t-.016*math.sin(u*math.pi)*t))
+            thigh = "thigh_l" if x>=0 else "thigh_r"
+            row.append((p,weights("pelvis",thigh,smooth(.12,.92,t)*.79),(u,t),.91+.085*math.cos(16*a+t*4)))
+        skirt.append(row)
+    art.rings(skirt,lambda i,j:"WrapHem" if i>=18 or j in (0,26) else "Leather",False)
+
+    sash = [((0,.017,waist+z),chest*size,depth*(size+.27)) for z,size in
+            [(-.048,.94),(-.041,.98),(-.015,.94),(.002,.90)]]
+    tube(art,sash,lambda i,j:"DressBinding" if i==1 else "SashSeam",spine,sides=32,fold=.003)
+
+    center = body_point(-.076,neck.z-.152,.028)
+    pin_pose = lambda p: weights("spine_03","spine_03")
+    for side in [-1,1]:
+        for lift in [-1,1]:
+            outer = center+Vector((side*.038,-.003,lift*.019))
+            pinch = center+Vector((side*.017,-.002,lift*.018))
+            edge = center+Vector((side*.024,0,lift*.004))
+            margin=[center, pinch, outer, edge, center]
+            lock(art,margin,.0023,.0017,"BurnishedBrass",pin_pose,density=2)
+    tube(art,[(center+Vector((0,-.003,z)),w,.006) for z,w in
+              [(-.021,.003),(-.012,.006),(.012,.006),(.018,.003)]],
+         "BurnishedBrass",pin_pose,sides=10)
+
+
+def compositor_rolled_hair(art, skull, point, fixed):
+    for index in range(13):
+        t = index / 12
+        a = lerp(-1.8,1.7,t)
+        tip = .153+.017*math.cos(a)+.008*math.sin(2*a)
+        ridge = [
+            skull(.222,a*.31+.29,.024),
+            skull(.203,a*.61+.20,.019),
+            skull(lerp(tip,.205,.38),a+.10,.015),
+            skull(tip,a,.013),
+        ]
+        lock(art,ridge,.018,.007,"SilverHair" if index in (8,9) else "Hair",fixed,
+             brightness=.92+.041*(index%4),density=5)
+    for index in range(16):
+        angle = index*TAU/16
+        x = .047*math.cos(angle)
+        lift = .032*math.sin(angle)
+        strand = [
+            point(x*.64,.088,.104+lift*.60),
+            point(x,.123,.062+lift),
+            point(x*.86,.139,.032+lift*.82),
+            point(x*.63,.101,.001+lift*.73),
+        ]
+        lock(art,strand,.016,.010,"Hair",fixed,brightness=.92+.036*(index%4),density=5)
+
+
 def make_outfit(bone,entry,gender):
     art=Mesh()
     job=entry["job"]
@@ -6562,7 +6687,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","imperial_corsair","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","imperial_corsair","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey","compositor"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -6602,6 +6727,7 @@ def make_outfit(bone,entry,gender):
             if identity=="maelin_hospice":return "LinenSeam" if i==9 else "Trim" if i in (7,8) else "Cloth"
             if identity=="vela_lamp":return "Leather" if i>=8 else "Trim" if i==7 else "Linen"
             if identity=="noor_observatory":return "DressBinding" if i in (6,8) else "Cloth"
+            if identity=="compositor" and i>=7:return "LinenSeam" if i==8 else "Linen"
             if identity=="imperial_arcanist" and i>=7:return "Thread" if i==8 else "ScarfStripe"
             if identity=="imperial_warden" and i>=7:return "Thread" if i==8 else "Trim"
             if identity=="ari_falconer":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
@@ -6802,6 +6928,8 @@ def make_outfit(bone,entry,gender):
         maelin_hospice_clothes(art,neck,chest,torso,spine)
     elif identity=="noor_observatory":
         noor_observatory_robes(art,neck,chest,depth,waist,spine)
+    elif identity=="compositor":
+        compositor_press_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_arcanist":
         imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_warden":
@@ -6905,6 +7033,7 @@ def make_head(bone,entry,gender):
     duelist=entry["id"]=="imperial_duelist"
     corsair=entry["id"]=="imperial_corsair"
     keeper=entry["id"]=="loose_leaf_keeper"
+    compositor=entry["id"]=="compositor"
     jory=entry["id"]=="recruit_jory"
     sable=entry["id"]=="recruit_sable"
     meret=entry["id"]=="recruit_meret"
@@ -7015,6 +7144,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.183,.012,.32,0
         if keeper:
             hairline,volume,part,strands=.172,.018,-.19,0
+        if compositor:
+            hairline,volume,part,strands=.174,.020,.16,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
         if maelin:
@@ -7087,11 +7218,12 @@ def make_head(bone,entry,gender):
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if vanguard or arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea or sera:
+        if vanguard or arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea or sera or compositor:
             center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian or rhea or sera else .012 if petra or ari else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
+        if compositor:compositor_rolled_hair(art,skull,point,fixed)
         if vanguard:imperial_vanguard_hair(art,skull,fixed)
         if duelist:imperial_duelist_hair(art,skull,point,fixed)
         if corsair:imperial_corsair_hair(art,skull,point,fixed,hair_pose)
@@ -7483,6 +7615,10 @@ def generate(entry):
         "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_duelist":palette.update({"EtchedLeatherMask":"3e3533","MaskSeam":"4d403b","Hair":"392f2b","HairTie":"553932",
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
+    if identity=="compositor":palette.update({"Hair":"332c28","SilverHair":"aeaaa0",
+        "Cloth":"465e59","Trim":"465653","Pants":"4a4037","Linen":"c6b8a2","LinenSeam":"ac9b85",
+        "Leather":"574031","WrapWool":"805d43","WrapHem":"967356","BurnishedBrass":"b79962",
+        "Thread":"a48b61","SashSeam":"714635","DressBinding":"9c583c","Boot":"40352d"})
     if identity=="loose_leaf_keeper":palette.update({"Hair":"4c3933","SilverHair":"80716a","CorsairBeard":"67564d",
         "Linen":"b4a188","LinenSeam":"d1bda1","WrapWool":"744f63","WrapHem":"593e4c","BurnishedBrass":"ac693f",
         "Thread":"c29a71","SwordLeather":"644634","Pants":"54443d","Boot":"463731"})

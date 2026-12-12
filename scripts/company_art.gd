@@ -177,15 +177,17 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  for child in rig.get_children():
   if child is MeshInstance3D and (str(child.name).contains("_Peasant_") or child.name=="PortraitNeck"):child.hide()
  identity.head.hide()
- if use_lyra or use_alternate:
+ if use_lyra or use_alternate or id=="compositor":
   var fittings=rig.get_node_or_null("PortraitCostume")
   if fittings!=null:fittings.hide()
  if use_lyra:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
- if id in ["olt","loose_leaf_keeper"]:
+ if id in ["olt","loose_leaf_keeper","compositor"]:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
+ if id=="compositor" and is_instance_valid(identity.robe):
+  for piece in identity.robe.pieces:piece.hide()
  if use_alternate:
   if id not in ["cassian","rhea","oren","rook","petra","galen","nell","silas","vela","noor","una","elian"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()

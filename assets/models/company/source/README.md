@@ -15,6 +15,8 @@ godot --headless --editor --path . --import
 GODOT_BIN=godot python3 scripts/test_local.py company_art
 ```
 
+For a browser-based sprite bake, export the standalone studio with `GODOT_BIN=godot python3 assets/models/company/source/export_sprite_studio.py build/commander-studio`. Serve that directory and open its index with `?officers=compositor` or a comma-separated list of other IDs. The studio exposes the completed PNG sheets and frame data in `window.poemSpriteOutput`. Use `index_commander_sprites.py` to import the sheets and their JSON frame data into the game.
+
 The face baker uses the existing game portraits and the checked-in landmark measurements. For revised portrait crops, run the baker with `--crops-only`, then measure again with the macOS Vision tool.
 
 ```sh

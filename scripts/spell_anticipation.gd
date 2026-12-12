@@ -12,6 +12,9 @@ const PREPARATIONS={
  "imperial_arcanist":{"clip":"ReaderUnsealsTheFolio","duration":.41,"camera":"ranged_preparation",
   "positions":[Vector3(-.139,-.163,.022),Vector3(-.118,.148,-.061)],
   "rotations":[Vector3(.18,.13,-.28),Vector3(-.24,-.13,.23)]},
+ "compositor":{"clip":"CompositorLiftsTheMoths","duration":.44,"camera":"ranged_preparation","camera_on_counter":true,
+  "positions":[Vector3(-.132,-.094,.025),Vector3(-.061,.111,.042)],
+  "rotations":[Vector3(.10,.24,-.22),Vector3(-.17,-.12,.34)]},
 }
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
@@ -83,6 +86,7 @@ static func install_preparation(player: AnimationPlayer,rig: Skeleton3D,mapping:
  mapping.clip=style.clip
  mapping.duration=style.duration
  if style.has("camera"):mapping.camera=style.camera
+ if style.has("camera_on_counter"):mapping.camera_on_counter=style.camera_on_counter
  return ""
 
 static func casting_arm_offset(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary,arm: Array,phase: float,offset: Vector3,palm_roll: Vector3) -> Array[Quaternion]:

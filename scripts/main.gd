@@ -5813,7 +5813,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
-		var enemy_preparation=attacking_side and not event.crit and who is ImportedFighter and who.poses.get("windup",{}).get("camera","")=="ranged_preparation"
+		var windup_pose=who.poses.get("windup",{}) if who is ImportedFighter else {}
+		var enemy_preparation=not event.crit and windup_pose.get("camera","")=="ranged_preparation" and (attacking_side or windup_pose.get("camera_on_counter",false))
 		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
 		var open_longbow_lane=close_preparation and not event.crit and unit.weapon=="bow" and range_tiles>=3
 		if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)

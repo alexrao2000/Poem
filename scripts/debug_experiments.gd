@@ -134,7 +134,7 @@ const FOLIO_SEAM={"id":"folio_endpaper_seam","title":"Leave a thread loose","cha
 const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · The company took the south copper road. Oren is at the brush behind the folded wall.",
- "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Use Phase recall to close the fold and clear the new chart entries."}
+ "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Send Lyra through to see the doorway in combat. A Mothlight counter can heal the Compositor. Recall the phase to close the fold and try again."}
 const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
 const FOLIO_RUBBING={"id":"folio_rubbing","title":"The road under the rubbing","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
