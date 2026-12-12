@@ -7,6 +7,9 @@ const RADIUS=7.7
 const DEPTH=2.65
 const MAP_SCALE=Vector3(.81,.66,.43)
 const GALLERY_PAINTING=preload("res://assets/art/sun-engine-gallery.webp")
+const ASH_STAIR_WALL=[Vector2i(5,9),Vector2i(6,9)]
+const ASH_STAIR_SITE=Vector2(5.5,9.0)
+const ASH_STAIR_LANDING=[Vector2i(5,12),Vector2i(6,12)]
 static var pressure_shell: CylinderMesh
 
 static func painted_gallery(scenery,parent: Node3D,center: Vector3):
@@ -118,6 +121,84 @@ static func bakehouse_stair(scenery, parent: Node3D):
  arch.material_override=stone
  for side in [-1,1]:
   scenery.block(stair,Vector3(side*.877,1.37,-.92),Vector3(.27,1.16,.63),stone).name="BakehousePier"
+
+static func map_wall(scenery,parent: Node3D,game,cell: Vector2i,point: Vector3,stone: Material,coping: Material):
+ var board=game.board_size()
+ var perimeter=cell.x in [0,board.x-1] or cell.y in [0,board.y-1]
+ var height=.98 if perimeter else .71
+ var east=.5 if cell.x<board.x-1 and game.terrain(cell+Vector2i.RIGHT)=="#" else .41
+ var west=.5 if cell.x>0 and game.terrain(cell+Vector2i.LEFT)=="#" else .41
+ var south=.5 if cell.y<board.y-1 and game.terrain(cell+Vector2i.DOWN)=="#" else .41
+ var north=.5 if cell.y>0 and game.terrain(cell+Vector2i.UP)=="#" else .41
+ var base=point+Vector3((east-west)*.5,0,(south-north)*.5)
+ var width=east+west
+ var depth=south+north
+ scenery.block(parent,base+Vector3.UP*height*.5,Vector3(width,height,depth),stone).name="EngineRetainingBlock"
+ scenery.block(parent,base+Vector3.UP*height,Vector3(width,.104,depth),coping).name="EngineWallCoping"
+
+static func ash_passage(game) -> Dictionary:
+ var level=game.info()
+ if level.get("place","")!="The Sun Engine" or level.get("environment","")!="engine":return {}
+ if not ASH_STAIR_WALL.all(func(cell):return game.terrain(cell)=="#"):return {}
+ for route in [level.get("forward_approach",{})]+level.get("additional_approaches",[]):
+  if not str(route.get("token","")).begins_with("ally_talk_"):continue
+  if not route.token.ends_with("_ash_stair") or route.positions.map(game.Winch.point)!=ASH_STAIR_LANDING:continue
+  return {"open":(route.token in game.story_seen)==route.seen}
+ return {}
+
+static func ash_passage_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ if midpoint.distance_squared_to(Vector2(5.5,12.0))>16.0:return {}
+ var passage=ash_passage(game)
+ if passage.is_empty():return {}
+ var offset=(ASH_STAIR_SITE-midpoint).dot(axis)
+ var side=-1.0 if offset<0.0 else 1.0
+ passage.x=side*clampf(absf(offset)*2.2,4.05,6.2)
+ return passage
+
+static func ash_stair(scenery,parent: Node3D,anchor: Vector3,factor: float,yaw: float,opened: bool) -> Node3D:
+ var stair=Node3D.new()
+ stair.name="AshStair"
+ stair.position=anchor
+ stair.rotation.y=yaw
+ stair.scale=Vector3.ONE*factor
+ parent.add_child(stair)
+ var stone=Fortification.wall_paint(Color("4f4c4e"))
+ var edge=Fortification.wall_paint(Color("777476"))
+ var soot=Fortification.wall_paint(Color("393436"))
+ var iron=scenery.material(Color("383237"))
+ var brass=scenery.material(Color("a88763"))
+ scenery.block(stair,Vector3(0,.84,-.416),Vector3(1.91,1.86,.11),soot).name="AshRetainingWall"
+ scenery.block(stair,Vector3(0,1.80,0),Vector3(1.92,.17,.93),edge).name="AshCoping"
+ for side in [-1.0,1.0]:
+  scenery.block(stair,Vector3(.762*side,.79,-.018),Vector3(.394,1.56,.88),stone).name="AshSideWall"
+  scenery.block(stair,Vector3(.65*side,.52,.15),Vector3(.22,1.11,.60),edge).name="AshPier"
+  scenery.block(stair,Vector3(.65*side,.98,.278),Vector3(.28,.10,.32),stone).name="AshImpost"
+ var arch=scenery.arch_span(stair,Vector3(0,1.01,.063),.55,.16,.69)
+ arch.name="AshStoneArch"
+ arch.material_override=edge
+ # The treads drop into the dark behind the sill. Open doors fold along the inner jambs.
+ for index in range(4):
+  var height=.16-.048*index
+  scenery.block(stair,Vector3(0,height*.5-.07,.368-.188*index),Vector3(1.12,height,.194),stone).name="AshStep"
+ for side in [-1.0,1.0]:
+  var hinge=Node3D.new()
+  hinge.name="AshDoorWest" if side<0 else "AshDoorEast"
+  hinge.position=Vector3(side*.519,0,.255)
+  hinge.rotation.y=-side*PI*.5 if opened else 0.0
+  stair.add_child(hinge)
+  scenery.block(hinge,Vector3(-side*.25,.513,0),Vector3(.50,1.024,.056),iron).name="DoorPlate"
+  for rivet in [-.14,.14]:
+   scenery.block(hinge,Vector3(-side*.25+rivet,.52,.034),Vector3(.022,.86,.016),brass).name="DoorRib"
+  for rail in [.21,.80]:
+   scenery.block(hinge,Vector3(-side*.25,rail,.042),Vector3(.472,.043,.039),brass).name="DoorStrap"
+  scenery.block(hinge,Vector3(-side*.416,.52,.069),Vector3(.07,.09,.064),brass).name="DoorPull"
+ var lamp=StandardMaterial3D.new()
+ lamp.albedo_color=Color("655257")
+ lamp.emission_enabled=opened
+ lamp.emission=Color("eda961")
+ scenery.block(stair,Vector3(0,1.20,.36),Vector3(.15,.21,.17),iron).name="AshLampCase"
+ scenery.block(stair,Vector3(0,1.19,.449),Vector3(.083,.107,.027),lamp).name="AshLampGlass"
+ return stair
 
 static func boiler_wheel(level: Dictionary) -> Vector2:
  for site in level.get("site_scenes",[]):

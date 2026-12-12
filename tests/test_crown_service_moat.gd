@@ -108,6 +108,7 @@ func verify_ash_stair(content: Dictionary,story: Dictionary):
   assert(approach.is_empty()!=heard and not game.forward_deployment)
   var opening=game.Outcomes.lines(story,game.chapter,"opening",game.story_seen)
   assert(opening.any(func(line):return "ash sentry" in line.text)==heard)
+  verify_ash_stair_scenery(game,heard)
   if not heard:continue
   assert(approach.name=="Ash stair" and approach.positions.map(game.Winch.point)==[Vector2i(5,12),Vector2i(6,12)])
   game.forward_deployment=true;game.forward_approach_token=token
@@ -118,6 +119,45 @@ func verify_ash_stair(content: Dictionary,story: Dictionary):
   assert(game.wait_unit(game.at(Vector2i(5,11))) and not game.complete_site_scene(bell).is_empty())
   assert(game.enemy_waves.all(func(wave):return wave.unit.name!="Anchor detail"))
  print("PASS: the marked Stable arch uses one action, persists through transfer and Phase Recall, and unlocks the Ash stair and drainage bell")
+
+func verify_ash_stair_scenery(game,opened: bool):
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field)
+ var camp=game.save_data("camp").duplicate(true)
+ scenery.landscape(field,game)
+ var stair=field.get_node("AshStair")
+ for piece in stair.find_children("*","MeshInstance3D",true,false):
+  var bounds: AABB=piece.global_transform*piece.get_aabb()
+  assert(bounds.position.x>=4.5 and bounds.end.x<=6.5)
+  assert(bounds.position.z>=8.5 and bounds.end.z<=9.5)
+ assert(game.terrain(Vector2i(5,9))=="#" and game.terrain(Vector2i(6,9))=="#")
+ assert(game.terrain(Vector2i(5,12))=="p" and game.terrain(Vector2i(6,12))=="p")
+ var apron=field.get_node("EngineApron").material_override
+ assert(apron.get_shader_parameter("apron_center")==Vector2(game.board_size()-Vector2i.ONE)*.5)
+ for wall in field.find_children("EngineRetainingBlock*","MeshInstance3D",false,false):
+  var tile=Vector2i(Vector2(wall.position.x,wall.position.z).round())
+  assert(game.terrain(tile)=="#" and tile not in [Vector2i(5,9),Vector2i(6,9)])
+ assert_ash_stair_doors(stair,opened)
+ for bearing in [1.0,-1.0]:
+  var context=scenery.combat_context(game,{"x":6,"y":12},{"x":6,"y":11},bearing)
+  assert(context.ash_passage.open==opened and signf(context.ash_passage.x)==bearing)
+  var arena=Node3D.new();root.add_child(arena)
+  scenery.battle_landscape(arena,Vector3.ZERO,context)
+  var exit=arena.get_node("AshStair")
+  assert(is_equal_approx(exit.position.x,context.ash_passage.x) and exit.position.z<0.0)
+  assert_ash_stair_doors(exit,opened)
+  arena.free()
+ var distant=scenery.combat_context(game,{"x":26,"y":18},{"x":26,"y":17})
+ assert(distant.engine_boilers and distant.ash_passage.is_empty())
+ assert(camp==game.save_data("camp"))
+ field.free()
+
+func assert_ash_stair_doors(stair: Node3D,opened: bool):
+ var west=stair.get_node("AshDoorWest")
+ var east=stair.get_node("AshDoorEast")
+ assert(is_equal_approx(west.rotation.y,PI*.5 if opened else 0.0))
+ assert(is_equal_approx(east.rotation.y,-west.rotation.y))
+ assert(stair.get_node("AshLampGlass").material_override.emission_enabled==opened)
 
 func verify_larder(edition):
  var game=Rules.new(edition.content)

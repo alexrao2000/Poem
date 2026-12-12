@@ -491,6 +491,10 @@ func landscape(parent,game):
   CrownApproach.paint_road(ground_paint,Vector2.ZERO,parent.to_global(Vector3.ZERO),Vector2.RIGHT,1.0)
  var ridge_stone=NightSignal.make_rock_paint(ground_material(1),parent,game) if field_setting=="night_beacon" else null
  var theme=game.info().get("environment","village")
+ var sun_engine_map=theme=="engine" and game.info().place=="The Sun Engine"
+ var ash_passage=EngineVault.ash_passage(game) if sun_engine_map else {}
+ var engine_stone=Fortification.wall_paint(Color("676369")) if sun_engine_map else null
+ var engine_coping=Fortification.wall_paint(Color("817c7f")) if sun_engine_map else null
  var starfall_log=StarfallTerrain.log_point(game.info())
  var starfall_grille=StarfallTerrain.garden_site(game.info(),"east_grille")
  var grille_cell=game.Winch.point(starfall_grille.opens_tile) if starfall_grille.has("opens_tile") else StarfallTerrain.NO_SITE
@@ -516,16 +520,19 @@ func landscape(parent,game):
   quay_signal=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19)
   quay_water=HarborSignal.twilight_water(quay_signal,HarborSignal.MAP_SCALE)
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
- if field_setting=="print_room":
-  outer_paint=Fortification.wall_paint(Color("59594f")).duplicate()
-  outer_paint.set_shader_parameter("apron_center",center)
-  outer_paint.set_shader_parameter("apron_half_extent",Vector2(board)*.5+Vector2(1.0,1.4))
+ if field_setting=="print_room" or sun_engine_map:
+  outer_paint=Fortification.wall_paint(Color("484348") if sun_engine_map else Color("59594f")).duplicate()
+  var origin=parent.to_global(Vector3(center.x-.5,0,center.y-.5)) if sun_engine_map else Vector3(center.x,0,center.y)
+  outer_paint.set_shader_parameter("apron_center",Vector2(origin.x,origin.z))
+  outer_paint.set_shader_parameter("apron_half_extent",Vector2(board)*.5+(Vector2(2.0,2.2) if sun_engine_map else Vector2(1.0,1.4)))
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:
   if theme=="furnace" and field_setting!="grain_yard":
    ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,ReddeepWorks.ash(self)).name="ReddeepApron"
-  else:ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,outer_paint)
+  else:
+   var apron=ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,outer_paint)
+   if sun_engine_map:apron.name="EngineApron"
  var building_cells={}
  for item in game.info().get("landmarks",[]):
   if item.has("footprint"):
@@ -613,6 +620,10 @@ func landscape(parent,game):
    elif t=="#" and theme=="mountain":
     var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
     boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8,ridge_stone)
+   elif not ash_passage.is_empty() and point in EngineVault.ASH_STAIR_WALL:
+    pass # The shared passage replaces these two ordinary wall sections.
+   elif t=="#" and sun_engine_map and not building_cells.has(point):
+    EngineVault.map_wall(self,parent,game,point,p,engine_stone,engine_coping)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
     for row in range(3):
@@ -772,7 +783,10 @@ func landscape(parent,game):
   HarborBreakwater.build(self,parent,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":
   EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
-  if game.info().place=="The Sun Engine":
+  if not ash_passage.is_empty():
+   var site=EngineVault.ASH_STAIR_SITE
+   EngineVault.ash_stair(self,parent,Vector3(site.x,0,site.y),1.0,0.0,ash_passage.open)
+  if sun_engine_map:
    EngineVault.bakehouse_stair(self,parent)
    var boiler_wheel=EngineVault.boiler_wheel(game.info())
    if boiler_wheel.is_finite():
@@ -1017,6 +1031,7 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if theme=="engine":
   context.engine_feed=game.Anchors.feed_ratio(game)
   context.engine_boilers=not tabletop and EngineVault.near_boilers(game.info(),midpoint)
+  if not tabletop:context.ash_passage=EngineVault.ash_passage_context(game,midpoint,axis)
  if field_setting==Storybook.SETTING:
   var attacker_position=game.pos(a)
   var attacker_tile=game.terrain(attacker_position)
@@ -1996,6 +2011,10 @@ func battle_landscape(parent,center,context={}):
    sun_engine(parent,mechanism,1.0,context.get("engine_feed",1.0))
    EngineVault.build(self,parent,mechanism+Vector3(0,-.06,-5.0),Vector3.ONE)
    EngineVault.add_upper_gallery(self,parent,mechanism+Vector3(0,-.14,-9.6))
+   var passage=context.get("ash_passage",{})
+   if not passage.is_empty():
+    var side=signf(passage.x)
+    EngineVault.ash_stair(self,parent,center+Vector3(passage.x,-.06,-6.8),1.65,-side*.22,passage.open)
  ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)
  var atmosphere=add_arena_drift(parent,center,theme,context)
