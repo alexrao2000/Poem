@@ -331,3 +331,5 @@ Verification covers draft import and export, chapter edits and arrival remapping
 Open **Edit line details** in a dialogue panel to choose the speaker’s portrait expression. The dropdown lists the faces painted for that recruit’s appearance. The text editor shows a cue as `recruit_sable [concerned] | Ada went back?`. The same notation works in alternate dialogue after losses. Leave out the brackets for the neutral portrait.
 
 Use **Backdrop** in the same dialog to choose **Riverside inn** for a line. The cue appears as `{folio_inn}` after any expression. A surviving alternate uses the line’s backdrop unless it names its own. Choose **Chapter art** to restore the chapter’s painting. **Preview dialogue** shows the backdrop change in sequence.
+
+Open **Story → Guest speakers** to give a civilian or other story character a name and an optional PNG or JPEG portrait. Use the displayed ID in dialogue, such as `guest_01 | I’ve left an empty chair by the door.` The speaker and portrait travel with the exported campaign. **Preview dialogue** shows them before playtest, and a guest can be removed once the dialogue no longer refers to them.

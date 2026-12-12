@@ -2387,6 +2387,61 @@ func verify_signal_arena_preview(app):
  await process_frame
  print("PASS: the arena preview shows the draft’s unlit signal and returns to its selected tile")
 
+func verify_guest_speakers():
+ var draft=Draft.new()
+ var baseline=draft.encode()
+ var guest=draft.add_guest_speaker()
+ assert(draft.remove_guest_speaker(guest) and draft.encode()==baseline)
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ app.campaign_draft=draft;app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
+ editor.find_child("EditorGuestSpeakers",true,false).pressed.emit()
+ var dialog=editor.find_child("EditorGuestCast",true,false)
+ dialog.find_child("EditorGuestAdd",true,false).pressed.emit()
+ await process_frame
+ assert(not dialog.get_ok_button().get_global_rect().intersects(dialog.get_node("EditorGuestScroll").get_global_rect()))
+ guest=draft.data.guest_speakers[0]
+ var name_field=dialog.find_child("EditorGuestName",true,false)
+ name_field.text="Miro";name_field.text_changed.emit(name_field.text)
+ var id_field=dialog.find_child("EditorGuestID",true,false)
+ assert(id_field.text=="guest_01" and not id_field.editable)
+ var ink=Image.create_empty(54,64,false,Image.FORMAT_RGBA8)
+ ink.fill(Color.TRANSPARENT);ink.fill_rect(Rect2i(12,12,20,40),Color("8c4f63"))
+ assert(draft.import_guest_portrait(guest,ink.save_png_to_buffer()).is_empty())
+ var portrait_code=guest.portrait_image
+ assert(not draft.import_guest_portrait(guest,PackedByteArray([1,2,3])).is_empty() and guest.portrait_image==portrait_code)
+ dialog.confirmed.emit();await process_frame
+ var opening=editor.find_child("EditorChapterDialogue_opening",true,false)
+ opening.text="lyra | I can show you where I left the lamp.";opening.text_changed.emit()
+ editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
+ var details=editor.find_child("EditorLossDialogue",true,false)
+ details.find_child("EditorLossAlternatives",true,false).text="guest_01 | The lamp is in the window."
+ details.confirmed.emit();await process_frame
+ assert(draft.data.chapters[0].opening[0].when_absent[0].speaker==guest.id)
+ opening.text="guest_01 | I’ve left an empty chair by the door.";opening.text_changed.emit()
+ assert(not draft.remove_guest_speaker(guest))
+ var transfer=Draft.new();assert(transfer.decode(draft.encode()).is_empty())
+ var edition=transfer.compile()
+ assert(edition.content.guest_speakers.guest_01.portrait_image==portrait_code)
+ var malformed=transfer.data.duplicate(true)
+ malformed.guest_speakers.append(malformed.guest_speakers[0].duplicate(true))
+ assert(transfer.structural_problem(malformed).contains("unique ID"))
+ malformed=transfer.data.duplicate(true);malformed.guest_speakers[0].portrait_image="plain text"
+ assert(transfer.structural_problem(malformed).contains("invalid imported portrait"))
+ await verify_dialogue_preview(app,"EditorChapterDialogue_opening","Story","Miro","I’ve left an empty chair by the door.","opening")
+ app.game=Rules.new(edition.content);app.story=edition.story
+ app.show_dialogue(app.chapter_dialogue(0,"opening"),func():pass)
+ await process_frame
+ assert(app.dialogue_name.text=="Miro" and app.dialogue_portrait.texture is ImageTexture)
+ assert(not app.game.recruit_templates.has("guest_01"))
+ await Shutdown.dispose(app)
+ print("PASS: portable guest names and portraits, editor dialogue previews, live opening, safe removal and invalid imports")
+
 func run():
  check_document()
  check_large_battle_grid()
@@ -3679,6 +3734,7 @@ func run():
  await verify_standards_through_enemy_phase(app)
  await verify_earlier_events_playtest(app)
  await verify_earlier_events_with_losses(app)
+ await verify_guest_speakers()
  assert(FileAccess.get_file_as_string(app.save_path)==disk and app.game==installed)
  await Shutdown.dispose(app);await process_frame
  print("PASS: campaign JSON file transfer, draft library management, remembered playtest setup, campaign readiness, authored Hard bonuses, authored retry raiders, deployment comparison, authored formation previews, small deployment limits and save recovery, custom campaign atlas, terrain stroke undo, bulk terrain rows, editor dialogs at two viewport sizes, direct chapter reordering, continuous terrain strokes, connected terrain fill, placement moves and swaps, repeated placement copies, switching enemy difficulty groups, editor music, draft dialogue previews and simulated losses, multiple standards and exact resume, standard navigation and live progress, standards that follow route pins, route pins, war-table site terrain, war-table overlay, blank war-table chapter, framed Valley parchment, combat ink focus with full and skipped return, rising Valley landmarks, local war-table arena landmarks including Kingsroad and Windscar, authored route arenas, fading route seals, war-table landmark index and shared survey marks, Valley reveal sound cues, battlefield site markers, custom recruits, phase scenes, tile dialogue and reload, recruitment on battlefield sites, authored recruit starting equipment, live recruit art previews, 3D recruit preview and editor return, navigation between available sites, one-use field tonic caches, Valley landmark dialogue with revisited art, dialogue that follows route pins, timed reinforcements, chapter 32 saves, section dialogue, authored section relief, authored legacy stock and purchase persistence, authored loss recruits, authored loss dialogue, reproducible playtest setup, Valley carryover and resume, thirteen-chapter Valley template, built-in Hold the Valley Roads and both Signals in the Valley rule setups, 3D arena previews from Battle and Route, holding standards through an enemy phase, defense-triggered reserves, reserve stats in deployment previews, defense-triggered dialogue and exact resume, and single-battle tests")

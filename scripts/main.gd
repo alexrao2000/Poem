@@ -1129,6 +1129,7 @@ func open_editor_dialogue_preview(lines: Array,kind: String,opener: Button,losse
 	screen="dialogue"
 	for recruit in campaign_draft.data.recruits:
 		dialogue_preview_cast[recruit.id]=recruit.merged({"portrait_image":recruit.get("portrait_image","")},true)
+	for guest in campaign_draft.data.get("guest_speakers",[]):dialogue_preview_cast[guest.id]=guest
 	var return_to_editor=func():
 		canvas.remove_child(ui);ui.queue_free()
 		ui=editor_ui;screen="campaign_editor"
@@ -6807,7 +6808,8 @@ func refresh_dialogue():
 	var line=dialogue_lines[dialogue_index]
 	ui.get_node("DialogueBackdrop").select_line_painting(line.get("painting",""),dialogue_index>0)
 	var display_name=dialogue_speaker_name(line.speaker)
-	var speaker=dialogue_preview_cast.get(line.speaker,game.recruit_templates.get(line.speaker,{}))
+	var guest=game.content.get("guest_speakers",{}).get(line.speaker,{})
+	var speaker=dialogue_preview_cast.get(line.speaker,game.recruit_templates.get(line.speaker,guest))
 	var expression=line.get("expression","")
 	var picture=portraits.get_unit_dialogue_portrait(speaker,expression) if speaker.has("id") else portraits.get_dialogue_portrait(line.speaker,expression)
 	dialogue_portrait=dialogue_stage.show_speaker(line.speaker,display_name,picture)
@@ -6818,6 +6820,8 @@ func dialogue_speaker_name(id: String) -> String:
 	if dialogue_preview_cast.has(id):return dialogue_preview_cast[id].name
 	var speaker=game.roster.filter(func(u):return u.id==id)
 	if not speaker.is_empty():return speaker[0].name
+	var guest=game.content.get("guest_speakers",{}).get(id,{})
+	if not guest.is_empty():return guest.name
 	var commander=Commanders.speaker_name(id)
 	return Commanders.speaker_profiles[commander].get("dialogue_name",commander) if not commander.is_empty() else id.capitalize()
 

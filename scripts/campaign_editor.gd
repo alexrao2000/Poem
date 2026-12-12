@@ -1348,7 +1348,9 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
 
 func build_story(panel: VBoxContainer):
  var record=chapter();var layout=level()
- action(panel,"Linked chapters",show_story_links).name="EditorStoryLinks"
+ var story_tools=row(panel)
+ action(story_tools,"Linked chapters",show_story_links).name="EditorStoryLinks"
+ action(story_tools,"Guest speakers",show_guest_speakers).name="EditorGuestSpeakers"
  for field in [["title","Chapter title"],["place","Location"]]:
   var key=field[0]
   heading(panel,field[1],17)
@@ -1405,6 +1407,87 @@ func build_story(panel: VBoxContainer):
   var relief=VBoxContainer.new();relief.add_theme_constant_override("separation",8);section_story.add_child(relief)
   build_section_relief(relief,record)
  build_section_story(section_story,record)
+
+func show_guest_speakers():
+ var dialog=AcceptDialog.new();dialog.name="EditorGuestCast";dialog.title="Guest speakers"
+ dialog.ok_button_text="Done";add_child(dialog)
+ dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
+ var scroll=ScrollContainer.new();scroll.name="EditorGuestScroll"
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;dialog.add_child(scroll)
+ var panel=VBoxContainer.new();panel.size_flags_horizontal=SIZE_EXPAND_FILL
+ panel.add_theme_constant_override("separation",8);scroll.add_child(panel)
+ var choices=row(panel)
+ var cast=OptionButton.new();cast.name="EditorGuestSpeaker"
+ cast.fit_to_longest_item=false;cast.clip_text=true;cast.size_flags_horizontal=SIZE_EXPAND_FILL
+ cast.custom_minimum_size.y=42;choices.add_child(cast)
+ var add=action(choices,"Add speaker",Callable());add.name="EditorGuestAdd"
+ var details=VBoxContainer.new();details.add_theme_constant_override("separation",8);panel.add_child(details)
+ var refresh=func(id: String):
+  cast.clear()
+  for guest in draft.data.get("guest_speakers",[]):
+   cast.add_item(guest.name+" · "+guest.id)
+   var index=cast.item_count-1
+   cast.set_item_metadata(index,guest.id)
+   if guest.id==id:cast.select(index)
+  cast.visible=cast.item_count>0
+  if cast.visible and cast.selected<0:cast.select(0)
+  add.disabled=cast.item_count>=Draft.MAX_GUEST_SPEAKERS
+  show_guest_details(dialog,details,cast,add)
+ cast.item_selected.connect(func(_index):show_guest_details(dialog,details,cast,add))
+ add.pressed.connect(func():
+  var guest=draft.add_guest_speaker()
+  if guest.is_empty():return
+  changed();refresh.call(guest.id)
+  details.find_child("EditorGuestName",true,false).grab_focus())
+ refresh.call("")
+ popup_editor_dialog(dialog,Vector2i(544,480))
+
+func show_guest_details(dialog: AcceptDialog,details: VBoxContainer,cast: OptionButton,add: Button):
+ for node in details.get_children():details.remove_child(node);node.queue_free()
+ if cast.selected<0:
+  heading(details,"Add a speaker for dialogue outside the company.",16)
+  return
+ var guest=draft.data.guest_speakers[cast.selected]
+ var identity=VBoxContainer.new();details.add_child(identity)
+ var display=line_edit(guest.name,"Guest speaker",80,func(value):
+  if value.strip_edges().is_empty():return
+  guest.name=value;cast.set_item_text(cast.selected,value+" · "+guest.id);changed())
+ display.name="EditorGuestName";field_label(identity,"Name",display)
+ var key=line_edit(guest.id,"Dialogue ID",40,Callable());key.name="EditorGuestID";key.editable=false
+ field_label(identity,"Dialogue ID",key)
+ heading(details,"Use %s | followed by their words in a dialogue field."%guest.id,15)
+ var art=row(details)
+ var portrait=TextureRect.new();portrait.name="EditorGuestPortrait"
+ portrait.custom_minimum_size=Vector2(96,104)
+ portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ art.add_child(portrait)
+ var tools=VBoxContainer.new();tools.size_flags_horizontal=SIZE_EXPAND_FILL;art.add_child(tools)
+ var feedback=heading(tools,"",15);feedback.name="EditorGuestStatus"
+ var import_button=action(tools,"Import portrait",Callable());import_button.name="EditorGuestImportPortrait"
+ var clear_portrait=action(tools,"Remove portrait",Callable());clear_portrait.name="EditorGuestClearPortrait"
+ var refresh_portrait=func():
+  portrait.texture=portrait_library.imported_portrait(guest.id,guest.get("portrait_image",""))
+  portrait.visible=portrait.texture!=null;clear_portrait.visible=portrait.visible
+ refresh_portrait.call()
+ import_button.pressed.connect(func():
+  open_portrait_file(dialog,feedback,func(bytes):
+   if not is_instance_valid(feedback):return
+   var problem=draft.import_guest_portrait(guest,bytes)
+   feedback.text=problem
+   if not problem.is_empty():return
+   changed();refresh_portrait.call();import_button.grab_focus()))
+ clear_portrait.pressed.connect(func():
+  guest.erase("portrait_image");changed();refresh_portrait.call();import_button.grab_focus())
+ var in_use=draft.recruit_in_use(guest.id)
+ var remove=action(tools,"Remove speaker",func():
+  var index=cast.selected
+  if not draft.remove_guest_speaker(guest):return
+  cast.remove_item(index);cast.visible=cast.item_count>0
+  if cast.item_count>0:cast.select(mini(index,cast.item_count-1))
+  add.disabled=false;changed()
+  show_guest_details(dialog,details,cast,add);add.grab_focus(),in_use)
+ remove.name="EditorGuestRemove"
+ if in_use:remove.tooltip_text="Remove this speaker’s dialogue references before deleting them."
 
 func show_story_links():
  var chapters=draft.data.chapters
@@ -3205,20 +3288,24 @@ func refresh_recruit_sprite(person: Dictionary):
  if is_instance_valid(dialog):refresh_sprite_sheet(dialog,person)
 
 func open_recruit_portrait(parent: Node,person: Dictionary):
+ open_portrait_file(parent,status,func(bytes):apply_recruit_portrait(person,bytes))
+
+func open_portrait_file(parent: Node,feedback: Label,receive: Callable):
  var limit=Draft.Atlas.MAX_FILE_BYTES
  if OS.has_feature("web"):
-  open_browser_file(parent,status,limit,".png,.jpg,.jpeg,image/png,image/jpeg",true,func(encoded):
-   apply_recruit_portrait(person,Marshalls.base64_to_raw(encoded)),"portrait")
+  open_browser_file(parent,feedback,limit,".png,.jpg,.jpeg,image/png,image/jpeg",true,func(encoded):
+   receive.call(Marshalls.base64_to_raw(encoded)),"portrait")
   return
  var picker=campaign_file_picker(parent,false,"*.png,*.jpg,*.jpeg","Portrait images")
  picker.file_selected.connect(func(path):
+  if not is_instance_valid(feedback):return
   var file=FileAccess.open(path,FileAccess.READ)
-  if file==null:status.text="Could not open the portrait image.";return
+  if file==null:feedback.text="Could not open the portrait image.";return
   var size=file.get_length()
-  if size>limit:status.text="The portrait image exceeds 6 MB.";file.close();return
+  if size>limit:feedback.text="The portrait image exceeds 6 MB.";file.close();return
   var bytes=file.get_buffer(size)
   file.close()
-  apply_recruit_portrait(person,bytes))
+  receive.call(bytes))
  picker.popup_centered_ratio(.72)
 
 func apply_recruit_portrait(person: Dictionary,bytes: PackedByteArray):
@@ -3645,7 +3732,8 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
     error.text="Unknown recruit ID · "+recruit;return
    required.append(recruit)
   var substitutions=parse_dialogue(alternatives.text,line.get("when_absent",[]))
-  if substitutions.any(func(alternate):return alternate.speaker not in members and alternate.speaker!="narrator" and preload("res://scripts/commanders.gd").speaker_name(alternate.speaker).is_empty()):
+  var speakers=members+draft.data.get("guest_speakers",[]).map(func(guest):return guest.id)
+  if substitutions.any(func(alternate):return alternate.speaker not in speakers and alternate.speaker!="narrator" and preload("res://scripts/commanders.gd").speaker_name(alternate.speaker).is_empty()):
    error.text="Use a recruit ID, a named commander’s ID, or narrator for each alternate line.";return
   line.text=words.text.strip_edges()
   if line.text.is_empty() or not Draft.dialogue_valid(substitutions) or not Draft.valid_text(line.text,1800):

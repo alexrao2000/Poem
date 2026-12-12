@@ -18,6 +18,7 @@ const PLAYTEST_VERSION=1
 const VERSION=1
 const MAX_CHAPTERS=32
 const MAX_CUSTOM_RECRUITS=16
+const MAX_GUEST_SPEAKERS=12
 const MAX_PHASE_SCENES=8
 const MAX_SITE_SCENES=20
 const MAX_EXTRA_STANDARDS=5
@@ -141,6 +142,24 @@ func add_recruit(source: Dictionary,arrival: String) -> int:
  data.recruits.append(recruit)
  return data.recruits.size()-1
 
+func add_guest_speaker() -> Dictionary:
+ var guests=data.get("guest_speakers",[])
+ if guests.size()>=MAX_GUEST_SPEAKERS:return {}
+ var ids=guests.map(func(person):return person.id)
+ var number=1
+ while "guest_%02d"%number in ids:number+=1
+ var guest={"id":"guest_%02d"%number,"name":"Guest speaker"}
+ guests.append(guest);data.guest_speakers=guests
+ return guest
+
+func remove_guest_speaker(guest: Dictionary) -> bool:
+ var guests=data.get("guest_speakers",[])
+ var index=guests.find_custom(func(person):return is_same(person,guest))
+ if index<0 or recruit_in_use(guest.id):return false
+ guests.remove_at(index)
+ if guests.is_empty():data.erase("guest_speakers")
+ return true
+
 func recruit_in_use(id: String) -> bool:
  if id in data.opening_company or data.recruits.any(func(person):return person.get("family_elder")==id):return true
  for bond in data.get("bonds",[]):
@@ -194,13 +213,20 @@ func import_recruit_sprite(recruit: Dictionary,source: PackedByteArray) -> Strin
 
 func import_recruit_art(recruit: Dictionary,source: PackedByteArray,field: String,codec: Script,label: String) -> String:
  if not data.recruits.any(func(person):return is_same(person,recruit)):return "The selected recruit is no longer in this draft."
+ return import_character_art(recruit,source,field,codec,label)
+
+func import_guest_portrait(guest: Dictionary,source: PackedByteArray) -> String:
+ if not data.get("guest_speakers",[]).any(func(person):return is_same(person,guest)):return "The selected speaker is no longer in this draft."
+ return import_character_art(guest,source,"portrait_image",PortraitImage,"portrait")
+
+func import_character_art(person: Dictionary,source: PackedByteArray,field: String,codec: Script,label: String) -> String:
  var packed=codec.pack(source)
  if packed.has("error"):return packed.error
- var previous=recruit.get(field,"")
- recruit[field]=packed.encoded
+ var previous=person.get(field,"")
+ person[field]=packed.encoded
  if encode().length()<=MAX_DRAFT_LENGTH:return ""
- if previous.is_empty():recruit.erase(field)
- else:recruit[field]=previous
+ if previous.is_empty():person.erase(field)
+ else:person[field]=previous
  return "The "+label+" would make the campaign file too large."
 
 func decode(raw: String) -> String:
@@ -695,6 +721,16 @@ func structural_problem(document) -> String:
   return "Choose a Poem campaign document with format version 1."
  if not valid_text(document.get("title"),120) or not document.get("chapters") is Array or not document.get("recruits") is Array or not document.get("settings") is Dictionary:
   return "The campaign title, chapters, company, or settings are missing."
+ var guests=document.get("guest_speakers",[])
+ if not guests is Array or guests.size()>MAX_GUEST_SPEAKERS:return "A campaign can have up to %d guest speakers."%MAX_GUEST_SPEAKERS
+ var guest_ids={}
+ for guest in guests:
+  if not guest is Dictionary or not valid_text(guest.get("id"),40) or not guest.id.begins_with("guest_") or not guest.id.is_valid_identifier() or guest_ids.has(guest.id):
+   return "Every guest speaker needs a unique ID starting with guest_."
+  if not valid_text(guest.get("name"),80) or guest.name.strip_edges().is_empty():return "Give every guest speaker a name."
+  if guest.has("portrait_image") and (not guest.portrait_image is String or PortraitImage.unpack(guest.portrait_image)==null):
+   return "A guest speaker has an invalid imported portrait."
+  guest_ids[guest.id]=true
  if document.has("route_atlas") and not cache_route_atlas(document.route_atlas):return "The campaign contains an invalid route atlas."
  if document.chapters.is_empty() or document.chapters.size()>MAX_CHAPTERS:return "A campaign needs 1–32 chapters."
  var keys={}
@@ -2050,6 +2086,9 @@ func compiled_outcome_token(content: Dictionary,chapter_key: String,event: Strin
 func compile(include_save_signature=true) -> Dictionary:
  var content=templates.duplicate(true)
  content.title=data.title
+ if data.has("guest_speakers"):
+  content.guest_speakers={}
+  for guest in data.guest_speakers:content.guest_speakers[guest.id]=guest.duplicate(true)
  var picture=route_texture()
  if picture!=null:content.route_atlas=picture
  if include_save_signature:
