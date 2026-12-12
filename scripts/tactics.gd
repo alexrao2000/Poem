@@ -599,6 +599,7 @@ func retreat_after_attack(game,rider: Dictionary,budget: int,events: Array):
 
 func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var retreat=game.Canto.enemy_budget(game,unit,choice.position) if choice.action=="attack" else 0
+ var before_retreat_move=game.movement_allowance(unit) if retreat>0 and game.trials.flags.wounded_movement else 0
  if choice.position!=game.pos(unit) and not game.move_unit(unit,choice.position):return []
  if choice.has("patrol_next"):unit.patrol_next=choice.patrol_next
  unit.alerted=choice.get("alert",false) or unit.get("alerted",false)
@@ -630,6 +631,7 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
    if target!=null:
     var art=choice.get("use_art",false)
     var events=game.combat(unit,target,art,false,not art and game.Lunge.enemy_wants(game,unit,target))
+    if before_retreat_move>0:retreat+=game.movement_allowance(unit)-before_retreat_move
     retreat_after_attack(game,unit,retreat,events)
     return events
   "invoke":

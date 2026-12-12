@@ -3076,6 +3076,9 @@ func update_side(presentation_sight=null):
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if game.wounded_movement_loss(selected)>0:
+			conditions.append("Wounded · MOV %d"%game.movement_allowance(selected))
+			condition_help.append("Wounds cost 1 movement until healed above a quarter health. Fighters who can move keep at least 1 movement.")
 		if game.Skills.can_slip_through(game,selected):
 			conditions.append("Slip through")
 			condition_help.append("Can pass ordinary foes in sight. Ends movement on open ground.")

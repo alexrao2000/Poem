@@ -13,11 +13,17 @@ static func budget_after_attack(game,rider: Dictionary):
  if destinations(game,rider).size()<=1:rider.erase("canto_steps")
 
 static func eligible(game,rider: Dictionary) -> bool:
- return game.phase=="player" and game.trials.flags.canto and rider.team=="player" and Riding.mounted(rider) and rider.hp>0 and rider.acted and rider.get("carried_by","").is_empty() and rider.get("canto_steps",0)>0
+ return game.phase=="player" and game.trials.flags.canto and rider.team=="player" and Riding.mounted(rider) and rider.hp>0 and rider.acted and rider.get("carried_by","").is_empty() and remaining_budget(game,rider)>0
+
+static func remaining_budget(game,rider: Dictionary) -> int:
+ var budget=int(rider.get("canto_steps",0))
+ if budget>0 and game.wounded_movement_loss(rider)>0:
+  budget=mini(budget,maxi(0,game.movement_allowance(rider)-int(rider.get("ride_cost",0))))
+ return budget
 
 static func destinations(game,rider: Dictionary) -> Dictionary:
  if not eligible(game,rider):return {}
- return free_destinations(game,rider,rider.canto_steps)
+ return free_destinations(game,rider,remaining_budget(game,rider))
 
 static func free_destinations(game,rider: Dictionary,budget: int) -> Dictionary:
  var costs=game.reachable(rider,null,mini(budget,game.movement_allowance(rider)))

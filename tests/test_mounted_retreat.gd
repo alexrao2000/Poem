@@ -33,6 +33,13 @@ func run():
  var restored=Rules.new(content);assert(restored.restore_save(saved)=="battle")
  var rider=restored.living("player").filter(func(u):return u.id==jory.id)[0]
  assert(restored.Canto.destinations(restored,rider)==options)
+ restored.trials.flags.wounded_movement=true
+ rider.hp=int(rider.max_hp)/4
+ assert(restored.Canto.remaining_budget(restored,rider)==rider.canto_steps-1)
+ rider.ride_cost=restored.movement_allowance(rider)
+ assert(not restored.Canto.eligible(restored,rider) and restored.Canto.destinations(restored,rider).is_empty())
+ assert(restored.restore_save(saved)=="battle")
+ rider=restored.living("player").filter(func(u):return u.id==jory.id)[0]
  var exit_tile=Vector2i(4,4);assert(restored.Canto.finish(restored,rider,exit_tile) and restored.pos(rider)==exit_tile)
  assert(rider.acted and not restored.can_act(rider) and not restored.Canto.finish(restored,rider,start))
  assert(not restored.undo_move(rider))
@@ -90,6 +97,23 @@ func verify_enemy_retreat(draft):
   saved.next_player_turn()
   assert(saved.trials.flags.enemy_canto==enabled and saved.at(game.pos(rider)).id==rider.id)
  assert(outcomes[0]==outcomes[1])
+ assert(game.import_code(prepared)=="battle")
+ game.trials.flags.enemy_canto=true
+ game.trials.flags.wounded_movement=true
+ var hurt=game.at(Vector2i(11,6))
+ var defender=game.at(Vector2i(8,5))
+ defender.speed=40;defender.pow=1
+ assert(game.ready_equipment(defender,"lamplight_blade"))
+ hurt.hp=int(hurt.max_hp)/4+2
+ game.begin_enemy_phase()
+ var attack={"action":"attack","position":Vector2i(9,6),"target":defender.id}
+ assert(game.Canto.enemy_budget(game,hurt,attack.position)==5)
+ var wounded_exchange=tactics.apply_plan(game,hurt,attack)
+ assert(game.wounded_movement_loss(hurt)==1 and wounded_exchange[0].has("mounted_retreat"))
+ var retreat_path=wounded_exchange[0].mounted_retreat.path
+ var spent=0
+ for tile in retreat_path.slice(1):spent+=game.travel_cost(hurt,game.terrain(tile),tile)
+ assert(spent<=4,"A counter wound shortens the retreat budget after the approach is paid")
  assert(game.import_code(prepared)=="battle")
  var rider=game.at(Vector2i(11,6))
  var meret=game.at(Vector2i(7,7))

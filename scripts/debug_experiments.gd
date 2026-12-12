@@ -357,6 +357,7 @@ const SETUPS=[
  {"id":"section_retreat","title":"Retreat with a permanent loss","chapter":5,"permadeath":true,"action_saves":true,"death_door":false,"flags":["section_restarts","reset_pressure","hard_campaign","death_legacies"],"rules":"Glass Harbor · Permadeath, action saves, section restarts, reset preparation, Hard forces and death legacies ON. Oren has fallen and earned one legacy credit.","steps":"Open the battle menu and choose War council (restart section). Read the company scenes and deploy at Kingsroad. Oren’s loss and the credit survive the return to Chapter 5. The new attempt adds one level of pressure."},
  {"id":"rescue","title":"Rescue at death’s door","chapter":0,"permadeath":true,"action_saves":true,"death_door":true,"flags":[],"rules":"Chapter 1 · Permadeath, action saves and death’s door ON. Lyra, Oren and Ivo begin together for rescue practice. Other experiments OFF.","steps":"In Debug, test Oren falling. Select Lyra, then Oren to rescue him. Select Ivo and heal the carried Oren. Carrying pauses the two-phase countdown; healing returns Oren to the field with his action spent."},
  {"id":"last_rescue","title":"Last chance rescue","chapter":0,"permadeath":true,"action_saves":true,"death_door":true,"flags":[],"rules":"Chapter 1 · Permadeath, action saves and death’s door ON. Oren is already down with one countdown tick left; Ivo has spent his action. Other experiments OFF.","steps":"Select Lyra, then adjacent Oren, and rescue him before ending the phase. Carrying pauses the countdown. Next turn, move Lyra west beside Ivo and heal Oren while he is carried. Restart this setup and end the first phase without rescuing him to compare the permanent loss."},
+ {"id":"wounded_bridge","title":"One pace short of the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["wounded_movement","tactical_rewind"],"rules":"Oren has 8 of 32 HP. With Wounded movement on, he can reach the west bank but falls one tile short of the upper bridge. Ivo is next to him.","steps":"Select Oren to inspect his reach. Have Ivo heal him, then select Oren and move onto the upper bridge. Use Phase recall to compare saving the staff action and stopping at the bank."},
  {"id":"legacy_recruits","title":"Who answers the loss","chapter":3,"permadeath":true,"action_saves":true,"death_door":true,"flags":["section_restarts","death_legacies"],"rules":"Hallow Abbey · Permadeath, action saves, death’s door and death legacies ON. Ivo and Sera each have one phase ending left.","steps":"Select Esme and heal one patient before ending the phase. Move Lyra beside the other patient if you want to rescue both. Return to the war council to read any arrival scenes."},
  {"id":"sacrifice","title":"Sacrifice & recovery","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["hard_campaign","sacrifice_cost"],"rules":"Cinderford · Permadeath OFF. Action saves, Hard forces and sacrifice costs ON. Oren starts at 1 HP and the Ash guard is wounded.","steps":"End the phase. After Oren withdraws, move Sera to (4, 5) and target the Ash guard at (5, 6). The opening raises her forecast from 5 to 7 damage. Retreat and deploy to see Oren return with 4 HP missing and one tonic. Start this setup again and turn off Sacrifice costs & openings before ending the phase to compare."},
  {"id":"aqueduct_retry","title":"Rescue or retry at Old Aqueduct","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","reset_pressure","sacrifice_cost"],"rules":"Old Aqueduct · Permadeath OFF. Hard forces, action saves, death’s door, reset preparation and sacrifice costs ON. Pressure starts at one.","steps":"Lyra and Tarin each have one phase ending left. Have Ivo heal Lyra and Oren carry Tarin to save both. To test the other outcome, end the phase and choose Regroup and retry. Deploy at Old Aqueduct again with injuries, pressure two, no enemy tonics and further raider movement."}
@@ -1094,6 +1095,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not DRIVE_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(foe):return foe.name=="Kiln door guard" and game.Winch.point(foe.position)==Vector2i(6,5)):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="wounded_bridge":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Cinderford" or level.map.size()<6 or level.map[4].substr(3,5)!="pppp=" or level.map[5][3]!="p" or level.deployment<4:return false
+  if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
  if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<16 or level.map[0].length()<24 or level.deployment<4:return false
@@ -1461,6 +1466,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
  if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id=="wounded_bridge":game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace","aqueduct_overflow"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
  if id in ["starfall_bell","starfall_east_grille","starfall_dispatch"]:game.deployed=["lyra","noor","galen","sera"]
@@ -2993,6 +2999,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.units:
    if unit.id=="oren":unit.x=8;unit.y=4;unit.hp=1
    elif unit.id=="enemy_4":unit.hp=6
+ elif id=="wounded_bridge":
+  for unit in game.living("player"):
+   if unit.id=="oren":unit.x=3;unit.y=4;unit.hp=maxi(1,int(unit.max_hp)/4)
+   elif unit.id=="ivo":unit.x=3;unit.y=5
+  game.rewind.begin_phase(game)
  elif id=="guard_meter":
   var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   var oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]

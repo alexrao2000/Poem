@@ -1030,11 +1030,16 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 	if not passed.is_empty():march.passed=passed
 	return march
 
+func wounded_movement_loss(unit: Dictionary) -> int:
+	return int(trials.flags.wounded_movement and unit.hp>0 and unit.hp*4<=unit.max_hp
+		and not unit.has("press_role") and not Paper.is_runner(unit))
+
 func movement_allowance(u: Dictionary) -> int:
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return 0
 	var passenger=DeathDoor.passenger(self,u)
 	var allowance=int(u.move)-(Riding.MOVEMENT_LOSS if u.get("dismounted",false) else 0)
-	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-DeathDoor.carry_cost(self,u,passenger))
+	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)
+		-DeathDoor.carry_cost(self,u,passenger)-wounded_movement_loss(u))
 
 func can_act(u: Dictionary) -> bool:
 	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted and not Conditions.has(self,u,"asleep")

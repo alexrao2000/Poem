@@ -506,6 +506,12 @@ Enable **Scaled terrain recovery** in campaign rules to make strongholds and san
 
 With Sera at 12 of 24 HP in Cinderford, the sanctuary restores 4 HP under this rule. The standard 6 HP rule restores her to 18 instead. A high-HP commander on a stronghold can regain more than 6 HP, so coordinate attacks before the next turn. Campaign authors can enable the rule for a draft in **Rules**.
 
+## Wounded movement
+
+Enable **Wounded movement** to take 1 movement from a standing fighter at a quarter of their maximum HP or less. The rule applies to both armies and their mounted retreats. A fighter who can move keeps at least 1 movement. Healing above the threshold restores the fighter’s usual range immediately.
+
+In Debug, open **One pace short of the bridge**. Oren starts at 8 of 32 HP with 3 movement. Ivo’s staff restores his fourth point of movement, enough to reach Cinderford’s upper bridge. Use **Phase recall** to compare the two approaches from the same position.
+
 ## Guard and break
 
 From Chapter 6 the arsenal offers the Hookguard sword, Forkhead lance, and Bearded axe. Each reverses advantage, disadvantage, and weapon break against the other melee weapon families. If both sides use a reversal weapon, the usual triangle applies. Try them early in **Debug → Stage a combat encounter**, or assign them to a recruit or enemy in the campaign editor.

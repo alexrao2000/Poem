@@ -3,6 +3,7 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const Rules=preload("res://scripts/rules.gd")
 const MapOverlay=preload("res://scripts/map_overlay.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func covers(vertices: PackedVector3Array,point: Vector2) -> bool:
@@ -33,8 +34,35 @@ func check_bends():
     assert(not covers(vertices,outside*.085),"Rounded turn stops at the edge of the route's dark outline")
  parent.free()
 
+func check_wounded_movement():
+ var game=Rules.new()
+ assert(Debug.start(game,"wounded_bridge",Rules.DEFAULT_COMBAT_SEED))
+ var bridge=Vector2i(7,4)
+ var oren=game.at(Vector2i(3,4))
+ var ivo=game.at(Vector2i(3,5))
+ assert(oren.id=="oren" and ivo.id=="ivo" and oren.hp*4==oren.max_hp)
+ assert(game.movement_allowance(oren)==3 and not game.reachable(oren).has(bridge))
+ assert(not game.move_unit(oren,bridge) and not oren.moved)
+ game.trials.flags.wounded_movement=false
+ assert(game.movement_allowance(oren)==4 and game.reachable(oren).get(bridge,-1)==4)
+ game.trials.flags.wounded_movement=true
+ var saved=game.export_code("battle")
+ var copy=Rules.new()
+ assert(copy.import_code(saved)=="battle" and copy.trials.flags.wounded_movement)
+ assert(not copy.reachable(copy.at(Vector2i(3,4))).has(bridge))
+ var enemy=game.living("enemy")[1]
+ var base=game.movement_allowance(enemy)
+ enemy.hp=1
+ assert(game.movement_allowance(enemy)==base-1)
+ enemy.pinned=true
+ assert(game.movement_allowance(enemy)==0)
+ assert(game.heal(ivo,oren) and oren.hp*4>oren.max_hp and game.movement_allowance(oren)==4)
+ assert(game.move_unit(oren,bridge) and game.pos(oren)==bridge)
+ print("PASS: wounded allies and enemies use their true range, injury and flags survive a transfer, and healing opens the upper bridge")
+
 func run():
  check_bends()
+ check_wounded_movement()
  var g=Rules.new();var paths=0
  for chapter in range(12):
   g.chapter=chapter;g.start_battle()
