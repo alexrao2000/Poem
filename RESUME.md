@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Try Battle rhythm.** Enable it in the campaign’s rules. Each fighter has an eight-turn cycle for weapon Hit and Avoid. Inspect a fighter to see this turn and the next. On turn two at Cinderford, Sera’s forecast goes from 70% to 80% and the Sun sworn’s from 70% to 60%. [Import that position](build/review/battle-rhythm/rhythm-at-cinderford.txt) or [see the compact forecast](build/review/battle-rhythm/cinderford-rhythm.jpg).
+
 - **Follow Cinderford’s roads into combat.** The streets and grassy verges now follow the tiles around the exchange when the camera cuts to the arena. Sera’s missed arrow can still plant in the grass. A miss over paving keeps flying. [Compare the same draw before and after](build/review/cinderford-closeup-paths/cinderford-roads.jpg) or [import the Cinderford position](build/review/arrow-landings/shot-in-the-grass.txt).
 
 - **The cart at Cinderford.** The village cart now sits at an angle beside the combat lane. Its oak boards, iron straps and wheel collars are shared with the map wagons and mill blockade. [See it during Sera’s draw](build/review/cart-detail/cinderford-cart.jpg) or [import the Cinderford position](build/review/arrow-landings/shot-in-the-grass.txt).

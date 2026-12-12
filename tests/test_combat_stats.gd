@@ -7,6 +7,7 @@ const Rules=preload("res://scripts/rules.gd")
 func _initialize():call_deferred("run")
 func run():
  verify_weapon_accuracy()
+ verify_battle_rhythm()
  var g=Rules.new();g.chapter=5;g.start_battle()
  var knight=g.units[1];var mage=g.living("enemy").filter(func(u):return u.weapon=="magic")[0]
  mage.x=knight.x+1;mage.y=knight.y;knight.defense=50;knight.resistance=2
@@ -84,6 +85,40 @@ func verify_weapon_accuracy():
  saved.trials.flags.single_roll_hits="true"
  assert(not restored.valid_save(saved))
  print("PASS: exact hit probabilities at 101 thresholds, seeded weapon rolls for both armies, separate critical checks and older save defaults")
+
+func verify_battle_rhythm():
+ var game=Rules.new()
+ game.start_battle()
+ var ally=game.living("player")[0]
+ var foe=game.living("enemy")[0]
+ var seed_state=game.rng.state
+ var deltas={}
+ for turn in Rules.BATTLE_RHYTHM.size():
+  game.turn=turn+1
+  game.trials.flags.battle_rhythm=false
+  var baseline=game.forecast(ally,foe)
+  var baseline_counter=game.counter_forecast(ally,foe,baseline)
+  game.trials.flags.battle_rhythm=true
+  var hit=game.battle_rhythm(ally)-game.battle_rhythm(foe)
+  var attack=game.forecast(ally,foe)
+  var counter=game.counter_forecast(ally,foe,attack)
+  assert(attack.hit==clampi(baseline.hit+hit,25,100) or baseline.hit in [25,100])
+  assert(counter.hit==clampi(baseline_counter.hit-hit,25,100) or baseline_counter.hit in [25,100])
+  assert(attack.get("rhythm_hit",0)==hit and counter.get("rhythm_hit",0)==-hit)
+  assert(attack.damage==baseline.damage and attack.hit_count==baseline.hit_count)
+  assert(game.battle_rhythm(ally)==game.battle_rhythm(ally,Rules.BATTLE_RHYTHM.size()))
+  deltas[hit]=true
+ assert(deltas.keys().any(func(value):return value>0) and deltas.keys().any(func(value):return value<0))
+ assert(game.rng.state==seed_state)
+ var saved=game.save_data("battle").duplicate(true)
+ var restored=Rules.new()
+ assert(restored.restore_save(saved)=="battle" and restored.trials.flags.battle_rhythm)
+ assert(restored.battle_rhythm(ally)==game.battle_rhythm(ally))
+ saved.trials.flags.erase("battle_rhythm")
+ assert(restored.restore_save(saved)=="battle" and not restored.trials.flags.battle_rhythm)
+ saved.trials.flags.battle_rhythm="true"
+ assert(not restored.valid_save(saved))
+ print("PASS: eight battle-rhythm turns affect both armies, save without rerolling, and default off for older saves")
 
 func verify_exchange_snapshot(app):
  var a=app.game.units[0];var b=app.game.living("enemy")[0]

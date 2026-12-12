@@ -19,6 +19,7 @@ const MAX_TRAINING_SEALS_PER_CHAPTER=4
 const CAMP_EXPERIENCE_AWARD=75
 const MAX_CAMP_EXPERIENCE=300
 const DEFAULT_COMBAT_SEED=472019
+const BATTLE_RHYTHM=[0,5,10,5,0,-5,-10,-5]
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const ENEMY_STRATEGIES=["pursue","sentry","guard","retake"]
@@ -1186,6 +1187,11 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
+func battle_rhythm(unit: Dictionary,turn_offset=0) -> int:
+	if not trials.flags.battle_rhythm or Paper.is_runner(unit) or Press.part(unit):return 0
+	var offset=str(unit.id).hash()%BATTLE_RHYTHM.size()
+	return BATTLE_RHYTHM[posmod(turn-1+offset+turn_offset,BATTLE_RHYTHM.size())]
+
 func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1,vengeance=-1,followup_shift=0) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a,b) else {}
 	var cost=int(art.get("cost",0))
@@ -1251,6 +1257,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
+	var rhythm_hit=battle_rhythm(a)-battle_rhythm(b)
+	skill_hit+=rhythm_hit
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
 	if item.has("backfire"):
@@ -1282,6 +1290,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	elif include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
+	if rhythm_hit!=0 and not form.has("encircle"):form.rhythm_hit=rhythm_hit
 	if a.team==phase and a.team!=b.team and form.counter and form.followup_hits>0 and not form.has("first_draw") \
 			and a.hp*2<=a.max_hp and Skills.eligible(a,"quick_volley") and Skills.known(self,a,"quick_volley"):
 		form.quick_volley=true

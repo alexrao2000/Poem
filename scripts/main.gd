@@ -2585,6 +2585,11 @@ func update_side(presentation_sight=null):
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
 		var attack_text=label_in(health_row,"PAPER" if paper else "ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
+		if target==null and game.trials.flags.battle_rhythm and not paper and not game.Press.part(selected):
+			var rhythm=label_in(side,"Hit & Avoid %+d · Next turn %+d"%[game.battle_rhythm(selected),game.battle_rhythm(selected,1)],15)
+			rhythm.name="BattleRhythm"
+			rhythm.tooltip_text="Battle rhythm affects Hit with weapons and Avoid against them. It changes when the next player turn begins."
+			rhythm.mouse_filter=Control.MOUSE_FILTER_PASS
 		var orders=game.Command.describe(game,selected)
 		if not orders.is_empty():label_in(side,orders,15,Color("35655b")).name="FieldCommand"
 		if paper:label_in(side,"Scouts two tiles. One hit tears it.",16,GOLD)

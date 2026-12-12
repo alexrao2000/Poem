@@ -275,6 +275,12 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    command_hint="Command range adds %d Hit before caps."%result.command_hit
    if note_text==rules.class_name_for(unit):
     note_text="Orders · +%d HIT"%result.command_hit;note_color=Color("375f4b")
+  var rhythm_hint=""
+  if available and result.has("rhythm_hit"):
+   rhythm_hint="Battle rhythm changes Hit by %+d before caps."%result.rhythm_hit
+   if note_text==rules.class_name_for(unit):
+    note_text="Rhythm · %+d HIT"%result.rhythm_hit
+    note_color=Color("375f4b") if result.rhythm_hit>0 else Color("8d4942")
   var note=label(card,note_text,14,note_color)
   var stats=[]
   var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
@@ -287,6 +293,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     var accuracy="Hit per strike · %d%% (one roll)"%int(result.hit) if rules.trials.flags.single_roll_hits else "Hit per strike · %.2f%% (two rolls)"%chance
     value.tooltip_text=accuracy if incline.is_empty() else accuracy+"\n"+incline
     if not command_hint.is_empty():value.tooltip_text+="\n"+command_hint
+    if not rhythm_hint.is_empty():value.tooltip_text+="\n"+rhythm_hint
     value.mouse_filter=Control.MOUSE_FILTER_PASS
    stats.append({"title":title,"value":value})
   var repeat=PanelContainer.new();repeat.name="FollowUp";repeat.mouse_filter=Control.MOUSE_FILTER_IGNORE

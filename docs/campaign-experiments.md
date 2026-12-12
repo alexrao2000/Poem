@@ -588,6 +588,12 @@ Mobile enemies can lunge to take cover, gain high ground, or occupy a defense ob
 
 Turn on **One-roll weapon accuracy** in the campaign’s rules, the campaign editor, or live Options. A displayed hit value of 64% then gives exactly a 64% chance per strike. Under the default two-roll rule, the same rating yields 74.44%. Hover over **HIT** in the forecast to see the actual chance. Both armies apply the chosen rule to attacks, counters, and support strikes. Staff accuracy has its own switch.
 
+## Battle rhythm
+
+Enable **Battle rhythm** in the campaign rules or the campaign editor’s rules settings. Each fighter’s Hit and Avoid move through an eight-turn cycle, from −10 to +10. The rhythm advances for both armies when the next player turn begins. A fighter’s place in the cycle follows their identity through transfers and phase recalls.
+
+Inspect a fighter to see their current and next modifiers. The weapon forecast combines the attacker’s Hit modifier with the defender’s Avoid before applying the usual caps. Counterattacks and support strikes use the same rule. Encircle keeps its guaranteed hit, and staff accuracy keeps its own rules.
+
 In Debug, open **Hold together at Cinderford** and forecast Oren’s attack on the nearby raider. Change the option to compare both odds at the same position. Reload the starter with the same seed to repeat the comparison before either side has rolled.
 
 ## Staff invocations
