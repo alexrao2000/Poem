@@ -4646,6 +4646,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "three_short_lights",
+      "members": ["recruit_tem", "rhea"],
+      "chapters": ["beacon", "archive", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "Two Long Lights",
+          "lines": [
+            {"speaker": "recruit_tem", "text": "Two long lights from the bank. My brother used to pull us into the reeds when he saw that. He said the next boat would be the collector’s."},
+            {"speaker": "rhea", "text": "Clear the water for the Crown. I had to copy the order without blotting it before they let me use a pen at my father’s desk.", "expression": "concerned"},
+            {"speaker": "recruit_tem", "text": "What did you send when a boat needed help?"},
+            {"speaker": "rhea", "text": "A boat named in the watch book could show its colors. I don’t remember a signal for the others."},
+            {"speaker": "recruit_tem", "text": "Give me one I can make with a cup over a candle. A mast goes down and the colors go with it."},
+            {"speaker": "rhea", "text": "Three short lights. The book leaves that one blank. Here, use my cup. I’ll walk down the bend and see how far it carries."}
+          ]
+        },
+        {
+          "title": "The Wet Proof",
+          "lines": [
+            {"speaker": "rhea", "text": "The printer pulled twelve of these before the water reached her table. I drew the shutters in the margin because the instructions won’t help someone who can’t read them."},
+            {"speaker": "recruit_tem", "text": "You’ve got a reply on here. One long light from shore."},
+            {"speaker": "rhea", "text": "That’s what I wanted at the bend. I couldn’t tell whether you’d seen me after the third light went out."},
+            {"speaker": "recruit_tem", "text": "I did see you. I was covering the flame with both hands by then. I thought the wind would take it."},
+            {"speaker": "rhea", "text": "Then we need a windbreak as well as a drawing. Will you take this proof to the boatman? I can get his lamp open while he tells us where it leaks."},
+            {"speaker": "recruit_tem", "text": "Fold it with the shutters on the outside. He can try them while we’re still standing on his deck."}
+          ]
+        },
+        {
+          "title": "Three Short Lights",
+          "lines": [
+            {"speaker": "recruit_tem", "text": "The pot boat showed three last night. The watch put out before I found my boots. When they got back, the woman at the tiller said she thought a lesson would cost more than a new rudder."},
+            {"speaker": "rhea", "text": "What did they charge her?"},
+            {"speaker": "recruit_tem", "text": "A dry blanket. She had three and the watchman was shaking. She’s going to teach her son the answer light while the boat’s up on blocks."},
+            {"speaker": "rhea", "text": "The council asked whose seal should go under the instructions. I brought the boatman’s proof. He drew where to wedge the shutter when the hinge sticks."},
+            {"speaker": "recruit_tem", "text": "Print that bit large. I can read a stamp from the other bank and I still jammed the hinge with my gloves on."},
+            {"speaker": "rhea", "text": "Stay for the first pull. We can put a copy in each watch house before their lamps go out.", "expression": "relieved"}
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1070,6 +1070,8 @@ Sera and Dax’s **The Harbor Copy** follows a chart from the chalk marks on Gla
 
 Sable and Arden’s **Leave the Line Up** begins when they recognize a mended Lowwater ferry rope at Mill Gate. Their next scenes take them below the Drowned Archive’s intake and to the council stair. The three scenes need one, three and five points.
 
+Tem and Rhea’s **Three Short Lights** begins at West Beacon with an old Crown order. They make a distress signal any boat can use and test it as far as the Drowned Archive and the Council War Table. The scenes open at one, three and five bond points in chapters 21, 25 and 26.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |

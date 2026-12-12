@@ -53,7 +53,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Added reedwing mounts, flight paths over water, bow effectiveness and airborne patrols at two crossings. [Reedwing riders](docs/campaign-experiments.md#reedwing-riders)
 - [x] Gave the abbey defense three public lecterns and an early victory that changes the following chapter. [Public readings](docs/campaign-experiments.md#public-readings)
 - [x] Added five class-specific battlefield lessons that ranked partners can teach each other for one turn. [Battlefield lessons](docs/campaign-experiments.md#battlefield-lessons)
-- [x] Wrote fourteen friendship arcs for the company. Each has three support conversations. All six Charter recruits have individual company notes, growth lines and critical portraits framed on their eyes. [Charter friendships](docs/campaign-experiments.md#charter-friendships)
+- [x] Wrote fifteen friendship arcs for the company. Each has three support conversations. All six Charter recruits have individual company notes, growth lines and critical portraits framed on their eyes. [Charter friendships](docs/campaign-experiments.md#charter-friendships)
 - [x] Added a four-square command press to the furnace and archive, with three destructible sections and a story payoff for breaking the armor. [Armored command press](docs/campaign-experiments.md#armored-command-press)
 - [x] Added three recruit-led battalions, forecasts for their field orders and a playable ford encounter in Debug. [Battalions and gambits](docs/campaign-experiments.md#battalions-and-gambits)
 - [x] Added two optional phase recalls per battle. Charges persist across saves, and a permanent casualty locks the current phase. [Tactical rewinds](docs/campaign-experiments.md#tactical-rewinds)
