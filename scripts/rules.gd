@@ -330,7 +330,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
-	if not Winch.ink_discovered(self,scene) or scene.get(InkSeals.FIELD,false):return false
+	if not Winch.site_discovered(self,scene) or scene.get(InkSeals.FIELD,false):return false
 	if scene.has(Ferries.FIELD):return false
 	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
 	if ReserveOrders.spent(self,scene):return false
@@ -2188,6 +2188,7 @@ func valid_current_save(data) -> bool:
 	if not Civilians.valid_refuges(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Civilians.valid_detentions(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
+	if not Armory.valid_history(self,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Fog.valid_bank_light_deadlines(self,data,content.chapters[int(data.chapter)]):return false
 	if not Treasure.valid_deliveries(self,data):return false

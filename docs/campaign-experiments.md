@@ -468,6 +468,8 @@ Enable **Field armories** and **Supply convoy and trading** to buy gear during a
 
 At Lantern Quay the boatbuilder offers a Throwing spear, a Watchtower bow, or a Mending staff for one ingot. The company keeps the gear and receipt after a victory, and the receipt opens a line in **Weights and Measures**. Retrying the battle restores the stock and unspends the ingot. Choose **The boatyard’s spare gear** in Debug to try the purchase. The experiment takes its cue from Fire Emblem’s battlefield shops. [Nintendo’s Sacred Stones manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=18)
 
+At Reddeep, finish an action at the smelters’ pay plate at (4, 5). The clue uncovers the night shift’s chest three tiles north, where a recruit can buy one Tempered sword, Mending staff, or War hammer for two ingots. **Three knocks at Reddeep** in Debug puts Hale one move from the clue and Lyra close to the chest, so they can read and buy in the same phase. Phase Recall hides the armory and refunds the purchase when both actions took place in the current phase.
+
 ## Combine supplies at camp
 
 With **Supply convoy and trading** and **Weapon and staff durability** on, open a recruit’s convoy from the arsenal. A worn weapon or staff in that recruit’s pack can take the remaining uses of a matching spare from company stock. **Combine** previews both copies, the resulting uses and any excess beyond the item’s capacity. Confirm to consume the spare and save the result. A full pack can still combine. The carried copy keeps its smithwork, and the recruit keeps their camp repair. Forged spares stay available for withdrawal.

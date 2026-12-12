@@ -2840,6 +2840,25 @@
           "lines": [
             {"speaker": "hale", "expression": "resolute", "text": "Choke the clapper with that rag. The patrol starts down when they hear it. They can wait at the stairs until somebody tells them the shift is over.", "when_absent": [{"speaker": "lyra", "text": "Hold the clapper still. The patrol mustn’t hear the shift bell."}]}
           ]
+        },
+        {
+          "id": "smelters_pay_plate",
+          "name": "Smelters’ pay plate",
+          "position": [4, 5],
+          "lines": [
+            {"speaker": "narrator", "text": "The payroll plate hangs upside down. Beneath the stamped wages someone has scratched three short marks and an arrow north."},
+            {"speaker": "hale", "expression": "resolute", "text": "Three knocks. I know who put that there. Go up to the blue brick, above the boarded window.", "when_absent": [{"speaker": "narrator", "text": "An old smelter turns the plate over. Three knocks at the blue brick, she says. Go north past the boarded window."}]}
+          ]
+        },
+        {
+          "id": "night_shift_armory",
+          "position": [4, 2],
+          "discover_from": "smelters_pay_plate",
+          "armory": {"name": "Night shift armory", "price": 2, "items": ["tempered_sword", "mend_staff", "war_hammer"]},
+          "lines": [
+            {"speaker": "narrator", "text": "The brick lifts out and a hand pushes the chest forward on two rollers. The smelter looks over the ingots in the window light."},
+            {"speaker": "narrator", "text": "I can put this back before the watch walks through, she says. Take one. The rest goes to the next shift."}
+          ]
         }
       ],
       "landmarks": [

@@ -224,7 +224,7 @@ func inspect(game,point: Vector2i,selected=null):
   for site in game.info().get("site_scenes",[]):
    var name=site.get("name","").strip_edges()
    if name.is_empty() or name in labels or game.Winch.point(site.position)!=point:continue
-   if game.Winch.ink_discovered(game,site):labels.append(name)
+   if game.Winch.site_discovered(game,site):labels.append(name)
  place.text=" · ".join(labels)
  if game.Evac.active(game):
   for gate in game.info().exits:
@@ -262,6 +262,8 @@ func inspect(game,point: Vector2i,selected=null):
  if not readings.is_empty():dialogue.text=readings[0].reading+" · Read on action"
  if game.trials.flags.engineering and events.any(func(site):return game.Winch.reveals_ink(game.info(),site)):
   dialogue.text="Clue to an ink well · Read on action"
+ if events.any(func(site):return not game.Armory.revealed_by(game,site).is_empty()):
+  dialogue.text="Clue to an armory · Read on action"
  var deadline=events.filter(func(scene):return not scene.get("stop_reserve","").is_empty())
  if not deadline.is_empty():
   var reserve=deadline[0].stop_reserve

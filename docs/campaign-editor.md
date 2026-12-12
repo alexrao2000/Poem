@@ -184,6 +184,8 @@ On a battlefield or tactical atlas, open **Story → Tile events** and enable **
 
 Enable **Place a field armory** on its own accessible tile. Give the armory a name, set a price from one to five forge ingots, and choose up to four distinct specialty weapons or staves. The site dialogue plays when a recruit buys an item. Use **Battlefield consequences** to let the purchase affect later scenes. Turn on **Field armories** and **Supply convoy and trading** in Rules before playtesting the shop.
 
+To conceal an armory, make a dialogue-only tile event on a different reachable square. Select that event under **Reveal Armory After Reading**. The chest, map entry, and **Visit** command appear once an ally finishes an action and reads the clue. Choose **Always available** for a shop players can visit as soon as they reach it.
+
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 
 Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. When **Resize map** reduces a dimension, the preview marks discarded tiles in red and counts marked locations beyond the new edges. Resizing starts a fresh terrain history for that chapter.

@@ -1566,6 +1566,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("03b5bbabaaef433081ec966378f4b799255ab9db619b6bd34fb44be8f4cea6d6")
 		roads_between_template.content.prior_charter_signatures.push_front("ba916c8b490ba629480de16d0e84b60d8ee7b2c4b067a6678dca211bea202574")
 		roads_between_template.content.prior_charter_signatures.push_front("af8221b095b155a6f1def0683880d7320e2db623b0487fd730bba58312588362")
+		roads_between_template.content.prior_charter_signatures.push_front("93e5f117446e121a7f0dc5289ca3d958ff6b7ae55911e75e198180b307f1283b")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2521,11 +2522,16 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	var before_sight={}
 	var side_gate: Node3D
 	var blot_ink=false
+	var opened_armories=[]
 	if site:
 		if scene.get("signal_light",false):
 			before_sight=game.Fog.sight(game)
 			if game.Fog.active(game):await present_signal_fixture(game.Winch.point(scene.position))
+		opened_armories=game.Armory.revealed_by(game,scene)
 		effects=game.complete_site_scene(scene)
+		if game.site_scene_seen(scene):
+			for armory in opened_armories:game.Armory.fixture(scenery,world,game,armory)
+		else:opened_armories.clear()
 		if effects.has("opened"):side_gate=scenery.CharterSteps.passage_node(world,scene)
 		if effects.has("lit"):rebuild_terrain_map(true)
 		elif effects.has("opened") and side_gate==null:make_map(false)
@@ -2583,6 +2589,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("reserve_warning"):notices.append(effects.reserve_warning+".")
 	if site and game.trials.flags.engineering and game.Winch.reveals_ink(game.info(),scene):
 		notices.append("The clue uncovers an ink well.")
+	for armory in opened_armories:notices.append("%s revealed."%armory.armory.name)
 	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
 	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
 	elif not notices.is_empty():show_notice(" ".join(notices))

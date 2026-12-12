@@ -1563,10 +1563,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     return "Give the field armory its own tile scene."
    if level.site_scenes.any(func(other):return other.id!=site.id and other.position==site.position):return "Give the field armory its own tile."
   if site.has(Rules.Winch.DISCOVER_FROM):
-   if not folio or not site.has("floodgate") or site.floodgate.has("ink_supply"):
+   if not site.has("armory") and (not folio or not site.has("floodgate") or site.floodgate.has("ink_supply")):
     return "Use a separate storybook well for a concealed road."
-   if not Rules.Winch.ink_clues(level,site).any(func(clue):return clue.id==site[Rules.Winch.DISCOVER_FROM]):
-    return "Choose a dialogue-only tile event on a different tile to reveal the well."
+   var clues=Rules.Winch.clue_sites(level,site)
+   var clue_index=clues.find_custom(func(clue):return clue.id==site[Rules.Winch.DISCOVER_FROM])
+   if clue_index<0:return "Choose a dialogue-only tile event on a different tile to reveal the site."
+   if site.has("armory") and not route_from_deployment(level,Rules.Winch.point(clues[clue_index].position)):
+    return "Connect the armory’s clue to a deployment tile."
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)

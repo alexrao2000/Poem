@@ -2631,8 +2631,8 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
    if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")
-   for well in scenes:
-    if well.get(Draft.Rules.Winch.DISCOVER_FROM,"")==removed.id:well.erase(Draft.Rules.Winch.DISCOVER_FROM)))
+   for linked_site in scenes:
+    if linked_site.get(Draft.Rules.Winch.DISCOVER_FROM,"")==removed.id:linked_site.erase(Draft.Rules.Winch.DISCOVER_FROM)))
  var picker=OptionButton.new();picker.name="EditorTileScene";picker.custom_minimum_size.y=42
  for stored in scenes:picker.add_item(tile_scene_label(stored))
  picker.select(index);picker.item_selected.connect(func(value):selected_site_scene=value;build_tile_dialogue(panel,layout));panel.add_child(picker)
@@ -2956,20 +2956,8 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    length.name="EditorFloodgateLength"
    field_label(panel,"Forward tiles" if ink else "Water tiles to span",length)
    if ink:
-    var clue_key=Draft.Rules.Winch.DISCOVER_FROM
-    var clues=Draft.Rules.Winch.ink_clues(layout,scene)
-    var clue_ids=[""]+clues.map(func(clue):return clue.id)
-    var assigned_clue=scene.get(clue_key,"")
-    if assigned_clue not in clue_ids:clue_ids.append(assigned_clue)
-    var conceal=choice(clue_ids,assigned_clue,func(value):
-     if value.is_empty():scene.erase(clue_key)
-     else:scene[clue_key]=value
-     picker.set_item_text(index,tile_scene_label(scene));changed())
+    var conceal=site_clue_picker(layout,scene,func():picker.set_item_text(index,tile_scene_label(scene)))
     conceal.name="EditorInkClue"
-    conceal.clip_text=true;conceal.fit_to_longest_item=false
-    conceal.set_item_text(0,"Always available")
-    for clue_index in clues.size():
-     conceal.set_item_text(clue_index+1,tile_scene_label(clues[clue_index]))
     conceal.tooltip_text="Choose a dialogue tile the player must read before the well appears."
     field_label(panel,"Reveal well after reading",conceal)
     var shapes={"Straight":0,"Bend left":-1,"Bend right":1}
@@ -3200,6 +3188,21 @@ func build_reflector_beams(panel: VBoxContainer,layout: Dictionary,beams: Dictio
    coordinate.name="EditorReflector_"+side+str(axis)
    field_label(coords,"Aim X" if axis==0 else "Y",coordinate)
 
+func site_clue_picker(layout: Dictionary,scene: Dictionary,refresh: Callable) -> OptionButton:
+ var key=Draft.Rules.Winch.DISCOVER_FROM
+ var clues=Draft.Rules.Winch.clue_sites(layout,scene)
+ var ids=[""]+clues.map(func(clue):return clue.id)
+ var assigned=scene.get(key,"")
+ if assigned not in ids:ids.append(assigned)
+ var control=choice(ids,assigned,func(value):
+  if value.is_empty():scene.erase(key)
+  else:scene[key]=value
+  refresh.call();changed())
+ control.clip_text=true;control.fit_to_longest_item=false
+ control.set_item_text(0,"Always available")
+ for index in clues.size():control.set_item_text(index+1,tile_scene_label(clues[index]))
+ return control
+
 func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictionary):
  var equipment=draft.equipment.filter(func(item):return Draft.Rules.DEFAULT_ITEMS[item.kind]!=item.id)
  var names={}
@@ -3208,11 +3211,17 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
  enabled.button_pressed=scene.has("armory");panel.add_child(enabled)
  enabled.toggled.connect(func(value):
   if value:scene.armory={"name":"Field armory","price":1,"items":[names.keys()[0]]}
-  else:scene.erase("armory")
+  else:
+   scene.erase("armory")
+   scene.erase(Draft.Rules.Winch.DISCOVER_FROM)
   build_tile_dialogue(panel,layout);changed())
  if not scene.has("armory"):return
  var shop=scene.armory
  field_label(panel,"Armory name",line_edit(shop.name,"Name on the map",40,func(value):shop.name=value;changed()))
+ var clue=site_clue_picker(layout,scene,refresh_floodgate_drawing)
+ clue.name="EditorArmoryClue"
+ clue.tooltip_text="Choose a dialogue tile the player must read before the armory opens."
+ field_label(panel,"Reveal Armory After Reading",clue)
  var price=spin(shop.price,1,Draft.Rules.Armory.MAX_PRICE,func(value):shop.price=int(value);changed())
  price.name="EditorArmoryPrice";field_label(panel,"Ingots per item",price)
  for index in shop.items.size():

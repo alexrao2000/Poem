@@ -1974,7 +1974,7 @@ func check_rubbing_road(app):
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  var level=copy.data.chapters[2].level
  var authored=level.site_scenes.filter(func(site):return site.id=="rubbing_well")[0]
- assert(Rules.Winch.ink_clues(level,authored).any(func(site):return site.id=="scribes_rubbing"))
+ assert(Rules.Winch.clue_sites(level,authored).any(func(site):return site.id=="scribes_rubbing"))
  authored[Rules.Winch.DISCOVER_FROM]="missing_clue"
  assert(copy.battle_problem(level).contains("dialogue-only"))
  authored[Rules.Winch.DISCOVER_FROM]="scribes_rubbing"
