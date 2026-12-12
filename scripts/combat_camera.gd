@@ -492,6 +492,12 @@ func cut_to_group_staff(caster: Vector3):
  lens=43.0
  apply_frame()
 
+func cut_to_briar_staff(caster: Vector3):
+ focus=caster+Vector3(-.05,.94,.08)
+ anchor=focus+Vector3(1.35,.49,3.90)
+ lens=43.0
+ apply_frame()
+
 func cut_to_speaker(speaker: Node3D,listener: Node3D):
  if movement and movement.is_valid():movement.kill()
  var toward_listener=1.0 if listener.global_position.x>=speaker.global_position.x else -1.0

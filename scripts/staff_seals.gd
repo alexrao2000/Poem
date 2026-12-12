@@ -2,7 +2,7 @@ extends RefCounted
 ## Invocation marks share world-space geometry across both battle views.
 const Overlay=preload("res://scripts/map_overlay.gd")
 const WARD_TINT=Color("b4d9f5")
-const FORMS=["Silence","Freeze","Sleep","Discord","Wither","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in","Raise decoy"]
+const FORMS=["Silence","Freeze","Sleep","Discord","Wither","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in","Raise decoy","Raise brambles"]
 static var seals: Dictionary={}
 
 static func for_invocation(form: String) -> ArrayMesh:
@@ -86,6 +86,14 @@ static func for_invocation(form: String) -> ArrayMesh:
    diamond(surface,Vector2(-.13,0),.24)
    diamond(surface,Vector2(.13,0),.24)
    path(surface,[Vector2(0,-.36),Vector2(0,.36)],.012)
+  "Raise brambles":
+   for index in range(3):
+    var direction=Vector2.from_angle(index*TAU/3-.5)
+    var stem=direction*.27
+    var side=direction.orthogonal()*.13
+    path(surface,[Vector2.ZERO,stem,direction*.49],.026)
+    path(surface,[stem-side*.74,direction*.49,stem+side,stem-side*.74],.018)
+    circular(surface,Vector2.ZERO,.55,index*TAU/3-.28,index*TAU/3+.70,10,.020)
   "Gather light":
    for petal in 3:
     var center=Vector2.from_angle(petal*TAU/3)*.23

@@ -669,6 +669,8 @@ The Tether staff arrives at **Three Witnesses** with two uses when durability is
 
 The Briar staff arrives at **Three Witnesses** with three uses and adjacent healing. **Raise brambles** targets an empty, visible plain or path tile within three squares on an outdoor battlefield. Only one patch can stand at a time. Both armies can cross it and use its cover. Fliers keep their normal movement and defenses. The patch withers at the next player phase, and Phase Recall restores the previous ground and staff uses. Try **A hedge in the lane** in Debug to compare Lyra’s counter forecast on the same square before and after Meret’s cast.
 
+With revised models and 3D battles enabled, Meret presses one palm down and Linnet traces the ground before lifting their hand. The flash stays at ground level. The brambles grow after the view returns to the field. Quick Map plays the growth on the board, and Skip preserves the same cover and staff use. Phase Recall lets both Wardens try the same patch.
+
 ## Battlefield consequences
 
 Finish an action on the **Carters’ Tally Board** at (17, 17) in No Toll on Bread. The carters explain how the potters mark a barrow for entry behind the loading yard. At Kiln Court, open **Positions** and choose **Cooling Sheds** to send slots five and six near the wash channel. The first four slots still approach the granary from the west. If the East bridge bow also received safe conduct, choose either flank from the same menu.

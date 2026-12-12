@@ -76,6 +76,15 @@ func play_staff_flash(point: Vector3,hue: Color) -> Tween:
  motion.finished.connect(queue_free)
  return motion
 
+func play_ground_mark(point: Vector3,hue: Color,invocation: String) -> Tween:
+ prepare(point+Vector3.UP*.12,point,point,true,hue,invocation)
+ invoke(0.0)
+ motion=create_tween()
+ motion.tween_method(invoke,0.0,1.0,.30)
+ motion.tween_method(func(weight):paint_seal(1.0+weight*.22,(1.0-weight)*.74,hue),0.0,1.0,.32)
+ motion.finished.connect(queue_free)
+ return motion
+
 func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Color,invocation=""):
  origin=from;destination=to;ground_point=ground;crystal=hue
  if has_staff:

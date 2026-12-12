@@ -53,6 +53,7 @@ func run():
  await verify_mirror_staff()
  await verify_charter_mirror()
  verify_briar_staff()
+ await verify_briar_cast()
  await verify_tether_staff()
  await verify_charter_tether()
  await verify_ally_transfers()
@@ -119,6 +120,72 @@ func verify_briar_staff():
  assert(game.field_briar==game.Briar.EMPTY and game.at(plot).id=="lyra")
  assert(game.terrain_profile(plot).cover==0 and not game.save_data("battle").has("field_briar"))
  print("PASS: brambles give both companies cover, cost a charged action and two movement, preserve the counter forecast across saves, and wither or recall on schedule")
+
+func verify_briar_cast():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-briar-cast-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.character_models="revised";app.preferences.values.auto_end=false
+ assert(Drills.start(game,"briar_staff",64))
+ var distinct_preparations=[]
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var actor=app.make_fighter(member(game,id).merged({"promotion":promotion},true),Vector3.ZERO)
+   assert(actor is Imported and actor.select_staff_clip(StaffMotion.BRIAR))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   var boots=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+   actor.player.play(StaffMotion.BRIAR);actor.player.seek(0.0,true);actor.refresh_skeleton()
+   var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   actor.player.seek(StaffMotion.PREPARED,true);actor.refresh_skeleton()
+   var prepared=rig.get_bone_global_pose(wrist).origin
+   actor.player.seek(StaffMotion.RELEASED,true);actor.refresh_skeleton()
+   assert(rig.get_bone_global_pose(wrist).origin.y<prepared.y-.02)
+   for index in boots.size():assert(feet[index].distance_to(rig.get_bone_global_pose(boots[index]).origin)<.005)
+   if promotion.is_empty():distinct_preparations.append(prepared)
+   actor.queue_free();await process_frame
+ assert(distinct_preparations[0].distance_to(distinct_preparations[1])>.10)
+ var tile=Vector2i(10,6)
+ var committed={}
+ for mode in ["meret","linnet","map","skip"]:
+  assert(Drills.start(game,"briar_staff",64))
+  var caster=member(game,"recruit_linnet" if mode=="linnet" else "recruit_meret")
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.make_map();app.show_battle();app.click_tile(game.pos(caster))
+  app.side.get_node("OpenBriarStaff").pressed.emit()
+  app.click_tile(tile);app.side.get_node("ConfirmBriarStaff").pressed.emit()
+  var stored=Rules.new(canon.content)
+  assert(stored.load_game(app.save_path)=="battle" and stored.field_briar==tile)
+  assert(member(stored,caster.id).acted and member(stored,caster.id).weapon_uses[caster.item]==2)
+  var cast_seen=false;var growth_seen=false
+  var deadline=Time.get_ticks_msec()+9000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   var flash=app.stage.get_node_or_null("BriarGroundFlash/StaffInvocation")
+   if is_instance_valid(flash):
+    var actors=app.stage.get_children().filter(func(node):return node is Imported)
+    assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.BRIAR)
+    assert(flash.global_position.y<.20 and not app.pieces.has_node("BriarCover"))
+    var seal=flash.get_parent().get_node("RecoverySeal")
+    assert(seal.mesh==StaffSeals.for_invocation(game.StaffArts.BRIAR_ART) and seal.global_position.y<.07)
+    cast_seen=true
+    if mode=="skip":app.skip_combat=true
+   var patch=app.pieces.get_node_or_null("BriarCover")
+   if is_instance_valid(patch) and patch.scale.y<.98:
+    assert(not app.stage.visible and patch.position.is_equal_approx(app.map_position(tile)))
+    growth_seen=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and not app.stage.visible and app.pieces.has_node("BriarCover"))
+  assert(cast_seen==(mode!="map") and growth_seen==(mode!="skip"))
+  var final=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+  if mode=="meret":committed=final
+  elif mode in ["map","skip"]:assert(final==committed)
+ for suffix in ["",".bak"]:
+  if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
+ await Shutdown.dispose(app)
+ print("PASS: both Briar staff gestures lower a hand with planted feet in all outfits, save before the ground flash, and grow the same patch in Quick Map or with Skip")
 
 func verify_charter_wards():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

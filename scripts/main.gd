@@ -657,7 +657,7 @@ func make_map(change_score=true,presentation_sight=null):
 	game.Armory.fixtures(scenery,world,game)
 	refresh_pieces(presentation_sight)
 
-func refresh_pieces(presentation_sight=null,hide_decoy=false):
+func refresh_pieces(presentation_sight=null,suppressed_art=""):
 	if world.has_node("BinderClasp"):scenery.Storybook.set_clasp_open(world,game.result()=="victory")
 	var limited=game.Fog.active(game)
 	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
@@ -750,9 +750,9 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			var pen=preload("res://scripts/civilian_marker.gd").new()
 			pen.name="OpenedPen_"+site.id;pieces.add_child(pen);pen.position=map_position(point)
 			pen.build_pen(true)
-	if not hide_decoy and game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
+	if suppressed_art!=game.StaffArts.MIRROR_ART and game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
 		game.Decoy.figure(pieces,map_position(game.field_decoy),map_catalog)
-	if game.field_briar!=game.Briar.EMPTY and (not limited or seen.has(game.field_briar)):
+	if suppressed_art!=game.StaffArts.BRIAR_ART and game.field_briar!=game.Briar.EMPTY and (not limited or seen.has(game.field_briar)):
 		game.Briar.plant(scenery,pieces,map_position(game.field_briar))
 
 func show_title():
@@ -2998,7 +2998,7 @@ func update_side(presentation_sight=null):
 				label_in(side,detail,17,GOLD).name="LanternPreview"
 				InterfaceSkin.primary(button_in(side,"Confirm light",cast_aimed_staff,busy or not valid)).name="ConfirmLanternStaff"
 			button_in(side,"Cancel folding" if folding_runner else "Cancel invocation",cancel_scout_staff,busy)
-			if not folding_runner and art!=game.StaffArts.BRIAR_ART and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
+			if not folding_runner and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
@@ -5810,7 +5810,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var solo_art: String=events[0].get("solo_staff","")
 	var staff_transfer=events[0].get("staff_transfer",false)
 	var mirror_cast=solo_art==game.StaffArts.MIRROR_ART
-	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART] or staff_transfer or mirror_cast
+	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART,game.StaffArts.BRIAR_ART] or staff_transfer or mirror_cast
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var driven_back: Dictionary=events[0].get("driven_back",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
@@ -5926,7 +5926,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		await present_solo_invocation(a,arena_context,veil,solo_art,prepared)
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,mirror_cast)
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,solo_art)
 		return
 	var actor=place_combat_fighter(a,Vector3(35+feet.x,0,0),prepared)
 	var defender=place_combat_fighter(b,Vector3(35+feet.y,0,0),prepared)
@@ -6547,7 +6547,9 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
 	if director.company_models:
 		scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting,arena_context.get("greywood_horizon",false))
-	if art==game.StaffArts.LATCH_ART:director.cut_to_latch_staff(actor.position)
+	var briar=art==game.StaffArts.BRIAR_ART
+	if briar:director.cut_to_briar_staff(actor.position)
+	elif art==game.StaffArts.LATCH_ART:director.cut_to_latch_staff(actor.position)
 	else:director.cut_to_group_staff(actor.position)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -6564,8 +6566,9 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	if not await combat_wait(actor.pose("cast",.20)):return
 	var flash=CombatHeal.new();stage.add_child(flash)
 	var hue=fighters.EquipmentVisuals.staff_core(caster.item)
-	var flare=flash.play_staff_flash(actor.socket_position("projectile"),hue)
-	if art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
+	var flare=flash.play_ground_mark(actor.to_global(Vector3(-.32,0,-.47)),hue,art) if briar else flash.play_staff_flash(actor.socket_position("projectile"),hue)
+	if briar:flash.name="BriarGroundFlash";play_sfx("heal")
+	elif art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
 	elif game.StaffArts.relocates(art):flash.name="TransferStaffFlash";play_sfx("magic")
 	elif art==game.StaffArts.LATCH_ART:flash.name="LatchStaffFlash";play_sfx("magic")
 	elif art==game.StaffArts.MIRROR_ART:flash.name="MirrorStaffFlash";play_sfx("magic")
@@ -6619,12 +6622,12 @@ func build_map_defeat(unit: Dictionary,view_basis: Basis,center: Vector3) -> Nod
 	figure.settle_defeat(view_basis,side)
 	return figure
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={},previous_map_hp: Dictionary={},hide_decoy=false):
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={},previous_map_hp: Dictionary={},field_art=""):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_relocation=not origins.is_empty() and not skip_combat
 	var returned_sight=prior_sight if not skip_combat else null
-	refresh_pieces(returned_sight,hide_decoy and not skip_combat)
+	refresh_pieces(returned_sight,"" if skip_combat else field_art)
 	if not skip_combat and not previous_map_hp.is_empty():
 		for unit in game.units:
 			if not previous_map_hp.has(unit.id):continue
@@ -9627,12 +9630,17 @@ func cast_briar_staff(caster: Dictionary,tile: Vector2i):
 	var bonds=game.supports.state.duplicate(true)
 	var sight=game.Fog.sight(game) if game.Fog.active(game) else null
 	if not game.Briar.grow(game,caster,tile):return
+	var close_up=can_show_aimed_staff(caster)
+	var prepared=take_forecast_fighters([caster]) if close_up else {}
 	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
-	if not checkpoint_action("staff_raise_brambles"):return
+	if not checkpoint_action("staff_raise_brambles"):
+		release_prepared_fighters(prepared);return
 	show_battle(sight)
-	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	if close_up:
+		await cinematic(caster,caster,[{"solo_staff":game.StaffArts.BRIAR_ART}],{},{},false,sight,prepared)
+	if not skip_combat:await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
 	var actor=unit_nodes.get(caster.id)
-	if is_instance_valid(actor) and not skip_combat:
+	if not close_up and is_instance_valid(actor) and not skip_combat:
 		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
 		await wait_for_map_contact(actor)
 	if not skip_combat:

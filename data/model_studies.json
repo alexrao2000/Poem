@@ -714,7 +714,8 @@
       "wane_staff",
       "rivet_staff",
       "mirror_staff",
-      "tether_staff"
+      "tether_staff",
+      "briar_staff"
     ],
     "stride": {
       "length": 5.6643,
@@ -827,7 +828,8 @@
       "wane_staff",
       "rivet_staff",
       "mirror_staff",
-      "tether_staff"
+      "tether_staff",
+      "briar_staff"
     ],
     "stride": {
       "length": 5.4124,
@@ -2256,7 +2258,8 @@
       "wane_staff",
       "rivet_staff",
       "mirror_staff",
-      "tether_staff"
+      "tether_staff",
+      "briar_staff"
     ],
     "stride": {
       "length": 5.4124,
