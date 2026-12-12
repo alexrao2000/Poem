@@ -291,6 +291,7 @@ const SETUPS=[
  {"id":"cinderford_ropewalk","title":"Leave a coil on the bank","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"Pell is one step from his rope shed. The company can guide him over the ferry cut, but the Ropewalk bow is watching him.","steps":"Select Lyra and guide Pell to the ferry slip. Keep someone beside him as he crosses. Or end the phase to let him take shelter in the shed. The ferry alternate opens Ropewright’s lane at Reed Crossing."},
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"cinderford_reposition","title":"Room on the towpath","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["reposition","tactical_rewind"],"rules":"The Ropewalk bow has a clear view of the approach. Oren can make room for Sera to shoot from the towpath.","steps":"Select Oren and choose Assist an ally → Reposition for Sera. Oren holds his square. Confirm the landing, select Sera, then shoot the Ropewalk bow two tiles east."},
+ {"id":"cinderford_art_training","title":"One stroke from ready","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","art_training","tactical_rewind"],"rules":"Lyra has three Sword practice points. One more strike opens Slip the Guard. Weapon proficiency bonuses are off.","steps":"Select Lyra and target the Ropewalk bow one tile east. Read the locked art, make an ordinary attack, then end the phase and forecast the new art. Phase Recall before ending the phase returns Lyra to three practice points."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_snow","title":"Below the snow line","chapter":6,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_snow","tactical_rewind"],"rules":"Snow has filled the upper stair. Una’s guides are keeping the sheep track below the rocks open.","steps":"Select Bram at the fork and inspect the upper stair at (7, 2). Compare his reach with Snowdrifts off. Select Lyra on the ridge and attack the arcanist one tile east to see the same snow in close-up."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
@@ -1136,7 +1137,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<6 or level.map[4].substr(3,5)!="pppp=" or level.map[5][3]!="p" or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition"]:
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<16 or level.map[0].length()<24 or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
@@ -1148,7 +1149,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="cinderford_smite":
    if level.map.size()!=20 or level.map[0].length()!=30 or level.map[15][23]!="~":return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
-  if id=="cinderford_reposition":
+  if id in ["cinderford_reposition","cinderford_art_training"]:
    if level.map[14].substr(23,5)!="fpppp":return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
   if id=="cinderford_ferry":
@@ -1512,7 +1513,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training"]:game.deployed=["lyra","oren","sera","ivo"]
  if id=="wounded_bridge":game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace","aqueduct_overflow"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
@@ -2169,10 +2170,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    enemy.ai="guard"
    if enemy.name=="Ropewalk bow":enemy.x=25;enemy.y=16
   game.rewind.begin_phase(game)
- elif id=="cinderford_reposition":
+ elif id in ["cinderford_reposition","cinderford_art_training"]:
   var placements={"lyra":Vector2i(24,13),"oren":Vector2i(24,14),"sera":Vector2i(23,14),"ivo":Vector2i(22,13)}
+  var practice=id=="cinderford_art_training"
+  if practice:placements.lyra=Vector2i(26,14)
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+   if practice and member.id=="lyra":member.weapon_exp=3
   for enemy in game.living("enemy"):
    enemy.ai="guard"
    if enemy.name=="Ropewalk bow":enemy.x=27;enemy.y=14

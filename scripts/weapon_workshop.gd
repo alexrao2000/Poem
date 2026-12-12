@@ -29,18 +29,23 @@ static func requirement(item: Dictionary) -> int:
 static func trained(game,unit: Dictionary,item: Dictionary) -> bool:
  return not game.trials.flags.proficiency or unit.get("item","")==item.id or rank(unit,item.kind)>=requirement(item)
 
+static func tracks_practice(game,kind: String) -> bool:
+ return game.trials.flags.proficiency or (game.trials.flags.art_training and kind!="staff")
+
 static func practice(game,unit: Dictionary):
- if not game.trials.flags.proficiency or unit.get("team","player")!="player" or points(unit)>=55:return
+ if not tracks_practice(game,unit.weapon) or unit.get("team","player")!="player" or points(unit)>=55:return
  var field="secondary_exp" if unit.get("secondary_weapon")==unit.weapon else "weapon_exp"
  unit[field]=int(unit.get(field,0))+1
 
 static func accuracy(game,unit: Dictionary) -> int:
  return 2*rank(unit) if game.trials.flags.proficiency and unit.get("team","player")=="player" else 0
 
-static func progress_label(unit: Dictionary,kind="") -> String:
+static func progress_label(unit: Dictionary,kind="",show_bonus=true) -> String:
  if kind.is_empty():kind=unit.weapon
  var grade=rank(unit,kind);var family=kind.capitalize()
- if grade+1>=GRADES.size():return "%s rank S · %s"%[family,"+2 healing" if kind=="staff" else "+10 hit"]
+ if grade+1>=GRADES.size():
+  var detail="+2 healing" if kind=="staff" else "+10 hit"
+  return "%s rank S · %s"%[family,detail] if show_bonus else "%s rank S"%family
  return "%s rank %s · %d/%d toward %s"%[family,GRADES[grade],points(unit,kind),THRESHOLDS[grade+1],GRADES[grade+1]]
 
 static func ingots(game) -> int:

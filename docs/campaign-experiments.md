@@ -930,6 +930,10 @@ The Practice sabre is available from Chapter 2. Equip it with **HP-cost combat a
 
 The Watchtower bow unlocks in Chapter 5. With **HP-cost combat arts** enabled, equip it to use **Pinning Shot** at two or three tiles. A damaging hit holds the surviving foe in place through their next enemy phase. The foe can still retaliate or attack from that square. Commanders, armored command presses, and airborne fighters resist the pin.
 
+Enable **Combat art training** in the campaign rules or the editor to earn arts through weapon practice. A recruit learns ordinary arts at family rank D and specialty weapon arts at rank C. Every attempted strike builds practice, including counters and misses. Practice is shared within a weapon family. You can leave **Weapon proficiency** off to try this without the rank bonuses or equipment restrictions. Turn on the relevant rules for the art you want to use.
+
+In Debug, choose **One stroke from ready**. Lyra faces the Ropewalk bow at Cinderford with three Sword practice points. Forecast **Slip the Guard** to see the missing point, then attack normally. On the next player phase, forecast the same art and check its 3 HP cost. Recall the first phase before ending it to undo the practice as well as the attack.
+
 ## Spell exertion
 
 With **Spell exertion** enabled, the Gale folio costs 1 HP per cast, Ember costs 2, and Thunder costs 3. Both armies pay for each attempted spell, including misses, counters, support strikes and strikes against breakable walls. The caster must have at least one HP left after payment. Staves work at their usual cost.

@@ -2925,6 +2925,10 @@ func update_side(presentation_sight=null):
 				if f.has("drive_landing"):
 					var drive_text="No clear landing · Strike only" if f.drive_landing==game.CombatArts.NO_LANDING else "Damaging blow · Drive foe to the amber tile"
 					label_in(side,drive_text,15,GOLD).name="DriveBackForecast"
+				var required_grade=game.CombatArts.required_rank(game,selected,form)
+				if game.Workshop.rank(selected)<required_grade:
+					var practice="%s rank %s needed · %d/%d practice"%[selected.weapon.capitalize(),game.Workshop.GRADES[required_grade],game.Workshop.points(selected),game.Workshop.THRESHOLDS[required_grade]]
+					label_in(side,practice,15,GOLD).name="CombatArtPractice"
 			if not flankers.is_empty():
 				var helpers="%s and %s"%[flankers[0].name,flankers[1].name]
 				if attack_with_encircle:label_in(side,helpers+" also spend their actions.",15,GOLD).name="EncircleCost"
@@ -7574,9 +7578,9 @@ func show_equipment(unit,kind=""):
 	label_in(summary,"EQUIPPED",16,GOLD);weapon_label(summary,unit.weapon,game.item_for(unit).name,25,game.item_for(unit).id)
 	label_in(summary,"%s %d   Speed %d\nRange %s"%["Healing" if unit.weapon=="staff" else "Attack",game.healing_power(unit) if unit.weapon=="staff" else game.attack_power(unit),game.attack_speed(unit),game.range_text(unit)],21)
 	label_in(summary,"Weight reduces speed. A 4-point speed lead grants a follow-up attack.",17)
-	if game.trials.flags.proficiency:
-		label_in(summary,game.Workshop.progress_label(unit,kind),18,GOLD)
-		label_in(summary,"Earn one point with each strike, heal or staff invocation.",16)
+	if game.Workshop.tracks_practice(game,kind):
+		label_in(summary,game.Workshop.progress_label(unit,kind,game.trials.flags.proficiency),18,GOLD)
+		label_in(summary,"Earn one point with each strike, heal or staff invocation." if game.trials.flags.proficiency else "Earn one point with each strike. Arts open at rank D or C.",16)
 	if game.trials.flags.forging:
 		label_in(summary,"Company ingots · %d"%game.Workshop.ingots(game),18,GOLD).name="ForgeBalance"
 		label_in(summary,"One ingot arrives with each new chapter. Smithwork stays with the item.",16)
@@ -7934,11 +7938,15 @@ func close_model_view():
 func show_progress(before: Dictionary,bonds_before=null,participant=""):
 	var changes=game.progress_since(before)
 	var grades=PackedStringArray()
-	if game.trials.flags.proficiency:
+	if game.trials.flags.proficiency or game.trials.flags.art_training:
 		for unit in game.living("player"):
 			var rank=game.Workshop.rank(unit)
-			if before.get(unit.id,{}).get("weapon_rank",rank)<rank:
-				grades.append("%s reached %s rank %s."%[unit.name,unit.weapon,game.Workshop.GRADES[rank]])
+			var old_rank=before.get(unit.id,{}).get("weapon_rank",rank)
+			if old_rank>=rank:continue
+			var art=game.CombatArts.for_unit(game,unit)
+			var required_rank=game.CombatArts.required_rank(game,unit,art)
+			if old_rank<required_rank and rank>=required_rank:grades.append("%s learned %s."%[unit.name,art.name])
+			else:grades.append("%s reached %s rank %s."%[unit.name,unit.weapon,game.Workshop.GRADES[rank]])
 	if not grades.is_empty():show_notice(" ".join(grades))
 	var bond={}
 	if bonds_before is Dictionary:

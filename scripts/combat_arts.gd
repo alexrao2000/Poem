@@ -1,6 +1,7 @@
 extends RefCounted
 ## Each deliberate attack replaces the entire initiating strike sequence.
 const FieldAssists=preload("res://scripts/field_assists.gd")
+const Workshop=preload("res://scripts/weapon_workshop.gd")
 const NO_LANDING=Vector2i(-1,-1)
 const DRIVE_BACK={"name":"Drive Back","cost":4,"might":2,"hit":10,"crit":0,"drive_back":true}
 const DISARM={"name":"Disarming Blow","cost":4,"might":0,"hit":15,"crit":0,"disarm":true}
@@ -30,7 +31,11 @@ static func for_unit(game,unit: Dictionary) -> Dictionary:
 static func ready(game,unit: Dictionary,foe: Dictionary={}) -> bool:
  var form=for_unit(game,unit)
  if form.get("spare",false) and not foe.is_empty() and (not game.Surrender.eligible(foe) or foe.hp<2):return false
- return not form.is_empty() and game.can_act(unit) and unit.hp>form.cost+game.casting_cost(game.item_for(unit)) and game.Wear.usable(game,unit) and not game.Conditions.disarmed(game,unit)
+ return not form.is_empty() and Workshop.rank(unit)>=required_rank(game,unit,form) and game.can_act(unit) and unit.hp>form.cost+game.casting_cost(game.item_for(unit)) and game.Wear.usable(game,unit) and not game.Conditions.disarmed(game,unit)
+
+static func required_rank(game,unit: Dictionary,form: Dictionary) -> int:
+ if not game.trials.flags.art_training or unit.team!="player" or form.is_empty():return 0
+ return 1 if form==FORMS.get(unit.weapon,{}) else 2
 
 static func drive_landing(game,actor: Dictionary,foe: Dictionary) -> Vector2i:
  if actor.hp<=0 or foe.hp<=0 or actor.team!="player" or foe.team!="enemy" or game.distance(actor,foe)!=1:return NO_LANDING

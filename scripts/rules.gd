@@ -2590,7 +2590,7 @@ func progress_snapshot() -> Dictionary:
 	var snapshot={}
 	for unit in living("player"):
 		snapshot[unit.id]={}
-		if trials.flags.proficiency:snapshot[unit.id].weapon_rank=Workshop.rank(unit)
+		if Workshop.tracks_practice(self,unit.weapon):snapshot[unit.id].weapon_rank=Workshop.rank(unit)
 		for key in ["level","xp","pow","defense","resistance","speed"]:snapshot[unit.id][key]=int(unit[key])
 		snapshot[unit.id].max_hp=Conditions.natural_max_hp(unit)
 		if unit.has("unwithered_hp"):snapshot[unit.id].battle_max_hp=int(unit.max_hp)
