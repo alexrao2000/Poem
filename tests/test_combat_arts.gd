@@ -7,6 +7,8 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const CombatDirector=preload("res://scripts/combat_camera.gd")
 const ImportedFighter=preload("res://scripts/imported_fighter.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
+const TemMotion=preload("res://scripts/tem_bow_motion.gd")
+const Projectile=preload("res://scripts/combat_projectile.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -48,6 +50,7 @@ func run():
  await check_drive_back()
  check_disarming_blow()
  check_pinning_shot()
+ await check_tems_pinning_shot()
  check_spare()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
@@ -170,6 +173,63 @@ func check_pinning_shot():
  shots=game.combat(archer,target,true)
  assert(target.hp==0 and not target.has("pinned") and not shots[-1].has("pinned_name"))
  print("PASS: Pinning Shot holds a surviving grounded enemy for one phase, preserves retaliation, restores through saves and clears on the next turn")
+
+func check_tems_pinning_shot():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var game=Rules.new(draft.compile().content)
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-pinning-shot-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.game=game;app.preferences.values.combat="all";app.preferences.values.character_models="revised"
+ for case in [["",true],["sharpshooter",true],["pathfinder",true],["",false]]:
+  var promotion=case[0];var pin=case[1]
+  assert(Experiments.start(game,"beacon_pinning_shot",2))
+  var tem=game.at(Vector2i(31,13));var foe=game.at(Vector2i(34,13))
+  assert(tem.id=="recruit_tem" and foe.name=="Ladder lookout" and game.distance(tem,foe)==3)
+  if not promotion.is_empty():
+   var recruit=game.roster.filter(func(unit):return unit.id==tem.id)[0]
+   if recruit.level<12:game.award_xp(recruit,(12-int(recruit.level))*100-int(recruit.xp))
+   assert(game.promote(recruit,promotion))
+   tem.promotion=recruit.promotion
+  var predicted=game.forecast(tem,foe,pin)
+  assert(predicted.damage>0 and predicted.damage<foe.hp)
+  var landed_seed=-1
+  for candidate in range(1,256):
+   game.rng.seed=candidate
+   if game.roll_weapon_hit(predicted.hit) and game.rng.randi_range(0,99)>=predicted.crit:
+    landed_seed=candidate
+    break
+  assert(landed_seed>0);game.rng.seed=landed_seed
+  app.make_map();app.show_battle()
+  app.click_tile(game.pos(tem));app.click_tile(game.pos(foe))
+  if pin:app.side.get_node("ChooseCombatArt").pressed.emit()
+  app.player_attack()
+  var draw=false;var flight=false;var recovered=false
+  var clip=TemMotion.PINNING if pin else TemMotion.CLIP
+  var deadline=Time.get_ticks_msec()+14000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+   await process_frame
+   var actors=app.stage.get_children().filter(func(node):return node is ImportedFighter)
+   var subjects=actors.filter(func(actor):return actor.model.get_meta("company_art","")=="recruit_tem")
+   if subjects.is_empty():continue
+   var actor=subjects[0]
+   if actor.pose_name=="windup" and actor.equipment.draw>=.99:
+    assert(actor.player.assigned_animation==clip and absf(actor.equipment.cant-(.19 if pin else 0.0))<.03)
+    if pin:assert(absf(app.camera.fov-43.0)<.10)
+    draw=true
+   if app.stage.get_children().any(func(node):return node is Projectile) and actor.pose_name=="strike":
+    assert(actor.player.assigned_animation==clip and actor.equipment.projectile_spent)
+    var opponent=actors.filter(func(other):return other!=actor)[0]
+    assert(absf(opponent.position.x-actor.position.x)>=2.0*CombatDirector.archery_spacing(3)-.01)
+    var bounds=app.camera.get_viewport().get_visible_rect().grow(-8)
+    assert([actor,opponent].all(func(fighter):return bounds.has_point(app.camera.unproject_position(fighter.socket_position("gaze")))))
+    flight=true
+   if actor.pose_name=="recover" and actor.player.assigned_animation==clip:recovered=true
+  assert(not app.busy and app.screen=="battle" and draw and flight and recovered)
+  assert(foe.get("pinned",false)==pin and foe.hp>0)
+ await Shutdown.dispose(app)
+ print("PASS: Tem’s Pinning Shot keeps the Watchtower bow’s full three-tile lane and returns to the field with the foe pinned. His normal draw stays separate.")
 
 func check_disarming_blow():
  var draft=Draft.new();draft.load_roads_between_template()

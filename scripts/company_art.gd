@@ -75,6 +75,7 @@ var cast_preparation=""
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
+var tem_pinning=false
 var jory_motion=false
 var mounted_preparation=""
 var axe_preparation=""
@@ -271,6 +272,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rook_recoil=id=="rook" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  silas_finish=sword and id=="silas" and unit.get("job","")=="Duelist"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
+ tem_pinning=tem_motion and unit.get("item","")=="longbow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
  mounted_preparation=id if RiderLance.PREPARATIONS.has(id) and unit.get("weapon","")=="lance" and model.has_node("Mount") else ""
  axe_preparation=id if Axe.PREPARATIONS.has(id) and unit.get("job","")=="Corsair" and unit.get("weapon","")=="axe" else ""
@@ -291,6 +293,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if tem_motion:
   rig.get_node("WeaponHand/Bow").fit_quiver(rig)
   motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK,FighterRecovery.TEM_CLIP]
+  if tem_pinning:motion.authored_clips.append(TemMotion.PINNING)
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.CHARGE_APPROACH,JoryMotion.THRUST,JoryMotion.CHARGE,JoryMotion.THROW,JoryMotion.CRITICAL_THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH,FighterRecovery.JORY_CLIP]
  if arden_motion:
   motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER,FighterRecovery.ARDEN_CLIP]
@@ -311,7 +314,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id,equipped_staff_clip)
  if not field_cast_gestures.is_empty():return StaffMotion.configure_field_casts(player,rig,field_cast_gestures)
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
- if tem_motion:return TemMotion.configure(player,rig)
+ if tem_motion:return TemMotion.configure(player,rig,tem_pinning)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
  if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc,arden_uses_lamplight)
  if passing_cut:
@@ -394,7 +397,7 @@ func pose_overrides() -> Dictionary:
  if not staff_motion_id.is_empty():return StaffMotion.poses()
  if not field_treatment_id.is_empty():return StaffMotion.field_treatment_poses(field_treatment_id)
  if sable_motion:return SableMotion.poses(uses_javelin())
- if tem_motion:return TemMotion.poses()
+ if tem_motion:return TemMotion.poses(tem_pinning)
  if jory_motion:return JoryMotion.poses(uses_javelin())
  if arden_motion:
   var sword_poses=ArdenMotion.poses(arden_uses_estoc)

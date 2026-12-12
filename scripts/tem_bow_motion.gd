@@ -9,6 +9,7 @@ extends RefCounted
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const CLIP="TemSightedBow"
 const CRITICAL="TemLowDraw"
+const PINNING="TemPinsTheLane"
 const EVADE="TemUnderTheShot"
 const RECOIL="TemBowRecoil"
 const STAGGER="TemCatchesHisStep"
@@ -53,6 +54,20 @@ const CRITICAL_KEYS=[
  [RELEASE,Vector3(-.027,-.142,.032),Vector3(.16,-.248,-.061),Vector3(0,1,1),.07],
  [1.12,Vector3(-.018,-.118,.027),Vector3(.12,-.173,-.04),Vector3(0,.8,.72),.07],
  [1.35,Vector3(-.012,-.038,.011),Vector3(.047,-.052,-.017),Vector3(0,.19,.15),.015],
+ [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
+const PINNING_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.16,Vector3(-.018,-.044,-.050),Vector3(.025,-.12,-.090),Vector3(.02,.02,0),.41],
+ [.35,Vector3(-.056,-.105,-.095),Vector3(.11,-.22,-.14),Vector3(.33,.33,0),.56],
+ [.52,Vector3(-.068,-.112,-.066),Vector3(.15,-.17,-.11),Vector3(.76,.76,0),.34],
+ [DRAWN,Vector3(-.056,-.090,.012),Vector3(.085,-.085,-.11),Vector3(1,1,0),.19],
+ [AIM,Vector3(-.056,-.090,.012),Vector3(.085,-.085,-.11),Vector3(1,1,0),.19],
+ [.86,Vector3(-.053,-.086,.024),Vector3(.10,-.071,-.09),Vector3(.79,1,.32),.23],
+ [.94,Vector3(-.044,-.077,.045),Vector3(.13,-.12,-.055),Vector3(0,1,1),.29],
+ [RELEASE,Vector3(-.044,-.077,.045),Vector3(.13,-.12,-.055),Vector3(0,1,1),.29],
+ [1.12,Vector3(-.037,-.046,.031),Vector3(.08,-.088,-.037),Vector3(0,.70,.63),.33],
+ [1.32,Vector3(-.012,-.018,.005),Vector3(.036,-.035,-.013),Vector3(0,.12,.12),.14],
  [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
 const EVADE_KEYS=[
@@ -100,9 +115,9 @@ const NOCK_KEYS=[
  [NOCK_DURATION,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
 
-static func poses() -> Dictionary:
+static func poses(pinning=false) -> Dictionary:
  var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
- return {"windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.49},
+ var sections={"windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.49},
   "critical_windup":{"clip":CRITICAL,"from":0.0,"to":AIM,"duration":.62},
   "strike":strike,"critical_strike":{"clip":CRITICAL,"from":AIM,"to":RELEASE},
   "recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26},
@@ -115,8 +130,13 @@ static func poses() -> Dictionary:
   "critical_stagger":{"clip":STAGGER,"from":0.0,"to":STAGGER_CATCH,"duration":STAGGER_CATCH,"camera":"bow_recoil"},
   "critical_hit_recover":{"clip":STAGGER,"from":STAGGER_CATCH,"to":STAGGER_END,"duration":STAGGER_END-STAGGER_CATCH},
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"bow_finish"}}
+ if pinning:
+  sections.pin_windup={"clip":PINNING,"from":0.0,"to":AIM,"duration":.64}
+  sections.pin_strike={"clip":PINNING,"from":AIM,"to":RELEASE,"duration":.15}
+  sections.pin_recover={"clip":PINNING,"from":RELEASE,"to":LOWER,"duration":.29}
+ return sections
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,pinning=false) -> String:
  var source=player.get_animation("BowDraw")
  var pelvis=rig.find_bone("pelvis")
  var chest=rig.find_bone("spine_02")
@@ -126,7 +146,9 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
   return "Tem’s sighted draw needs the fitted Ranger armature."
  var library=player.get_animation_library("")
- for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[STAGGER,STAGGER_KEYS,0.0],[FINISH,FINISH_KEYS,0.0],[NOCK,NOCK_KEYS,0.0]]:
+ var forms=[[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[STAGGER,STAGGER_KEYS,0.0],[FINISH,FINISH_KEYS,0.0],[NOCK,NOCK_KEYS,0.0]]
+ if pinning:forms.append([PINNING,PINNING_KEYS,DRAWN])
+ for form in forms:
   var clip=bake(source,rig,pelvis,chest,legs,form[1],form[2],form[0])
   if library.add_animation(form[0],clip)!=OK:return "Could not install Tem’s bow clip: "+form[0]
  return ""
