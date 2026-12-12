@@ -24,6 +24,7 @@ var connect_terrain_strokes=false
 var marked_placement=Vector2i(-1,-1)
 var terrain_area_active=false
 var terrain_region=Rect2i()
+var crop_retained=Rect2i()
 var terrain_stamp: Array[String]=[]
 var patrol_points: Array
 var site_tiles: Array
@@ -140,6 +141,8 @@ func _draw():
    if table:color.a=.24 if terrain in ["~","#","h","f"] else .09
    if marks.has(point):color.a=.54
    draw_rect(square,color)
+   if crop_retained.has_area() and not crop_retained.has_point(point):
+    draw_rect(square,Color(.63,.15,.18,.63))
    if not starting_sight.is_empty() and not starting_sight.has(point):
     draw_rect(square,Color(0.07,0.11,0.20,0.58))
    if enemy_sight.has(point):
@@ -249,6 +252,9 @@ func _draw():
   draw_arc(center,cell*.43,0,TAU,24,Color("cbf1da"),2,true)
  for index in patrol_points.size():
   draw_token(patrol_points[index],str(index+1),Color("2d625b"))
+ if crop_retained.has_area():
+  var retained_rect=Rect2(rect.position,Vector2(crop_retained.size)*cell)
+  draw_rect(retained_rect,Color("fff2bd"),false,2)
  if terrain_region.has_area():
   var region_rect=Rect2(rect.position+Vector2(terrain_region.position)*cell,Vector2(terrain_region.size)*cell)
   var fits=bounds.encloses(terrain_region)

@@ -184,7 +184,7 @@ Enable **Place a field armory** on its own accessible tile. Give the armory a na
 
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 
-Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. Resizing a board starts a fresh terrain history for that chapter.
+Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. When **Resize map** reduces a dimension, the preview marks discarded tiles in red and counts marked locations beyond the new edges. Resizing starts a fresh terrain history for that chapter.
 
 Use Edit terrain rows in Battle to copy or paste the full grid as text. Each character represents one tile, and the dimensions match the current grid. Apply terrain records one undoable edit. Deployment, objectives, scene positions, and inherited route terrain keep their current placement.
 

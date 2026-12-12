@@ -1248,6 +1248,41 @@ func verify_find_chapter(editor):
  assert(editor.draft.encode()==before and editor.dirty==dirty)
  print("PASS: chapter finder handles 32 chapters, exact numbers, combined title and location, Enter navigation and empty results without editing the draft")
 
+func verify_crop_preview(app):
+ var editor=app.campaign_editor
+ var draft=editor.draft
+ var original=draft.encode()
+ var rows=editor.level().map.duplicate()
+ var original_size=editor.grid.board_size()
+ var dirty=editor.dirty
+ var width=editor.find_child("EditorMapWidth",true,false)
+ var height=editor.find_child("EditorMapHeight",true,false)
+ var resize=editor.find_child("EditorResizeMap",true,false)
+ draft.remember_terrain(editor.selected)
+ width.value=6;height.value=5
+ resize.pressed.emit()
+ await process_frame
+ var dialog=editor.get_node("EditorCropMapDialog")
+ var preview=dialog.find_child("EditorCropPreview",true,false)
+ assert(preview.board_size()==original_size and preview.crop_retained==Rect2i(0,0,6,5))
+ var summary=dialog.find_child("EditorCropSummary",true,false).text
+ assert("%d tiles removed"%(original_size.x*original_size.y-30) in summary)
+ assert(draft.encode()==original and draft.can_step_terrain(editor.selected,false))
+ await verify_dialog_bounds(editor,"EditorCropMapDialog",["EditorCropSummary","EditorCropPreview","EditorCropPlacements"])
+ assert(draft.encode()==original and draft.can_step_terrain(editor.selected,false) and editor.dirty==dirty)
+ width.value=original_size.x-1;height.value=original_size.y
+ resize.pressed.emit()
+ await process_frame
+ editor.get_node("EditorCropMapDialog").confirmed.emit()
+ await process_frame
+ assert(editor.grid.board_size()==original_size-Vector2i.RIGHT)
+ assert(editor.level().map==rows.map(func(line):return line.left(original_size.x-1)))
+ assert(not draft.can_step_terrain(editor.selected,false) and editor.dirty)
+ assert(draft.decode(original).is_empty())
+ editor.dirty=dirty
+ editor.select_chapter(editor.selected)
+ print("PASS: crop preview shows removed squares and displaced markers, cancel keeps terrain and undo, and confirmation removes only the intended column")
+
 func verify_dialog_bounds(editor,dialog_name: String,names: Array):
  await process_frame;await process_frame
  var dialog=editor.get_node(dialog_name)
@@ -2699,6 +2734,7 @@ func run():
  assert(app.screen=="campaign_editor" and app.campaign_editor.draft.data.chapters.size()==12)
  await verify_editor_dialog_layout(app)
  await verify_map_search(app)
+ await verify_crop_preview(app)
  var editor=app.campaign_editor
  for dimensions in [Vector2(720,640),Vector2(1024,640),Vector2(1440,900)]:
   app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions

@@ -269,13 +269,10 @@ func build_battle(panel: VBoxContainer):
  build_snow_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
-  if dimensions==grid.board_size():return
-  draft.terrain_history.erase(chapter().key)
-  draft.resize_map(layout,dimensions)
-  grid.marks=draft.valley_marks(selected)
-  grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
-  show_brush_options()
-  grid.fit_map();grid.tile_inspected.emit(grid.cursor);update_terrain_history();changed())
+  var current=grid.board_size()
+  if dimensions==current:return
+  if dimensions.x<current.x or dimensions.y<current.y:show_crop_preview(dimensions)
+  else:apply_map_resize(dimensions)).name="EditorResizeMap"
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
  available.append(TOOLS[TILE_EVENTS])
@@ -4396,6 +4393,59 @@ func map_search_locations() -> Array[Dictionary]:
   var tile=marker.call(exit.position)
   add.call("Exit · %s · %d, %d"%[exit.name,tile.x,tile.y],tile)
  return locations
+
+func apply_map_resize(dimensions: Vector2i):
+ draft.terrain_history.erase(chapter().key)
+ draft.resize_map(level(),dimensions)
+ grid.marks=draft.valley_marks(selected)
+ grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
+ show_brush_options()
+ grid.fit_map();grid.tile_inspected.emit(grid.cursor);update_terrain_history();changed()
+
+func show_crop_preview(dimensions: Vector2i):
+ var current=grid.board_size()
+ var retained=Rect2i(Vector2i.ZERO,current.min(dimensions))
+ var bounds=Rect2i(Vector2i.ZERO,dimensions)
+ var removed=current.x*current.y-retained.get_area()
+ var added=bounds.get_area()-retained.get_area()
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorCropMapDialog";dialog.title="Crop battlefield";dialog.ok_button_text="Crop map"
+ add_child(dialog)
+ var cancel=dialog.add_cancel_button("Cancel")
+ dialog.canceled.connect(dialog.queue_free)
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ var summary="%d × %d → %d × %d · %d tiles removed"%[current.x,current.y,dimensions.x,dimensions.y,removed]
+ if added>0:summary+=" · %d plain tiles added"%added
+ heading(panel,summary,18).name="EditorCropSummary"
+ var preview=Grid.new()
+ preview.name="EditorCropPreview";panel.add_child(preview)
+ preview.configure(level(),grid.marks,grid.atlas)
+ preview.crop_retained=retained
+ preview.site_tiles=grid.site_tiles
+ preview.linked_standards=grid.linked_standards
+ preview.show_reveal_origin=grid.show_reveal_origin
+ preview.cursor=Vector2i(-1,-1)
+ preview.focus_mode=FOCUS_NONE;preview.mouse_filter=MOUSE_FILTER_IGNORE
+ preview.custom_minimum_size.y=216
+ heading(panel,"Red squares will be removed. Cropping clears this map’s terrain undo history.",15)
+ var locations=map_search_locations().filter(func(location):return not bounds.has_point(location.tile))
+ if not locations.is_empty():
+  var label=heading(panel,"%d marked locations outside the new field. Reposition them to play the cropped map."%locations.size(),15)
+  label.name="EditorCropPlacements"
+  label.mouse_filter=MOUSE_FILTER_PASS
+  label.tooltip_text="\n".join(locations.map(func(location):return location.label))
+ else:
+  var layout=level().duplicate(true)
+  draft.resize_map(layout,dimensions)
+  var issue=draft.map_structure_problem(layout)
+  if not issue.is_empty() and issue!=draft.map_structure_problem(level()):
+   heading(panel,issue,15).name="EditorCropPlacements"
+ dialog.confirmed.connect(func():
+  dialog.queue_free()
+  apply_map_resize(dimensions)
+  find_child("EditorResizeMap",true,false).grab_focus())
+ popup_editor_dialog(dialog,Vector2i(540,450))
+ cancel.grab_focus()
 
 func show_map_search():
  var locations=map_search_locations()
