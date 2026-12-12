@@ -377,7 +377,8 @@ func box(color: Color) -> StyleBoxFlat:
 
 func tactical_field_ambience() -> String:
 	var level=game.info()
-	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
+	if level.get("presentation","")=="valley_table":return "valley-table"
+	return FieldAudio.location_track(level,game.Snow.active(game),game.Rain.active(game))
 
 func reset_ui():
 	clear_forecast_fighters()
@@ -2401,6 +2402,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 			var visitor=game.site_visitor(scene)
 			if visitor!=null:lines=StorySurvivors.with_visitor(lines,visitor.name)
 		show_dialogue(lines,func():finished[0]=true,"opening",game.chapter,true,revisit,waiting)
+		if not site and not scene.get("weather","").is_empty():field_audio.select(tactical_field_ambience())
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
 	var before_sight={}

@@ -1,5 +1,5 @@
 extends Node
-## One environmental loop follows the map or the current war-table arena.
+## One environmental loop follows the map, active weather or current war-table arena.
 const TRACKS={
  "village":"res://assets/audio/field-village.wav",
  "river":"res://assets/audio/field-river.wav",
@@ -7,6 +7,8 @@ const TRACKS={
  "harbor":"res://assets/audio/field-harbor.wav",
  "road":"res://assets/audio/field-road.wav",
  "mountain":"res://assets/audio/field-mountain.wav",
+ "snow":"res://assets/audio/field-snow.wav",
+ "rain":"res://assets/audio/field-rain.wav",
  "furnace":"res://assets/audio/field-furnace.wav",
  "engine":"res://assets/audio/field-engine.wav",
  "abbey":"res://assets/audio/field-abbey.wav",
@@ -26,7 +28,9 @@ var playing_theme=""
 var effects_db=-12.0
 var fade: Tween
 
-static func location_track(location: Dictionary) -> String:
+static func location_track(location: Dictionary,snow=false,rain=false) -> String:
+ if snow or location.get("scheduled_snow",false):return "snow"
+ if rain or location.get("scheduled_rain",false):return "rain"
  return "folio" if location.get("field_setting","")=="storybook" else location.get("environment","")
 
 func _ready():

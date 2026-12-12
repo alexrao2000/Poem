@@ -196,7 +196,7 @@ Choose **Defend a position** under Objective to create a timed defense. Use the 
 
 In Story, add a phase scene and choose When a standards defense begins to play it as the company starts its first defense. The scene plays before the enemy acts. Its action save remembers when the dialogue has finished.
 
-Use **Story → Battle dialogue → Weather** to require scheduled rain or snow for a phase scene. Set the schedule under **Battle** and enable its rule under **Rules**. The scene plays once when its turn and phase or battlefield event coincides with that weather. Chapter seven of **The Roads Between** has an example on player turn three during the Windscar snowstorm.
+Use **Battle dialogue** at the top of **Story** to jump to the phase scene controls. Choose **Weather** to require scheduled rain or snow. Set the schedule under **Battle** and enable its rule under **Rules**. The scene plays once when its turn and phase or battlefield event coincides with that weather. Chapter seven of **The Roads Between** has an example on player turn three during the Windscar snowstorm.
 
 In Encounters, choose Arrive to contest the standards for a reserve you want to send in when that defense starts. It deploys at the start of the enemy phase and can act right away. The reserve uses its normal arrival time whenever the chapter uses immediate capture.
 

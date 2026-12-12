@@ -15,6 +15,10 @@ func skip_packed_opening(app):
  app.ui.get_node("CombatPlayback").request_skip()
 
 func run():
+ for weather in ["snow","rain"]:
+  var path="res://assets/audio/field-%s.wav"%weather
+  var ambience=load(path) as AudioStreamWAV
+  assert(ambience!=null and ambience.stereo and ambience.mix_rate==22050 and is_equal_approx(ambience.get_length(),8))
  assert(FileAccess.get_file_as_string("res://scripts/browser_journal.js").contains("poemSaveJournal"),"Export includes browser checkpoint recovery")
  assert(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js").contains("poemCampaignFiles"),"Export includes the browser campaign file picker")
  var folio_exit=load("res://scripts/campaign_draft.gd").new();folio_exit.load_last_margin_template()

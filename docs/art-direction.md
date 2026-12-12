@@ -268,6 +268,8 @@ All twelve battlefields use original eight-second stereo PCM loops. Cinderford h
 
 The Valley chart has its own quiet room loop. When the camera drops into close-up combat, the ambience fades to the local terrain and returns to the room as the camera pulls back. The Valley’s score keeps playing across both views.
 
+Scheduled snow brings a low wind that swells across the pass. Scheduled rain brings a stereo patter. The weather loop stays at the same playback position through close-up combat and weather-triggered dialogue. When the weather clears, the ordinary terrain ambience returns.
+
 Warm light separates the war table from its outdoor battlefields. Stained oak, brass rails, and slotted corner fasteners frame the parchment. The reveal begins with the route’s familiar chapter seals, which fade as the grid ink reaches them and miniatures rise. Miniatures make wooden contacts as they move. The tactical zoom starts in the room’s palette, takes on the local arena color under the veil, and restores the room on return.
 
 When the camera closes in on a Valley exchange, a short paper sweep follows the camera move. The ink takes on a warmer tone near the two units and fades farther away. The full grid returns with the tactical camera.

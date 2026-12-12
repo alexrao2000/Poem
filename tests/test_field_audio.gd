@@ -91,6 +91,7 @@ func run():
  Draft.prepare_playtest(app.game,tome.settings,0,2817,0)
  app.selected=null;app.target=null;app.origin=null
  await verify_combat_voice(app,0,"folio",Vector2i(12,8))
+ await verify_weather_ambience(app)
  app.show_camp()
  await settle(app.field_audio)
  assert(not app.field_audio.player.playing and app.field_audio.player.stream==null)
@@ -98,6 +99,29 @@ func run():
  viewport.queue_free();await process_frame
  print("PASS: battlefield, war-table and folio loops, bounded one-voice fades, rapid retargeting and mute, combat and tactical menu continuity, score and save isolation")
  quit()
+
+func verify_weather_ambience(app):
+ var edition=app.roads_between_campaign()
+ app.game=Draft.Rules.new(edition.content);app.story=edition.story
+ app.game.trials.flags.forecast_snow=true
+ var decoder=await verify_combat_voice(app,6,"snow",Vector2i(8,2),3)
+ app.present_phase_scenes()
+ await process_frame
+ assert(app.screen=="dialogue" and app.field_audio.requested_theme=="snow")
+ assert(app.field_audio.player.get_stream_playback()==decoder)
+ app.finish_dialogue()
+ await process_frame
+ assert(app.screen=="battle" and app.field_audio.player.get_stream_playback()==decoder)
+ app.game.turn=5;app.show_battle()
+ await settle(app.field_audio)
+ verify_voice(app.field_audio,"mountain")
+
+ app.game.trials.flags.forecast_rain=true
+ await verify_combat_voice(app,2,"rain",Vector2i(4,4),2)
+ app.game.trials.flags.forecast_rain=false;app.show_battle()
+ await settle(app.field_audio)
+ verify_voice(app.field_audio,"forest")
+ print("PASS: weather follows the schedule, stays through combat and snow dialogue, and returns to the terrain loop")
 
 func verify_war_table_ambience(app):
  var draft=Draft.new();draft.load_poem_template(true)
@@ -158,9 +182,10 @@ func verify_war_table_ambience(app):
  print("PASS: the paper sweep starts with both full and skipped war-table combat approaches")
  print("PASS: war-table room tone fades to the actual river arena and back; skipping before the arena preserves both playheads")
 
-func verify_combat_voice(app,chapter: int,theme: String,point: Vector2i) -> AudioStreamPlayback:
+func verify_combat_voice(app,chapter: int,theme: String,point: Vector2i,turn=1) -> AudioStreamPlayback:
  app.game.chapter=chapter
  app.game.start_battle()
+ app.game.turn=turn
  var ally=app.game.living("player")[0]
  var foe=app.game.living("enemy")[1]
  assert(app.game.terrain(point) not in ["#","~"] and app.game.terrain(point+Vector2i.RIGHT) not in ["#","~"])

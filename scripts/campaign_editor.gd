@@ -1427,9 +1427,16 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
 
 func build_story(panel: VBoxContainer):
  var record=chapter();var layout=level()
+ var events=VBoxContainer.new();events.add_theme_constant_override("separation",8)
  var story_tools=row(panel)
  action(story_tools,"Linked chapters",show_story_links).name="EditorStoryLinks"
  action(story_tools,"Guest speakers",show_guest_speakers).name="EditorGuestSpeakers"
+ action(story_tools,"Battle dialogue",func():
+  var target=events.find_child("EditorPhaseSceneWeather",true,false)
+  if target==null:target=events.find_child("EditorAddPhaseScene",true,false)
+  var page=book.get_current_tab_control() as ScrollContainer
+  page.ensure_control_visible(target)
+  target.grab_focus()).name="EditorJumpPhaseScenes"
  for field in [["title","Chapter title"],["place","Location"]]:
   var key=field[0]
   heading(panel,field[1],17)
@@ -1471,7 +1478,7 @@ func build_story(panel: VBoxContainer):
   dialogue_editor(panel,"EditorChapterDialogue_"+kind,132,func():return record[kind],func(lines):
    record[kind]=lines;changed(),kind)
  var aftermath=VBoxContainer.new();panel.add_child(aftermath);build_outcomes(aftermath,record)
- var events=VBoxContainer.new();events.add_theme_constant_override("separation",8);panel.add_child(events)
+ panel.add_child(events)
  build_phase_scenes(events,record)
  var encounters=VBoxContainer.new();encounters.add_theme_constant_override("separation",8);panel.add_child(encounters)
  build_encounter_dialogue(encounters,record)
