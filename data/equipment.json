@@ -31,6 +31,7 @@
   },
   {
     "id": "tempered_sword",
+    "heavy_recovery": true,
     "name": "Tempered sword",
     "kind": "sword",
     "might": 6,
@@ -74,6 +75,7 @@
   },
   {
     "id": "pike",
+    "heavy_recovery": true,
     "name": "Gatekeeper pike",
     "kind": "lance",
     "might": 6,
@@ -88,6 +90,7 @@
   },
   {
     "id": "kiln_pike",
+    "heavy_recovery": true,
     "name": "Kiln pike",
     "kind": "lance",
     "might": 6,
@@ -145,6 +148,7 @@
   },
   {
     "id": "great_axe",
+    "heavy_recovery": true,
     "name": "Breaker axe",
     "kind": "axe",
     "might": 7,

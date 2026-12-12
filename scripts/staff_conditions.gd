@@ -7,6 +7,8 @@ const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64,"Discord":61,WITHER:68,
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
 const EXPOSURE_DEFENSE=3
+const OVEREXTENDED="overextended"
+const RECOVERY_DEFENSE=2
 const PHYSICAL_WEAPONS=["sword","lance","axe","bow"]
 const HELP={
  "Silence":"Silence an enemy caster within three tiles. Their spells and staff commands return after their next friendly phase.",
@@ -58,6 +60,12 @@ static func clear_wither(unit: Dictionary):
 
 static func exposure(game,unit: Dictionary) -> int:
  return EXPOSURE_DEFENSE if game.trials.flags.exposing_strikes and unit.get("exposed",false) else 0
+
+static func heavy_weapon(game,item: Dictionary) -> bool:
+ return game.trials.flags.heavy_weapon_recovery and item.get("heavy_recovery",false)
+
+static func recovery_penalty(game,unit: Dictionary) -> int:
+ return RECOVERY_DEFENSE if game.trials.flags.heavy_weapon_recovery and unit.get(OVEREXTENDED,false) else 0
 
 static func venom_turns(game,unit: Dictionary) -> int:
  return int(unit.get("venom_turns",0)) if game.trials.flags.field_venom else 0
@@ -114,7 +122,7 @@ static func valid(unit: Dictionary,in_battle: bool,maximum: int) -> bool:
  if unit.has("venom_turns"):
   var left=unit.venom_turns
   if not in_battle or typeof(left) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(left)) or left!=int(left) or left<1 or left>VENOM_PHASES:return false
- for key in ["silenced","frozen","asleep","exposed",InkSeals.BOUND]:
+ for key in ["silenced","frozen","asleep","exposed",OVEREXTENDED,InkSeals.BOUND]:
   if unit.has(key) and (not in_battle or not unit[key] is bool or not unit[key]):return false
  if unit.has("disarmed") and (not in_battle or unit.get("boss",false) or unit.has("press_role") or not unit.disarmed is bool or not unit.disarmed):return false
  if unit.has("disoriented") and (not in_battle or unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or not unit.disoriented is bool or not unit.disoriented):return false

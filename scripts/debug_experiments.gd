@@ -323,6 +323,7 @@ const SETUPS=[
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
  {"id":"kingsroad_wagon_barn","title":"The carts below the weigh-yard","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The toll escorts have turned away. The East gate rider arrives on enemy phase eight. Cassian can release the wagons before the rider reaches the barn.","steps":"Send Bram over the south crossing. Sera can shoot the barn guard from three tiles away. Move Cassian two tiles east and wait at the barn. Choose Flour wagons in Positions when you reach Glass Harbor."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
+ {"id":"heavy_weapon_recovery","title":"The guard after the blow","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["heavy_weapon_recovery","tactical_rewind"],"rules":"Lyra has a Tempered sword. Swinging first leaves her with −2 Defense and Resistance until her next phase. Oren can block the approach behind her.","steps":"Check Lyra’s forecast against the guard to her east. Attack and inspect her defenses. Recall before ending the phase to compare with the rule off, or cover her with Oren before the enemy moves."},
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
  {"id":"disarming_blow","title":"Catch the guard’s weapon","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["disarming_blows","durability","tactical_rewind"],"rules":"Lyra carries a Hookguard sword. A damaging Disarming Blow disables the standing guard’s weapon after the exchange. Oren starts disarmed, and Ivo can use Restore.","steps":"Attack one tile east with Lyra and choose Disarming Blow in the forecast. Then move Oren out of danger or have Ivo restore his weapon before the phase ends."},
  {"id":"rescue_load","title":"The weight of the shield","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["rescue_load","dismount"],"rules":"Oren has one phase left on the south walk. Lyra and Bram can both help. Ivo waits near the north crossing while enemy sentries hold their posts.","steps":"Compare the load shown for Lyra and mounted Bram before lifting Oren. Next player phase, trace the shortest path to Ivo. Start again with Rescue loads off to compare the standard two-move cost."},
@@ -1278,7 +1279,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Kingsroad" or level.map.size()!=22 or level.map[0].length()!=34 or level.deployment<4:return false
   if not ["cassian","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="wagon_barn" and game.Winch.point(site.position)==Vector2i(30,16)):return false
- if id=="exposing_strikes" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id in ["exposing_strikes","heavy_weapon_recovery"] and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="disarming_blow" and (game.content.chapters[setup.chapter].title!="Salt and Embers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
@@ -1788,11 +1789,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","tarin"]
   for member in game.roster:
    if member.id=="tarin" and not game.equip(member,"thunder"):return false
- if id in ["bitterreed","exposing_strikes","disarming_blow"]:
+ if id in ["bitterreed","exposing_strikes","disarming_blow","heavy_weapon_recovery"]:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and id=="bitterreed":game.equip(member,"bitterreed_bow")
    elif member.id=="lyra" and id=="exposing_strikes":game.equip(member,"dueling_sword")
+   elif member.id=="lyra" and id=="heavy_weapon_recovery":
+    if not game.equip(member,"tempered_sword"):return false
    elif member.id=="lyra" and id=="disarming_blow":
     if not game.equip(member,"hookguard_sword"):return false
    elif member.id=="ivo":game.equip(member,"mend_staff")
@@ -2369,14 +2372,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if mages.is_empty():return false
   var mage=mages[0]
   mage.speed=1;mage.pow=2
- elif id=="exposing_strikes":
+ elif id in ["exposing_strikes","heavy_weapon_recovery"]:
   var positions={"lyra":Vector2i(5,4),"oren":Vector2i(5,5),"sera":Vector2i(4,4),"ivo":Vector2i(4,5)}
   for member in game.living("player"):
    member.x=positions[member.id].x;member.y=positions[member.id].y
-   if member.id=="oren":member.exposed=true
+   if id=="exposing_strikes" and member.id=="oren":member.exposed=true
   var guard=game.living("enemy").filter(func(unit):return game.pos(unit)==Vector2i(6,4))
   if guard.is_empty():return false
   guard[0].speed=1;guard[0].defense=8
+  if id=="heavy_weapon_recovery":game.rewind.begin_phase(game)
  elif id=="disarming_blow":
   var positions={"lyra":Vector2i(5,4),"oren":Vector2i(5,3),"sera":Vector2i(4,4),"ivo":Vector2i(4,3)}
   for member in game.living("player"):

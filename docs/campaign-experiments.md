@@ -938,6 +938,12 @@ Enable **Combat art training** in the campaign rules or the editor to earn arts 
 
 In Debug, choose **One stroke from ready**. Lyra faces the Ropewalk bow at Cinderford with three Sword practice points. Forecast **Slip the Guard** to see the missing point, then attack normally. On the next player phase, forecast the same art and check its 3 HP cost. Recall the first phase before ending it to undo the practice as well as the attack.
 
+## Heavy weapon recovery
+
+With **Heavy weapon recovery** enabled, a fighter who starts an exchange and swings a Tempered sword, Gatekeeper pike, Kiln pike or Breaker axe loses 2 Defense and Resistance when the exchange ends. The original counter uses their defenses at the start of combat. A swing that misses still leaves the fighter overextended. The penalty lasts until the start of their next phase and applies to both sides.
+
+Try **The guard after the blow** in Debug at Kingsroad. Check Lyra’s forecast, swing at the guard to her east, then inspect her before ending the phase. Use Phase Recall to replay the opening. Campaign authors can set the switch in **Rules**.
+
 ## Spell exertion
 
 With **Spell exertion** enabled, the Gale folio costs 1 HP per cast, Ember costs 2, and Thunder costs 3. Both armies pay for each attempted spell, including misses, counters, support strikes and strikes against breakable walls. The caster must have at least one HP left after payment. Staves work at their usual cost.

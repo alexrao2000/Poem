@@ -4,7 +4,7 @@ const TEAM="local"
 const JOBS=["Ranger","Knight","Vanguard"]
 const GREEN="76bf9c"
 const PATROL=2
-const STATE=["x","y","hp","acted","moved","alerted","move_origin","frozen","asleep","silenced","exposed","venom_turns"]
+const STATE=["x","y","hp","acted","moved","alerted","move_origin","frozen","asleep","silenced","exposed","overextended","venom_turns"]
 
 static func unit_id(index: int) -> String:
  return "watch_%d"%index

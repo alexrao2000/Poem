@@ -1207,6 +1207,8 @@ func begin_enemy_phase() -> Dictionary:
 	if guards.is_empty():begin_hostile_phase()
 	else:
 		phase=Watch.TEAM
+		for unit in units:
+			if unit.team==Watch.TEAM:unit.erase(Conditions.OVEREXTENDED)
 		for guard in guards:guard.acted=false;guard.moved=false;guard.erase("move_origin")
 	return consequences
 
@@ -1216,6 +1218,8 @@ func begin_hostile_phase():
 		for guard in living(Watch.TEAM):Conditions.clear(guard)
 	phase="enemy"
 	bring_in_enemy_waves()
+	for unit in units:
+		if unit.team=="enemy":unit.erase(Conditions.OVEREXTENDED)
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
 		u.erase("assisted_strike");u.erase("charge_run");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
@@ -1230,13 +1234,15 @@ func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (not friendly(a,b) or infighting) and in_weapon_range(a,d,true) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
+	var recovery=Conditions.recovery_penalty(self,unit)
 	if not magical:
 		var brace=4 if unit.get("field_lesson","")=="brace" and Lessons.holding_ground(unit) else 0
 		var defense=int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace+Rallies.bonus(self,unit,"DEF")
-		return maxi(0,defense-Conditions.exposure(self,unit))
+		return maxi(0,defense-recovery-Conditions.exposure(self,unit))
 	var ward=staff_ward(unit)
 	if unit.get("field_lesson","")=="ward":ward+=4
-	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
+	var resistance=resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
+	return maxi(0,resistance-recovery)
 
 func staff_ward(unit: Dictionary) -> int:
 	return StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
@@ -1340,6 +1346,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
 		form.hit-=Skills.LONG_SIGHT_HIT_PENALTY
+	if a.team==phase and strike_range<0 and opening>0 and Conditions.heavy_weapon(self,item):
+		form.heavy_recovery=Conditions.RECOVERY_DEFENSE
 	if triangle_reversed:form.triangle_reversed=true
 	if Skills.last_ward_ready(self,b):form.last_ward=true
 	if stand_fast and followup>0:form.stand_fast=true
@@ -1381,7 +1389,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
-	return forecast(defender,lead,false,not discord,discord,false,-1,-1,-int(attack.get("charge_speed",0)))
+	var counter=forecast(defender,lead,false,not discord,discord,false,-1,-1,-int(attack.get("charge_speed",0)))
+	counter.erase("heavy_recovery")
+	return counter
 
 func weapon_hit_probability(hit: int) -> float:
 	hit=clampi(hit,0,100)
@@ -1497,9 +1507,11 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		early.first_draw=true
 		result.append(early)
 	var broken=false
+	var initiated=false
 	for swing in f.opening_hits:
 		if not can_attack(a,b,discord):break
 		var hit=strike(a,b,f if use_art or use_encircle else {},vengeance)
+		initiated=true
 		if swing==0 and f.has("charge_speed"):hit.cavalry_charge=true
 		if use_encircle:hit.encircle=f.encircle
 		if use_art:
@@ -1519,6 +1531,9 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 			var counter=strike(b,a)
 			if stand_fast:counter.stand_fast=true
 			result.append(counter)
+	if initiated and a.hp>0 and f.has("heavy_recovery"):
+		a[Conditions.OVEREXTENDED]=true
+		result[-1].overextended_name=a.name
 	var exposes=f.get("exposes_guard",false)
 	var disarms=f.get("disarm_on_hit",false)
 	var pins=f.get("pin_on_hit",false)
@@ -1680,6 +1695,7 @@ func advance_chapter():
 	Civilians.settle(self)
 	for unit in units+evacuated:
 		unit.erase(FieldGuard.ORDER)
+		unit.erase(Conditions.OVEREXTENDED)
 		Conditions.clear_wither(unit)
 		Riding.clear_indoor_stance(unit)
 	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
@@ -1736,6 +1752,7 @@ func next_player_turn() -> Array:
 	for u in units:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
+			u.erase(Conditions.OVEREXTENDED)
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 			u.erase(FieldGuard.ORDER)
 			u.erase("field_rally")

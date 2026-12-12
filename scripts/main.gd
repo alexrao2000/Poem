@@ -706,7 +706,8 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 		var venom=game.Conditions.venom_turns(game,u)
 		var exposed=game.Conditions.exposure(game,u)>0
 		var disarmed=game.Conditions.disarmed(game,u)
-		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or exposed or disarmed:
+		var overextended=game.Conditions.recovery_penalty(game,u)>0
+		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or exposed or disarmed or overextended:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
@@ -717,11 +718,12 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			if withered:marks.append("WITHER")
 			if venom>0:marks.append("VENOM %d"%venom)
 			if exposed:marks.append("EXPOSED")
+			if overextended:marks.append("OVEREXTENDED")
 			if disarmed:marks.append("DISARMED")
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if exposed or disarmed else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if exposed or disarmed or overextended else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -2901,6 +2903,11 @@ func update_side(presentation_sight=null):
 				label_in(side,"%s · Exposed · DEF −%d"%[target.name,exposed_defense],15,Color("865020")).name="ExposureForecast"
 			elif f.get("exposes_guard",false):
 				label_in(side,"Damaging hit · −%d DEF after combat"%game.Conditions.EXPOSURE_DEFENSE,15,Color("865020")).name="ExposureForecast"
+			if f.has("heavy_recovery"):
+				label_in(side,"After combat · Your DEF and RES −%d"%f.heavy_recovery,15,Color("865020")).name="HeavyRecoveryForecast"
+			var target_recovery=game.Conditions.recovery_penalty(game,target)
+			if target_recovery>0:
+				label_in(side,"%s · DEF and RES −%d"%[target.name,target_recovery],15,Color("865020")).name="OverextendedTarget"
 			if f.has("disarm_on_hit"):
 				var disarm_text="Damaging hit · Disarm after the exchange" if f.disarm_on_hit else "Target already disarmed" if game.Conditions.disarmed(game,target) else "Target resists disarm"
 				label_in(side,disarm_text,15,GOLD).name="DisarmForecast"
@@ -3227,6 +3234,10 @@ func update_side(presentation_sight=null):
 		if exposure>0:
 			conditions.append("Exposed · DEF −%d"%exposure)
 			condition_help.append("Physical defense returns after this unit’s next friendly phase. Restore can clear the effect sooner.")
+		var recovery=game.Conditions.recovery_penalty(game,selected)
+		if recovery>0:
+			conditions.append("Overextended · DEF and RES −%d"%recovery)
+			condition_help.append("Defense and Resistance return at the start of this unit’s next phase.")
 		if game.Conditions.disarmed(game,selected):
 			conditions.append("Disarmed")
 			condition_help.append("Physical attacks and counters return after this unit’s next friendly phase. They can move. Restore can clear it sooner.")
@@ -6415,6 +6426,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				var outcome="%s · Pinned"%pinned_name if not pinned_name.is_empty() else "%s · Disarmed"%disarmed_name if not disarmed_name.is_empty() else "%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE]
 				caption.show_line(outcome,"finish")
 				await combat_pause(.65)
+			elif events[-1].has("overextended_name"):
+				caption.show_line(events[-1].overextended_name+" · Overextended","finish")
+				await combat_pause(.65)
 			else:await combat_pause(.18)
 
 	if dodge and dodge.is_valid():dodge.kill()
@@ -7614,6 +7628,8 @@ func show_equipment(unit,kind=""):
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
 		if item.get("exposing",false) and game.trials.flags.exposing_strikes:
 			label_in(details,"A damaging initiating hit leaves the target’s defense open for the next exchange.",16,GOLD)
+		if game.Conditions.heavy_weapon(game,item):
+			label_in(details,"After initiating · DEF and RES −%d until your next phase."%game.Conditions.RECOVERY_DEFENSE,16,GOLD)
 		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
 		var cast_cost=game.casting_cost(item)
 		if cast_cost>0:label_in(details,"−%d HP per cast"%cast_cost,17,GOLD)
@@ -10362,6 +10378,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		show_notice("%s · Disarmed"%events[-1].disarmed_name)
 	if not events.is_empty() and events[-1].has("pinned_name"):
 		show_notice("%s · Pinned"%events[-1].pinned_name)
+	if not events.is_empty() and events[-1].has("overextended_name"):
+		show_notice("%s · Overextended"%events[-1].overextended_name)
 
 func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	var label=Label.new();label.text=cue_text
