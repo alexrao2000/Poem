@@ -15,6 +15,7 @@ const WOOD=Color("705842")
 const FRAME=Color("4f443b")
 const BRASS=Color("a99b74")
 const IRON=Color("474d4f")
+const LEATHER=Color("995d4d")
 static var planks: ShaderMaterial
 
 static func floor_material() -> ShaderMaterial:
@@ -46,16 +47,32 @@ static func type_case(scenery,parent,point: Vector3,size: float):
  return shelf
 
 static func build_type_case(scenery,shelf: Node3D):
- scenery.block(shelf,Vector3(0,.41,0),Vector3(.85,.82,.45),FRAME)
+ scenery.block(shelf,Vector3(0,.43,0),Vector3(.85,.76,.43),FRAME)
+ scenery.block(shelf,Vector3(0,.034,0),Vector3(.88,.068,.47),FRAME).name="Plinth"
+ for side in [-1,1]:
+  scenery.block(shelf,Vector3(side*.426,.43,0),Vector3(.028,.73,.448),WOOD)
+ scenery.block(shelf,Vector3(0,.810,0),Vector3(.885,.038,.467),FRAME)
+ scenery.block(shelf,Vector3(0,.849,0),Vector3(.92,.054,.50),WOOD).name="MouldedTop"
  for row in 4:
   for col in 2:
-   var x=(col-.5)*.405;var h=.12+row*.195
-   scenery.block(shelf,Vector3(x,h,.238),Vector3(.389,.174,.025),WOOD.lightened(.045*posmod(row+col,3)))
-   scenery.block(shelf,Vector3(x,h,.257),Vector3(.078,.027,.021),BRASS)
- scenery.block(shelf,Vector3(0,.85,0),Vector3(.92,.055,.50),WOOD)
- for stack in 2:
-  scenery.block(shelf,Vector3(-.22+stack*.36,.91,-.02+.03*stack),Vector3(.25,.077,.23),PAPER.darkened(stack*.12))
-  scenery.block(shelf,Vector3(-.22+stack*.36,.952,-.02+.03*stack),Vector3(.018,.008,.23),Color("995d4d"))
+   var x=(col-.5)*.405;var h=.156+row*.175
+   var drawer=WOOD.lightened(.045*posmod(row+col,3))
+   scenery.block(shelf,Vector3(x,h,.227),Vector3(.383,.157,.026),drawer)
+   scenery.block(shelf,Vector3(x,h+.036,.244),Vector3(.062,.028,.009),BRASS).name="TypeLabel"
+   for end in [-1,1]:
+    scenery.block(shelf,Vector3(x+end*.038,h-.025,.248),Vector3(.018,.020,.018),BRASS)
+   scenery.block(shelf,Vector3(x,h-.028,.262),Vector3(.090,.012,.013),BRASS).name="DrawerPull"
+ bound_register(scenery,shelf,Vector3(-.219,.876,-.022),-.14,LEATHER,PAPER.darkened(.12))
+ bound_register(scenery,shelf,Vector3(.158,.876,.040),.19,FRAME,PAPER)
+
+static func bound_register(scenery,shelf: Node3D,base: Vector3,heading: float,cover: Color,pages: Color):
+ var book_basis=Basis(Vector3.UP,heading)
+ for board_height in [.010,.066]:
+  scenery.block(shelf,base+Vector3.UP*board_height,Vector3(.252,.018,.215),cover).rotation.y=heading
+ scenery.block(shelf,base+Vector3.UP*.038,Vector3(.216,.040,.189),pages).rotation.y=heading
+ scenery.block(shelf,base+book_basis*Vector3(-.112,.039,0),Vector3(.028,.070,.216),cover).rotation.y=heading
+ for band in [-.068,.068]:
+  scenery.block(shelf,base+book_basis*Vector3(-.078,.077,band),Vector3(.062,.008,.018),BRASS).rotation.y=heading
 
 static func side_bay(scenery,parent: Node3D,point: Vector3):
  var bay=Node3D.new();bay.name="ArchiveSideBay";parent.add_child(bay,true)
