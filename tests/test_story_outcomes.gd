@@ -42,8 +42,53 @@ func run():
  beat.chapter="lowwater";beat.event="not_a_site"
  assert(reopened.battle_readiness(15).title=="Needs edits")
  await verify_epilogues(draft,earlier)
+ await verify_consequence_search()
  print("PASS: actual intercepted reserves and delivered dispatches choose distinct later story scenes, survive resume and chapter advance, and the editor rejects impossible event references")
  quit()
+
+func verify_consequence_search():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ var viewport=SubViewport.new();viewport.size=Vector2i(720,680);root.add_child(viewport);viewport.add_child(app)
+ await process_frame
+ var index=draft.index_for("council_roads")
+ app.campaign_draft=draft;app.campaign_editor_chapter=index
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.book.current_tab=editor.book.get_tab_idx_from_control(editor.book.get_node("Story"))
+ var encoded=draft.encode()
+ var dirty=editor.dirty
+ editor.find_child("EditorFindOutcome",true,false).pressed.emit()
+ await process_frame
+ var dialog=editor.get_node("EditorOutcomeSearchDialog")
+ var search=dialog.find_child("EditorOutcomeSearch",true,false)
+ var results=dialog.find_child("EditorOutcomeMatches",true,false)
+ var authored=draft.data.chapters[index].outcomes
+ var ledger=authored.find_custom(func(beat):return beat.has("supply_raid"))
+ assert(search.has_focus() and results.item_count==authored.size())
+ search.text_changed.emit("supply raid archive")
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ var details=dialog.find_child("EditorOutcomeMatchDetails",true,false)
+ assert(details.visible and "Drowned Archive" in details.text and "Supply raid" in details.text)
+ search.text_changed.emit("real hours on the door")
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ search.text_changed.emit("saffron night fish")
+ assert(results.item_count==0 and dialog.get_ok_button().disabled and not details.visible)
+ search.text_changed.emit("  Infirmary Ledger Opening  ")
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ var controls=editor.book.get_current_tab_control() as ScrollContainer
+ var footer=dialog.get_ok_button()
+ await process_frame;await process_frame
+ assert(details.get_global_rect().end.y<footer.get_global_rect().position.y)
+ search.text_submitted.emit("Infirmary Ledger Opening")
+ for frame in 5:await process_frame
+ assert(not editor.has_node("EditorOutcomeSearchDialog") and editor.selected==index)
+ var rule=editor.find_child("OutcomeSource%d"%ledger,true,false)
+ assert(rule.has_focus() and controls.get_global_rect().encloses(rule.get_global_rect()),
+  "Focused %s, viewport %s, rule %s, scroll %s"%[rule.has_focus(),controls.get_global_rect(),rule.get_global_rect(),controls.scroll_vertical])
+ assert(draft.encode()==encoded and editor.dirty==dirty)
+ await Shutdown.dispose(app);viewport.queue_free()
+ print("PASS: the consequence finder narrows the finale by effect, source chapter or dialogue and focuses the exact opening rule without editing the draft")
 
 func verify_abbey_testimony(game,story: Dictionary):
  game.chapter=3;game.deployed=["lyra","rook","esme"];game.start_battle()
@@ -389,6 +434,7 @@ func verify_council_release(content: Dictionary,resumed,current: Dictionary,sign
  previous.erase("battle_revisions")
  previous.authoring_signature="560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097" if size.x==24 else "84c889c0565d89f3c733106cd64b7b3340a8f3032ff5e190ff4a6b27ffbff067"
  previous.chapters[chapter].merge(revision.fields,true)
+ for field in revision.get("remove",[]):previous.chapters[chapter].erase(field)
  for hard in [false,true]:
   var old=Rules.new(previous);old.chapter=chapter;old.trials.flags.hard_campaign=hard
   if size.x==30:old.story_seen.append(Draft.Outcomes.token(chapter-1,"counterproof_box"))

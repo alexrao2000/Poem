@@ -1737,8 +1737,11 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
 func build_story(panel: VBoxContainer):
  var record=chapter();var layout=level()
  var events=VBoxContainer.new();events.add_theme_constant_override("separation",8)
- var story_tools=row(panel)
+ var story_tools=HFlowContainer.new();panel.add_child(story_tools)
+ story_tools.add_theme_constant_override("h_separation",8)
+ story_tools.add_theme_constant_override("v_separation",8)
  action(story_tools,"Linked chapters",show_story_links).name="EditorStoryLinks"
+ action(story_tools,"Find consequence…",show_outcome_search).name="EditorFindOutcome"
  action(story_tools,"Guest speakers",show_guest_speakers).name="EditorGuestSpeakers"
  action(story_tools,"Battle dialogue",func():
   var target=events.find_child("EditorPhaseSceneWeather",true,false)
@@ -2104,14 +2107,20 @@ func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,even
  active_tab=book.get_tab_idx_from_control(book.get_node("Story"))
  select_chapter(index)
  if not event.is_empty():target_name=open_story_source(event)
+ await focus_story_control(target_name)
+
+func focus_story_control(target_name: String):
  var target=book.find_child(target_name,true,false) as Control
+ await get_tree().process_frame
  await get_tree().process_frame
  if not is_instance_valid(target) or not target.is_visible_in_tree():return
  var scroll=book.get_current_tab_control() as ScrollContainer
  var anchor=tile_event_panel if target_name=="EditorTileScene" else target
- var offset=anchor.get_global_rect().position.y-scroll.get_global_rect().position.y
- scroll.scroll_vertical=maxi(0,roundi(scroll.scroll_vertical+offset)-8)
  target.grab_focus()
+ var position=scroll.get_global_transform().affine_inverse()*anchor.get_global_transform().origin
+ scroll.scroll_vertical=maxi(0,roundi(scroll.scroll_vertical+position.y)-8)
+ await get_tree().process_frame
+ if is_instance_valid(anchor) and is_instance_valid(scroll):scroll.ensure_control_visible(anchor)
 
 func open_story_source(event: String) -> String:
  var layout=level()
@@ -4500,6 +4509,42 @@ func show_chapter_search():
   "empty":"No matching chapters.",
  },find,jump)
 
+func show_outcome_search():
+ var names={}
+ for source in Draft.Outcomes.branches(draft.data,selected,"closing"):
+  names[[source.chapter,source.event]]=source.label
+ var labels=[]
+ var outcomes=chapter().get("outcomes",[])
+ for index in outcomes.size():
+  var beat=outcomes[index]
+  var source=names.get([beat.chapter,beat.event],str(beat.event).trim_prefix("@").replace("_"," ").capitalize())
+  var origin=draft.index_for(beat.chapter)
+  var prefix="%02d · %s · "%[origin+1,draft.data.chapters[origin].level.place] if origin>=0 else ""
+  var condition="Completed" if beat.seen else "Missed"
+  var label="%s · %s · %s"%[source.trim_prefix(prefix),beat.at.capitalize(),condition]
+  var effects: Array=[]
+  var keywords: Array=[source,label,beat.chapter,beat.event]
+  if beat.has("approach"):keywords.append(beat.approach.name)
+  if beat.has("bridge_name"):keywords.append(beat.bridge_name)
+  if beat.has("supply_raid"):keywords.append(beat.supply_raid.site.replace("_"," "))
+  for key in STORY_LINK_EFFECTS:
+   if beat.has(key):effects.append(STORY_LINK_EFFECTS[key])
+  keywords.append_array(effects)
+  for line in beat.lines:
+   keywords.append(line.text)
+   for alternate in line.get("when_absent",[]):keywords.append(alternate.text)
+  var detail=source+" · "+beat.at.capitalize()+" · "+condition
+  if not effects.is_empty():detail+=" · "+", ".join(effects)
+  labels.append({"label":label,"value":index,"keywords":" ".join(keywords),"detail":detail})
+ var find=func(query: String) -> Array:
+  var words=query.to_lower().split(" ",false)
+  return labels.filter(func(entry):return Settings.matches_search(entry.keywords,words))
+ show_editor_search({
+  "dialog":"EditorOutcomeSearchDialog","title":"Find consequence","confirm":"Edit consequence",
+  "hint":"Event, effect, or dialogue","field":"EditorOutcomeSearch","list":"EditorOutcomeMatches",
+  "empty":"No matching consequences.","details":"EditorOutcomeMatchDetails",
+ },find,func(index):focus_story_control("OutcomeSource%d"%index))
+
 func show_chapter_destination():
  var origin=selected
  var dialog=AcceptDialog.new()
@@ -4846,17 +4891,29 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  var search=line_edit("",options.hint,100,Callable())
  search.name=options.field;search.clear_button_enabled=true;panel.add_child(search)
- var results=ItemList.new();results.name=options.list;results.custom_minimum_size.y=230
+ var results=ItemList.new();results.name=options.list
+ results.custom_minimum_size.y=162 if options.has("details") else 230
+ results.size_flags_vertical=SIZE_EXPAND_FILL
  results.auto_height=false;panel.add_child(results)
+ var details: Label
+ if options.has("details"):
+  details=heading(panel,"",15);details.name=options.details
+ var show_details=func(index: int):
+  if details==null:return
+  details.text=results.get_item_tooltip(index) if index>=0 else ""
+  details.visible=index>=0
+ results.item_selected.connect(show_details)
  var no_results=heading(panel,options.empty,15)
  var update=func(value: String):
   results.clear()
   for entry in find.call(value.strip_edges()):
    results.add_item(entry.label)
    results.set_item_metadata(results.item_count-1,entry.value)
+   results.set_item_tooltip(results.item_count-1,entry.get("detail",entry.label))
   var empty=results.item_count==0
   no_results.visible=empty;dialog.get_ok_button().disabled=empty
   if not empty:results.select(0)
+  show_details.call(-1 if empty else 0)
  var reveal=func():
   var picks=results.get_selected_items()
   if picks.is_empty() or not dialog.visible:return
@@ -4868,7 +4925,13 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  search.text_changed.connect(update)
  search.text_submitted.connect(func(_query):reveal.call())
  update.call("")
- popup_editor_dialog(dialog,Vector2i(522,360))
+ popup_editor_dialog(dialog,Vector2i(522,400 if options.has("details") else 360))
+ var viewport=get_viewport()
+ var recenter=func():
+  if dialog.visible:dialog.position=Vector2i((viewport.get_visible_rect().size-Vector2(dialog.size))*.5)
+ viewport.size_changed.connect(recenter)
+ dialog.tree_exited.connect(func():
+  if is_instance_valid(viewport) and viewport.size_changed.is_connected(recenter):viewport.size_changed.disconnect(recenter))
  search.grab_focus()
 
 func focus_battle_tile(tile: Vector2i):
