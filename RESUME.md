@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **See the woven turn ribbons.** The phase lettering scales to stay between its ornaments, including the longer local ally announcement and the Folio version. I checked an enemy phase at 720 pixels wide and returned to player control on turn two. The phases, presentation, and storybook suites passed. [See the Cinderford ribbon](build/review/phase-ribbon-layout/enemy-phase-at-cinderford.jpg).
+
 - **See the Drowned Archive’s timber floor.** The map and arena share oak grain, staggered joints, and a worn finish on the planks. I checked Jory’s exchange with the Upper Gallery reader through the return to the map. The workrooms, batching, and chapter-lighting suites passed. [See the floor in both views](build/review/archive-timber-floor/the-gallery-floor.jpg).
 
 - **Find a recruit at the war council.** Search by name or class within All, Ready, or Deployed. Enter focuses the first matching dossier. I found Jory from the 30-person Pale Weir roster at 720 pixels wide, opened his dossier with the keyboard, and returned to the same search. The company, menus, and preferences suites passed. [See the filtered roster](build/review/company-roster-search/find-jory.jpg).

@@ -59,6 +59,17 @@ func verify_terrain_recovery():
 
 func run():
  var host=Control.new();root.add_child(host)
+ for width in [360.0,480.0,720.0]:
+  host.size=Vector2(width,480)
+  for side in ["player","local","enemy"]:
+   for paper in [false,true]:
+    var banner=Banner.new();banner.configure(host,side,27,paper)
+    await process_frame
+    var title=banner.heading
+    var font=title.get_theme_font("font")
+    var measured=font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title.get_theme_font_size("font_size")).x
+    assert(measured<=title.size.x+.01 and title.size.x*.5+24<banner.emblem_offset(width),"Phase lettering stays between the decorations")
+    banner.queue_free();await process_frame
  for viewport_size in [Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:
   host.size=viewport_size
   for side in ["player","enemy"]:

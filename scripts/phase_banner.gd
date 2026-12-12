@@ -2,6 +2,8 @@ extends Control
 # Brief original phase ribbon with feathered edges. The caller owns input
 # locks and turn changes; a shared alpha mask keeps the heading region opaque.
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
+const ORNAMENT=preload("res://assets/ui/river-scroll.svg")
+const TITLE_SIZE=50
 static var edge_mask: GradientTexture2D
 var enemy=false
 var local=false
@@ -16,13 +18,15 @@ var slide_offset=0.0:
 func configure(parent: Control,side: String,turn: int,manuscript=false):
  name="PhaseBanner";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=25;enemy=side=="enemy";local=side=="local"
  paper=manuscript
+ texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
  parent.add_child(self)
  heading=Label.new();heading.text="LOCAL ALLY PHASE" if local else "ENEMY PHASE" if enemy else "PLAYER PHASE"
- heading.add_theme_font_override("font",InterfaceSkin.display());heading.add_theme_font_size_override("font_size",50)
+ heading.add_theme_font_override("font",InterfaceSkin.display())
  var title_ink=Color("fff2d4")
  if paper:title_ink=Color("593040") if enemy else Color("28454c")
  heading.add_theme_color_override("font_color",title_ink)
  heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  heading.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(heading)
  detail=Label.new();detail.text="TURN %02d"%turn;detail.add_theme_font_size_override("font_size",18)
  detail.add_theme_color_override("font_color",Color("795538") if paper else Color("d9c795"));detail.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -33,9 +37,16 @@ func arrange():
  if get_parent()==null:return
  size=Vector2(get_parent().size.x,144);resting=Vector2(0,get_parent().size.y*.42-72)
  pivot_offset=size*.5
- heading.position=Vector2(80,22);heading.size=Vector2(size.x-160,65)
- detail.position=Vector2(80,94);detail.size=Vector2(size.x-160,25)
+ var lettering=maxf(1.0,2.0*(emblem_offset(size.x)-30.0))
+ var measured=InterfaceSkin.display().get_string_size(heading.text,HORIZONTAL_ALIGNMENT_LEFT,-1,TITLE_SIZE).x
+ heading.add_theme_font_size_override("font_size",clampi(floori(lettering/measured*TITLE_SIZE),1,TITLE_SIZE))
+ var inset=(size.x-lettering)*.5
+ heading.position=Vector2(inset,22);heading.size=Vector2(lettering,65)
+ detail.position=Vector2(inset,94);detail.size=Vector2(lettering,25)
  place();queue_redraw()
+
+func emblem_offset(width: float) -> float:
+ return minf(width*.45,425.0)-46.0 if paper else minf(width*.40,244.0)
 
 func place():position=resting+Vector2(slide_offset*size.x,0)
 
@@ -55,12 +66,26 @@ func _draw():
  var uv=PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
  var ink=Color(.10,.27,.21,.95) if local else Color(.28,.12,.17,.95) if enemy else Color(.07,.20,.30,.95)
  draw_colored_polygon(PackedVector2Array([Vector2(0,10),Vector2(w,0),Vector2(w,h-10),Vector2(0,h)]),ink,uv,ribbon_mask())
+ draw_woven_pattern(w,h)
  draw_colored_polygon(PackedVector2Array([Vector2(0,10),Vector2(w,0),Vector2(w,2),Vector2(0,12)]),Color("bea473"),uv,ribbon_mask())
  draw_colored_polygon(PackedVector2Array([Vector2(0,h-2),Vector2(w,h-12),Vector2(w,h-10),Vector2(0,h)]),Color("bea473"),uv,ribbon_mask())
  for side in [-1,1]:
-  var x=w*.5+side*235
-  draw_line(Vector2(x+side*26,69),Vector2(x+side*125,69),Color("a49b80"),1,true)
+  var x=w*.5+side*emblem_offset(w)
+  var travel=minf(125.0,w*.5-emblem_offset(w)-8.0)
+  if travel>26.0:draw_line(Vector2(x+side*26,69),Vector2(x+side*travel,69),Color("a49b80"),1,true)
   draw_polyline(PackedVector2Array([Vector2(x,48),Vector2(x+side*16,69),Vector2(x,90),Vector2(x-side*16,69),Vector2(x,48)]),Color("dcc38c"),2,true)
+
+func draw_woven_pattern(w: float,h: float):
+ var splits=[0.0,.24,.76,1.0]
+ var gold=Color(.86,.77,.57,.13)
+ var tint=[Color(gold,0.0),gold,gold,Color(gold,0.0)]
+ for section in range(3):
+  var left=w*splits[section]
+  var right=w*splits[section+1]
+  var points=PackedVector2Array([Vector2(left,17),Vector2(right,17),Vector2(right,h-17),Vector2(left,h-17)])
+  var uv=PackedVector2Array()
+  for point in points:uv.append(point/96.0)
+  draw_polygon(points,PackedColorArray([tint[section],tint[section+1],tint[section+1],tint[section]]),uv,ORNAMENT)
 
 func draw_manuscript(w: float,h: float):
  var middle=w*.5
@@ -81,7 +106,7 @@ func draw_manuscript(w: float,h: float):
  draw_colored_polygon(PackedVector2Array([page[3],Vector2(right-33,28),page[2]]),Color("f5e6c7"))
  var ink=Color("8b4352") if enemy else Color("365d67")
  for side in [-1,1]:
-  var seal=Vector2(middle+side*(reach-46.0),71)
+  var seal=Vector2(middle+side*emblem_offset(w),71)
   draw_circle(seal+Vector2(0,2),16,Color("916a4b"))
   draw_circle(seal,15,ink)
   draw_arc(seal,10,0,TAU,24,Color("d7bc85"),1,true)
