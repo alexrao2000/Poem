@@ -25,12 +25,31 @@ static func partner(talk: Dictionary,speaker: Dictionary) -> Dictionary:
  if talk.second==speaker:return talk.first
  return {}
 
+static func rendezvous(talk: Dictionary) -> Dictionary:
+ return talk.scene.get("rendezvous",{})
+
+static func visible_rendezvous(game,talks: Array) -> Array:
+ var places=[]
+ for talk in talks:
+  var place=rendezvous(talk)
+  if place.is_empty():continue
+  var tile=game.Winch.point(place.position)
+  if game.Fog.known(game,tile):places.append({"tile":tile,"name":place.name,"people":[talk.first.name,talk.second.name]})
+ return places
+
+static func can_speak(game,talk: Dictionary,speaker: Dictionary) -> bool:
+ var listener=partner(talk,speaker)
+ if listener.is_empty() or game.distance(speaker,listener)!=1:return false
+ var place=rendezvous(talk)
+ if place.is_empty():return true
+ var tile=game.Winch.point(place.position)
+ return tile in [game.pos(speaker),game.pos(listener)]
+
 static func speak(game,speaker: Dictionary,id: String) -> Array:
  if speaker not in game.units or not game.can_act(speaker):return []
  for talk in ally_talks(game):
   if talk.scene.id!=id:continue
-  var listener=partner(talk,speaker)
-  if listener.is_empty() or game.distance(speaker,listener)!=1:return []
+  if not can_speak(game,talk,speaker):return []
   if not game.wait_unit(speaker):return []
   game.supports.earn(game,speaker)
   game.story_seen.append(ally_talk_token(game.chapter,id))

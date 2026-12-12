@@ -277,6 +277,9 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
   elif effect=="recruit":
    rectangle(surface,center+Vector2.UP*.024,Vector2.ONE*.033,height+.004,face)
    rectangle(surface,center+Vector2.DOWN*.022,Vector2(.072,.028),height+.004,face)
+  elif effect=="rendezvous":
+   for offset in [-.067,0.0,.067]:
+    rectangle(surface,center+Vector2(offset,0),Vector2.ONE*.018,height+.004,face)
   else:
    rectangle(surface,center+Vector2.UP*.035,Vector2(.075,.019),height+.004,face)
    rectangle(surface,center+Vector2.DOWN*.035,Vector2(.05,.019),height+.004,face)

@@ -1118,6 +1118,14 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ for talk in talks:
+  if not talk.has("rendezvous"):continue
+  var place=talk.rendezvous
+  if not place is Dictionary or not valid_text(place.get("name"),40) or place.name.strip_edges().is_empty():
+   return "Name the battlefield meeting place."
+  var point=place.get("position")
+  if not point_valid(point) or point[0]>=width or point[1]>=level.map.size():return "Put the battlefield meeting place inside the map."
+  if Rules.TERRAIN_PROFILES[level.map[int(point[1])][int(point[0])]].move==0:return "Put the battlefield meeting place on passable ground."
  if level.has("ridges"):
   var ridges=level.ridges
   if level.presentation=="valley_table" or not ridges is Array or ridges.size()>width*level.map.size():return "Mark high ground on a battlefield map."

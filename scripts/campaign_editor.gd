@@ -1626,7 +1626,28 @@ func build_ally_dialogue(panel: VBoxContainer,layout: Dictionary,refresh_outcome
   action(members,"Remove",func():
    talks.remove_at(index)
    if talks.is_empty():layout.erase("ally_talks")
-   build_ally_dialogue(panel,layout,refresh_outcomes);refresh_outcomes.call())
+   grid.queue_redraw();build_ally_dialogue(panel,layout,refresh_outcomes);refresh_outcomes.call())
+  var place=talk.get("rendezvous",{})
+  var meet=CheckButton.new();meet.name="EditorAllyTalkMeet%d"%index
+  meet.text="Meet at a tile";meet.button_pressed=not place.is_empty();panel.add_child(meet)
+  meet.tooltip_text="One participant must stand on the marked tile with the other beside them."
+  meet.toggled.connect(func(enabled):
+   if enabled:
+    var tile=layout.deployment_positions[0].duplicate() if not layout.deployment_positions.is_empty() else [0,0]
+    talk.rendezvous={"name":"Meeting place","position":tile}
+   else:talk.erase("rendezvous")
+   grid.queue_redraw();build_ally_dialogue(panel,layout,refresh_outcomes);changed())
+  if not place.is_empty():
+   var name_field=line_edit(place.name,"Name on the terrain card",40,func(value):place.name=value;changed())
+   name_field.name="EditorAllyTalkMeetName%d"%index
+   field_label(panel,"Meeting place",name_field)
+   var coordinates=row(panel)
+   var dimensions=Vector2i(layout.map[0].length(),layout.map.size())
+   for axis in 2:
+    var field=spin(int(place.position[axis]),0,dimensions[axis]-1,func(value):
+     place.position[axis]=int(value);grid.queue_redraw();changed())
+    field.name="EditorAllyTalkMeetTile_%d_%d"%[index,axis]
+    field_label(coordinates,"Tile X" if axis==0 else "Tile Y",field)
   dialogue_editor(panel,"EditorAllyTalkLines_%d"%index,112,func():return talk.lines,func(lines):
    var had_lines=not talk.lines.is_empty()
    talk.lines=lines

@@ -1461,6 +1461,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c5e4e3f2ca6a53c679b540e86e3cbba3217e5d4d88881dcf8939e220264b8f09")
 		roads_between_template.content.prior_charter_signatures.push_front("0238e97dc990a36e8d172d6470f6ec720c1d1eefcc039ea95b26581a09e24348")
 		roads_between_template.content.prior_charter_signatures.push_front("87c81302e98f8e942d2a1f21f5260f45733a42bf0b55066c75103b6b982e335a")
+		roads_between_template.content.prior_charter_signatures.push_front("bf5414ff978859392ffd68085c2c6c9aca357d6a340f335dad2912234deca830")
 		var kingsroad_index=draft.index_for("chapter_05")
 		Rules.register_kingsroad_wagon_barn_revision(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[kingsroad_index],kingsroad_index)
 		var beacon_index=draft.index_for("beacon")
@@ -2783,8 +2784,8 @@ func update_side(presentation_sight=null):
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			for talk in game.Parley.ally_talks(game):
-				var listener=game.Parley.partner(talk,selected)
-				if not listener.is_empty() and game.distance(selected,listener)==1:
+				if game.Parley.can_speak(game,talk,selected):
+					var listener=game.Parley.partner(talk,selected)
 					var conversation=button_in(side,"Talk to "+listener.name,ally_talk.bind(talk.scene.id),busy)
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
@@ -3066,7 +3067,9 @@ func update_side(presentation_sight=null):
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.Parley.ally_talks(game).is_empty():
-			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
+			var conversation=button_in(side,"Find conversation [H]",focus_next_conversation,busy)
+			conversation.name="FindAllyTalk"
+			conversation.tooltip_text="Cycle through available conversations. A marked meeting place requires one participant on the tile and the other beside them."
 		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Fog.visible_wet_press_banks(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
 			var next_site=button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player")
 			next_site.name="NextSite"
@@ -3415,6 +3418,8 @@ func highlight(presentation_sight=null):
 		if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.77,.32,.22,.58),.046,"CommanderWithdrawalExit",map_height)
 	var berths=game.Ferries.marks(game)
 	for tile in berths:events[tile]="ferry_docked" if berths[tile].moored else "ferry"
+	for place in game.Parley.visible_rendezvous(game,game.Parley.ally_talks(game)):
+		if not events.has(place.tile):events[place.tile]="rendezvous"
 	MapOverlay.site_badges(markers,events,map_height)
 	var approaches=game.reserve_landings().keys()
 	for tile in game.ReserveOrders.diverted_approaches(game):
@@ -9808,7 +9813,10 @@ func focus_next_site():
 
 func focus_next_conversation():
 	var participants: Array[Vector2i]=[]
-	for talk in game.Parley.ally_talks(game):
+	var talks=game.Parley.ally_talks(game)
+	for place in game.Parley.visible_rendezvous(game,talks):
+		if place.tile not in participants:participants.append(place.tile)
+	for talk in talks:
 		for ally in [talk.first,talk.second]:
 			var tile=game.pos(ally)
 			if tile not in participants:participants.append(tile)

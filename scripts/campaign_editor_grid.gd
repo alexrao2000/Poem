@@ -202,6 +202,8 @@ func _draw():
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
  for order in level.get("ally_reserves",[]):draw_token(order.position,"+",Color("2c6768"))
  if level.has("commander_withdrawal"):draw_token(level.commander_withdrawal.exit,"↗",Color("8f5942"))
+ for talk in level.get("ally_talks",[]):
+  if talk.has("rendezvous"):draw_token(talk.rendezvous.position,"…",Color("805b35"))
  for position in site_tiles:
   var tile=Vector2i(position[0],position[1])
   if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue

@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Surface=preload("res://scripts/map_surface.gd")
+const STABLE_ARCH=Vector2i(8,5)
 
 func _initialize():call_deferred("run")
 
@@ -54,8 +55,69 @@ func run():
  verify_larder_pass({},uncompiled_story)
  verify_larder_pass(edition.content,edition.story)
  verify_reflector(draft)
+ verify_meeting_authoring(draft)
+ verify_ash_stair({},uncompiled_story)
+ verify_ash_stair(edition.content,edition.story)
  print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening, lit larder and west-road relief")
  quit()
+
+func verify_meeting_authoring(draft):
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty())
+ var talk=copy.data.chapters[10].level.ally_talks[0]
+ assert(talk.rendezvous.name=="Stable arch" and Rules.Winch.point(talk.rendezvous.position)==STABLE_ARCH)
+ talk.rendezvous.position=[8,6]
+ assert("passable ground" in copy.playtest_problem())
+ talk.rendezvous.position=[32,5]
+ assert("inside the map" in copy.playtest_problem())
+ talk.rendezvous.position=[8,5]
+ talk.rendezvous.name=" "
+ assert("Name the battlefield" in copy.playtest_problem())
+ talk.erase("rendezvous")
+ assert(copy.playtest_problem().is_empty())
+
+func verify_ash_stair(content: Dictionary,story: Dictionary):
+ for heard in [false,true]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"crown_ash_stair",1))
+  var token=game.Outcomes.token(game.chapter,"@ally_talk_ash_stair")
+  var elian=game.at(Vector2i(6,5));var rhea=game.at(Vector2i(7,5))
+  var talks=game.Parley.ally_talks(game)
+  assert(talks.size()==1 and not game.Parley.can_speak(game,talks[0],rhea))
+  assert(game.Parley.speak(game,rhea,"ash_stair").is_empty() and not rhea.acted)
+  assert(game.Parley.visible_rendezvous(game,talks)==[{"name":"Stable arch","tile":STABLE_ARCH,"people":["Elian","Rhea"]}])
+  if heard:
+   assert(game.move_unit(elian,STABLE_ARCH))
+   game.trials.flags.field_talks=false
+   assert(game.Parley.speak(game,rhea,"ash_stair").is_empty())
+   game.trials.flags.field_talks=true
+   assert(game.Parley.can_speak(game,talks[0],rhea) and game.Parley.can_speak(game,talks[0],elian))
+   assert(game.Parley.speak(game,rhea,"ash_stair").size()==4 and rhea.acted and not elian.acted)
+   assert(token in game.story_seen and game.Parley.ally_talks(game).is_empty())
+   var restored=Rules.new(content)
+   assert(restored.import_code(game.export_code("battle"))=="battle" and token in restored.story_seen)
+   assert(restored.rewind.use(restored) and token not in restored.story_seen and restored.at(STABLE_ARCH)==null)
+  var guard=game.at(game.objective_position())
+  game.combat(game.at(Vector2i(12,5)),guard)
+  assert(guard.hp==0 and game.move_unit(game.at(Vector2i(11,5)),game.objective_position()))
+  assert(game.result()=="victory" and game.finish_chapter())
+  if game.info().place=="Valley war table":game.advance_chapter()
+  assert(game.info().place=="The Sun Engine")
+  assert(game.import_code(game.export_code("camp"))=="camp")
+  var approach=game.forward_approach(game.info(),game.story_seen,token)
+  assert(approach.is_empty()!=heard and not game.forward_deployment)
+  var opening=game.Outcomes.lines(story,game.chapter,"opening",game.story_seen)
+  assert(opening.any(func(line):return "ash sentry" in line.text)==heard)
+  if not heard:continue
+  assert(approach.name=="Ash stair" and approach.positions.map(game.Winch.point)==[Vector2i(5,12),Vector2i(6,12)])
+  game.forward_deployment=true;game.forward_approach_token=token
+  game.start_battle()
+  assert(game.at(Vector2i(5,12)).id=="elian" and game.at(Vector2i(6,12)).id=="rhea")
+  assert(game.move_unit(game.at(Vector2i(5,12)),Vector2i(5,11)))
+  var bell=game.site_events_at(Vector2i(5,11))[0]
+  assert(game.wait_unit(game.at(Vector2i(5,11))) and not game.complete_site_scene(bell).is_empty())
+  assert(game.enemy_waves.all(func(wave):return wave.unit.name!="Anchor detail"))
+ print("PASS: the marked Stable arch uses one action, persists through transfer and Phase Recall, and unlocks the Ash stair and drainage bell")
 
 func verify_larder(edition):
  var game=Rules.new(edition.content)

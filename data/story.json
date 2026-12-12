@@ -1326,6 +1326,10 @@
         {"at": "opening", "chapter": "chapter_11", "event": "@exchange_commander_rhea", "seen": true, "approach": {"name": "Bakehouse stair", "positions": [[8, 1], [9, 1]]}, "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The guard told me where they carried their injured. The bakehouse stair comes out in the upper gallery. Send two people up and keep the steps clear for anyone coming down.", "when_absent": [{"speaker": "lyra", "text": "Rhea marked the stair the guard used to carry out his injured. Two of us can take it into the upper gallery. Keep the steps clear for anyone coming down."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_11", "event": "@ally_talk_ash_stair", "seen": true, "approach": {"name": "Ash stair", "positions": [[5, 12], [6, 12]]}, "lines": [
+          {"speaker": "narrator", "text": "The ash sentry reads the seal and strikes Rhea’s name into the book. When he lifts the bar he takes the book with him."},
+          {"speaker": "elian", "expression": "reflective", "text": "The stairs come out below the drainage bell. Let two of us go down while the crew comes up. Wait until you hear the last pair of boots.", "when_absent": [{"speaker": "lyra", "text": "The ash stair opens below the drainage bell. Wait for the workers to come up. Then two of us can go down."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_10", "event": "furnace_anchor", "seen": true, "lines": [
           {"speaker": "noor", "text": "The furnace collar stayed open. There are only two bright needles now. One runs to the upper gallery. The other follows the condenser passage.", "when_absent": [{"speaker": "lyra", "text": "Look at the needles. The furnace feed is dead. We can reach the other two from the gallery and the condenser passage."}]}
         ]},

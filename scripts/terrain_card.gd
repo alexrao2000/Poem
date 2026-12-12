@@ -221,6 +221,9 @@ func inspect(game,point: Vector2i,selected=null):
    if point!=game.Civilians.position(game,site):continue
    place.text=site.escort.holding.name.capitalize()
    detail.text+="\n%s is held here"%site.escort.name
+  for meeting in game.Parley.visible_rendezvous(game,game.Parley.ally_talks(game)):
+   if point!=meeting.tile:continue
+   detail.text+="\n%s · %s and %s meet here"%[meeting.name,meeting.people[0],meeting.people[1]]
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  var occupant=game.at(point) if known and game.commander_is_objective() else null

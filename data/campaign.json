@@ -2826,6 +2826,19 @@
       "boss": "Lord Regent’s Guard",
       "intro": "Elian opens the outer defenses. Rhea brings an offer of surrender, but the inner guard refuses to stand down.",
       "outro": "The doors open. Rhea’s father waits beside a sun that no longer obeys him.",
+      "ally_talks": [
+        {
+          "id": "ash_stair",
+          "members": ["elian", "rhea"],
+          "rendezvous": {"name": "Stable arch", "position": [8, 5]},
+          "lines": [
+            {"speaker": "elian", "expression": "reflective", "text": "Put your hand on the wall. That’s the chain for the ash door. The men bringing up the cinders used to stop here for water."},
+            {"speaker": "rhea", "expression": "concerned", "text": "After the first leak my father put a sentry at the bottom. He made him write down the name of each person he let out."},
+            {"speaker": "elian", "expression": "resolute", "text": "I know the sentry. I can ask him to clear the stair. Two of us could get to the drainage bell from there."},
+            {"speaker": "rhea", "expression": "resolute", "text": "Take my seal. Let him put my name in the book for everyone who goes up."}
+          ]
+        }
+      ],
       "exchanges": [
         {
           "kind": "commander", "recruit": "rhea", "expression": "resolute",
@@ -2983,7 +2996,7 @@
         {"name": "Outer palace relief", "position": [30, 7], "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
       ],
       "hard_brief": "The Outer palace relief enters by the east stair on enemy phase six. Keep the larder refuge clear for the company.",
-      "tactical_brief": "The main gate leads to the throne standard. The quench workers can bridge the service moat if they reached shelter at Reddeep. Follow the garden wall to the kitchen court. With Gates and drawbridges enabled, the scullery shutter shortens the route to the larder.",
+      "tactical_brief": "The main gate leads to the throne standard. With Battlefield conversations enabled, Rhea and Elian can meet at the stable arch. The quench workers can bridge the service moat if they reached shelter at Reddeep. Follow the garden wall to the kitchen court. With Gates and drawbridges enabled, the scullery shutter shortens the route to the larder.",
       "site_scenes": [
         {
           "id": "scullery_shutter",
