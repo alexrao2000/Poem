@@ -8515,23 +8515,69 @@ func restart_campaign_attempt():
 func show_debug_experiments():
 	if not debug_session.active:return
 	screen="debug_experiments";reset_ui()
-	var frame=menu_panel(840);var panel=scrolling_column(frame)
-	label_in(panel,"DEBUG / EXPERIMENT SETUPS",17,GOLD)
-	label_in(panel,"Try a campaign rule",36,GOLD)
+	var frame=menu_panel(840)
+	label_in(frame,"Experiment setups",36,GOLD)
+	var search_row=HBoxContainer.new()
+	search_row.add_theme_constant_override("separation",8)
+	frame.add_child(search_row)
+	var search=LineEdit.new()
+	search.name="ExperimentSearch"
+	search.placeholder_text="Find a setup, chapter, or rule"
+	search.clear_button_enabled=true
+	search.custom_minimum_size.y=42
+	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	search.add_theme_stylebox_override("normal",InterfaceSkin.sheet(false,12,6))
+	search.add_theme_color_override("font_color",InterfaceSkin.INK)
+	search.add_theme_color_override("font_placeholder_color",Color("756447"))
+	search.add_theme_color_override("caret_color",InterfaceSkin.INK)
+	search_row.add_child(search)
+	var count=label_in(search_row,"",16,GOLD)
+	count.name="ExperimentResultCount"
+	count.autowrap_mode=TextServer.AUTOWRAP_OFF
+	count.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	var panel=scrolling_column(frame)
 	label_in(panel,"Starting a setup replaces the Debug company, losses, supplies and rule settings. Each uses combat seed %d. The default seed is %d."%[debug_session.combat_seed,Rules.DEFAULT_COMBAT_SEED],19)
 	label_in(panel,"Change individual rules in Options. Turn off Debug mode to return to your campaign.",17)
+	var no_results=label_in(panel,"No setups match this search.",18)
+	no_results.name="NoExperimentSetups"
+	var normalize=func(text: String):return text.to_lower().replace("’","'").replace("_"," ").replace("-"," ")
+	var rule_names={}
+	for setting in CampaignSettings.SWITCHES:rule_names[setting.key]=setting.name
+	var entries=[]
 	for setup in preload("res://scripts/debug_experiments.gd").choices(game):
-		label_in(panel,setup.title,26,GOLD)
-		label_in(panel,setup.rules,17)
-		label_in(panel,setup.steps,18)
-		button_in(panel,"Start · "+setup.title,func():
+		var title=label_in(panel,setup.title,26,GOLD)
+		var rules=label_in(panel,setup.rules,17)
+		var steps=label_in(panel,setup.steps,18)
+		var start=button_in(panel,"Start · "+setup.title,func():
 			if debug_session.start_experiment(game,setup.id):
 				var stage=setup.get("stage","battle")
 				if stage=="camp":show_camp()
 				else:make_map();show_battle()
 				persist_campaign(stage,true,"experiment:"+setup.id)
 			else:show_notice("This setup needs its original campaign chapter and recruits.")
-		).name="StartExperiment_"+setup.id
+		)
+		start.name="StartExperiment_"+setup.id
+		var fields=[setup.id,setup.title,setup.rules,setup.steps,"Chapter %d %02d"%[setup.chapter+1,setup.chapter+1]]
+		if setup.chapter<game.authored_chapters.size():
+			var chapter=game.authored_chapters[setup.chapter]
+			fields.append_array([chapter.get("place",""),chapter.get("title","")])
+		for key in setup.flags:
+			fields.append(key)
+			fields.append(rule_names.get(key,""))
+		entries.append({"keywords":normalize.call(" ".join(fields)),"controls":[title,rules,steps,start]})
+	var scroll=panel.get_parent() as ScrollContainer
+	var filter=func(query: String):
+		var terms=Array(str(normalize.call(query)).split(" ",false))
+		var found=0
+		for entry in entries:
+			var matches=terms.all(func(term):return entry.keywords.contains(term))
+			for control in entry.controls:control.visible=matches
+			if matches:found+=1
+		count.text="%d setup%s"%[found,"" if found==1 else "s"]
+		no_results.visible=found==0
+		scroll.set_deferred("scroll_vertical",0)
+	search.text_changed.connect(filter)
+	filter.call("")
 	button_in(frame,"Return to debug tools",func():show_debug_tools(options_return))
 
 func show_debug_dialogue(selection: Dictionary={}):

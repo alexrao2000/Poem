@@ -173,6 +173,18 @@ func run():
   app.show_debug_tools("camp" if id=="committed_losses" else "battle")
   var before=app.game.save_data("battle").duplicate(true)
   press(app,"Choose an experiment setup");assert(app.screen=="debug_experiments")
+  if id==SETUP_IDS[0]:
+   var search=app.ui.find_child("ExperimentSearch",true,false)
+   var result=app.ui.find_child("StartExperiment_aqueduct_retry",true,false)
+   var unrelated=app.ui.find_child("StartExperiment_last_edge",true,false)
+   search.text_changed.emit("AQUEDUCT retry")
+   assert(result.visible and not unrelated.visible)
+   search.text_changed.emit("old aqueduct reset pressure")
+   assert(result.visible and not unrelated.visible)
+   search.text_changed.emit("no matching setup 98765")
+   assert(app.ui.find_child("NoExperimentSetups",true,false).visible and not result.visible)
+   search.text_changed.emit("")
+   assert(result.visible and unrelated.visible and app.game.save_data("battle")==before)
   for dimensions in [Vector2(720,640),Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:
    app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
    await process_frame;await process_frame
@@ -182,6 +194,9 @@ func run():
    assert(scroll.get_global_rect().grow(1).encloses(start_button.get_global_rect()),"Each setup can be reached at supported sizes")
    var back=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text=="Return to debug tools")[0]
    assert(Rect2(Vector2.ZERO,dimensions).grow(1).encloses(back.get_global_rect()),"Return remains fixed outside the scrolling recipes")
+   var field=app.ui.find_child("ExperimentSearch",true,false)
+   var count=app.ui.find_child("ExperimentResultCount",true,false)
+   assert(field.size.y<=48 and count.size.y<=48,"Search and its count share one compact row")
   assert(app.game.save_data("battle")==before,"Browsing setups is read-only")
   press(app,"Return to debug tools");assert(app.screen=="debug_tools" and app.game.save_data("battle")==before)
   press(app,"Choose an experiment setup")
