@@ -47,6 +47,7 @@ const ITEM_TEXTURES={
  "commons_staff":preload("res://assets/ui/items/commons_staff.svg"),
  "latch_staff":preload("res://assets/ui/items/latch_staff.svg"),
  "rivet_staff":preload("res://assets/ui/items/rivet_staff.svg"),
+ "briar_staff":preload("res://assets/ui/items/briar_staff.png"),
  "lantern_staff":preload("res://assets/ui/items/lantern_staff.svg"),
  "mirror_staff":preload("res://assets/ui/items/mirror_staff.png"),
  "discord_staff":preload("res://assets/ui/items/discord_staff.svg"),

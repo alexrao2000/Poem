@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
 const GARDEN_COMPANY=["lyra","oren","ivo","elian","hale","sera"]
+const BRIAR_COMPANY={"lyra":Vector2i(10,5),"recruit_meret":Vector2i(9,6),"sera":Vector2i(9,5),"ivo":Vector2i(8,5)}
 const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const LOCKKEEPERS_COMPANY=["lyra","oren","sera","recruit_meret","recruit_sable","bram"]
 const TOW_RING_COMPANY={"lyra":Vector2i(3,3),"ari":Vector2i(7,10),"bram":Vector2i(7,9),"ivo":Vector2i(6,10)}
@@ -372,6 +373,7 @@ const SETUPS=[
  {"id":"mill_gather","title":"A blessing for the mill yard","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet both carry a Commons staff. Either can heal the wounded by the cartway. With 3D battles on, the cast cuts to the Warden before the seals appear on the map.","steps":"Select Meret or Linnet and cast Gather light. Recall the phase to play the other blessing."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
  {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
+ {"id":"briar_staff","title":"A hedge in the lane","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret carries the Briar staff. Lyra is one tile north of the open ground between Meret and the East road raider.","steps":"Have Meret raise brambles one tile east. Move Lyra south into the new cover and preview the raider’s counter. Recall the phase to compare the same attack on bare ground."},
  {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
  {"id":"guard_meter","title":"Keep the shield ready","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","guard_meter","handoffs"],"rules":"Lyra and Oren start paired at the bridge with two guard marks. Their next exchange will ready Oren’s shield.","steps":"Inspect Lyra’s guard meter. Attack the Crown scout to earn the third mark, then inspect the next counter forecast or end the phase. Try switching the lead to see how the marks reset."},
@@ -1319,6 +1321,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not MILL_GATHER.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="briar_staff":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Scribe’s Close" or level.deployment<BRIAR_COMPANY.size() or not game.Briar.supports(level):return false
+  if not BRIAR_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not game.Briar.bare_plot(level,Vector2i(10,6)):return false
+  if not level.enemies.any(func(enemy):return enemy.name=="East road raider" and game.Winch.point(enemy.position)==Vector2i(11,6)):return false
  if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id in ["charter_lanterns","charter_transfers","charter_mirror"]:
   var level=game.content.chapters[setup.chapter]
@@ -1534,6 +1542,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","recruit_meret","recruit_linnet"]
   for member in game.roster:
    if member.id in ["recruit_meret","recruit_linnet"] and not game.equip(member,game.StaffArts.LANTERN_ITEM):return false
+ if id=="briar_staff":
+  game.deployed=BRIAR_COMPANY.keys()
+  for member in game.available():
+   if member.id in BRIAR_COMPANY and member.level<10:game.award_xp(member,100*(10-int(member.level))-int(member.xp))
+   if member.id=="recruit_meret" and not game.equip(member,game.StaffArts.BRIAR_ITEM):return false
  if id=="charter_transfers":
   game.deployed=CHARTER_TRANSFERS.keys()
   var staves={"recruit_meret":"horizon_staff","recruit_linnet":"waymark_staff"}
@@ -1884,6 +1897,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var point=placements[member.id];member.x=point.x;member.y=point.y
    if member.id=="lyra":member.hp=member.max_hp-8
+ elif id=="briar_staff":
+  for member in game.living("player"):
+   var tile=BRIAR_COMPANY[member.id]
+   if game.terrain_profile(tile).move<=0:return false
+   if game.living("enemy").any(func(enemy):return game.pos(enemy)==tile):return false
+   game.FieldAssists.place(game,member,tile)
+  game.rewind.begin_phase(game)
  elif id==FOLIO_RUNNER.id:
   for unit in game.standing_company():
    if unit.id=="ivo":unit.x=6;unit.y=12

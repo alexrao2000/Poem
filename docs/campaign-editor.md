@@ -270,6 +270,8 @@ To make a crossing that the company can destroy, place a tile event on an existi
 
 An authored gate on a blocked land tile can also be opened with the **Latch staff**. Enable **Staff invocations** and **Gates and drawbridges**. Use **Company → Starting equipment** to give the staff to a Warden in the draft. **Release latch** shares the winch’s tile scene and any linked story consequences.
 
+Give a Warden the **Briar staff** under **Company → Starting equipment** to use **Raise brambles** with **Staff invocations** enabled. Open outdoor plain and path tiles can take the patch. It lasts through the enemy phase and is available as cover to both armies.
+
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
 
 In **Story → Battlefield conversations**, pick two company members and write their dialogue. With **Battlefield conversations** enabled in the campaign rules, either person can start it from an adjacent tile. The speaker spends their action. Choose **Spoke in battle** under **Battlefield consequences** to use the conversation in a later chapter. Meret and Linnet’s conversation at Scribe’s Close opens a footbridge at Mill Gate.

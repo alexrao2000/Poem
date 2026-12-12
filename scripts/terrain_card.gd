@@ -160,6 +160,7 @@ func inspect(game,point: Vector2i,selected=null):
  var terrain: Dictionary=game.terrain_profile(point) if known else game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])
  var folio=game.info().get("field_setting","")=="storybook"
  icon.texture=Icons.get_icon("#" if terrain.name=="Wagon blockade" else symbol)
+ if known and point==game.field_briar:icon.texture=Icons.get_icon("f")
  heading.text=terrain.name.to_upper()
  if folio and symbol=="~":heading.text="INK POOL"
  if folio and symbol=="=" and terrain.cover==0:heading.text="INK ROAD"
@@ -177,6 +178,7 @@ func inspect(game,point: Vector2i,selected=null):
  if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
  if known and symbol in game.Snow.DRIFT_GROUND and (selected==null or not selected.get("airborne",false)) and game.Snow.drifts(game,point):
   detail.text="Snowdrift · +1 move"
+ if known and point==game.field_briar:detail.text+="\nWithers at the next player phase"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
   if limited:detail.text+="\nScouts one tile farther"

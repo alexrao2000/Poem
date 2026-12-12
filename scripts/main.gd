@@ -752,6 +752,8 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			pen.build_pen(true)
 	if not hide_decoy and game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
 		game.Decoy.figure(pieces,map_position(game.field_decoy),map_catalog)
+	if game.field_briar!=game.Briar.EMPTY and (not limited or seen.has(game.field_briar)):
+		game.Briar.plant(scenery,pieces,map_position(game.field_briar))
 
 func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
@@ -2978,21 +2980,25 @@ func update_side(presentation_sight=null):
 				var change=button_in(attack_controls,"Weapon [X]",cycle_attack_weapon.bind(1),busy)
 				change.name="CycleAttackWeapon";change.tooltip_text="Next carried weapon [X] · Previous [Y]"
 		if not scout_targets.is_empty():
-			var mirror=game.StaffArts.name_for(game,selected)==game.StaffArts.MIRROR_ART
+			var art=game.StaffArts.name_for(game,selected)
 			var valid=scout_targets.has(cursor_tile)
 			if folding_runner:
 				label_in(side,"Choose an adjacent gold tile for the paper runner.",17,GOLD)
 				InterfaceSkin.primary(button_in(side,"Fold here",cast_aimed_staff,busy or not valid)).name="ConfirmPaperRunner"
-			elif mirror:
+			elif art==game.StaffArts.MIRROR_ART:
 				label_in(side,"Choose a gold tile. The decoy draws one attack or fades next turn.",17,GOLD)
 				InterfaceSkin.primary(button_in(side,"Confirm decoy",cast_aimed_staff,busy or not valid)).name="ConfirmMirrorStaff"
+			elif art==game.StaffArts.BRIAR_ART:
+				var detail="Move 2 · Cover 2 · Avoid +15 until the next player phase." if valid else "Choose open ground marked in gold."
+				label_in(side,detail,17,GOLD).name="BriarPreview"
+				InterfaceSkin.primary(button_in(side,"Raise brambles here",cast_aimed_staff,busy or not valid)).name="ConfirmBriarStaff"
 			else:
 				var count=scout_targets.get(cursor_tile,[]).size()
 				var detail="Reveal %d %s until the next player phase."%[count,"tile" if count==1 else "tiles"] if valid else "Choose a gold tile to scout."
 				label_in(side,detail,17,GOLD).name="LanternPreview"
 				InterfaceSkin.primary(button_in(side,"Confirm light",cast_aimed_staff,busy or not valid)).name="ConfirmLanternStaff"
 			button_in(side,"Cancel folding" if folding_runner else "Cancel invocation",cancel_scout_staff,busy)
-			if not folding_runner and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
+			if not folding_runner and art!=game.StaffArts.BRIAR_ART and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
@@ -3138,6 +3144,11 @@ func update_side(presentation_sight=null):
 				var spell=button_in(side,invocation,aim_field_staff.bind(tiles),busy or tiles.is_empty())
 				spell.name="OpenMirrorStaff"
 				spell.tooltip_text="Place a decoy within three tiles. It draws one pursuer’s attack." if game.field_decoy==game.Decoy.EMPTY else "A decoy is already on the field."
+			elif invocation==game.StaffArts.BRIAR_ART:
+				var tiles=game.Briar.targets(game,selected)
+				var spell=button_in(side,invocation,aim_field_staff.bind(tiles),busy or tiles.is_empty())
+				spell.name="OpenBriarStaff"
+				spell.tooltip_text="Grow cover within three tiles. Either army can use it until the next player phase." if game.field_briar==game.Briar.EMPTY else "Brambles are already on the field."
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
 			if game.Supply.field_equipment_enabled(game,selected):
@@ -9549,6 +9560,9 @@ func cast_aimed_staff():
 		return
 	var caster=selected;var tile=cursor_tile
 	var art=game.StaffArts.name_for(game,caster)
+	if art==game.StaffArts.BRIAR_ART:
+		await cast_briar_staff(caster,tile)
+		return
 	var mirror=art==game.StaffArts.MIRROR_ART
 	var before_sight=game.Fog.sight(game)
 	var charted={} if mirror else game.scouted_ground.duplicate()
@@ -9607,6 +9621,33 @@ func cast_aimed_staff():
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action(before_sight)
+
+func cast_briar_staff(caster: Dictionary,tile: Vector2i):
+	var before=game.progress_snapshot()
+	var bonds=game.supports.state.duplicate(true)
+	var sight=game.Fog.sight(game) if game.Fog.active(game) else null
+	if not game.Briar.grow(game,caster,tile):return
+	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
+	if not checkpoint_action("staff_raise_brambles"):return
+	show_battle(sight)
+	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	var actor=unit_nodes.get(caster.id)
+	if is_instance_valid(actor) and not skip_combat:
+		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+	if not skip_combat:
+		var patch=game.Briar.plant(scenery,pieces,map_position(tile))
+		patch.scale=Vector3(.46,.09,.46)
+		play_sfx("heal")
+		var growth=patch.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		growth.tween_property(patch,"scale",Vector3.ONE,.42)
+		await combat_wait(growth)
+	cursor_visible=true;cursor_tile=tile
+	if is_instance_valid(terrain_card):terrain_card.inspect(game,tile)
+	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
+	await show_progress(before,bonds,caster.id)
+	busy=false
+	await finish_action(sight)
 
 func fold_paper_runner():
 	var caster=selected;var tile=cursor_tile

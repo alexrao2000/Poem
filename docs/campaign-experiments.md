@@ -645,6 +645,7 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Ea
 | Lantern | Kindle light | Illuminate a patch of fog from up to five tiles away for the next enemy phase. |
 | Mirror | Raise decoy | Place a stand-in within three tiles to draw one attack from an enemy pursuer. |
 | Tether | Draw in | Pull a visible rank-and-file enemy two or three tiles away to an open square beside the caster. |
+| Briar | Raise brambles | Give an open square two cover and fifteen avoid until the next player phase. Entering costs two ground movement. |
 
 Try **The wind at Scribe’s Close** in Debug. Use Meret’s **Ward** on Lyra and end the phase. On a magical hit that costs fewer HP because of the ward, its crest lights up on contact and shows how much health it preserved. The forecast still shows the effect of all five points of resistance. The contact cue counts the HP the target had left to lose.
 
@@ -665,6 +666,8 @@ The Latch staff arrives at **Charter Steps**. With **Staff invocations** and **G
 The three-charge Rivet staff arrives at the **Drowned Archive**. With **Staff invocations** and **Weapon durability** on, **Mend gear** shows the current and restored uses before the caster spends an action. Choose the adjacent ally’s equipped item, or a damaged item in their field pack with **Supply convoy and trading** on. A repaired item stays with its owner and keeps any smithwork. The camp smith refills the Rivet staff. Try **One rivet in the archive** in Debug to compare a broken longbow, Lyra’s worn sword, and an ordinary heal. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=46)
 
 The Tether staff arrives at **Three Witnesses** with two uses when durability is active. **Draw in** previews free arrival squares and leaves the enemy’s health, equipment, and allegiance intact. Hover over an arrival square to see the target’s weapon reach from there. Commanders and the command press hold their ground. With **Staff accuracy** active, a resisted cast spends the turn and charge. In Debug, use **Clear the ferry steps** to pull the east cloister guard north of Ivo. Tem can then read the ferry clause outside the guard’s javelin reach.
+
+The Briar staff arrives at **Three Witnesses** with three uses and adjacent healing. **Raise brambles** targets an empty, visible plain or path tile within three squares on an outdoor battlefield. Only one patch can stand at a time. Both armies can cross it and use its cover. Fliers keep their normal movement and defenses. The patch withers at the next player phase, and Phase Recall restores the previous ground and staff uses. Try **A hedge in the lane** in Debug to compare Lyra’s counter forecast on the same square before and after Meret’s cast.
 
 ## Battlefield consequences
 

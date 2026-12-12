@@ -16,7 +16,9 @@ const MIRROR_ITEM="mirror_staff"
 const MIRROR_ART="Raise decoy"
 const TETHER_ITEM="tether_staff"
 const TETHER_ART="Draw in"
-const PREVIEW_NAMES={LATCH_ITEM:LATCH_ART,RIVET_ITEM:RIVET_ART,LANTERN_ITEM:LANTERN_ART,TETHER_ITEM:TETHER_ART,MIRROR_ITEM:MIRROR_ART}
+const BRIAR_ITEM="briar_staff"
+const BRIAR_ART="Raise brambles"
+const PREVIEW_NAMES={LATCH_ITEM:LATCH_ART,RIVET_ITEM:RIVET_ART,LANTERN_ITEM:LANTERN_ART,TETHER_ITEM:TETHER_ART,MIRROR_ITEM:MIRROR_ART,BRIAR_ITEM:BRIAR_ART}
 const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
@@ -38,6 +40,7 @@ static func item_art(game,id: String) -> String:
  if game.trials.flags.staff_arts and id==LANTERN_ITEM and game.Fog.active(game):return LANTERN_ART
  if game.trials.flags.staff_arts and id==MIRROR_ITEM:return MIRROR_ART
  if game.trials.flags.staff_arts and id==TETHER_ITEM:return TETHER_ART
+ if game.trials.flags.staff_arts and id==BRIAR_ITEM and game.Briar.supports(game.info()):return BRIAR_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 
 static func relocates(art: String) -> bool:

@@ -52,12 +52,73 @@ func run():
  await verify_charter_lanterns()
  await verify_mirror_staff()
  await verify_charter_mirror()
+ verify_briar_staff()
  await verify_tether_staff()
  await verify_charter_tether()
  await verify_ally_transfers()
  await verify_charter_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
+
+func verify_briar_staff():
+ var draft=preload("res://scripts/campaign_draft.gd").new()
+ draft.load_roads_between_template()
+ var content=draft.compile().content
+ var game=Rules.new(content)
+ assert(Drills.start(game,"briar_staff",64))
+ var meret=member(game,"recruit_meret")
+ var lyra=member(game,"lyra")
+ var raider=game.at(Vector2i(11,6))
+ var plot=Vector2i(10,6)
+ var staff=game.item_for(meret)
+ assert(staff.id==game.StaffArts.BRIAR_ITEM and game.StaffArts.name_for(game,meret)==game.StaffArts.BRIAR_ART)
+ var original=game.export_code("battle")
+ var untouched=game.save_data("battle").duplicate(true)
+ var preview=game.Briar.targets(game,meret)
+ assert(preview.has(plot) and not preview.has(game.pos(meret)) and not preview.has(game.pos(lyra)))
+ assert(not preview.has(Vector2i(8,6)) and not game.Briar.grow(game,meret,Vector2i(8,6)))
+ var farther=Vector2i(9,9)
+ assert(preview.has(farther))
+ var sera=member(game,"sera")
+ var original_scout_x=sera.x
+ sera.x=7
+ game.info().fog_enabled=true;game.info().fog_range=2;game.trials.flags.fog=true
+ var scouted=game.Briar.targets(game,meret)
+ assert(scouted.has(plot) and not scouted.has(farther))
+ game.info().erase("fog_enabled");game.info().erase("fog_range");game.trials.flags.fog=false
+ sera.x=original_scout_x
+ assert(game.save_data("battle")==untouched)
+ game.trials.flags.staff_arts=false
+ assert(game.Briar.targets(game,meret).is_empty() and not game.Briar.grow(game,meret,plot))
+ game.trials.flags.staff_arts=true
+
+ var ordinary=Rules.new(content)
+ assert(ordinary.import_code(original)=="battle")
+ assert(ordinary.move_unit(member(ordinary,"lyra"),plot))
+ var baseline=ordinary.forecast(ordinary.at(Vector2i(11,6)),member(ordinary,"lyra"))
+ var rng=game.rng.state
+ assert(game.Briar.grow(game,meret,plot) and meret.acted and game.Wear.remaining(game,meret,staff)==int(staff.uses)-1)
+ assert(game.rng.state==rng and game.Briar.targets(game,meret).is_empty())
+ assert(game.terrain_profile(plot)==game.Briar.PROFILE and game.travel_cost(lyra,game.terrain(plot),plot)==2)
+ assert(game.move_unit(lyra,plot))
+ var sheltered=game.forecast(raider,lyra)
+ assert(sheltered.damage==baseline.damage-2 and sheltered.hit==maxi(25,baseline.hit-15))
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.field_briar==plot and restored.at(plot).id=="lyra")
+ assert(restored.forecast(restored.at(Vector2i(11,6)),restored.at(plot))==sheltered)
+ var invalid=game.save_data("battle",false).duplicate(true)
+ invalid.field_briar=[8,6]
+ assert(not restored.valid_save(invalid))
+ assert(restored.rewind.use(restored) and restored.field_briar==game.Briar.EMPTY and restored.at(plot)==null)
+ assert(restored.Wear.remaining(restored,member(restored,"recruit_meret"),staff)==staff.uses)
+ game.begin_enemy_phase()
+ assert(game.defensive_terrain(raider,plot)==game.Briar.PROFILE)
+ assert(game.defensive_terrain({"airborne":true},plot)==game.TERRAIN_PROFILES["."])
+ game.next_player_turn()
+ assert(game.field_briar==game.Briar.EMPTY and game.at(plot).id=="lyra")
+ assert(game.terrain_profile(plot).cover==0 and not game.save_data("battle").has("field_briar"))
+ print("PASS: brambles give both companies cover, cost a charged action and two movement, preserve the counter forecast across saves, and wither or recall on schedule")
 
 func verify_charter_wards():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

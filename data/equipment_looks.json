@@ -325,6 +325,15 @@
     "grip": "58483c",
     "accent": "ce9b76"
   },
+  "briar_staff": {
+    "kind": "staff",
+    "core": "bae08c",
+    "rings": 2,
+    "crown": "petal",
+    "steel": "919781",
+    "grip": "53463b",
+    "accent": "74945b"
+  },
   "discord_staff": {
     "kind": "staff",
     "core": "e9ab9d",

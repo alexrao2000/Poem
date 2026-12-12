@@ -1,5 +1,6 @@
 extends SceneTree
 const Looks=preload("res://scripts/equipment_visuals.gd")
+const Icons=preload("res://scripts/weapon_icons.gd")
 const Fighters=preload("res://scripts/fighters.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Rig=preload("res://tests/test_rig_batching.gd")
@@ -39,6 +40,9 @@ func visual_signature(hand: Node3D) -> String:
 
 func run():
  var rules=Rules.new();var painter=Fighters.new();painter.batching_enabled=false
+ for item in rules.equipment:
+  var icon=Icons.get_item_icon(item.id,item.kind)
+  assert(icon!=null and icon.get_size()==Vector2(48,48) and icon.resource_path.get_basename()=="res://assets/ui/items/"+item.id,"Missing individual inventory icon for "+item.name)
  var stage=Node3D.new();root.add_child(stage);var signatures={};var samples=0
  verify_pauldrons()
  verify_elbow_guard()

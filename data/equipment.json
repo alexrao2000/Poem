@@ -531,6 +531,21 @@
     "description": "Heals an adjacent ally. With Staff invocations and Weapon durability enabled, Mend gear restores up to four uses to a weapon or staff held by an adjacent ally."
   },
   {
+    "id": "briar_staff",
+    "name": "Briar staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 2,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 21,
+    "heal": 8,
+    "uses": 3,
+    "description": "Heals a nearby ally. With Staff invocations enabled, Raise brambles gives an open tile cover until the next player phase. Either army can use it."
+  },
+  {
     "id": "discord_staff",
     "name": "Discord staff",
     "kind": "staff",

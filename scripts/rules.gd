@@ -69,6 +69,8 @@ var staff_lights: Array[Vector2i]=[]
 const Paper=preload("res://scripts/paper_runner.gd")
 const Decoy=preload("res://scripts/field_decoy.gd")
 var field_decoy=Decoy.EMPTY
+const Briar=preload("res://scripts/field_briar.gd")
+var field_briar=Briar.EMPTY
 var scouting_reports: Dictionary={}
 var enemy_contacts: Array[Vector2i]=[]
 var scouted_ground: Dictionary={}
@@ -247,6 +249,7 @@ func new_campaign(permadeath_enabled=false):
 	enemy_waves.clear()
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
+	field_briar=Briar.EMPTY
 	scouting_reports.clear()
 	enemy_contacts.clear()
 	scouted_ground.clear()
@@ -612,6 +615,7 @@ func start_battle():
 	rewind.reset()
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
+	field_briar=Briar.EMPTY
 	scouting_reports.clear()
 	enemy_contacts.clear()
 	scouted_ground.clear()
@@ -857,6 +861,7 @@ func pos(u: Dictionary) -> Vector2i:
 	return Vector2i(int(u.x),int(u.y))
 
 func terrain_profile(p: Vector2i) -> Dictionary:
+	if p!=Briar.EMPTY and p==field_briar:return Briar.PROFILE
 	var symbol=terrain(p)
 	if symbol=="=" and Winch.sheltered_road_at(self,p):return SHELTERED_INK
 	if symbol=="~" and info().get("presentation","")=="valley_table" and ReserveOrders.bridge_blockaded(info(),p,chapter,story_seen):
@@ -927,6 +932,7 @@ func travel_cost(unit: Dictionary,tile: String,point=Vector2i(-1,-1)) -> int:
 	if trials.flags.class_terrain and unit.has("job"):
 		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):cost=1
 		elif Riding.mounted(unit) and tile in ["f","h"]:cost=3
+	if point!=Briar.EMPTY and point==field_briar:cost=Briar.PROFILE.move
 	if trials.flags.forecast_snow and tile in Snow.DRIFT_GROUND and Snow.drifts(self,point):cost+=Snow.EXTRA_MOVE
 	return cost
 
@@ -1704,6 +1710,7 @@ func advance_chapter():
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
+	field_briar=Briar.EMPTY
 	scouting_reports.clear()
 	enemy_contacts.clear()
 	scouted_ground.clear()
@@ -1750,6 +1757,7 @@ func next_player_turn() -> Array:
 	phase="player"
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
+	field_briar=Briar.EMPTY
 	for u in units:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
@@ -1966,6 +1974,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and not staff_lights.is_empty():saved.staff_lights=staff_lights.map(func(tile):return [tile.x,tile.y])
 	if stage=="battle" and field_decoy!=Decoy.EMPTY:saved.field_decoy=[field_decoy.x,field_decoy.y]
+	if stage=="battle" and field_briar!=Briar.EMPTY:saved.field_briar=[field_briar.x,field_briar.y]
 	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
 	if stage=="battle" and not enemy_contacts.is_empty():saved.enemy_contacts=enemy_contacts.map(func(tile):return [tile.x,tile.y])
 	if stage=="battle" and not scouted_ground.is_empty():saved.scouted_ground=Fog.ground_rows(self)
@@ -2332,6 +2341,7 @@ func valid_current_save(data) -> bool:
 	if not Fog.valid_fog_points(data.get("staff_lights",[]),data.stage,scouting_level):return false
 	if not Fog.valid_fog_points(data.get("enemy_contacts",[]),data.stage,scouting_level):return false
 	if not Decoy.valid(self,data,bounds):return false
+	if not Briar.valid(self,data,scouting_level):return false
 	if not Fog.valid_reports(self,data,scouting_level) or not Fog.valid_ground(data,scouting_level):return false
 	var old_authored_camp=data.stage=="camp" and content.has("authoring_signature")
 	for unit in data.units:
@@ -2570,6 +2580,7 @@ func restore_save(data) -> String:
 	staff_lights.assign(data.get("staff_lights",[]).map(func(tile):return Vector2i(int(tile[0]),int(tile[1]))))
 	enemy_contacts.assign(data.get("enemy_contacts",[]).map(Winch.point))
 	field_decoy=Winch.point(data.field_decoy) if data.has("field_decoy") else Decoy.EMPTY
+	field_briar=Winch.point(data.field_briar) if data.has("field_briar") else Briar.EMPTY
 	scouting_reports.clear()
 	Fog.restore_ground(self,data.get("scouted_ground",[]))
 	var reports: Dictionary=data.get("scouting_reports",{})
