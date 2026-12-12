@@ -79,6 +79,10 @@ var signal_coverage_options=[]
 var ink_access_button: CheckButton
 var ink_access_count: Label
 var ink_access_enabled=false
+var deployment_route_profile="Off"
+var deployment_route_picker: OptionButton
+var deployment_route_legend: Label
+var deployment_route_summary=""
 var terrain_changed=false
 var terrain_clip: Array[String]=[]
 var terrain_anchor=Vector2i(-1,-1)
@@ -394,6 +398,18 @@ func build_battle(panel: VBoxContainer):
  ink_access_count.size_flags_vertical=SIZE_SHRINK_CENTER
  ink_access_count.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  ink_access_button.toggled.connect(func(value):ink_access_enabled=value;refresh_ink_access())
+ var route_row=row(panel)
+ var route_profiles=["Off"]+draft.templates.classes.keys()+["Reedwing"]
+ deployment_route_picker=choice(route_profiles,deployment_route_profile,func(profile):
+  deployment_route_profile=profile
+  refresh_deployment_routes(not play_buttons[1].disabled))
+ deployment_route_picker.name="EditorDeploymentRoutes"
+ deployment_route_picker.clip_text=true;deployment_route_picker.fit_to_longest_item=false
+ deployment_route_picker.tooltip_text="Show terrain routes from the nearest deployment slot at the start of the chapter."
+ field_label(route_row,"Deployment Routes",deployment_route_picker)
+ deployment_route_legend=heading(panel,"",15)
+ deployment_route_legend.name="EditorDeploymentRouteLegend"
+ deployment_route_legend.visible=false
  panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
@@ -412,6 +428,13 @@ func build_battle(panel: VBoxContainer):
   var site=grid.marks.get(point,{}).get("place","")
   inspected.text="%d, %d · %s"%[point.x,point.y,terrain_name]
   if not site.is_empty():inspected.text+=" · "+site
+  inspected.visible=grid.deployment_costs.is_empty()
+  if not inspected.visible:
+   var cost=int(grid.deployment_costs.get(point,-1))
+   if cost==0:inspected.text+=" · Deployment slot"
+   elif cost>0:inspected.text+=" · %d movement from deployment"%cost
+   else:inspected.text+=" · No route from deployment"
+   deployment_route_legend.text=deployment_route_summary+" · "+inspected.text
  grid.tile_inspected.connect(show_tile)
  grid.tile_inspected.connect(preview_terrain_area)
  grid.mouse_exited.connect(hide_terrain_stamp)
@@ -4821,6 +4844,7 @@ func validation():
  refresh_starting_sight(selected_ready)
  refresh_signal_coverage()
  refresh_ink_access()
+ refresh_deployment_routes(selected_ready)
 
 func refresh_starting_sight(selected_ready: bool):
  var supported=Draft.Rules.Fog.supports_fog(level())
@@ -4896,6 +4920,17 @@ func refresh_ink_access():
  var states=access.values()
  ink_access_count.text="%d reachable now · %d after crossing · %d cut off or invalid"%[states.count("opening"),states.count("linked"),states.count("blocked")]
  grid.show_ink_access(access)
+
+func refresh_deployment_routes(selected_ready: bool):
+ deployment_route_picker.disabled=not selected_ready
+ var active=selected_ready and deployment_route_profile!="Off"
+ var routes=draft.deployment_routes(selected,deployment_route_profile) if active else {}
+ deployment_route_legend.visible=not routes.is_empty()
+ if deployment_route_legend.visible:
+  var movement="Dismounted" if routes.dismounted else "One move"
+  deployment_route_summary="Blue reach · %s (%d movement)"%[movement,routes.allowance]
+ var changed_preview=grid.show_deployment_routes(routes.get("costs",{}),int(routes.get("allowance",0)))
+ if changed_preview or deployment_route_legend.visible:grid.tile_inspected.emit(grid.cursor)
 
 func page(book: TabContainer,title: String) -> VBoxContainer:
  var scroll=ScrollContainer.new();scroll.name=title;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;book.add_child(scroll)

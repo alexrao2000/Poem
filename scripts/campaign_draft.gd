@@ -2315,6 +2315,24 @@ static func prepare_playtest(game,settings: Dictionary,start: int,seed_value: in
   if game.content.get("section_relief",{}).has(start):game.trials.arrive(game)
   game.deployed=game.available().slice(0,int(game.info().deployment)).map(func(unit):return unit.id)
 
+func deployment_routes(index: int,profile: String) -> Dictionary:
+ var flying=profile=="Reedwing"
+ var job="Rider" if flying else profile
+ if not templates.classes.has(job):return {}
+ var compiled=compile(false)
+ var game=Rules.new(compiled.content)
+ prepare_playtest(game,compiled.settings,index,0,0,false)
+ game.trials.flags.fog=false
+ var origins=game.deployment_tiles().map(Rules.Winch.point)
+ if origins.is_empty():return {}
+ var unit=templates.classes[job].merged({"id":"approach","job":job,"team":"player","airborne":flying})
+ unit.max_hp=unit.hp
+ game.Riding.apply_field(unit,game.Riding.restricted(game))
+ var allowance=game.movement_allowance(unit)
+ var board=game.board_size()
+ var costs=game.reachable(unit,{},board.x*board.y*4,false,false,null,origins)
+ return {"costs":costs,"allowance":allowance,"dismounted":unit.get("dismounted",false)}
+
 static func record_playtest_losses(game,prior_losses: Array):
  game.chapter-=1
  var fallen=game.available().filter(func(unit):return unit.id!="lyra" and unit.id in prior_losses)

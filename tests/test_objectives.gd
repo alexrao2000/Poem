@@ -80,6 +80,7 @@ func run():
  await verify_chain_release(app,viewport)
  await verify_defense(app,viewport)
  await verify_second_watch(app,viewport)
+ await verify_deployment_routes(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d chapter layouts and 72 Debug status layouts, separate chapter and phase plates at 720 pixels, inset text and readable palette; exact objective descriptions, phase counters, attack contact ordering and both survival finishes"%layouts)
  quit()
@@ -226,6 +227,48 @@ func verify_second_watch(app,viewport: SubViewport):
  assert(game.standard_defense_count==2 and game.result()=="victory")
  assert(restored.import_code(game.export_code("battle"))=="battle" and restored.result()=="victory")
  print("PASS: authored defense length, standing claims, count across resume and rewind, lost standard reset, two phases to victory and compact objective feedback")
+
+func verify_deployment_routes(app,viewport: SubViewport):
+ var draft=Draft.new()
+ draft.data=draft.new_document(false)
+ draft.data.settings.class_terrain=true
+ draft.data.opening_company=["lyra","oren"]
+ var level=draft.data.chapters[0].level
+ level.map=["########","##f~p###","##ppp###","##...###","##p.p###","########"]
+ level.deployment_positions=[[2,2],[2,4]]
+ level.objective_position=[4,3]
+ level.enemies=[{"position":[4,1],"job":"Vanguard","ai":"guard","name":"Causeway guard"}]
+ assert(draft.playtest_readiness(0)==["",""],draft.playtest_problem())
+ var before=draft.encode()
+ var forest=Vector2i(2,1);var water=Vector2i(3,1);var east=Vector2i(4,2)
+ var riding=draft.deployment_routes(0,"Rider")
+ assert(riding.costs[forest]==3 and not riding.costs.has(water) and riding.costs[east]==2)
+ assert(riding.costs[Vector2i(2,2)]==0 and riding.costs[Vector2i(2,4)]==0)
+ assert(draft.deployment_routes(0,"Ranger").costs[forest]==1)
+ assert(draft.deployment_routes(0,"Reedwing").costs[water]==2)
+ assert(draft.encode()==before)
+ draft.data.settings.indoor_dismount=true;level.force_dismount=true
+ var on_foot=draft.deployment_routes(0,"Rider")
+ assert(on_foot.dismounted and on_foot.costs[forest]==2 and on_foot.allowance==riding.allowance-2)
+ draft.data.settings.forecast_rain=true;level.rain={"first":1,"length":2}
+ var rain=draft.deployment_routes(0,"Vanguard").costs
+ assert(rain[Vector2i(2,3)]==2)
+ before=draft.encode()
+ app.campaign_draft=draft;app.campaign_editor_chapter=0
+ app.show_campaign_editor("title");viewport.size=Vector2i(720,640)
+ await process_frame
+ var editor=app.campaign_editor
+ var picker=editor.find_child("EditorDeploymentRoutes",true,false)
+ var legend=editor.find_child("EditorDeploymentRouteLegend",true,false)
+ assert(not legend.visible and not picker.disabled)
+ picker.select(picker.item_count-1);picker.item_selected.emit(picker.selected)
+ assert(legend.visible and editor.grid.deployment_costs[water]==2)
+ editor.grid.tile_inspected.emit(water)
+ assert(legend.text.ends_with("2 movement from deployment"))
+ assert(draft.encode()==before and not draft.dirty)
+ picker.select(0);picker.item_selected.emit(0)
+ assert(not legend.visible and editor.grid.deployment_costs.is_empty())
+ print("PASS: deployment routes compare class terrain, flying over water, indoor footing and opening weather without editing the draft")
 
 func verify_chain_release(app,viewport: SubViewport):
  for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:

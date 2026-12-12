@@ -941,25 +941,25 @@ func visible_guard_lines(unit: Dictionary) -> Dictionary:
 	var limited=unit.team=="player" and Fog.active(self)
 	return guard_lines(unit,occupied_tiles(),Fog.sight(self) if limited else null)
 
-func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false,known_ground=null) -> Dictionary:
+func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false,known_ground=null,origins: Array=[]) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var limited=known_ground!=null or (u.team=="player" and Fog.active(self))
 	var open_fog=limited and probe
 	var visible=known_ground if known_ground!=null else Fog.sight(self) if limited else {}
-	var start = pos(u)
-	var costs = {start:0}
+	var queue=origins.duplicate() if not origins.is_empty() else [pos(u)]
+	var costs={}
+	for origin in queue:costs[origin]=0
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return costs
 	var step_costs = {}
 	var slipping=Skills.can_slip_through(self,u)
 	var transit={}
 	var guard_stops=guard_lines(u,occupied,visible if limited else null)
 	var allowance = movement_allowance(u) if budget<0 else budget
-	var queue = [start]
 	var next = 0
 	while next < queue.size():
 		var p = queue[next]
 		next += 1
-		if p!=start and guard_stops.has(p):continue
+		if costs[p]>0 and guard_stops.has(p):continue
 		for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 			var q: Vector2i = p+d
 			var step_cost: int = step_costs.get(q,-1)

@@ -54,6 +54,8 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 
 In **Battle**, choose **Find on map** to locate a deployment tile, enemy, tile event, standard, defense position, or exit on the current chapter’s board. You can also enter a tile’s coordinates, such as `24, 12`. Choose **Show on map** to move the grid cursor there and keep the current zoom.
 
+Choose a class under **Battle → Deployment Routes** to see how far one move reaches from the starting formation. Blue tiles are reachable in one move from at least one deployment slot. Inspect any tile for the lowest movement cost from deployment, or to see that it has no route. This terrain preview includes the draft’s class terrain costs, indoor dismount, and weather on turn one. Try **Reedwing** to outline a flying route across water. Unit positions and fog do not limit the preview.
+
 For a defeat-commander objective, select a named enemy in **Encounters** and turn on **Co-commander** to require their defeat as well. Co-commanders start on the board in every difficulty. The first commander still controls chapter-specific dialogue and mechanisms such as the command press. The field map marks each commander in sight, and **G** cycles between them.
 
 Select an enemy beside an eligible Knight in **Encounters**, then choose the Knight under **Shield escort**. Both must start on the board. Enable **Enemy guard formations** under Rules to deploy the Knight on the leader’s tile with a full guard. Choose **None** to remove the assignment.

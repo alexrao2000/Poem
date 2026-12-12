@@ -13,6 +13,11 @@ const COLORS={".":"bac08b","p":"ccb185","=":"bd9968","f":"547558","h":"9d937c","
 const INK_ACCESS={"opening":Color("006e63"),"linked":Color("a8661d"),"blocked":Color("9c3e51")}
 const MAP_INSET=Vector2(4,4)
 const MAX_ZOOM=4
+const REACH_EDGES=[
+ [Vector2i.LEFT,Vector2.ZERO,Vector2.DOWN],
+ [Vector2i.RIGHT,Vector2.RIGHT,Vector2.ONE],
+ [Vector2i.UP,Vector2.ZERO,Vector2.RIGHT],
+ [Vector2i.DOWN,Vector2.DOWN,Vector2.ONE]]
 var level: Dictionary
 var marks: Dictionary
 var atlas: Texture2D=Valley.MAP
@@ -34,6 +39,8 @@ var starting_sight: Dictionary
 var enemy_sight: Dictionary
 var signal_coverage: Dictionary
 var ink_access: Dictionary
+var deployment_costs: Dictionary
+var deployment_allowance=0
 var zoom_level=1
 var pan=Vector2.ZERO
 
@@ -123,6 +130,13 @@ func show_ink_access(access: Dictionary):
  ink_access=access
  queue_redraw()
 
+func show_deployment_routes(costs: Dictionary,allowance: int) -> bool:
+ if deployment_costs==costs and deployment_allowance==allowance:return false
+ deployment_costs=costs
+ deployment_allowance=allowance
+ queue_redraw()
+ return true
+
 func _draw():
  if level.is_empty() or cell_size()<=0:return
  var rect=board_rect()
@@ -141,6 +155,11 @@ func _draw():
    if table:color.a=.24 if terrain in ["~","#","h","f"] else .09
    if marks.has(point):color.a=.54
    draw_rect(square,color)
+   if deployment_costs.has(point) and int(deployment_costs[point])<=deployment_allowance:
+    draw_rect(square,Color(.17,.62,.92,.47))
+    for edge in REACH_EDGES:
+     if int(deployment_costs.get(point+edge[0],deployment_allowance+1))<=deployment_allowance:continue
+     draw_line(square.position+edge[1]*cell,square.position+edge[2]*cell,Color("c0e8ff"),1.5)
    if crop_retained.has_area() and not crop_retained.has_point(point):
     draw_rect(square,Color(.63,.15,.18,.63))
    if not starting_sight.is_empty() and not starting_sight.has(point):
