@@ -19,6 +19,28 @@ func verify_sections(app):
    assert(sections.get_global_rect()==fixed,"Options section shortcuts remain fixed while reading content scrolls")
    for button in sections.get_children():assert(fixed.grow(1).encloses(button.get_global_rect()))
  assert(app.game.save_data("camp")==snapshot and app.preferences.values==settings,"Section navigation changes no campaign state, RNG or setting")
+
+func verify_rule_search(app):
+ var saved=app.game.save_data("camp").duplicate(true)
+ var field=app.ui.find_child("CampaignRuleSearch",true,false)
+ var permanent=app.ui.find_child("Permadeath",true,false)
+ var elemental=app.ui.find_child("elemental_triangle",true,false)
+ var empty=app.ui.find_child("NoCampaignRules",true,false)
+ field.text="ELEmenTal  folios";field.text_changed.emit(field.text)
+ assert(elemental.is_visible_in_tree() and not permanent.visible and not empty.visible)
+ assert(app.ui.find_child("CombatMode",true,false).is_visible_in_tree())
+ app.ui.find_child("OptionsSection_Campaign",true,false).pressed.emit()
+ await process_frame
+ assert(field.has_focus())
+ elemental.button_pressed=true
+ assert(app.game.trials.flags.elemental_triangle)
+ field.text="missing descriptor";field.text_changed.emit(field.text)
+ assert(empty.visible and not elemental.visible and app.game.trials.flags.elemental_triangle)
+ field.clear();field.text_changed.emit(field.text)
+ assert(permanent.visible and elemental.visible and not empty.visible)
+ elemental.button_pressed=false
+ assert(app.game.save_data("camp")==saved)
+
 func run():
  var prefs=Preferences.new()
  assert(prefs.show_cinematic("player") and prefs.show_cinematic("enemy") and prefs.values.combat_speed=="normal")
@@ -38,6 +60,7 @@ func run():
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-preferences-campaign.json";root.add_child(app);await process_frame
  app.settings_path="/private/tmp/poem-preferences-ui.json";app.show_options("title");await process_frame;await process_frame
  await verify_sections(app)
+ await verify_rule_search(app)
  var mode=app.ui.find_child("CombatMode",true,false);mode.selected=2;mode.item_selected.emit(2)
  var speed=app.ui.find_child("CombatSpeed",true,false);speed.selected=1;speed.item_selected.emit(1)
  var opening=app.ui.find_child("OpeningMapView",true,false);opening.selected=1;opening.item_selected.emit(1)

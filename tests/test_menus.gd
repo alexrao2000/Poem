@@ -37,8 +37,8 @@ func inspect(app,dimensions: Vector2):
 			assert(scroll.get_child_count()>0,"Visible reading areas contain authored content")
 			scroll.scroll_vertical=100000
 			await process_frame;await process_frame
-			var entries=scroll.get_child(0).find_children("*","Button",true,false)
-			if entries.is_empty():entries=scroll.get_child(0).find_children("*","Label",true,false)
+			var entries=scroll.get_child(0).find_children("*","Control",true,false).filter(func(entry):
+				return entry.is_visible_in_tree() and (entry is BaseButton or (entry is Label and not entry.text.strip_edges().is_empty())))
 			if not entries.is_empty():assert(scroll.get_global_rect().grow(2).intersects(entries[-1].get_global_rect()),"Last action or reading line can be reached: "+app.screen)
 	layouts+=1
 

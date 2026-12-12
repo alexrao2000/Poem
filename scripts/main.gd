@@ -8160,9 +8160,20 @@ func show_options(return_to: String):
 	label_in(panel,"Options",44,GOLD)
 	label_in(panel,"Presentation settings stay on this device. Permadeath is saved with the campaign.",19)
 	var campaign_heading=label_in(panel,"Campaign rules",21,GOLD)
+	var rule_search=LineEdit.new()
+	rule_search.name="CampaignRuleSearch"
+	rule_search.placeholder_text="Find a campaign rule"
+	rule_search.clear_button_enabled=true;rule_search.custom_minimum_size.y=42
+	rule_search.add_theme_stylebox_override("normal",InterfaceSkin.sheet(false,12,6))
+	rule_search.add_theme_color_override("font_color",InterfaceSkin.INK)
+	rule_search.add_theme_color_override("font_placeholder_color",Color("756447"))
+	rule_search.add_theme_color_override("caret_color",InterfaceSkin.INK)
+	panel.add_child(rule_search)
+	var rule_rows=[]
 	var permanent=CheckButton.new();permanent.name="Permadeath";permanent.text="Permadeath";permanent.button_pressed=game.permadeath;panel.add_child(permanent)
 	permanent.toggled.connect(func(value):game.permadeath=value)
-	label_in(panel,"Turning this off keeps earlier losses. Use Debug tools to experiment with revival.",16)
+	var permanent_help=label_in(panel,"Turning this off keeps earlier losses. Use Debug tools to experiment with revival.",16)
+	rule_rows.append({"keywords":permanent.text+" "+permanent_help.text,"controls":[permanent,permanent_help]})
 	var debugging=CheckButton.new();debugging.name="DebugMode";debugging.text="Debug mode · temporary sandbox";debugging.button_pressed=debug_session.active;panel.add_child(debugging)
 	debugging.disabled=not campaign_preview.is_empty() and campaign_preview.return not in ["editor","title"]
 	debugging.toggled.connect(func(value):
@@ -8171,8 +8182,10 @@ func show_options(return_to: String):
 			options_return=debug_session.end(game)
 			if options_return=="battle":make_map()
 		show_options(options_return))
-	label_in(panel,"Debug mode keeps a separate save. Turning it off restores your campaign to where you enabled it.",16)
-	if debug_session.active:button_in(panel,"Open debug tools",func():show_debug_tools(options_return))
+	var debug_help=label_in(panel,"Debug mode keeps a separate save. Turning it off restores your campaign to where you enabled it.",16)
+	var debug_controls=[debugging,debug_help]
+	if debug_session.active:debug_controls.append(button_in(panel,"Open debug tools",func():show_debug_tools(options_return)))
+	rule_rows.append({"keywords":debugging.text+" "+debug_help.text,"controls":debug_controls})
 	for setting in CampaignSettings.SWITCHES:
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=CampaignSettings.enabled(game,setting.key);panel.add_child(toggle)
 		toggle.toggled.connect(func(value):CampaignSettings.set_enabled(game,setting.key,value))
@@ -8183,7 +8196,20 @@ func show_options(return_to: String):
 		if setting.key=="reset_pressure" and game.content.has("retry_tuning"):
 			var tuning=game.trials.retry_tuning
 			description="Each pressure point adds %d HP and %d attack per enemy, spends up to %d of their tonics, gives raiders up to %d moves and advances raid orders by up to %d enemy phases. Lyra must deploy."%[tuning.max_hp,tuning.pow,tuning.tonics,tuning.raider_moves,tuning.raid_phases]
-		if not description.is_empty():label_in(panel,description,16)
+		var controls=[toggle]
+		if not description.is_empty():controls.append(label_in(panel,description,16))
+		rule_rows.append({"keywords":setting.name+" "+setting.key.replace("_"," ")+" "+description,"controls":controls})
+	var no_rules=label_in(panel,"No campaign rules match.",18)
+	no_rules.name="NoCampaignRules";no_rules.hide()
+	rule_search.text_changed.connect(func(query):
+		var words=Array(query.to_lower().split(" ",false))
+		var found=false
+		for entry in rule_rows:
+			var keywords=entry.keywords.to_lower()
+			var matches=words.all(func(word):return keywords.contains(word))
+			for control in entry.controls:control.visible=matches
+			if matches:found=true
+		no_rules.visible=not found)
 	var presentation_heading=label_in(panel,"Battle presentation",21,GOLD)
 	var mode=OptionButton.new();mode.name="CombatMode";mode.custom_minimum_size.y=42
 	for title in ["All 3D battles","3D for player attacks","Quick map battles"]:mode.add_item(title)
@@ -8225,7 +8251,8 @@ func show_options(return_to: String):
 	automatic.toggled.connect(func(value):preferences.values.auto_end=value)
 	for section in [{"title":"Presentation","heading":presentation_heading,"control":mode},{"title":"Audio","heading":audio_heading,"control":panel.find_child("MusicVolume",true,false)},{"title":"Campaign","heading":campaign_heading,"control":permanent}]:
 		var jump=button_in(sections,section.title,func():
-			section.control.grab_focus()
+			var control=rule_search if section.control==permanent and not permanent.visible else section.control
+			control.grab_focus()
 			panel.get_parent().scroll_vertical=roundi(section.heading.position.y))
 		jump.name="OptionsSection_"+section.title;jump.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(frame,"Restore defaults",func():preferences.reset();apply_audio_preferences();show_options(options_return))
