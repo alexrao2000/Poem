@@ -7,7 +7,8 @@ func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
- var content=draft.compile().content
+ var edition=draft.compile()
+ var content=edition.content
  for chapter in [16,24]:
   var game=Rules.new(content);game.chapter=chapter;game.deployed=["lyra","oren","nell"];game.trials.flags.treasure=true;game.start_battle()
   var site=game.Treasure.unopened(game)[0];var holder=game.living("enemy").filter(func(u):return u.name==site.chest.keeper)[0]
@@ -35,6 +36,7 @@ func run():
  print("PASS: real keyholders, stealable finite tonics, speed-gated theft, picking, saved keys and one-time treasure that funds the personal forge")
  verify_enemy_theft(content)
  verify_buried_cache(draft,content)
+ verify_wage_ledger(edition)
  quit()
 
 func verify_enemy_theft(content: Dictionary):
@@ -151,3 +153,50 @@ func verify_search_preview(game,cache: Dictionary):
  game.info().erase("fog_enabled");game.trials.flags.fog=false
  assert(game.save_data("battle")==before)
  print("PASS: read clues show a fog-limited outline, hidden site names stay out of the terrain card, and previewing never changes the save")
+
+func verify_wage_ledger(edition: Dictionary):
+ var garden=Vector2i(7,9)
+ var reflector=Vector2i(7,10)
+ var outcome=Rules.Outcomes.token(9,"ash_yard_pay")
+ for recovered in [false,true]:
+  var game=Rules.new(edition.content)
+  assert(Debug.start(game,"reddeep_buried_cache",83))
+  var hale=game.at(Vector2i(12,16))
+  assert(game.move_unit(hale,Vector2i(12,17)) and game.wait_unit(hale))
+  game.complete_site_scene(game.site_events_at(Vector2i(12,17))[0])
+  if recovered:
+   assert(not game.Treasure.search_buried(game,game.at(Vector2i(10,17))).cache.is_empty())
+  for enemy in game.living("enemy"):enemy.hp=0
+  game.enemy_waves.clear()
+  assert(game.result()=="victory" and game.finish_chapter() and game.info().place=="Crown Approach")
+  var loaded=Rules.new(edition.content)
+  assert(loaded.import_code(game.export_code("camp"))=="camp")
+  var route=loaded.forward_approach(loaded.info(),loaded.story_seen,outcome)
+  var opening=loaded.Outcomes.lines(edition.story,loaded.chapter,"opening",loaded.story_seen)
+  var engine=edition.content.chapters.find_custom(func(level):return level.place=="The Sun Engine")
+  var closing=loaded.Outcomes.lines(edition.story,engine,"closing",loaded.story_seen)
+  assert(opening.any(func(line):return "ash-stained wage sheet" in line.text)==recovered)
+  assert(closing.any(func(line):return "both copies of the wage sheet" in line.text)==recovered)
+  assert(route.is_empty()!=recovered)
+  assert(loaded.terrain(Vector2i(8,12))=="~")
+  if not recovered:continue
+  assert(route.name=="Gardeners’ walk" and route.positions.map(loaded.Winch.point)==[Vector2i(7,8),garden])
+  var washhouse=loaded.Outcomes.token(9,"@refuge_vent_crew")
+  var routes=loaded.forward_approaches(loaded.info(),loaded.story_seen+[washhouse])
+  assert(routes.map(func(approach):return approach.name)==["Coal cart lane","Gardeners’ walk"])
+  var resolved=preload("res://scripts/story_survivors.gd").resolve(opening,["hale"])
+  assert(resolved.any(func(line):return line.speaker=="lyra" and "Take a copy home" in line.text))
+  assert(Debug.start(loaded,"reddeep_wage_ledger",83))
+  assert(loaded.import_code(loaded.export_code("camp"))=="camp")
+  assert(not loaded.forward_deployment and loaded.deployment_slots().slice(4)==["hale","sera"])
+  assert(loaded.deployment_units().all(func(unit):return unit.level>=11))
+  loaded.forward_deployment=true;loaded.forward_approach_token=outcome
+  loaded.start_battle()
+  assert(loaded.at(Vector2i(1,3)).id=="lyra" and loaded.at(Vector2i(7,8)).id=="hale")
+  var sera=loaded.at(garden)
+  assert(sera.id=="sera" and loaded.move_unit(sera,reflector) and loaded.wait_unit(sera))
+  loaded.complete_site_scene(loaded.site_events_at(reflector)[0])
+  assert(loaded.Fog.known(loaded,Vector2i(11,12)))
+  assert(loaded.import_code(loaded.export_code("battle"))=="battle" and loaded.deployment_approach().token==outcome)
+  assert(loaded.rewind.use(loaded) and loaded.at(garden).id=="sera")
+ print("PASS: recovering Reddeep’s pay unlocks the gardeners’ walk and hearing dialogue, preserves the moat, and puts the reflector one move from deployment")

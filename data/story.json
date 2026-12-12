@@ -1206,6 +1206,11 @@
           {"speaker": "narrator", "text": "The quench workers show their old bell clapper to a kitchen porter. He calls down two helpers, and they lay the service planks across the moat."},
           {"speaker": "yuna", "expression": "resolute", "text": "You can leave through the service court if it comes to fighting. If anyone asks who opened the door, give them my name."}
         ]},
+        {"at": "opening", "chapter": "chapter_10", "event": "ash_yard_pay", "seen": true, "approach": {"name": "Gardeners’ walk", "positions": [[7, 8], [7, 9]]}, "lines": [
+          {"speaker": "narrator", "text": "At the garden wall, a porter smooths the ash-stained wage sheet against her apron. She puts a fingernail under one name. “My sister. They told me she’d walked off before the bell.”"},
+          {"speaker": "hale", "expression": "somber", "text": "Her line has the whole shift marked. Copy it before you give the sheet to anyone at the palace.", "when_absent": [{"speaker": "lyra", "text": "The tally shows she worked the whole shift. Take a copy home before you give the sheet to anyone at the palace."}]},
+          {"speaker": "narrator", "text": "She takes them through the gardeners’ wicket. Two can wait under the hedge by the moat. She asks the others to take the main road. The watch still has her boy inside."}
+        ]},
         {"at": "closing", "event": "@safe_conduct_larder_guard", "seen": true, "lines": [
           {"speaker": "rhea", "expression": "reflective", "text": "I used the palace seal for a pass. The larder guard asked me to put the porters’ names on it before his own.", "when_absent": [{"speaker": "lyra", "text": "I signed the pass for the larder guard. He asked me to put the porters’ names on it before his own."}]}
         ]}
@@ -1340,6 +1345,10 @@
         {"at": "closing", "chapter": "chapter_09", "event": "dispatch_register", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The first witness is a former post clerk. She sets a dispatch receipt beside the palace report. The palace’s seal is still visible on the back."},
           {"speaker": "noor", "expression": "resolute", "text": "Start with Larch Hollow. My mother taught me how to write that address. Read the date they signed for it.", "when_absent": [{"speaker": "lyra", "text": "Start with Larch Hollow. Noor marked the address. Read the date they signed for it."}]}
+        ]},
+        {"at": "closing", "chapter": "chapter_10", "event": "ash_yard_pay", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The porter brings both copies of the wage sheet to the hearing. The clerk reaches for the clean one. She gives him the one with ash in its folds."},
+          {"speaker": "narrator", "text": "The payroll goes up beside the names of those who came out of the engine. By noon, someone has written an address beside every worker the palace still owes."}
         ]},
         {"at": "closing", "chapter": "chapter_11", "event": "@safe_conduct_larder_guard", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The larder guard brings the pass back to the hearing. On the reverse are the names of the porters and the hour each one came through the gate."}

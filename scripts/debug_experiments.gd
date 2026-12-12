@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
+const GARDEN_COMPANY=["lyra","oren","ivo","elian","hale","sera"]
 const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const LOCKKEEPERS_COMPANY=["lyra","oren","sera","recruit_meret","recruit_sable","bram"]
 const TOW_RING_COMPANY={"lyra":Vector2i(3,3),"ari":Vector2i(7,10),"bram":Vector2i(7,9),"ivo":Vector2i(6,10)}
@@ -190,6 +191,7 @@ const SETUPS=[
  {"id":"reddeep_steam","title":"Before the quench bell","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","steam_vents","tactical_rewind","reserve_pause"],"rules":"The catwalk vents burst after this enemy phase. The Shift bailiff assembles on the service road. Hale is guarding the workers’ route.","steps":"Move Lyra one tile east and wait at the quench relief valve. Or replay and end the phase to see which fighters take the burst. Keep someone near the quench workers while the Shift bailiff is around."},
  {"id":"reddeep_armory","title":"Three knocks at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories","tactical_rewind"],"rules":"The smelters keep a private chest beside the north lane. The watch is already on the road.","steps":"Move Hale one tile south and wait at the smelters’ pay plate. Read the clue, then send Lyra to the revealed armory. Visit it to buy one item for two ingots. Use Phase Recall to return to the unopened chest."},
  {"id":"reddeep_buried_cache","title":"The shift’s buried pay","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","forging","tactical_rewind"],"rules":"The lower yard holds the shift’s pay. There is no chest marker. A chalk mark on the loading post tells you where to search.","steps":"Move Hale one tile south and wait to read the chalk mark. Try Search ground from Lyra’s square, or use Nell’s wider search from one tile north of the buried pay. Recall the phase to compare both routes."},
+ {"id":"reddeep_wage_ledger","title":"The names in the ash","chapter":10,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","fog","fog_walls","hard_campaign","tactical_rewind"],"rules":"The company brought the wage sheet out of Reddeep. A palace porter has offered to lead two allies to the garden side of the moat.","steps":"Open Positions and choose Gardeners’ walk. Hale and Sera are in the last two slots. Apply and deploy. In The Roads Between, send Sera one tile south to use the garden reflector."},
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","fog","fog_walls","reserve_pause","tactical_rewind"],"rules":"The vent crew’s warning reached the cooks. Rhea is by the scullery release and Lyra needs tonics. In The Roads Between, the cooks’ lamp reveals the larder guard and their decoy sends the relief to the west road.","steps":"Have Rhea open the shutter. Move Lyra through and take tonics from the larder. End the phase to see the relief arrive near Elian on the west road in The Roads Between."},
@@ -778,6 +780,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Reddeep" or level.deployment<4:return false
   if not ["lyra","nell","hale","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not game.Treasure.buried_caches(level).any(func(cache):return cache.id=="ash_yard_pay" and game.Winch.point(cache.position)==Vector2i(10,18)):return false
+ if id=="reddeep_wage_ledger":
+  var level=game.content.chapters[setup.chapter]
+  var token=game.Outcomes.token(setup.chapter-1,"ash_yard_pay")
+  if level.place!="Crown Approach" or level.deployment!=GARDEN_COMPANY.size():return false
+  if game.forward_approach(level,[token],token).is_empty():return false
+  if not GARDEN_COMPANY.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id in ["crown_service_moat","crown_night_larder","crown_reflector","crown_ash_stair"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Crown Approach" or level.deployment<4:return false
@@ -1451,6 +1459,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="steps_clerks_entrance":
   game.deployed.assign(["lyra","oren","sera","ivo","recruit_arden","recruit_tem"])
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"@ally_talk_watch_signature"))
+  return game.set_formation_order(game.deployed)
+ if id=="reddeep_wage_ledger":
+  game.deployed.assign(GARDEN_COMPANY)
+  game.story_seen.append(game.Outcomes.token(game.chapter-1,"ash_yard_chalk"))
+  game.story_seen.append(game.Outcomes.token(game.chapter-1,"ash_yard_pay"))
+  for member in game.available():
+   if member.id in GARDEN_COMPANY and member.level<11:game.award_xp(member,100*(11-int(member.level))-int(member.xp))
   return game.set_formation_order(game.deployed)
  if id=="steps_lease_receipts":
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"east_lease_roll"))
