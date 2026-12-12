@@ -64,6 +64,7 @@ func run():
  await check_warden_recoveries(world)
  await check_sable_recoveries(world)
  await check_tem_recoveries(world)
+ await check_arden_recoveries(world)
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
@@ -223,3 +224,49 @@ func check_tem_recoveries(world: Node3D):
   check_ranger_recovery(actor,true)
   actor.queue_free();await process_frame
  print("PASS: Tem’s Ranger, Sharpshooter, and Pathfinder recoveries plant the right foot, keep the quiver stocked, and carry the empty bow continuously into idle")
+
+func check_arden_recoveries(world: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var rules=Rules.new(draft.compile().content)
+ var models=SourceModels.new(["vanguard_male"])
+ var count=0
+ for promotion in ["","standard_bearer","dawnblade"]:
+  var unit=rules.recruit_templates["recruit_arden"].duplicate(true);rules.initialize_recruit(unit)
+  unit.id=Cast.rig_for("recruit_arden");unit.company_identity="recruit_arden";unit.team="player";unit.promotion=promotion
+  for item in ["iron_sword","estoc"]:
+   unit.item=item
+   var actor=models.build(world,unit,Vector3(26,.65,0),true)
+   assert(actor!=null and actor.poses.revive.clip==Recovery.ARDEN_CLIP)
+   await process_frame;actor.set_process(false)
+   var rig: Skeleton3D=actor.skeletons[0]
+   var weapon=actor.equipment.get_node("Weapon")
+   var cache=Vertices.prepare(actor).filter(func(entry):
+    var material=entry[0].get_active_material(0)
+    return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
+   actor.pose("down",.1).custom_step(.11)
+   var wounded=pose_snapshot(rig)
+   var low_sword=weapon.global_transform
+   var mapping=actor.poses.revive
+   var rise=actor.pose("revive",mapping.duration);rise.pause()
+   assert(actor.player.get_playing_speed()>0 and actor.portrait_art.motion.authored)
+   for bone in wounded.size():assert(wounded[bone].is_equal_approx(rig.get_bone_pose(bone)))
+   assert(weapon.global_transform.is_equal_approx(low_sword))
+   var left=rig.find_bone("foot_l")
+   var planted=Vector3.ZERO
+   for step in range(21):
+    actor.player.seek(step/20.0*mapping.duration,true,true);actor.refresh_skeleton()
+    var floor_y=Vertices.minimum(actor,cache)-actor.global_position.y
+    assert(floor_y>=-.002,"The blade and rigid outfit clear the floor: %s %s %s %s"%[promotion,item,step,floor_y])
+    if step==6:assert(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin.y<.22)
+    if step==9:planted=rig.get_bone_global_pose(left).origin
+    if step>9:assert(planted.distance_to(rig.get_bone_global_pose(left).origin)<.018)
+    count+=1
+   rise.custom_step(mapping.duration+.01)
+   var standing=pose_snapshot(rig)
+   var ready_sword=weapon.global_transform
+   actor.pose("idle",.03).pause()
+   actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+   for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
+   assert(weapon.global_transform.is_equal_approx(ready_sword),"Recovery and idle sword poses must join for %s %s: %s vs %s"%[promotion,item,ready_sword,weapon.global_transform])
+   actor.queue_free();await process_frame
+ print("PASS: ",count," fitted Arden recovery samples keep the free palm low, plant the left boot and carry sword or estoc into the exact ready pose")

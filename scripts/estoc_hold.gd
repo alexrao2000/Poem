@@ -8,6 +8,7 @@ var equipment: Node3D
 var lift=0.0
 var thrust=0.0
 var holding=true
+var recovery_carry=1.0
 var aim_point=Vector3.ZERO
 var has_aim=false
 var arm_chain: Array[int]=[]
@@ -40,6 +41,7 @@ func configure_animations(player: AnimationPlayer):
  library.remove_animation("Sword_Attack");library.add_animation("Sword_Attack",attack)
 
 func combat_pose(key: String):
+ recovery_carry=0.0 if key=="revive" else 1.0
  holding=key in ["idle","guard","windup","critical_windup","strike","recover"]
  if key not in ["strike","recover"]:lift=0;thrust=0
 
@@ -61,7 +63,12 @@ func target_pose() -> Transform3D:
  var x=Vector3.UP.cross(forward).normalized();var basis=Basis(x,forward.cross(x),forward)
  var tip=equipment.transform*equipment.get_node("Weapon").transform*equipment.get_node("Weapon/TrailTip").position
  var goal=destination-basis*tip-forward*.28*(1-thrust)
- return clear_floor(carry_at(shoulder).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lift)))
+ var ready=carry_at(shoulder).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lift))
+ if recovery_carry<1.0:
+  ready=rig.get_bone_global_pose(chain[0]).interpolate_with(ready,recovery_carry)
+ return clear_floor(ready)
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
+ if holding and recovery_carry<1.0:
+  return super(desired,upper,elbow).normalized().slerp(CARRY_POLE.normalized(),recovery_carry)
  return CARRY_POLE if holding else super(desired,upper,elbow)

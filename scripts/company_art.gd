@@ -284,7 +284,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK,FighterRecovery.TEM_CLIP]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.CHARGE_APPROACH,JoryMotion.THRUST,JoryMotion.CHARGE,JoryMotion.THROW,JoryMotion.CRITICAL_THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH]
  if arden_motion:
-  motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER]
+  motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER,FighterRecovery.ARDEN_CLIP]
   if arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.ESTOC,ArdenMotion.ESTOC_CRITICAL])
   else:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
   if arden_uses_lamplight:motion.authored_clips.append(ArdenMotion.LAMPLIGHT)
@@ -313,6 +313,7 @@ func configure_animations(player: AnimationPlayer) -> String:
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if sable_motion:return FighterRecovery.install(player,rig,"recruit_sable",poses)
  if tem_motion:return FighterRecovery.install(player,rig,"recruit_tem",poses)
+ if arden_motion:return FighterRecovery.install(player,rig,"recruit_arden",poses)
  if silas_finish:
   var finish=rig.get_node("SwordFinish")
   motion.authored_clips.append(finish.SILAS_FINISH)

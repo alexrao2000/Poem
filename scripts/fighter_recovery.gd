@@ -12,6 +12,7 @@ const TEM_CLIP="TemRisesUnderHisBow"
 const TEM_DURATION=1.02
 const SABLE_CLIP="SableGathersHerShield"
 const SABLE_DURATION=1.06
+const ARDEN_CLIP="ArdenSetsHisFeet"
 const DURATIONS={"recruit_meret":.98,"recruit_linnet":1.04}
 const RANGER_WEIGHT=[
  [0.0,Vector3.ZERO],[.20,Vector3(.018,-.041,.016)],[.42,Vector3(.054,-.10,.005)],
@@ -36,10 +37,15 @@ const SABLE_WEIGHT=[
  [.37,Vector3(-.063,-.029,.066)],[.60,Vector3(-.055,-.067,.082)],
  [.76,Vector3(-.025,-.048,.083)],[1.0,Vector3.ZERO],
 ]
+const ARDEN_WEIGHT=[
+ [0.0,Vector3.ZERO],[.18,Vector3(.016,-.009,.035)],[.38,Vector3(.113,.018,.049)],
+ [.60,Vector3(.142,-.057,.076)],[.81,Vector3(.056,-.043,.077)],[1.0,Vector3.ZERO],
+]
 const PROFILES={
  "sera":{"clip":RANGER_CLIP,"duration":RANGER_DURATION,"weight":RANGER_WEIGHT,"crouch_pose":.321,"turn":.61},
  "recruit_tem":{"clip":TEM_CLIP,"duration":TEM_DURATION,"weight":TEM_WEIGHT,"crouch_pose":.36,"turn":.69},
  "recruit_sable":{"clip":SABLE_CLIP,"duration":SABLE_DURATION,"weight":SABLE_WEIGHT,"crouch_pose":.297,"phases":Vector3(.35,.69,.72)},
+ "recruit_arden":{"clip":ARDEN_CLIP,"duration":1.10,"weight":ARDEN_WEIGHT,"crouch_pose":.34,"phases":Vector3(.39,.72,.74)},
  "recruit_meret":{"clip":CLIP,"duration":DURATIONS.recruit_meret,"weight":MERET_WEIGHT,"crouch_pose":.297,"phases":Vector3(.37,.66,.76)},
  "recruit_linnet":{"clip":CLIP,"duration":DURATIONS.recruit_linnet,"weight":LINNET_WEIGHT,"crouch_pose":.297,"phases":Vector3(.43,.64,.71)},
 }
@@ -62,6 +68,7 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
  var tem=id=="recruit_tem"
  var ranger=id=="sera" or tem
  var knight=id=="recruit_sable"
+ var sword=id=="recruit_arden"
  var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D if knight else null
  if knight and shield==null:return "Sable’s recovery needs her fitted shield."
  var profile=PROFILES[id]
@@ -115,6 +122,10 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
     place_boot(rig,right,floor_feet[1],ready_feet[1],progress,.076,.408,.087)
     place_boot(rig,left,floor_feet[0],ready_feet[0],progress,.33,.668,.092)
     gather_shield(rig,arm,shield.transform,chest,neck,progress)
+   elif sword:
+    place_boot(rig,left,floor_feet[0],ready_feet[0],progress,.055,.41,.088)
+    place_boot(rig,right,floor_feet[1],ready_feet[1],progress,.34,.69,.109)
+    brace_beside_sword(rig,arm,hips,chest,neck,progress)
    else:
     place_heel(rig,right,floor_feet[1],ready_feet[1],progress,.073,.358 if meret else .397,.128)
     place_heel(rig,left,floor_feet[0],ready_feet[0],progress,.392 if meret else .418,.60,.066)
@@ -128,12 +139,19 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
     Pose.POS:clip.position_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_position(bone))
     Pose.ROT:clip.rotation_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_rotation(bone))
     Pose.SCL:clip.scale_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_scale(bone))
- if ranger:
+ var estoc=sword and rig.has_node("EstocArm")
+ if ranger or estoc:
   var carry=clip.add_track(Animation.TYPE_VALUE)
-  clip.track_set_path(carry,NodePath("Armature/Skeleton3D/WeaponHand/Bow:recovery_carry"))
+  var carrier="WeaponHand/Bow" if ranger else "EstocArm"
+  clip.track_set_path(carry,NodePath("Armature/Skeleton3D/"+carrier+":recovery_carry"))
   for frame in range(frames+1):
    var progress=float(frame)/frames
    clip.track_insert_key(carry,progress*duration,smoothstep(.32,.94,progress))
+ if estoc:
+  var hold=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(hold,NodePath("Armature/Skeleton3D/EstocArm:holding"))
+  clip.value_track_set_update_mode(hold,Animation.UPDATE_DISCRETE)
+  clip.track_insert_key(hold,0.0,true)
  apply(rig,original)
  rig.force_update_all_bone_transforms()
  if player.get_animation_library("").add_animation(clip_name,clip)!=OK:return "Could not add the infantry recovery."
@@ -270,3 +288,20 @@ static func steady_arrows(rig: Skeleton3D,arm: Array,chest: int,neck: int,progre
  var palm=Gesture.palm_basis(Vector3(-.77,.34,.18),Vector3.BACK)
  Pose.place_chain(rig,arm,hand.origin.lerp(resting,weight),Vector3(.64,-.63,-.43).normalized())
  Pose.align(rig,arm[2],hand.basis.orthonormalized().slerp(palm,weight))
+
+static func brace_beside_sword(rig: Skeleton3D,arm: Array,hips: int,chest: int,neck: int,progress: float):
+ var lean=smoothstep(.055,.38,progress)*(1.0-smoothstep(.71,.99,progress))
+ Pose.turn(rig,chest,Basis.from_euler(Vector3(.27,-.22,-.20)*lean))
+ Pose.turn(rig,neck,Basis.from_euler(Vector3(-.16,.14,.13)*lean))
+ var brace=smoothstep(.05,.27,progress)*(1.0-smoothstep(.36,.59,progress))
+ var gather=smoothstep(.43,.64,progress)*(1.0-smoothstep(.77,.98,progress))
+ var weight=maxf(brace,gather)
+ if weight<=0.0:return
+ var hand=Pose.global_pose(rig,arm[2])
+ var floor_hand=Vector3(.46,.110,-.67)
+ var belt_hand=Pose.global_pose(rig,hips).origin+Vector3(.08,.15,.223)
+ var transition=smoothstep(.40,.61,progress)
+ var palm=Gesture.palm_basis(Vector3(.1,-.08,.98),Vector3.DOWN)
+ var belt=Gesture.palm_basis(Vector3(-.85,-.16,.44),Vector3.BACK)
+ Pose.place_chain(rig,arm,hand.origin.lerp(floor_hand.lerp(belt_hand,transition),weight),Vector3(.56,-.37,-.74).normalized())
+ Pose.align(rig,arm[2],hand.basis.orthonormalized().slerp(palm.slerp(belt,transition),weight))
