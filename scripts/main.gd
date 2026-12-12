@@ -2689,6 +2689,8 @@ func update_side(presentation_sight=null):
 				elif counter.effective:counter_note="Foe has an effective counter!"
 			elif response_cost>0 and target.hp<=response_cost:
 				counter_note="Foe is too weak to cast a counter."
+			if f.counter and counter.has("drain") and counter.damage>0:
+				counter_note+=" Mothlight can heal the foe."
 			label_in(side,counter_note,14,GOLD)
 			if f.has("measured_guard"):
 				label_in(side,"Measured guard · No follow-ups",15,GOLD).name="MeasuredGuardForecast"
@@ -2717,6 +2719,10 @@ func update_side(presentation_sight=null):
 				if f.support.get("venom",false):text+=" · Venom"
 				if f.support.get("cast_cost",0)>0:text+=" · −%d HP"%f.support.cast_cost
 				label_in(side,text,16,GOLD)
+			if f.get("drain",0)>0:
+				var recovery=label_in(side,"Recover up to %d HP on hit."%int(f.drain),15,GOLD)
+				recovery.name="MothlightForecast"
+				recovery.tooltip_text="Recover half the HP the foe loses. Critical hits can restore more."
 			if not form.is_empty():
 				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not art_ready)
@@ -5555,7 +5561,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if initial_hp.is_empty():
 			for strike_event in events:
 				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)
-				if strike_event.actor==unit.id:hp+=strike_event.get("cast_cost",0)+strike_event.get("art_cost",0)-strike_event.get("sol",0)
+				if strike_event.actor==unit.id:hp+=strike_event.get("cast_cost",0)+strike_event.get("art_cost",0)-strike_event.get("drain",strike_event.get("sol",0))
 		var opponent=b if unit.id==a.id else a
 		var snapshot=events[0].get("exchange_forecast",{}).get(unit.id,{})
 		var opening_limit=events[0].get("health_limits",{}).get(unit.id,snapshot.get("max_hp",unit.max_hp))
@@ -5916,6 +5922,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,receiver.global_position)
+		if event.has("drain"):
+			var recovery_point=who.socket_position("impact")
+			if not await projectile(contact_point,recovery_point,"magic",CombatSpell.MOTHLIGHT,{},false,null,.34):break
+			if not assisting:
+				displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
+			caption.show_line("MOTHLIGHT · +%d HP"%int(event.drain),"revival")
+			play_sfx("heal")
 		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
@@ -9627,6 +9640,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("far_guard",false):cue_text="Far guard · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
+		if event.has("drain"):cue_text+=" · Mothlight +%d HP"%int(event.drain)
 		var contact_unit=unit if covering.is_empty() else covering
 		var framing=[unit]+attackers
 		if not covering.is_empty():framing.append(covering)
@@ -9636,6 +9650,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if victim!=null and not attackers.is_empty() and not event.has("backfire_target"):
 			victim.face_toward(game.pos(attackers[0]),game.pos(unit));map_facings[event.target]=victim.player.facing
 		if actor!=null and not attackers.is_empty():
+			if event.has("cast_hp"):
+				actor.hp_ratio=float(event.cast_hp)/attackers[0].max_hp;actor.refresh_health()
 			var aimed_at=contact_unit if backfire_target.is_empty() else backfire_target
 			actor.act_toward(game.pos(aimed_at),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
 			await wait_for_map_contact(actor)
@@ -9666,6 +9682,12 @@ func map_combat_feedback(events: Array,prior_sight=null):
 				var recoil_source=attackers[0] if backfire_target.is_empty() else backfire_target
 				reaction=victim.recoil_from(game.pos(recoil_source),game.pos(unit),event.crit)
 			if event.hit and event.damage>0 and event.remaining<=0 and not wounded:victim.fade_defeat()
+		var recovery_flight=event.has("drain") and actor!=null and contact_actor!=null
+		if recovery_flight:
+			play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
+			var returning=preload("res://scripts/map_projectile.gd").new();pieces.add_child(returning)
+			await returning.fly(map_contact_point(contact_actor),map_contact_point(actor),"magic",CombatSpell.MOTHLIGHT).finished
+			play_sfx("heal")
 		if event.has("attacker_hp") and actor!=null and not attackers.is_empty():
 			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
 		if event.has("sol"):cue_text+=" · Sol +%d"%int(event.sol)
@@ -9675,7 +9697,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		text_label.position=camera.unproject_position(map_position(game.pos(contact_unit))+Vector3.UP*1.1)-Vector2(text_label.get_minimum_size().x*.5,20);text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if not event.hit:play_sfx("swing")
 		elif event.get("far_guard",false) or event.has("backfire_target"):play_sfx("guard")
-		else:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
+		elif not recovery_flight:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
 		if event.hit and event.remaining<=0 and unit.get("boss",false) and world.has_node("BinderClasp") and game.result()=="victory":
 			scenery.Storybook.set_clasp_open(world,true)
 			play_sfx("folio-clasp")

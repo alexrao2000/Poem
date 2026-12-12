@@ -27,6 +27,7 @@ const ELEMENTAL_WAKES={
  "thunder":{"span":.18,"width":.072,"opacity":.58},
  Spell.INK_THUNDER:{"span":.21,"width":.092,"opacity":.57},
  Spell.LAMPLIGHT:{"span":.26,"width":.23,"opacity":.55},
+ Spell.MOTHLIGHT:{"span":.31,"width":.14,"opacity":.34},
 }
 static var shaft_meshes: Array[CylinderMesh]=[null,null]
 static var arrow_tip: ArrayMesh
@@ -53,6 +54,7 @@ var wake: MeshInstance3D
 var wake_color=Color.WHITE
 var wake_shape=DEFAULT_WAKE
 var motion: Tween
+var moth_wings: Array[MeshInstance3D]=[]
 var launch_up=Vector3.UP
 var visual_scale=1.0
 var axe_tip=Vector3.ZERO
@@ -99,6 +101,15 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
    var edge=piece(body,Spell.lamplight_edge(),colors.core,true);edge.name="LamplightEdge"
    var echo=piece(body,Spell.lamplight_edge(),colors.accent,true);echo.name="LamplightEcho"
    echo.position.z=.07;echo.scale=Vector3(1.30,1.12,1.16)
+  elif spell==Spell.MOTHLIGHT:
+   for index in 3:
+    var size_factor=1.0-index*.11
+    var at=Vector3((index-1)*.21,.13*cos(index*2.5),.14*index)
+    for side in [-1,1]:
+     var wing=piece(body,Spell.moth_wing(),colors.core if index==0 else colors.accent,true)
+     wing.name="MothWing"+str(moth_wings.size());wing.position=at
+     wing.scale=Vector3(side*size_factor,size_factor,size_factor)
+     moth_wings.append(wing)
   elif spell=="gale":
    var shape=Spell.crescent()
    for i in range(3):
@@ -205,6 +216,9 @@ func _process(_dt):
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
  if kind=="magic" and spell==Spell.INK_THUNDER:body.rotate_object_local(Vector3.FORWARD,progress*TAU*.75)
  if kind=="magic" and spell==Spell.LAMPLIGHT:body.rotate_object_local(Vector3.FORWARD,lerpf(-.40,.38,progress))
+ for index in moth_wings.size():
+  var wing=moth_wings[index]
+  wing.rotation.y=signf(wing.scale.x)*(.22+.91*sin(TAU*progress*3.1+int(index/2)*1.46))
  if flight_trace!=null:update_flight_trace()
  if lance_glint!=null:
   var glint_alpha=.56*smoothstep(.03,.26,progress)*(1.0-smoothstep(.78,travel_end,progress))

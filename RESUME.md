@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Cast Mothlight at the gate.** This folio restores half the HP the target loses. With Spell exertion enabled, Noor pays 2 HP before each release. Import [Moths at the gate](build/review/mothlight/moths-at-the-gate.txt), select Noor and attack the guard two squares east. [See the forecast](build/review/mothlight/mothlight-forecast.png) or [watch the cast, counter and follow-up](build/review/mothlight/moths-at-the-gate.mp4). The close-up, Quick Map and Skip preserve the same outcome. The two successful hits each restore 7 HP.
+
 - **Shorten Miro’s guard.** His free hand rises toward his chest before the counter, and the map sprite uses the same stance. His feet, sword contacts, hit reaction and fall still use the original tracks. [Compare his guard](build/review/miro-guard/old-and-new-guard.jpg) or [watch the map-to-arena exchange](build/review/miro-guard/the-keepers-guard.mp4). Verified 968 paired poses, all 32 tactical frames and the live browser return to the map.
 
 - **Author guest speakers in the campaign editor.** Open **Story → Guest speakers** to give a character a name and imported portrait, then use their stable dialogue ID in an opening, closing, or alternate line. The portrait uses the editor’s existing 2:3 crop and travels inside the campaign JSON. [Open the sample draft](build/review/guest-speakers/the-scribe-at-the-inn.campaign.json) with **Transfer JSON → Open JSON file**, then choose **Play from start**. [See the editor](build/review/guest-speakers/guest-speaker-editor.png) and [the resulting scene](build/review/guest-speakers/guest-speaker-opening.png). Verified portrait import and the dialogue opening in the browser, compact controls, alternate lines, and draft transfer.

@@ -3,10 +3,12 @@ extends RefCounted
 # consistent from launch to contact without adding simulation dependencies.
 const INK_THUNDER="ink_thunder"
 const LAMPLIGHT="lamplight_blade"
+const MOTHLIGHT="mothlight"
 static var crescent_geometry: ArrayMesh
 static var bolt_geometry: ArrayMesh
 static var paper_geometry: ArrayMesh
 static var lamplight_geometry: ArrayMesh
+static var moth_geometry: ArrayMesh
 
 static func is_thunder(id: String) -> bool:
  return id=="thunder" or id==INK_THUNDER
@@ -18,6 +20,7 @@ static func palette(id: String) -> Dictionary:
   "thunder":return {"core":Color("f4eaff"),"accent":Color("c8a2ff"),"wake":Color("8577ca")}
   INK_THUNDER:return {"core":Color("fff2d3"),"accent":Color("f4a898"),"wake":Color("b65b71")}
   LAMPLIGHT:return {"core":Color("fff5bc"),"accent":Color("afffe0"),"wake":Color("53adae")}
+  MOTHLIGHT:return {"core":Color("fff3ca"),"accent":Color("efd189"),"wake":Color("7faeac")}
  return {"core":Color("b7f2ed"),"accent":Color("6fbfdf"),"wake":Color("66b4d3")}
 
 static func crescent() -> ArrayMesh:
@@ -66,3 +69,14 @@ static func folded_leaf() -> ArrayMesh:
  for point in [a,b,crease,b,c,crease,c,d,crease,d,a,crease]:surface.add_vertex(point)
  paper_geometry=surface.commit()
  return paper_geometry
+
+static func moth_wing() -> ArrayMesh:
+ if moth_geometry!=null:return moth_geometry
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var crease=Vector3(.14,.041,.028)
+ var rim=[Vector3.ZERO,Vector3(.26,.155,0),Vector3(.34,.126,0),Vector3(.30,.049,0),
+  Vector3(.215,.008,0),Vector3(.238,-.043,0),Vector3(.167,-.092,0)]
+ for index in rim.size():
+  for point in [crease,rim[index],rim[(index+1)%rim.size()]]:surface.add_vertex(point)
+ moth_geometry=surface.commit()
+ return moth_geometry

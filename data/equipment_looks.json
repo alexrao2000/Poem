@@ -187,6 +187,14 @@
     "grip": "554337",
     "accent": "c5b48c"
   },
+  "mothlight": {
+    "kind": "magic",
+    "cover": "384e51",
+    "ribbon": "f5d78e",
+    "steel": "b2bfb1",
+    "grip": "4a3d39",
+    "accent": "ae9870"
+  },
   "field_staff": {
     "kind": "staff",
     "core": "79cbdb",

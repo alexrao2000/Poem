@@ -1265,6 +1265,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.damage=mini(form.damage,int(b.hp)-1)
 		form.crit=0
 		form.spares=true
+	if item.get("life_drain",false) and a.team!=b.team:
+		var available_hp=int(b.hp)-int(form.get("last_ward",false))
+		form.drain=drain_recovery(mini(form.damage,available_hp),int(a.max_hp-a.hp)+cost+cast_cost)
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
@@ -1282,8 +1285,12 @@ func roll_weapon_hit(hit: int) -> bool:
 	if trials.flags.single_roll_hits:return first<hit
 	return (first+rng.randi_range(0,99))/2<hit
 
+func drain_recovery(hp_lost: int,hp_missing: int) -> int:
+	return maxi(0,mini(hp_missing,hp_lost/2))
+
 func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> Dictionary:
-	var cast_cost=casting_cost(item_for(a))
+	var item=item_for(a)
+	var cast_cost=casting_cost(item)
 	if cast_cost>0 and a.hp<=cast_cost:return {}
 	var f=forecast(a,b,false,false,false,false,-1,vengeance) if opening.is_empty() else opening
 	a.hp-=cast_cost
@@ -1313,7 +1320,10 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	var poisoned=damage>0 and not backfired and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
 	if poisoned:b.venom_turns=Conditions.VENOM_PHASES
 	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,1)
-	var restored=mini(int(a.max_hp-a.hp),damage/2) if Skills.known(self,a,"sol") and crit else 0
+	var missing=int(a.max_hp-a.hp)
+	var drain=drain_recovery(damage,missing) if item.get("life_drain",false) and not backfired and a.team!=b.team else 0
+	var sol=mini(missing,damage/2) if Skills.known(self,a,"sol") and crit else 0
+	var restored=maxi(drain,sol)
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
@@ -1327,7 +1337,8 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp
-	if restored>0:event.sol=restored
+	if drain>0:event.drain=drain
+	elif sol>0:event.sol=sol
 	if cast_cost>0:event.cast_cost=cast_cost;event.cast_hp=a.hp-restored
 	if cast_cost>0 or restored>0:event.attacker_hp=a.hp
 	if not Wear.usable(self,a):event.broken=item_for(a).name

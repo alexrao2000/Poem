@@ -114,6 +114,9 @@ def main():
    if item['id']=='ember':v.shape([(26,13),(23,21),(26,20),(24,27),(30,25),(30,21)],'#'+p['ribbon'],None)
    elif item['id']=='gale':
     v.shape(curve((22,24),(20,14),(33,13),(31,21)),None,'#'+p['ribbon'],1.8,False);v.shape(curve((24,27),(33,27),(35,22),(28,21)),None,'#'+p['ribbon'],1.5,False)
+   elif item['id']=='mothlight':
+    v.shape([(26,23),(20,16),(19,18),(22,25),(26,26),(32,21),(32,16),(29,16)],'#'+p['ribbon'],None)
+    v.shape([(25,20),(28,26)],None,LIGHT,.9,False)
    else:v.shape([(28,12),(22,23),(27,22),(25,30),(33,18),(28,19)],'#'+p['ribbon'],None)
    v.shape([(27,37),(29,44),(31,41),(34,43),(32,35)],'#'+p['ribbon'],INK,.8)
   return v.save(item['id'])

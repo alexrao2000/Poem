@@ -871,6 +871,8 @@ The Practice sabre is available from Chapter 2. Equip it with **HP-cost combat a
 
 With **Spell exertion** enabled, the Gale folio costs 1 HP per cast, Ember costs 2, and Thunder costs 3. Both armies pay for each attempted spell, including misses, counters, support strikes and strikes against breakable walls. The caster must have at least one HP left after payment. Staves work at their usual cost.
 
+The **Mothlight folio** is available from Chapter 7. A hit restores half the HP the foe actually loses, rounded down. Misses, fully blocked strikes and strikes against walls give no recovery. Mothlight restores HP on counters and costs 2 HP per release with Spell exertion enabled.
+
 The attack forecast shows the price and how many strikes the caster can afford at current HP. Damage before a counter or follow-up can prevent it. **Draw the Ember** adds its 4 HP cost to the equipped folio’s price. In **The cost of thunder** in Debug, Tarin has enough HP for one spell. Have Ivo heal him first to see a second cast in the same forecast.
 
 ## Faultline axe

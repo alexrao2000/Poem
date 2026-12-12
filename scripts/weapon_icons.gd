@@ -30,6 +30,7 @@ const ITEM_TEXTURES={
  "ember":preload("res://assets/ui/items/ember.svg"),
  "gale":preload("res://assets/ui/items/gale.svg"),
  "thunder":preload("res://assets/ui/items/thunder.svg"),
+ "mothlight":preload("res://assets/ui/items/mothlight.svg"),
  "field_staff":preload("res://assets/ui/items/field_staff.svg"),
  "mend_staff":preload("res://assets/ui/items/mend_staff.svg"),
  "beacon_staff":preload("res://assets/ui/items/beacon_staff.svg"),

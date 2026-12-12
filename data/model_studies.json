@@ -288,7 +288,8 @@
     "supported_items": [
       "ember",
       "gale",
-      "thunder"
+      "thunder",
+      "mothlight"
     ],
     "stride": {
       "length": 5.6643,
@@ -375,7 +376,8 @@
     "supported_items": [
       "ember",
       "gale",
-      "thunder"
+      "thunder",
+      "mothlight"
     ],
     "stride": {
       "length": 5.4124,
@@ -2147,7 +2149,8 @@
     "supported_items": [
       "ember",
       "gale",
-      "thunder"
+      "thunder",
+      "mothlight"
     ],
     "stride": {
       "length": 5.4124,

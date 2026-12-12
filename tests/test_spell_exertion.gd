@@ -74,8 +74,45 @@ func run():
  affordability()
  constraints()
  authoring()
+ mothlight_recovery()
  print("PASS: per-release spell prices, forecast layouts, both armies, healing, actual and prevented counters, support, durability, combat arts, wall strikes, threat overlays, campaign switches, portable saves and unchanged RNG on rejected casts")
  quit()
+
+func mothlight_recovery():
+ var game=setup()
+ var tarin=fighter(game,"tarin");var mage=fighter(game,"enemy_4")
+ tarin.item="mothlight";game.normalize_equipment(tarin)
+ tarin.speed=45;tarin.pow=35
+ game.trials.flags.durability=true
+ mage.hp=9
+ var forecast=game.forecast(tarin,mage)
+ assert(forecast.hit==100 and forecast.drain==4 and game.casting_cost(game.item_for(tarin))==2)
+ var event=game.combat(tarin,mage)[0]
+ assert(event.cast_hp==4 and event.drain==4 and event.damage==9 and event.attacker_hp==8 and tarin.hp==8)
+ assert(game.Wear.remaining(game,tarin,game.item_for(tarin))==7)
+ var restored=Rules.new()
+ assert(restored.import_code(game.export_code("battle"))=="battle" and fighter(restored,"tarin").hp==8)
+
+ game=setup();tarin=fighter(game,"tarin");mage=fighter(game,"enemy_4")
+ tarin.item="mothlight";game.normalize_equipment(tarin)
+ tarin.hp=2
+ var rng=game.rng.state
+ assert(game.combat(tarin,mage).is_empty() and game.rng.state==rng)
+ tarin.hp=10
+ var miss=game.strike(tarin,mage,{"hit":0,"crit":0,"damage":20})
+ assert(not miss.hit and not miss.has("drain") and tarin.hp==8)
+ game.trials.flags.spell_exertion=false
+ tarin.hp=tarin.max_hp-1
+ var hit=game.strike(tarin,mage,{"hit":100,"crit":0,"damage":8})
+ assert(hit.drain==1 and tarin.hp==tarin.max_hp)
+
+ game=setup();tarin=fighter(game,"tarin");mage=fighter(game,"enemy_4")
+ tarin.hp=tarin.max_hp;tarin.speed=35;tarin.resistance=0;mage.resistance=99
+ mage.item="mothlight";game.normalize_equipment(mage);mage.hp=8;mage.pow=22
+ game.rng.seed=3
+ var response=game.combat(tarin,mage).filter(func(hit_event):return hit_event.actor==mage.id)
+ assert(response.size()==1 and response[0].hit and response[0].drain>0 and mage.hp>response[0].cast_hp)
+ print("PASS: Mothlight recovers half of actual damage after paying for the spell, caps recovery at missing HP, allows a draining enemy counter and persists through transfer")
 
 func affordability():
  var game=setup()
