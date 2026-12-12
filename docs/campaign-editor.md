@@ -321,3 +321,5 @@ A campaign document contains its format and version, title, ordered chapters, ro
 Verification covers draft import and export, chapter edits and arrival remapping, editor layout at narrow widths, a complete two-chapter playtest, and a turn on the valley grid. The world-map encounter must use the same image as the route view and enter its tactical and 3D combat paths through the normal controls.
 
 Open **Edit line details** in a dialogue panel to choose the speaker’s portrait expression. The dropdown lists the faces painted for that recruit’s appearance. The text editor shows a cue as `recruit_sable [concerned] | Ada went back?`. The same notation works in alternate dialogue after losses. Leave out the brackets for the neutral portrait.
+
+Use **Backdrop** in the same dialog to choose **Riverside inn** for a line. The cue appears as `{folio_inn}` after any expression. A surviving alternate uses the line’s backdrop unless it names its own. Choose **Chapter art** to restore the chapter’s painting. **Preview dialogue** shows the backdrop change in sequence.

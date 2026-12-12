@@ -3481,7 +3481,17 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
   var line=lines[index]
   picker.add_item("%d · %s · %s"%[index+1,line.speaker,line.text.replace("\n"," ").left(64)])
  var faces=OptionButton.new();faces.name="EditorLineExpression";faces.custom_minimum_size.y=40
- field_label(row(panel),"Portrait expression",faces)
+ faces.fit_to_longest_item=false;faces.clip_text=true
+ var line_style=row(panel)
+ var expressions=row(line_style);expressions.size_flags_horizontal=SIZE_EXPAND_FILL
+ field_label(expressions,"Expression",faces)
+ var paintings=[""]+Draft.DialogueArtwork.LINE_PAINTINGS.keys()
+ var art=choice(paintings,"",Callable());art.name="EditorLinePainting"
+ art.fit_to_longest_item=false;art.clip_text=true
+ art.set_item_text(0,"Chapter art")
+ for index in range(1,paintings.size()):art.set_item_text(index,Draft.DialogueArtwork.LINE_PAINTINGS[paintings[index]].name)
+ var backdrop=row(line_style);backdrop.size_flags_horizontal=SIZE_EXPAND_FILL
+ field_label(backdrop,"Backdrop",art)
  var words=multiline("",84,Callable());words.name="EditorLossWords";panel.add_child(words)
  heading(panel,"Also requires these recruits to survive",16,false)
  var needs=line_edit("","Recruit IDs separated by commas",1800,Callable());needs.name="EditorLossRequires";panel.add_child(needs)
@@ -3501,6 +3511,7 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
    faces.add_item(key.capitalize());faces.set_item_metadata(faces.item_count-1,key)
    if key==current:faces.select(faces.item_count-1)
   faces.disabled=keys.is_empty()
+  art.select(maxi(0,paintings.find(line.get("painting",""))))
   words.text=line.text;needs.text=", ".join(line.get("requires",[]))
   alternatives.text=dialogue_text(line.get("when_absent",[]));error.text=""
  picker.item_selected.connect(select_line);picker.select(0);select_line.call(0)
@@ -3523,6 +3534,9 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
   var expression=faces.get_item_metadata(faces.selected)
   if expression.is_empty():line.erase("expression")
   else:line.expression=expression
+  var painting=paintings[art.selected]
+  if painting.is_empty():line.erase("painting")
+  else:line.painting=painting
   if required.is_empty():line.erase("requires")
   else:line.requires=required
   if substitutions.is_empty():line.erase("when_absent")
@@ -3536,7 +3550,8 @@ func dialogue_text(lines: Array) -> String:
  var rows=[]
  for line in lines:
   var emotion=" ["+line.expression+"]" if not line.get("expression","").is_empty() else ""
-  rows.append(line.speaker+emotion+" | "+line.text.replace("\n"," "))
+  var artwork=" {"+line.painting+"}" if line.has("painting") else ""
+  rows.append(line.speaker+emotion+artwork+" | "+line.text.replace("\n"," "))
  return "\n".join(rows)
 
 func parse_dialogue(text: String,original: Array) -> Array:
@@ -3545,6 +3560,11 @@ func parse_dialogue(text: String,original: Array) -> Array:
  for row_text in text.split("\n",false):
   var parts=row_text.split("|",true,1)
   var speaker=parts[0].strip_edges() if parts.size()==2 else "narrator"
+  var painting=""
+  var brace=speaker.rfind(" {")
+  if brace>0 and speaker.ends_with("}"):
+   painting=speaker.substr(brace+2,speaker.length()-brace-3).strip_edges()
+   speaker=speaker.left(brace)
   var expression=""
   var bracket=speaker.find(" [")
   if bracket>0 and speaker.ends_with("]"):
@@ -3557,6 +3577,8 @@ func parse_dialogue(text: String,original: Array) -> Array:
   var line=remaining.pop_at(previous).duplicate(true) if previous>=0 else {"speaker":speaker,"text":words}
   if expression.is_empty():line.erase("expression")
   else:line.expression=expression
+  if painting.is_empty():line.erase("painting")
+  else:line.painting=painting
   lines.append(line)
  return lines
 

@@ -12,7 +12,9 @@ static func resolve(lines: Array,losses: Array) -> Array:
    result.append(line.duplicate(true));continue
   for alternative in line.get("when_absent",[]):
    if available(alternative,losses):
-    result.append(alternative.duplicate(true));break
+    var replacement=alternative.duplicate(true)
+    if line.has("painting") and not replacement.has("painting"):replacement.painting=line.painting
+    result.append(replacement);break
  return result
 
 static func with_visitor(lines: Array,visitor: String) -> Array:

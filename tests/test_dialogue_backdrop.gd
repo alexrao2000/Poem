@@ -31,6 +31,40 @@ func check_authored_locations(app):
  assert(app.game.save_data("battle")==battle and app.world.visible and app.pieces.visible)
  print("PASS: reordered chapters use their location art and all war-table scenes use the active atlas")
 
+func check_line_painting(app):
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var imported=Draft.new();assert(imported.decode(draft.encode()).is_empty())
+ var compiled=imported.compile()
+ app.game=Rules.new(compiled.content);app.story=compiled.story
+ Draft.prepare_playtest(app.game,compiled.settings,2,71904,0)
+ app.game.start_battle();app.make_map();app.show_battle()
+ var saved=app.game.save_data("battle").duplicate(true)
+ var chapter_art=Backdrop.location_texture(app.game.info(),2,"closing")
+ var inn=load("res://assets/art/folio-riverside-inn.webp")
+ for read_names in [false,true]:
+  var events=[Rules.Outcomes.token(2,"@safe_conduct_loose_leaf_keeper")]
+  if read_names:events.append(Rules.Outcomes.token(2,"loose_names"))
+  var lines=Rules.Outcomes.lines(compiled.story,2,"closing",events)
+  app.show_dialogue(lines,app.show_battle,"closing")
+  var backdrop=app.ui.get_node("DialogueBackdrop")
+  assert(backdrop.artwork==chapter_art and backdrop.blend==1.0)
+  app.dialogue_index=lines.find_custom(func(line):return line.has("painting"))
+  app.refresh_dialogue()
+  assert(backdrop.artwork==inn and backdrop.previous_artwork==chapter_art and backdrop.blend==0.0)
+  app.dialogue_index+=1;app.refresh_dialogue()
+  assert(backdrop.artwork==inn and backdrop.previous_artwork==chapter_art and app.dialogue_label.text.contains("writes Miro"))
+  await create_timer(.29).timeout
+  assert(backdrop.blend==1.0 and backdrop.previous_artwork==null)
+  app.finish_dialogue();await process_frame
+  assert(app.world.visible and app.game.save_data("battle")==saved)
+ var alternative={"speaker":"oren","text":"Leave the door open.","painting":"folio_inn","when_absent":[{"speaker":"lyra","text":"Pull up another chair."}]}
+ assert(Draft.dialogue_valid([alternative]))
+ var resolved=app.StorySurvivors.resolve([alternative],["oren"])
+ assert(resolved[0].painting=="folio_inn" and not alternative.when_absent[0].has("painting"))
+ alternative.painting="unknown"
+ assert(not Draft.dialogue_valid([alternative]))
+ print("PASS: both Folio endings leave the manuscript for the inn, preserve the background on consecutive lines and survivor alternatives, and leave the campaign and camera untouched")
+
 func run():
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-dialogue-place-test.json"
  root.add_child(app);await process_frame
@@ -73,6 +107,7 @@ func run():
    app.finish_dialogue()
   else:assert(app.game.completed and app.screen=="ending" and not app.ui.has_node("DialogueBackdrop"),"Final dialogue restores the scene and reaches the epilogue")
  await check_authored_locations(app)
+ await check_line_painting(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve distinct chapter locations, %d aspect-preserving layouts, two closing variants, scene restoration, actual victory transitions and unchanged simulation"%layouts)
  quit()

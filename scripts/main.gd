@@ -1558,6 +1558,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("0ef8ab1a54477d3528780df5eda3d6d11079803a6093b5b257ab73289860e07e")
 		binders_folio_template.content.prior_charter_signatures.push_front("62df6f94fd8adc86eafadf17852bab5587d7d1483d4b10d56f5039afad854cbc")
 		binders_folio_template.content.prior_charter_signatures.push_front("8f15de7fa097bc1897164ecd1986b1f1f36ee2c5e5f51d0acd13c3e242869679")
+		binders_folio_template.content.prior_charter_signatures.push_front("6e00637f2bfecf54e9557f608b575cbbc45fae97b7d4912d2bc9f993fd5f6407")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -6752,6 +6753,7 @@ func begin_dialogue(lines: Array,on_complete: Callable,kind: String,backdrop_cha
 func refresh_dialogue():
 	if dialogue_index>=dialogue_lines.size():finish_dialogue();return
 	var line=dialogue_lines[dialogue_index]
+	ui.get_node("DialogueBackdrop").select_line_painting(line.get("painting",""),dialogue_index>0)
 	var display_name=dialogue_speaker_name(line.speaker)
 	var speaker=dialogue_preview_cast.get(line.speaker,game.recruit_templates.get(line.speaker,{}))
 	var expression=line.get("expression","")

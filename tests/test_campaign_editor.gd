@@ -1133,7 +1133,7 @@ func verify_editor_dialog_layout(app):
   tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
   await process_frame
   editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
-  await verify_dialog_bounds(editor,"EditorLossDialogue",["EditorLossLine","EditorLossWords","EditorLossRequires","EditorLossAlternatives","EditorLossError"])
+  await verify_dialog_bounds(editor,"EditorLossDialogue",["EditorLossLine","EditorLineExpression","EditorLinePainting","EditorLossWords","EditorLossRequires","EditorLossAlternatives","EditorLossError"])
  tabs.current_tab=previous_tab
  assert(editor.draft.encode()==before)
 
@@ -3372,13 +3372,18 @@ func run():
  required.text="unknown_recruit";loss_dialog.confirmed.emit()
  assert(loss_dialog.visible and loss_dialog.find_child("EditorLossError",true,false).text.contains("unknown_recruit"))
  required.text="ivo"
+ var line_painting=loss_dialog.find_child("EditorLinePainting",true,false)
+ assert(line_painting.get_item_text(0)=="Chapter art" and line_painting.get_item_text(1)=="Riverside inn")
+ line_painting.select(1)
  loss_dialog.find_child("EditorLossAlternatives",true,false).text="ivo | I can still see the ford.\nlyra | Leave Ivo’s lamp at the crossing."
  loss_dialog.confirmed.emit();await process_frame
  var opening_text=app.campaign_editor.find_child("EditorChapterDialogue_opening",true,false)
  opening_text.text+="\nnarrator | The companies look down at the roads.";opening_text.text_changed.emit()
  var opening=template.data.chapters[11].opening
  assert(opening[0].requires==["ivo"] and opening[0].when_absent.size()==2 and opening.size()==3)
- await verify_dialogue_preview(app,"EditorChapterDialogue_opening","Story","Lyra",opening[0].text,"opening")
+ assert(opening[0].painting=="folio_inn" and opening_text.text.contains("{folio_inn}"))
+ var inn=load("res://assets/art/folio-riverside-inn.webp")
+ await verify_dialogue_preview(app,"EditorChapterDialogue_opening","Story","Lyra",opening[0].text,"opening",false,inn)
  await verify_dialogue_loss_preview(app,"EditorChapterDialogue_opening",["ivo"],"Leave Ivo’s lamp at the crossing.")
  await verify_dialogue_loss_preview(app,"EditorChapterDialogue_opening",["ivo","lyra"],opening[1].text)
  var exported=Draft.new()

@@ -473,6 +473,7 @@
       "lines": [
         {
           "speaker": "narrator",
+          "painting": "folio_inn",
           "text": "At the inn, the people from the loose leaf get up one by one to answer their names. Someone keeps the door propped open."
         }
       ]
@@ -485,6 +486,7 @@
       "lines": [
         {
           "speaker": "narrator",
+          "painting": "folio_inn",
           "text": "The company waits at the inn with an extra cup at every table. They’ll learn the names as the people come through."
         }
       ]
@@ -495,7 +497,7 @@
       "event": "@safe_conduct_loose_leaf_keeper",
       "seen": true,
       "lines": [
-        {"speaker": "narrator", "text": "The innkeeper asks for the keeper’s name. He flattens the pass with both hands and writes Miro. Then he moves his chair beside the door to meet the others as they come in."}
+        {"speaker": "narrator", "painting": "folio_inn", "text": "The innkeeper asks for the keeper’s name. He flattens the pass with both hands and writes Miro. Then he moves his chair beside the door to meet the others as they come in."}
       ]
     },
     {
@@ -504,7 +506,7 @@
       "event": "rubbing_well",
       "seen": true,
       "lines": [
-        {"speaker": "narrator", "text": "A traveller climbs out of the book long after the company has gone to bed. She leaves a blue smear on the table and asks the innkeeper how far it is to the coast."}
+        {"speaker": "narrator", "painting": "folio_inn", "text": "A traveller climbs out of the book long after the company has gone to bed. She leaves a blue smear on the table and asks the innkeeper how far it is to the coast."}
       ]
     }
   ]

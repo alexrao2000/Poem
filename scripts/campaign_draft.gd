@@ -9,6 +9,7 @@ const Trials=preload("res://scripts/campaign_trials.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Atlas=preload("res://scripts/campaign_atlas.gd")
+const DialogueArtwork=preload("res://scripts/dialogue_backdrop.gd")
 const FORMAT="poem-campaign"
 const PortraitImage=preload("res://scripts/campaign_portrait.gd")
 const MapSprite=preload("res://scripts/campaign_sprite.gd")
@@ -2255,6 +2256,7 @@ static func dialogue_valid(lines,depth=0) -> bool:
  for line in lines:
   if not line is Dictionary or not valid_text(line.get("speaker"),40) or not valid_text(line.get("text"),1800):return false
   if not valid_text(line.get("expression",""),40):return false
+  if line.has("painting") and (not line.painting is String or not DialogueArtwork.LINE_PAINTINGS.has(line.painting)):return false
   if not line.get("requires",[]) is Array or not line.get("requires",[]).all(func(id):return valid_text(id,40)):return false
   if line.has("when_absent") and not dialogue_valid(line.when_absent,depth+1):return false
  return true
