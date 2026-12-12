@@ -64,6 +64,11 @@ func run():
  var bridge=world.get_children().filter(func(node):
   return node is Node3D and node.position==Vector3(7,0,10) and node.has_node("BridgePlank"))
  assert(bridge.size()==1 and Surface.height_at(game,lower_bridge)==Surface.BRIDGE_HEIGHT)
+ var rails=bridge[0].find_children("CinderfordHandrail*","MeshInstance3D",false,false)
+ var posts=bridge[0].find_children("CinderfordRailPost*","MeshInstance3D",false,false)
+ assert(rails.size()==2 and posts.size()==4 and bridge[0].find_children("CinderfordRailPin*","MeshInstance3D",false,false).size()==8)
+ assert(rails.all(func(rail):return is_equal_approx(absf(rail.position.z),.43) and rail.position.y>Surface.BRIDGE_HEIGHT))
+ assert(posts.all(func(post):return post.mesh==Scenery.CinderfordStream.timber_post()))
  check_valley_backdrop(scenery,world,game)
  assert(game.save_data("battle")==initial and game.rng.state==rng)
  game.SupplyPosts.fixtures(scenery,world,game,func(tile):return Surface.height_at(game,tile))
@@ -136,6 +141,17 @@ func check_valley_backdrop(scenery,world: Node3D,game):
    var water_width=channel.mesh.size.x
    assert(channel.position.y<-.15 and is_equal_approx(water_width,Scenery.CinderfordStream.BRIDGE_HALF_CHANNEL*2))
    assert(channel.material_override.get_shader_parameter("bank_edges")==Vector4(1,1,0,0))
+   var rail=arena.get_node("CinderfordHandrail")
+   var rail_bounds=rail.transform*rail.mesh.get_aabb()
+   assert(is_equal_approx(rail_bounds.size.x,20.5) and is_equal_approx(rail.position.z,-2.42))
+   var posts=arena.find_children("CinderfordRailPost*","MeshInstance3D",false,false)
+   assert(posts.size()==11 and arena.find_children("CinderfordRailPin*","MeshInstance3D",false,false).size()==22)
+   for post in posts:
+    var bounds=post.transform*post.mesh.get_aabb()
+    assert(post.mesh==Scenery.CinderfordStream.timber_post() and bounds.intersects(rail_bounds))
+    assert(bounds.position.y<0 and bounds.end.z<-2.3,"The posts are seated in the deck outside the lane")
+   for deck in arena.find_children("ArenaDeck*","MeshInstance3D",false,false):
+    assert(is_zero_approx((deck.transform*deck.mesh.get_aabb()).end.y))
    for site in arena.get_children().filter(func(node):return str(node.name).begins_with("ArenaLandmark") or str(node.name).begins_with("ArenaTree") or node.name in ["CinderfordMill","CinderfordMarketStall"]):
     assert(absf(site.position.x-35.0)>water_width*.5)
   arena.free()

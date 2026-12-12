@@ -20,8 +20,11 @@ const LONG_BANKS = 0b00000011
 const CROSS_BANKS = 0b00001100
 const SHORE_NEIGHBORS = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN,
  Vector2i(-1,-1), Vector2i(1,-1), Vector2i(-1,1), Vector2i(1,1)]
+const ARENA_RAIL_STATIONS = [-10.0,-8.0,-6.0,-4.0,-2.0,0.0,2.0,4.0,6.0,8.0,10.0]
+const TACTICAL_RAIL_STATIONS = [-.4,.4]
 static var cached_length = 0.0
 static var meshes: Dictionary = {}
+static var post_mesh: ArrayMesh
 
 static func painted_valley(scenery,parent: Node3D,center: Vector3):
  var paint=ShaderMaterial.new()
@@ -33,6 +36,49 @@ static func painted_valley(scenery,parent: Node3D,center: Vector3):
 
 static func bridge_bank(lateral: float) -> float:
  return -maxf(-lateral,BRIDGE_BANK_CLEARANCE) if lateral<0.0 else maxf(lateral,BRIDGE_BANK_CLEARANCE)
+
+static func timber_post() -> ArrayMesh:
+ if post_mesh!=null:return post_mesh
+ var outline=[Vector2(-.4,-.5),Vector2(.4,-.5),Vector2(.5,-.4),Vector2(.5,.4),
+  Vector2(.4,.5),Vector2(-.4,.5),Vector2(-.5,.4),Vector2(-.5,-.4)]
+ var surface=SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var rings=[]
+ for cut in [Vector2(1,0),Vector2(1,.89),Vector2(.69,1)]:
+  var loop=[]
+  for point in outline:loop.append(Vector3(point.x*cut.x,cut.y,point.y*cut.x))
+  rings.append(loop)
+ for i in outline.size():
+  var next=(i+1)%outline.size()
+  for band in 2:
+   var a: Vector3=rings[band][i];var b: Vector3=rings[band][next]
+   var c: Vector3=rings[band+1][next];var d: Vector3=rings[band+1][i]
+   var normal=(d-a).cross(b-a).normalized()
+   for vertex in [a,b,c,a,c,d]:
+    surface.set_normal(normal);surface.add_vertex(vertex)
+  for face in [0,2]:
+   var height=0.0 if face==0 else 1.0
+   var normal=Vector3.DOWN if face==0 else Vector3.UP
+   var a=rings[face][i];var b=rings[face][next]
+   var triangle=[Vector3.UP*height,b,a] if face==0 else [Vector3.UP*height,a,b]
+   for vertex in triangle:
+    surface.set_normal(normal);surface.add_vertex(vertex)
+ post_mesh=surface.commit()
+ return post_mesh
+
+static func handrail(scenery,parent: Node3D,base: Vector3,width: float,stations: Array,scale_value: float):
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var deck=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var iron=Color("485150")
+ var rail_height=.70*scale_value
+ scenery.block(parent,base+Vector3.UP*rail_height,Vector3(width,.10*scale_value,.124*scale_value),deck).name="CinderfordHandrail"
+ for x in stations:
+  var footing=base+Vector3(x,-.019*scale_value,0)
+  scenery.mesh(parent,timber_post(),footing,Vector3(.166,1.04,.136)*scale_value,oak).name="CinderfordRailPost"
+  for face in [-1,1]:
+   var pin=base+Vector3(x,rail_height,face*.071*scale_value)
+   var fastener=scenery.cylinder(parent,pin,.016*scale_value,.033*scale_value,iron)
+   fastener.name="CinderfordRailPin";fastener.rotation.x=PI/2
 
 static func bridge_arena(scenery,parent: Node3D,center: Vector3):
  var bank_width=35.0-BRIDGE_HALF_CHANNEL

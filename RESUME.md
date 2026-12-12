@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Look along Cinderford’s bridge rails.** The tactical crossings and combat deck share cut oak posts, grained handrails, and iron pins. I checked Lyra’s strike, the scout’s reply, and the return to the map. The Cinderford, terrain, batching, and architecture suites passed. [See the rails behind the exchange](build/review/cinderford-timberwork/upper-bridge-timber.jpg).
+
 - **See the Crown scout’s Company axe.** The head has a single curved cutting edge, a short rounded poll, and iron fittings around the haft. The tip keeps its original strike position. I played the scout’s counter through the return to the Cinderford map. Four equipment and motion suites passed, including 1,080 Corsair camera layouts. [See the scout draw back](build/review/company-axe/the-scouts-axe.jpg).
 
 - **Jump to a chapter in the campaign editor.** Choose **Find chapter…** and search by number, title, or location. I searched for Drowned Archive at 720 pixels wide and pressed Enter to open chapter 25 in the same Story tab. The editor, menus, and campaign route suites passed, including a 32-chapter draft. [See the chapter finder](build/review/editor-chapter-finder/find-the-archive.jpg).

@@ -373,7 +373,7 @@ func ridge_edges(parent,game,point: Vector2i,stone: Material=null):
     stair.name="RidgeStair"
 
 
-func bridge(parent,p,vertical=false,open_sides: Array[int]=[]) -> Node3D:
+func bridge(parent,p,vertical=false,open_sides: Array[int]=[],cinderford=false) -> Node3D:
  var root=Node3D.new();parent.add_child(root);root.position=p
  if vertical:root.rotation.y=PI/2
  var deck=building_material(BuildingFinish.DECK_WOOD)
@@ -382,6 +382,9 @@ func bridge(parent,p,vertical=false,open_sides: Array[int]=[]) -> Node3D:
  for side in [-1,1]:
   if side in open_sides:continue
   var z=float(side)*.43
+  if cinderford:
+   CinderfordStream.handrail(self,root,Vector3(0,MapSurface.BRIDGE_HEIGHT,z),1.0,CinderfordStream.TACTICAL_RAIL_STATIONS,.25)
+   continue
   block(root,Vector3(0,.25,z),Vector3(1,.07,.055),Color("665747")).name="BridgeRail_"+str(side)
   for x in [-.4,.4]:block(root,Vector3(x,.16,z),Vector3(.065,.4,.065),Color("655444"))
  var supports=building_material(BuildingFinish.OAK)
@@ -608,7 +611,7 @@ func landscape(parent,game):
    elif t=="=" and point==mill.get("stretcher"):UnlockedMill.map_stretcher(self,parent,game,point,p)
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)
-   elif t=="=":bridge(parent,p,theme=="road")
+   elif t=="=":bridge(parent,p,theme=="road",[],cinderford_stream)
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32,ridge_stone)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
@@ -1391,7 +1394,7 @@ func arena_grove(parent: Node3D,sites: Array,theme: String):
  if arena_groves.size()>=ARENA_GROVE_CACHE_LIMIT:arena_groves.erase(arena_groves.keys()[0])
  arena_groves[key]=surfaces
 
-func arena_deck(parent: Node3D,center: Vector3,width=21.0):
+func arena_deck(parent: Node3D,center: Vector3,width=21.0,cinderford=false):
  var deck=building_material(BuildingFinish.DECK_WOOD)
  var boards=roundi(width/.5)
  var pitch=width/boards
@@ -1400,6 +1403,9 @@ func arena_deck(parent: Node3D,center: Vector3,width=21.0):
   block(parent,center+Vector3(x,-.025,0),Vector3(pitch-.01,.05,4.98),deck).name="ArenaDeck"
  for z in [-1.86,1.86]:
   block(parent,center+Vector3(0,-.095,z),Vector3(width,.14,.2),deck).name="DeckBeam"
+ if cinderford:
+  CinderfordStream.handrail(self,parent,center+Vector3(0,0,-2.42),width-.5,CinderfordStream.ARENA_RAIL_STATIONS,1.0)
+  return
  var posts=ceili(width/2.0)
  for post in range(posts):
   var x=(width-1.0)*(float(post)/maxi(1,posts-1)-.5)
@@ -1853,7 +1859,7 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if split_pier:arena_split_piers(parent,center)
- elif wooden_floor and not greywood_creek:arena_deck(parent,center)
+ elif wooden_floor and not greywood_creek:arena_deck(parent,center,21.0,cinderford_bridge)
  if context.get("pale_feeder_beam",false):
   for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
  if context.has("pale_gauge_x"):
