@@ -7,6 +7,7 @@ const Gutter=preload("res://assets/shaders/storybook-gutter.gdshader")
 const Desk=preload("res://assets/shaders/storybook-desk.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
 const River=preload("res://assets/shaders/storybook-river.gdshader")
+const Woodland=preload("res://assets/shaders/storybook-woodland.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
 const Overlay=preload("res://scripts/map_overlay.gd")
@@ -64,7 +65,8 @@ static func build(scenery,parent: Node3D,game):
      if not bounds.has_point(neighbor) or map[neighbor.y][neighbor.x]!="~":banks[side]=1.0
     quad(river,ground+Vector3.UP*.007,Vector2(.5,.5),banks)
    if symbol=="f" and (x+y)%2==0:
-    pine(relief,ground+Vector3(.24,.012,.30),.62+(x%3)*.08,Color("536959"))
+    var variation=x*17+y*13
+    folded_tree(relief,ground+Vector3(.145,.012,.29),.62+(variation%4)*.046,Color("536959"),variation,false)
    if symbol=="h" and (x-y)%3==0:
     triangle(relief,ground+Vector3(-.37,0,.33),ground+Vector3(0,.51,.33),ground+Vector3(.38,0,.33),Color("997c71"))
    if symbol=="#" and not doors.has(tile):
@@ -360,16 +362,6 @@ static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String,materia
   ink.vertex_color_use_as_albedo=true;ink.vertex_color_is_srgb=true
   material=ink
  scenery.mesh(parent,shape,Vector3.ZERO,Vector3.ONE,material).name=id
-
-static func pine(mesh: SurfaceTool,at: Vector3,height: float,ink: Color):
- for index in 3:
-  var y=height*(.09+index*.23)
-  var left=at+Vector3(-height*(.36-index*.07),y,0)
-  var right=at+Vector3(height*(.36-index*.07),y,0)
-  var peak=at+Vector3(0,y+height*.48,0)
-  var fold=at+Vector3(0,y,.13*height)
-  triangle(mesh,left,peak,fold,ink.darkened(.15))
-  triangle(mesh,fold,peak,right,ink.lightened(.10))
 
 static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
@@ -916,6 +908,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  for index in 8:
   var point=center+Vector3(-32.0+index*9.2,.02,-20.0-(index*7)%5)
   folded_peak(relief,point,4.5+(index*3)%5,Color("82728d").lightened((index%3)*.057),index+3)
+ ink_mesh(scenery,parent,relief,"ArenaPaperRidges")
+ var woodland=SurfaceTool.new();woodland.begin(Mesh.PRIMITIVE_TRIANGLES)
  var forest_edge=-14.2 if ink_bridge else -8.6
  for row in 3:
   for index in 16:
@@ -924,8 +918,11 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
    if is_finite(clasp_x) and absf(x-clasp_x)<3.1:continue
    var point=center+Vector3(x,0,forest_edge-row*3.9-(index*7+row*3)%6*.41)
    var tint=Color("3e584c").lerp(Color("7c8275"),row*.4).lightened((index%5)*.027)
-   folded_pine(relief,point,2.0+(index*7+row*2)%6*.38,tint,index+row)
- ink_mesh(scenery,parent,relief,"ArenaPaperForest")
+   var delay=(2-row)*.10+(index%3)*.04
+   folded_tree(woodland,point,2.1+(index*7+row*2)%6*.38,tint,index+row*13,true,delay)
+ var print_material=ShaderMaterial.new();print_material.shader=Woodland
+ var forest=scenery.mesh(parent,woodland.commit(),Vector3.ZERO,Vector3.ONE,print_material)
+ forest.name="ArenaPaperForest";forest.set_meta("dynamic",true);forest.extra_cull_margin=4.4
  if is_zero_approx(gate_side):
   if is_finite(clasp_x):
    clasp(scenery,parent,center+Vector3(clasp_x,0,-11.80),3.15)
@@ -990,21 +987,78 @@ static func folded_peak(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,
  printed_face(mesh,spur,foot,right,tint.darkened(.15),4)
  printed_face(mesh,bevel,spur,foot,tint.darkened(.18),3)
 
-static func folded_pine(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int):
+static func unfold_woodland(parent: Node3D):
+ var forest=parent.get_node_or_null("ArenaPaperForest") as MeshInstance3D
+ if forest==null:return
+ var ink=forest.material_override as ShaderMaterial
+ ink.set_shader_parameter("opening",0.0)
+ forest.create_tween().tween_method(func(amount: float):ink.set_shader_parameter("opening",amount),0.0,1.0,.68)
+
+static func folded_tree(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int,printed: bool,delay=0.0):
+ var tab=Color("af8e63").lerp(tint,.23)
+ var hinge=at+Vector3(0,height*.005,height*.046)
+ if printed:
+  mesh.set_uv(Vector2(delay,0.0));mesh.set_uv2(Vector2(at.z,0.0))
+ quad(mesh,hinge,Vector2(.14,.15)*height,tab)
+ if printed:mesh.set_uv(Vector2(delay,1.0))
+ var broadleaf=index%7 in [2,5]
+ var foot=at+Vector3(0,0,height*.10)
+ var seam=foot+Vector3(0,height*(.48 if broadleaf else .27),-height*.065)
+ var bark=Color("6d6248").lerp(tint,.31)
+ triangle(mesh,foot+Vector3.LEFT*height*.051,seam,foot+Vector3.UP*height*.012,bark.lightened(.12))
+ triangle(mesh,foot+Vector3.UP*height*.012,seam,foot+Vector3.RIGHT*height*.061,bark)
+ if broadleaf:
+  broadleaf_crown(mesh,at,height,tint.lerp(Color("a18c61"),.47),index,printed)
+ else:
+  pine_crown(mesh,at,height,tint,index,printed)
+
+static func pine_crown(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int,printed: bool):
+ var lean=height*.032*(index%5-2)
  for layer in 4:
-  var base=at+Vector3(0,height*(.045+layer*.19),-layer*.10)
-  var width=height*(.33-layer*.055)
-  var lean=height*.020*(index%5-2)
-  var left=base+Vector3(-width,.04,.16)
-  var right=base+Vector3(width*.91,.02,-.06)
-  var ridge=base+Vector3(lean*.34,0,width*.47)
-  var peak=base+Vector3(lean,height*(.31+layer*.019),-.10)
+  var base=at+Vector3(lean*layer*.21,height*(.13+layer*.18),-height*layer*.023)
+  var width=height*(.30-layer*.046)*(1.0+(index%4-1)*.045)
+  var left=base+Vector3(-width,height*.025,width*.09)
+  var right=base+Vector3(width*.89,-height*.008,-width*.16)
+  var ridge=base+Vector3(lean*.18,-height*.034,width*.54)
+  var peak=base+Vector3(lean*.55,height*(.31+layer*.022),-width*.17)
+  var left_notch=base+Vector3(-width*.66,height*.043,width*.23)
+  var right_notch=base+Vector3(width*.53,height*.023,width*.20)
+  var left_twig=base+Vector3(-width*.58,-height*.020,width*.27)
+  var right_twig=base+Vector3(width*.44,-height*.042,width*.24)
+  var light=tint.lightened(layer*.035+.04)
   var shadow=Color("304e44").lerp(tint,.68)
-  printed_face(mesh,peak,left,ridge,tint.lightened(layer*.026),2 if layer in [0,2] else 0)
-  triangle(mesh,ridge,peak,right,shadow)
-  var under=base+Vector3(lean*.12,-.035,.11)
-  triangle(mesh,left,ridge,under,shadow.darkened(.15))
-  triangle(mesh,ridge,right,under,shadow.darkened(.28))
+  triangle(mesh,peak,left,left_notch,light.darkened(.09))
+  triangle(mesh,peak,left_notch,left_twig,light)
+  printed_face(mesh,peak,left_twig,ridge,light,2 if printed else 0)
+  printed_face(mesh,peak,ridge,right_twig,shadow,1 if printed else 0)
+  triangle(mesh,peak,right_twig,right_notch,shadow)
+  triangle(mesh,peak,right_notch,right,shadow.darkened(.10))
+  var under=base+Vector3(0,-height*.055,width*.24)
+  triangle(mesh,left_twig,ridge,under,shadow.darkened(.22))
+  triangle(mesh,ridge,right_twig,under,shadow.darkened(.30))
+
+static func broadleaf_crown(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int,printed: bool):
+ var spread=1.0+(index%5-2)*.055
+ var bias=(index%3-1)*.057
+ var fold=at+Vector3(bias,.65,.14)*height
+ var contour=[
+  Vector2(-.08,.32),Vector2(-.21,.43),Vector2(-.16,.48),Vector2(-.32,.53),Vector2(-.28,.64),
+  Vector2(-.35,.73),Vector2(-.26,.81),Vector2(-.18,.79),Vector2(-.20,.91),Vector2(-.095,.95),
+  Vector2(-.046,.90),Vector2(.027,1.0),Vector2(.14,.96),Vector2(.18,.87),Vector2(.26,.90),
+  Vector2(.32,.81),Vector2(.26,.72),Vector2(.35,.69),Vector2(.29,.55),Vector2(.19,.53),
+  Vector2(.23,.44),Vector2(.115,.38),Vector2(.052,.34)
+ ]
+ for cut in contour.size():
+  var first=contour[cut];var second=contour[(cut+1)%contour.size()]
+  var outer=at+Vector3(first.x*spread+bias*first.y,first.y,.012)*height
+  var next=at+Vector3(second.x*spread+bias*second.y,second.y,.012)*height
+  var shade=tint.darkened(.18+.07*(cut%3)) if first.x>=0 else tint.lightened(.03+.066*(cut%3))
+  triangle(mesh,fold,outer,next,shade)
+  if printed and cut%3==1:
+   var end=outer.lerp(next,.39)
+   var lift=Vector3(0,0,height*.003)
+   var vein=fold.lerp(end,.18)+lift
+   triangle(mesh,vein,fold.lerp(end,.83)+lift,vein.lerp(next,.038),shade.darkened(.17))
 
 static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float,raise_clasp=false):
  var court=Node3D.new();court.name="PaperStronghold";parent.add_child(court)

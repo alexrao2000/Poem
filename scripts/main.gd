@@ -5536,7 +5536,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if preserve_map_frame and not matched_cut:await veil.close_map_frame()
 	entrance.play()
 	var reveal_height=1.25 if mounted else .95
-	if not skip_combat:music_mix(true)
+	if not skip_combat:
+		music_mix(true)
+		if folio_cut:scenery.Storybook.unfold_woodland(stage)
 	var reveal_focus=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)
 	if matched_cut:await veil.reveal_through_frame(reveal_focus)
 	else:await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,reveal_focus).finished
@@ -6090,7 +6092,9 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if is_instance_valid(veil.map_snapshot):await veil.close_map_frame()
-	if not skip_combat:music_mix(true)
+	if not skip_combat:
+		music_mix(true)
+		if arena_context.field_setting==scenery.Storybook.SETTING:scenery.Storybook.unfold_woodland(stage)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
 	veil.hide()
 	if skip_combat:return
