@@ -28,6 +28,8 @@ Meret and Linnet’s ordinary treatments open on both fighters, move in on the c
 
 Bow shots stage the archer and target farther apart in the arena, with wider lanes at three and four tiles. Both fighters stay in frame through the arrow’s flight. A short, pale streak follows the fletching through the arena and fades as the arrow lands or passes the target. When an ordinary hit lands, the camera moves in on the recipient’s reaction and opens up again for the next arrow. Misses keep the wide view so the dodge and the arrow’s path stay visible. Guards, assists and authored critical reactions use their own framing. Quick Map uses the arrow model at tactical scale. Equipment range comes from the equipped bow.
 
+On soft ground in the close-up, a missed arrow drops past the defender and settles point-first. Its fletching trembles briefly on impact. The miss and counterattack keep their original timing.
+
 A decisive hit returns to the fallen unit’s map square. The finishing shot holds both fighters as the fallen one begins to fade. The map opens on the same square and holds briefly as the settled sprite disappears, then returns to the player’s previous view. Rescuable allies keep their wounded sprite and countdown. The Binder keeps his ink escape.
 
 Adjacent support strikes keep the lead, supporter and defender in the same shot. The lead backs out of the line while the supporter enters on their own feet or mount. After the assist, the supporter clears the lane and the lead returns before the counter. A finishing support strike stays with the supporter for the victory pose.

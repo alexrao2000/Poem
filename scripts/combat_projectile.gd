@@ -60,6 +60,8 @@ var visual_scale=1.0
 var axe_tip=Vector3.ZERO
 var axe_release_basis=Basis.IDENTITY
 var axe_has_release_basis=false
+var miss_floor=INF
+var settling=false
 
 func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_flight_trace=true) -> Tween:
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
@@ -149,8 +151,36 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
   if kind=="lance":build_lance_glint()
  _process(0)
  motion=create_tween();motion.tween_property(self,"progress",travel_end,duration*travel_end).set_trans(Tween.TRANS_LINEAR)
- motion.tween_callback(func():_process(0);queue_free())
+ motion.tween_callback(finish_flight.bind(miss))
  return motion
+
+func finish_flight(miss: bool):
+ _process(0)
+ var forward=destination-origin
+ forward.y=0
+ if not miss or kind!="bow" or not is_finite(miss_floor) or global_position.y<=miss_floor or forward.is_zero_approx():
+  queue_free()
+  return
+ settling=true
+ set_process(false)
+ var start=global_position
+ var distance=clampf((start.y-miss_floor)*1.13,.62,1.72)
+ var step=forward.normalized()*distance
+ var shoulder=start+step*.64-Vector3.UP*.045
+ var landing=start+step
+ landing.y=miss_floor-.025
+ var settle=create_tween()
+ settle.tween_method(func(weight):
+  var incoming=start.lerp(shoulder,weight)
+  var outgoing=shoulder.lerp(landing,weight)
+  global_position=incoming.lerp(outgoing,weight)
+  body.look_at(global_position+outgoing-incoming,Vector3.UP),0.0,1.0,.16)
+ var direction=(landing-shoulder).normalized()
+ settle.tween_method(func(weight):
+  var tremor=sin(weight*TAU*2.0)*.10*(1.0-weight)
+  body.look_at(global_position+direction+Vector3.UP*tremor,Vector3.UP),0.0,1.0,.18)
+ settle.tween_interval(.90)
+ settle.tween_callback(queue_free)
 
 static func physical_geometry(parent: Node3D,weapon: String,appearance={}) -> float:
  var is_arrow=weapon=="bow"

@@ -1698,6 +1698,7 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
 
 func battle_landscape(parent,center,context={}):
  if parent.has_meta("greywood_deck"):parent.remove_meta("greywood_deck")
+ if parent.has_meta("arrow_landing_y"):parent.remove_meta("arrow_landing_y")
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
   cylinders.clear();cylinder_environment=theme
@@ -1762,6 +1763,9 @@ func battle_landscape(parent,center,context={}):
  var harbor_water=harbor_arena_water(context,center) if theme=="harbor" and setting!="lantern_quay" else null
  var surface=1 if stretcher_crossing else maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
+ if continuous_floor and theme in ["forest","mountain","village"] and setting in ["","standard"] and surface in [0,2]:
+  var floor_y=parent.to_global(center).y if parent.is_inside_tree() else center.y
+  parent.set_meta("arrow_landing_y",floor_y)
  var river=theme=="river"
  var settling_basin=river and context.get("pale_settling_basin",false)
  var ferry_annex=theme=="abbey" and context.get("scribe_ferry_annex",false)

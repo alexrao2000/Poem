@@ -77,6 +77,26 @@ func verify_arrow_trace(host: Node3D):
    shot.free()
  print("PASS: %d arrow trace samples use one strip, stay behind the tip along the real path, and vanish at hit or miss completion"%trace_samples)
 
+func verify_arrow_grounding(host: Node3D):
+ for side in [-1,1]:
+  var shot=Projectile.new()
+  host.add_child(shot)
+  shot.miss_floor=host.global_position.y
+  var origin=host.global_position+Vector3.UP*1.22
+  var target=origin+Vector3(side*6.8,-.30,.18)
+  await shot.launch(origin,target,"bow",.15,"",{},true).finished
+  assert(shot.settling and not shot.flight_trace.visible)
+  var release=shot.global_position
+  assert(release.is_equal_approx(shot.point_at(shot.travel_end)))
+  await create_timer(.37).timeout
+  assert(is_equal_approx(shot.global_position.y,shot.miss_floor-.025))
+  assert((shot.global_position.x-release.x)*side>.5 and shot.body.global_basis.z.y>0)
+  var planted=shot.global_position
+  await process_frame
+  assert(shot.global_position==planted)
+  shot.free()
+ print("PASS: missed arena arrows retain their flight timing, land beyond the target in either direction, and release their trace")
+
 func verify_lance_trace():
  for id in ["oren","bram"]:
   var unit=app.game.roster.filter(func(candidate):return candidate.id==id)[0].duplicate(true)
@@ -172,6 +192,7 @@ func run():
  var host=Node3D.new();root.add_child(host);host.position=Vector3(3,.2,-4);host.rotation.y=.3;host.scale=Vector3.ONE*1.3
  verify_shared_geometry(host)
  verify_arrow_trace(host)
+ await verify_arrow_grounding(host)
  var view=Camera3D.new();host.add_child(view);view.rotation=Vector3(-.7,.3,0)
  for spell in ["","ember","gale","thunder"]:
   for damage in [0,3]:
