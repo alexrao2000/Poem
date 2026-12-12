@@ -12,7 +12,7 @@ static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/
 static var shapes={}
 static var staff_bands={}
 static var staff_crystal: ArrayMesh
-static var breaker_metal: StandardMaterial3D
+static var forged_blade_metal: StandardMaterial3D
 
 static func resolve(kind: String,item: String) -> String:
  return item if profiles.has(item) and profiles[item].kind==kind else DEFAULT.get(kind,"iron_sword")
@@ -33,7 +33,7 @@ static func blade(item: String) -> Mesh:
  elif look.shape=="hatchet":shape=Blades.hatchet()
  elif look.shape=="bearded":shape=Blades.bearded_axe()
  elif look.shape=="breaker":shape=Blades.breaker_axe(Color(look.steel))
- else:shape=Blades.axe()
+ else:shape=Blades.axe(Color(look.steel))
  shapes[item]=shape;return shape
 
 static func trail_edge(kind: String,item: String) -> PackedVector3Array:
@@ -89,12 +89,20 @@ static func build(painter,arm: Node3D,kind: String,item: String) -> Node3D:
    var shaft=painter.geo.cylinder(hand,Vector3(0,0,-.35),.9,.029,wood);shaft.name="AxeShaft";shaft.rotation.x=PI/2
    var head=painter.geo.mesh(hand,blade(item),Vector3.ZERO,Vector3(float(look.width),1,1),metal)
    head.name="HammerHead" if look.shape=="hammer" else "AxeBlade"
+   if look.shape in ["axe","breaker"]:
+    if forged_blade_metal==null:
+     forged_blade_metal=StandardMaterial3D.new()
+     forged_blade_metal.vertex_color_use_as_albedo=true
+     forged_blade_metal.metallic=.55;forged_blade_metal.roughness=.37
+    head.material_override=forged_blade_metal
+   if look.shape=="axe":
+    var iron=Color("566367")
+    var eye=painter.geo.cylinder(hand,Vector3(0,0,-.747),.092,.035,iron)
+    eye.name="CompanyAxeEye";eye.rotation.x=PI/2
+    for side in [-1.0,1.0]:
+     var pin=painter.geo.cylinder(hand,Vector3(0,side*.034,-.788),.012,.019,Color("85908d"))
+     pin.name="CompanyAxePinBack" if side<0 else "CompanyAxePinFront"
    if look.shape=="breaker":
-    if breaker_metal==null:
-     breaker_metal=StandardMaterial3D.new()
-     breaker_metal.vertex_color_use_as_albedo=true
-     breaker_metal.metallic=.55;breaker_metal.roughness=.37
-    head.material_override=breaker_metal
     var collar=painter.geo.cylinder(hand,Vector3(0,0,-.729),.053,.036,gold)
     collar.name="BreakerCollar";collar.rotation.x=PI/2
     for side in [-1.0,1.0]:

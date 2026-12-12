@@ -36,9 +36,18 @@ static func sword() -> ArrayMesh:
 static func spear(base=-1.34,shoulder=-1.43,tip=-1.62,width=.075) -> ArrayMesh:
  return pointed([Vector3(base,width*.28,.014),Vector3(shoulder,width,.025)],tip)
 
-static func axe() -> ArrayMesh:
- var outline=PackedVector2Array([Vector2(-.06,-.66),Vector2(-.18,-.62),Vector2(-.33,-.69),Vector2(-.39,-.84),Vector2(-.30,-.97),Vector2(-.13,-.93),Vector2(-.08,-.83),Vector2(.08,-.83),Vector2(.13,-.93),Vector2(.30,-.97),Vector2(.39,-.84),Vector2(.33,-.69),Vector2(.18,-.62),Vector2(.06,-.66)])
- return beveled(outline)
+static func axe(steel=Color("cbd2d6")) -> ArrayMesh:
+ # The broad, convex cutting edge keeps the original contact point.
+ var outline=PackedVector2Array([
+  Vector2(-.045,-.846),Vector2(-.145,-.891),Vector2(-.239,-.94),
+  Vector2(-.30,-.97),Vector2(-.342,-.941),Vector2(-.377,-.885),
+  Vector2(-.391,-.817),Vector2(-.382,-.748),Vector2(-.357,-.690),
+  Vector2(-.31,-.645),Vector2(-.265,-.63),Vector2(-.242,-.647),
+  Vector2(-.209,-.699),Vector2(-.155,-.736),Vector2(-.073,-.754),
+  Vector2(.041,-.747),Vector2(.093,-.727),Vector2(.139,-.747),
+  Vector2(.148,-.792),Vector2(.132,-.834),Vector2(.099,-.858),Vector2(.043,-.849),
+ ])
+ return beveled(outline,.029,.019,steel)
 
 static func breaker_axe(steel: Color) -> ArrayMesh:
  # A full cutting edge leads the swing. The short squared poll balances the head.

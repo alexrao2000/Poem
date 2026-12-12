@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **See the Crown scout’s Company axe.** The head has a single curved cutting edge, a short rounded poll, and iron fittings around the haft. The tip keeps its original strike position. I played the scout’s counter through the return to the Cinderford map. Four equipment and motion suites passed, including 1,080 Corsair camera layouts. [See the scout draw back](build/review/company-axe/the-scouts-axe.jpg).
+
 - **Jump to a chapter in the campaign editor.** Choose **Find chapter…** and search by number, title, or location. I searched for Drowned Archive at 720 pixels wide and pressed Enter to open chapter 25 in the same Story tab. The editor, menus, and campaign route suites passed, including a 32-chapter draft. [See the chapter finder](build/review/editor-chapter-finder/find-the-archive.jpg).
 
 - **See the shallows at Cinderford.** Pebbles and silt show through along the banks of the stream, including the ferry cut and the reaches beyond the tactical grid. Bridges retain their existing waterline. I played Lyra’s exchange on the upper bridge through the return to the map. Four terrain and presentation suites passed. [See the upper bridge in both views](build/review/cinderford-shallows/shallows-at-the-upper-bridge.jpg).

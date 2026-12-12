@@ -55,6 +55,10 @@ func run():
    closed_mesh(mesh)
    var reach={"sword":-1.075,"lance":-1.62,"axe":-.97}[item.kind]
    assert(is_equal_approx(mesh.get_aabb().position.z,reach),"New item silhouettes keep their tested class contact reach")
+   if item.id=="iron_axe":
+    var bounds=mesh.get_aabb()
+    assert(bounds.position.x<-.38 and bounds.end.x<.15,"The company axe has a short rounded poll")
+    assert(Looks.trail_edge("axe",item.id)[1].is_equal_approx(Vector3(-.30,0,-.97)),"The strike keeps its original blade tip")
    if item.id=="great_axe":
     var bounds=mesh.get_aabb()
     assert(bounds.position.x<-.4 and bounds.end.x<-bounds.position.x*.5,"The Breaker has one broad edge and a short poll")
@@ -63,6 +67,12 @@ func run():
    var actor=painter.build(stage,unit,Vector3.ZERO);actor.set_process(false);actor.rotation.y=-direction*PI/2;actor.pose_tween.kill()
    var hand=actor.bones.Weapon;assert(hand.get_meta("equipment")==item.id)
    if item.id=="war_hammer":assert(hand.has_node("HammerHead") and not hand.has_node("AxeBlade"),"War hammer has its own solid blunt head")
+   if item.id=="iron_axe":
+    var axe=hand.get_node("AxeBlade")
+    assert(axe.material_override.vertex_color_use_as_albedo)
+    var tones=Array(axe.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+    assert(tones.any(func(tone):return tone.r>.8) and tones.any(func(tone):return tone.r<.5))
+    for fitting in ["CompanyAxeEye","CompanyAxePinBack","CompanyAxePinFront"]:assert(hand.has_node(fitting))
    if item.id=="great_axe":
     var fitted=hand.get_node("AxeBlade").mesh.surface_get_arrays(0)
     assert(fitted[Mesh.ARRAY_VERTEX]==Looks.blade(item.id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
