@@ -43,6 +43,7 @@ const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
 const AbbeyInfirmary=preload("res://scripts/abbey_infirmary.gd")
 const AbbeyFanlight=preload("res://scripts/abbey_fanlight.gd")
+const ABBEY_HORIZON=preload("res://assets/art/hallow-abbey-horizon.webp")
 const CrownApproach=preload("res://scripts/crown_approach_scenery.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Storybook=preload("res://scripts/storybook_field.gd")
@@ -1444,6 +1445,14 @@ func abbey_arcade(parent: Node3D,anchor: Vector3,fanlights=false):
  block(arcade,Vector3(0,5.23,0),Vector3(25.6,.34,.82),stone).name="ArcadeCoping"
  block(arcade,Vector3(0,5.43,0),Vector3(25.8,.10,1.06),Color("b7b3a0")).name="ArcadeCornice"
 
+func abbey_horizon(parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",ABBEY_HORIZON)
+ paint.set_shader_parameter("horizon",.65)
+ paint.set_shader_parameter("vertical_span",.98)
+ painted_horizon(parent,center,paint,49.0,58.0,-4.0).name="HallowAbbeyHorizon"
+
 func abbey_court_wall(parent: Node3D,game):
  var aisle=Node3D.new();aisle.name="AbbeyCourtWall";aisle.position.z=ABBEY_COURT_BACK_ROW
  parent.add_child(aisle)
@@ -2049,6 +2058,8 @@ func battle_landscape(parent,center,context={}):
   KingsroadLandscape.arena(self,parent,center,road_canal)
  elif mill_race and not context.get("scheduled_rain",false):
   UnlockedMill.painted_far_bank(self,parent,center)
+ elif context.get("hallow_fanlights",false):
+  abbey_horizon(parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   var painted_pass=context.get("windscar_saddle",false)
   if painted_pass:PassEscarpment.arena_horizon(self,parent,center,windscar_frost)

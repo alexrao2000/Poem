@@ -31,6 +31,10 @@ Glass Harbor uses broader, softer crests. The arena turns and offsets its wave p
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### Hallow Abbey’s garden horizon
+
+A 1,774 × 887 painting wraps the distant fields and river behind the Abbey’s stone arcade and garden trees. Built-in image generation produced the painting on December 12, 2026. [Committed panorama](../assets/art/hallow-abbey-horizon.webp) · [Generation prompt](hallow-abbey-horizon-prompt.txt)
+
 ### Mill Gate’s far bank
 
 Millrace close-ups look across the working channel toward willows, stubble fields and a distant stone bridge. The 2,172 × 724 painting wraps behind the physical wheel, banks, sheds and crossings. Scheduled rain uses the simpler ridges so nearby weather shapes the view. Built-in image generation produced the painting on December 11, 2026. [Committed panorama](../assets/art/mill-far-bank.webp) · [Generation prompt](mill-far-bank-prompt.txt)

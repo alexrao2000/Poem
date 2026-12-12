@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Look past Hallow Abbey’s garden.** A painted river valley now wraps behind the stone arcade and its trees. I checked Rook’s thrust, the Black pennant’s counter and the return to the tactical court. Architecture, chapter lighting, and batching suites passed. [See the landscape through the arcade](build/review/hallow-abbey-horizon/beyond-the-abbey.jpg) · [Built-in generation prompt](docs/hallow-abbey-horizon-prompt.txt).
+
 - **Look up at Hallow Abbey’s fanlights.** Muted glass and dark leading share one mesh between the courtyard’s blind arches and two high bays in the arena. I checked the openings below them during Rook’s exchange with the Black pennant and returned to the map. Three architecture, batching, and lighting suites passed. [See the fanlight above the courtyard](build/review/abbey-fanlights/court-fanlight.jpg).
 
 - **Preview a battlefield crop.** When **Resize map** would shrink a board, the editor marks removed terrain in red and counts marked locations outside the new edge. At 720 pixels wide, I previewed Cinderford going from 30 × 20 to 20 × 12, canceled, then confirmed in a scratch draft. The editor and menu suites passed, including crop bounds and terrain undo. [See the crop preview](build/review/editor-crop-preview/cinderford-crop.jpg).

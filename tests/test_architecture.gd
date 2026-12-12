@@ -150,6 +150,7 @@ func verify_abbey_arcade():
  var game=Rules.new();game.chapter=3
  var snapshot=game.save_data("camp")
  var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ assert(not map.has_node("HallowAbbeyHorizon"))
  var mapped_trees=map.find_children("AbbeyGardenTree*","Node3D",false,false)
  assert(mapped_trees.size()==8 and mapped_trees.all(func(tree):return tree.position.z<-2.5 and tree.position.y<0),
   "The Abbey grove stays beyond the playable courtyard")
@@ -180,9 +181,14 @@ func verify_abbey_arcade():
    assert(tree.position.y==garden.position.y and tree.position.z<arcade.position.z-4.5)
    assert(tree.get_node("ConiferCrown").mesh==mapped_trees[index].get_node("ConiferCrown").mesh,
     "The same garden tree silhouettes frame the map and the arena")
-  var ridges=stage.find_children("ArenaRidge*","MeshInstance3D",false,false)
-  assert(ridges.size()==3 and ridges.all(func(ridge):return ridge.mesh.get_aabb().end.z<=-26.0),
-   "All three distant hills sit beyond the planted garden")
+  var horizon=stage.get_node("HallowAbbeyHorizon")
+  var painting=horizon.material_override.get_shader_parameter("skyline")
+  assert(painting.get_size()==Vector2(1774,887) and painting==Scenery.ABBEY_HORIZON)
+  assert(horizon.material_override.get_shader_parameter("arena_center")==stage.to_global(center))
+  assert(not stage.has_node("ArenaRidge0") and horizon.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+  for tree in staged_trees:
+   var relative=tree.position-center
+   assert(Vector2(relative.x,relative.z).length()+5.0<horizon.mesh.top_radius,"The painted hills sit beyond the planted garden")
   var walk=arcade.get_node("ArcadeWalk")
   var step=arcade.get_node("ArcadeStep")
   var coping=arcade.get_node("ArcadeCoping")
@@ -219,10 +225,14 @@ func verify_abbey_arcade():
    var arch=spans[1].to_global(Vector3(.4,1.85,0))
    assert(Rect2(Vector2.ZERO,Vector2(dimensions)).grow(-10).has_point(camera.unproject_position(arch)),"A masonry crown fits the wide shot")
   stage.queue_free();await process_frame
+ var generic=Node3D.new();root.add_child(generic)
+ scenery.battle_landscape(generic,Vector3(35,0,0),{"environment":"abbey","terrain":"p"})
+ assert(not generic.has_node("HallowAbbeyHorizon") and generic.find_children("ArenaRidge*","MeshInstance3D",false,false).size()==3)
+ generic.queue_free()
  map.queue_free();viewport.queue_free();await process_frame
  assert(game.save_data("camp")==snapshot)
  print("PASS: seven seated abbey piers, six open arches in shared stone, planted walk and six camera projections")
- print("PASS: eight shared Abbey trees, grass beyond the arcade and three continuous hills in both floor setups")
+ print("PASS: the 1774 × 887 painting stays beyond the Abbey garden in both floor setups; generic Abbey arenas retain three hills")
 
 func verify_abbey_mosaic():
  var scenery=Scenery.new();scenery.batching_enabled=false
