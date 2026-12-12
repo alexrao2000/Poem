@@ -497,6 +497,8 @@ func landscape(parent,game):
   CrownApproach.paint_road(ground_paint,Vector2.ZERO,parent.to_global(Vector3.ZERO),Vector2.RIGHT,1.0)
  var ridge_stone=NightSignal.make_rock_paint(ground_material(1),parent,game) if field_setting=="night_beacon" else null
  var theme=game.info().get("environment","village")
+ var windscar_cliffs=game.info().get("place","")=="Windscar Pass" and PassEscarpment.has_approaches(game.info())
+ var cliff_tiles={}
  var sun_engine_map=theme=="engine" and game.info().place=="The Sun Engine"
  var ash_passage=EngineVault.ash_passage(game) if sun_engine_map else {}
  var engine_stone=Fortification.wall_paint(Color("676369")) if sun_engine_map else null
@@ -624,8 +626,10 @@ func landscape(parent,game):
     var joins_x=y==board.y-1 or (x!=board.x-1 and (game.terrain(point+Vector2i.LEFT)=="#" or game.terrain(point+Vector2i.RIGHT)=="#"))
     StarfallTerrain.garden_wall(self,parent,p,joins_x,x==board.x-1 or y==board.y-1)
    elif t=="#" and theme=="mountain":
-    var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
-    boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8,ridge_stone)
+    if windscar_cliffs:cliff_tiles[point]=true
+    else:
+     var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
+     boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8,ridge_stone)
    elif not ash_passage.is_empty() and point in EngineVault.ASH_STAIR_WALL:
     pass # The shared passage replaces these two ordinary wall sections.
    elif t=="#" and sun_engine_map and not building_cells.has(point):
@@ -647,6 +651,7 @@ func landscape(parent,game):
    if point==starfall_log:StarfallTerrain.mirror_desk(self,parent,p+Vector3(.29,0,.27),.64)
    if point==dispatch_register:StarfallTerrain.dispatch_desk(self,parent,p+Vector3(.18,0,.33),.80)
    if point in steam_tiles:steam_grate(parent,p+Vector3(0,.02,0))
+ if windscar_cliffs:PassEscarpment.add_board_cliffs(parent,cliff_tiles,board,atlas,game.Snow.active(game))
  if game.Flood.is_steam(game.info()):
   var control=game.Flood.stop_position(game.info())
   if control.x>=0:

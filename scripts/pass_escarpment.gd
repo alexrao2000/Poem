@@ -3,6 +3,11 @@ extends RefCounted
 
 const Banks=preload("res://scripts/river_bank.gd")
 const APPROACH_DEPTH=12
+const CLIFF_DETAIL=4
+const CLIFF_MARGIN=7
+const CLIFF_CORNERS=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.ZERO,Vector2i.ONE,Vector2i.DOWN]
+const CLIFF_SHALE=Color("656f75")
+const CLIFF_LICHEN=Color("929381")
 const WIDTH=44.0
 const COLUMNS=32
 const DEPTHS=[0.0,1.3,2.0,3.4,4.0,6.4,8.5,10.5]
@@ -38,6 +43,8 @@ static var beacon_mesh: ArrayMesh
 static var talus_mesh: ArrayMesh
 static var ravine_mesh: ArrayMesh
 static var approach_meshes={}
+static var cliff_meshes={}
+static var cliff_finishes={}
 static var shared_material: StandardMaterial3D
 static var slate_material: ShaderMaterial
 static var ravine_material: ShaderMaterial
@@ -150,6 +157,75 @@ static func height_at(slope: MeshInstance3D,position: Vector3) -> float:
 
 static func has_approaches(level: Dictionary) -> bool:
  return level.get("environment","")=="mountain" and level.get("field_setting","standard")=="standard"
+
+static func add_board_cliffs(parent: Node3D,cliffs: Dictionary,board: Vector2i,atlas: Texture2D,frost: bool):
+ if cliffs.is_empty():return
+ var key=str(board)+str(cliffs.keys())
+ if not cliff_meshes.has(key):
+  if cliff_meshes.size()>=6:cliff_meshes.clear()
+  cliff_meshes[key]=board_cliff_mesh(continue_cliffs(cliffs,board))
+ if not cliff_finishes.has(frost):
+  var finish=slate_finish(atlas,frost).duplicate() as ShaderMaterial
+  finish.set_shader_parameter("ravine_weathering",true)
+  finish.set_shader_parameter("frost_cover",.56)
+  cliff_finishes[frost]=finish
+ var bank=MeshInstance3D.new();bank.name="WindscarCliffs"
+ bank.mesh=cliff_meshes[key];bank.material_override=cliff_finishes[frost]
+ bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ bank.set_meta("static_batch",true)
+ parent.add_child(bank)
+
+static func continue_cliffs(cliffs: Dictionary,board: Vector2i) -> Dictionary:
+ var crest=cliffs.duplicate()
+ var field=Rect2i(Vector2i.ZERO,board)
+ var last=board-Vector2i.ONE
+ # Continue blocked ridges into the valley. Open border cells still feed into the approaches.
+ for y in range(0,board.y+CLIFF_MARGIN):
+  for x in range(-CLIFF_MARGIN,board.x+CLIFF_MARGIN):
+   var cell=Vector2i(x,y)
+   if field.has_point(cell):continue
+   var edge=cell.clamp(Vector2i.ZERO,last)
+   if not cliffs.has(edge):continue
+   var reach=4.1+1.6*sin(edge.x*.56+edge.y*.24)+1.15*cos(edge.x*.33-edge.y*.47)
+   if Vector2(cell-edge).length()<=reach:crest[cell]=true
+ return crest
+
+static func board_cliff_mesh(cliffs: Dictionary) -> ArrayMesh:
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES);surface.set_smooth_group(0)
+ var vertices={}
+ for cell in cliffs:
+  for row in CLIFF_DETAIL:
+   for column in CLIFF_DETAIL:
+    var first=Vector2i(cell)*CLIFF_DETAIL+Vector2i(column,row)
+    for corner in CLIFF_CORNERS:
+     var key=first+corner
+     if not vertices.has(key):vertices[key]=board_cliff_vertex(cliffs,key)
+     var point: Vector3=vertices[key]
+     var mineral=.5+.5*sin(point.x*.67+point.z*.29)*cos(point.z*.44)
+     surface.set_color(CLIFF_SHALE.lerp(CLIFF_LICHEN,mineral*.64))
+     surface.add_vertex(point)
+ surface.generate_normals();surface.index()
+ return surface.commit()
+
+static func board_cliff_vertex(cliffs: Dictionary,sample: Vector2i) -> Vector3:
+ var site=Vector2(sample)/CLIFF_DETAIL-Vector2.ONE*.5
+ var containing=Vector2i(floori(site.x+.5),floori(site.y+.5))
+ var border=1.35
+ for y in range(-2,3):
+  for x in range(-2,3):
+   var cell=containing+Vector2i(x,y)
+   if cliffs.has(cell):continue
+   var gap=((site-Vector2(cell)).abs()-Vector2.ONE*.5).max(Vector2.ZERO)
+   border=minf(border,gap.length())
+ # The cliff meets ground at playable edges while enclosed stone forms broad shelves.
+ var layer=site.x*.71+site.y*.27+sin(site.y*.40)*.76
+ var toe=.10+.075*sin(layer*2.15+site.y*.53)
+ var shoulder=smoothstep(toe,.46+.12*cos(layer*1.71),border)
+ var depth=smoothstep(.36,1.35,border)
+ var fold=.14*sin(site.x*.55+site.y*.36)+.08*cos(site.x*.20-site.y*.62)
+ var course=.13*sin(layer*1.72)+.085*sin(layer*6.1+site.y*.29)
+ var elevation=-.035+shoulder*(.69+fold+course)+depth*(.43+fold)
+ return Vector3(site.x,elevation,site.y)
 
 static func approach_distance(point: Vector2,board: Vector2i) -> float:
  var outside=Vector2(-.5,-.5)-point

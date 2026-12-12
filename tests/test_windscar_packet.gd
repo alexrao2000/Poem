@@ -220,6 +220,7 @@ func run():
  var field=Node3D.new();root.add_child(field)
  var scenery=Scenery.new();scenery.batching_enabled=false;scenery.landscape(field,game)
  verify_approaches(field,game,scenery)
+ verify_board_cliffs(field,game,scenery)
  var station=field.get_node("ReceivingStation")
  assert(Vector2(station.position.x,station.position.z).distance_to(Vector2(destination))<.5)
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
@@ -272,3 +273,43 @@ func verify_approaches(field: Node3D,game,scenery):
    assert(point.z<-6.15 and point.y<.75)
  arena.queue_free()
  print("PASS: four continuous Windscar approaches leave every playable square clear, the west track follows the exit and the arena scree clears the combat lane")
+
+func verify_board_cliffs(field: Node3D,game,scenery):
+ var cliff=field.get_node("WindscarCliffs")
+ var arrays=cliff.mesh.surface_get_arrays(0)
+ var points=arrays[Mesh.ARRAY_VERTEX]
+ var indices=arrays[Mesh.ARRAY_INDEX]
+ var counts={}
+ var board=game.board_size()
+ var bounds=Rect2i(Vector2i.ZERO,board)
+ var exterior=0
+ for index in range(0,indices.size(),3):
+  var center=(points[indices[index]]+points[indices[index+1]]+points[indices[index+2]])/3.0
+  var tile=Vector2i(floori(center.x+.5),floori(center.z+.5))
+  if not bounds.has_point(tile):
+   assert(game.terrain(tile.clamp(Vector2i.ZERO,board-Vector2i.ONE))=="#","Paths stay open beyond the battlefield")
+   exterior+=1
+   continue
+  assert(game.terrain(tile)=="#","Rock faces stay on blocked terrain")
+  counts[tile]=counts.get(tile,0)+1
+ var per_tile=2*scenery.PassEscarpment.CLIFF_DETAIL**2
+ assert(counts.values().all(func(count):return count==per_tile))
+ assert(exterior>0 and counts.size()>100 and points.size()<indices.size()/4)
+ for normal in arrays[Mesh.ARRAY_NORMAL]:assert(normal.y>.25 and normal.is_finite())
+ for point in points:
+  var edge=Vector2(point.x,point.z)+Vector2.ONE*.5
+  if not is_equal_approx(edge.x,roundf(edge.x)) and not is_equal_approx(edge.y,roundf(edge.y)):continue
+  var tile=Vector2i(floori(edge.x),floori(edge.y))
+  if game.terrain(tile)!="#":assert(point.y<0,"Walking edges meet the ground")
+ var before=game.save_data("battle").duplicate(true)
+ var winter=Rules.new(game.content)
+ assert(winter.restore_save(before)=="battle")
+ winter.turn=2;winter.trials.flags.forecast_snow=true
+ var winter_field=Node3D.new();root.add_child(winter_field)
+ scenery.landscape(winter_field,winter)
+ var snow_cliff=winter_field.get_node("WindscarCliffs")
+ assert(snow_cliff.mesh==cliff.mesh and snow_cliff.material_override!=cliff.material_override)
+ assert(snow_cliff.material_override.get_shader_parameter("frost_dusting"))
+ assert(game.save_data("battle")==before)
+ winter_field.queue_free()
+ print("PASS: continuous board cliffs on blocked tiles, shared vertices, clear walking edges and the same geometry under snow")
