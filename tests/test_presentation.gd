@@ -132,6 +132,7 @@ func run():
 	assert(app.screen=="dossier" and app.camera.projection==Camera3D.PROJECTION_ORTHOGONAL,"Gallery restores map camera")
 	await verify_starfall_exchange(app)
 	await verify_abbey_banner(app)
+	await verify_cinderford_standard(app)
 	await verify_aqueduct_exchange(app)
 	await verify_reddeep_fires(app)
 	await verify_crown_gate_exchange(app)
@@ -301,6 +302,48 @@ func verify_abbey_banner(app):
 		assert(field.phase>=transfer.returned and app.world.visible and not app.stage.visible)
 	assert(app.game.save_data("battle")==state and app.game.rng.state==rng)
 	print("PASS: Abbey banner preserves the same cloth phase through normal and skipped combat")
+
+func verify_cinderford_standard(app):
+	var prior=app.game
+	var draft=Draft.new();draft.load_second_watch_template()
+	var game=prior.get_script().new(draft.compile().content)
+	game.start_battle()
+	var ally=game.living("player")[0];var enemy=game.living("enemy")[0]
+	ally.x=6;ally.y=4;enemy.x=7;enemy.y=4
+	app.game=game;app.make_map();app.show_battle()
+	var field=app.world.get_node("FieldStandards/Standard_6_4")
+	var state=game.save_data("battle").duplicate(true);var rng=game.rng.state
+	for skip in [false,true]:
+		field.flag.seek_phase(6.0)
+		var phases={"entry":0.0,"returned":0.0,"skipped":false}
+		var entering=func():
+			if app.world.visible:return
+			var staged=app.stage.get_node("CinderfordArenaStandard")
+			assert(staged.get_meta("source_pole")==field.name and staged.claim=="player")
+			assert(staged.flag.cloth.mesh==field.flag.cloth.mesh and staged.flag.phase==field.flag.phase)
+			assert(absf(staged.position.x-35)>4.25 and is_equal_approx(staged.position.y,-.06))
+			phases.entry=staged.flag.phase
+		var returning=func():
+			if app.stage.visible or app.world.visible:return
+			var staged=app.stage.get_node("CinderfordArenaStandard")
+			assert(staged.flag.phase==field.flag.phase)
+			phases.returned=field.flag.phase
+		var request=func():
+			if skip and not phases.skipped and app.stage.visible and app.ui.has_node("CombatHUD"):
+				app.ui.get_node("CombatPlayback").request_skip()
+				phases.skipped=true
+		app.world.visibility_changed.connect(entering)
+		app.stage.visibility_changed.connect(returning)
+		process_frame.connect(request)
+		await app.cinematic(ally,enemy,[{"actor":ally.id,"target":enemy.id,"damage":1,"remaining":enemy.hp-1,"hit":true,"crit":false}],{ally.id:ally.hp,enemy.id:enemy.hp})
+		app.world.visibility_changed.disconnect(entering)
+		app.stage.visibility_changed.disconnect(returning)
+		process_frame.disconnect(request)
+		assert(phases.entry>6.0 and phases.returned>phases.entry and phases.skipped==skip)
+		assert(not app.stage.has_node("CinderfordArenaStandard"))
+	assert(game.save_data("battle")==state and game.rng.state==rng)
+	app.game=prior
+	print("PASS: the claimed Cinderford flag stays on the bridge bank and shares its cloth phase across normal and skipped close-ups")
 
 func verify_aqueduct_exchange(app):
 	app.game.chapter=7;app.game.start_battle();app.make_map();app.show_battle()

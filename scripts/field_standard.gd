@@ -1,12 +1,14 @@
 extends Node3D
 ## A pole behind the holder keeps the capture tile readable during movement.
 const WindCloth=preload("res://scripts/wind_cloth.gd")
+const Cinderford=preload("res://scripts/cinderford_stream.gd")
 const Colors=preload("res://scripts/world_map_battle.gd").STANDARD_COLORS
 const OFFSET=Vector3(.29,0,-.28)
 const STAFF=Color("624530")
 const BRASS=Color("deb06b")
 const LOWERED=.68
 const RAISED=1.44
+const CUTAWAY_RADIUS=2.65
 var flag: Node3D
 var band: MeshInstance3D
 var claim=""
@@ -42,6 +44,40 @@ static func refresh(world: Node3D,game,scenery,map_position: Callable,sight):
 	for child in poles.get_children():
 		if not active.has(str(child.name)):
 			poles.remove_child(child);child.queue_free()
+
+static func cinderford_cutaway(world: Node3D,stage: Node3D,scenery,center: Vector3,first: Vector2i,second: Vector2i,screen_direction: float,bridge: bool):
+	var poles=world.get_node_or_null("FieldStandards")
+	if poles==null:return
+	var midpoint=Vector2(first+second)*.5
+	var nearest: Node3D
+	var distance=CUTAWAY_RADIUS*CUTAWAY_RADIUS
+	for marker in poles.get_children():
+		if not marker.visible:continue
+		var gap=Vector2(marker.position.x,marker.position.z).distance_squared_to(midpoint)
+		if gap<distance:nearest=marker;distance=gap
+	if nearest==null:return
+	var axis=Vector2(second-first).normalized()*screen_direction
+	if axis.is_zero_approx():axis=Vector2.RIGHT
+	var offset=Vector2(nearest.position.x,nearest.position.z)-midpoint
+	var across=offset.dot(axis)
+	var x=clampf(across*2.2,-4.4,4.4)
+	var depth=-2.7-clampf(absf(offset.dot(axis.orthogonal()))*.5,0.0,1.05)
+	if bridge:x=(Cinderford.BRIDGE_HALF_CHANNEL+.58+.11*absf(x))*(-1.0 if across<0 else 1.0)
+	var copy=preload("res://scripts/field_standard.gd").new()
+	copy.name="CinderfordArenaStandard";stage.add_child(copy)
+	copy.position=center+Vector3(x,-.06 if bridge else 0.0,depth)
+	copy.set_meta("source_pole",nearest.name)
+	copy.build(scenery,nearest.flag.phase,false)
+	copy.set_claim(nearest.claim,scenery,false)
+	copy.flag.position.y=nearest.flag.position.y
+	copy.flag.scale.x=nearest.flag.scale.x
+
+static func return_cutaway(stage: Node3D,world: Node3D):
+	var copy=stage.get_node_or_null("CinderfordArenaStandard")
+	var poles=world.get_node_or_null("FieldStandards")
+	if copy==null or poles==null:return
+	var field=poles.get_node_or_null(NodePath(copy.get_meta("source_pole")))
+	if field!=null:field.flag.seek_phase(copy.flag.phase)
 
 func build(scenery,phase: float,council: bool):
 	if council:scenery.block(self,Vector3(0,.034,0),Vector3(.25,.068,.22),Color("948f81"))

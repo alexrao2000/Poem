@@ -5805,7 +5805,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting,arena_context.get("harbor_mist",false))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(FieldAudio.location_track(arena_context))
-	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
+	var arena_center=Vector3(35,0,0)
+	scenery.battle_landscape(stage,arena_center,arena_context)
+	if arena_context.get("cinderford_valley",false) and arena_context.terrain!="~":
+		FieldStandard.cinderford_cutaway(world,stage,scenery,arena_center,game.pos(a),game.pos(b),opening_direction,arena_context.terrain=="=")
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
 	world.hide();pieces.hide();markers.hide()
 	if not solo_art.is_empty():
@@ -6395,6 +6398,7 @@ func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionar
 	veil.show()
 	if not held_return:await veil.conceal(.12,false).finished
 	scenery.transfer_environment_motion(stage,world,arena_context.environment)
+	FieldStandard.return_cutaway(stage,world)
 	stage.visible=false
 	# Release transient effects before suspending their clocks, including trails
 	# interrupted by Skip. The next encounter rebuilds its scenery regardless.

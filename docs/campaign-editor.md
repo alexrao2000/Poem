@@ -206,7 +206,7 @@ Place up to twelve deployment tiles per battle. The war council and section rall
 
 For a seize battle, use Extra standard in Battle to add more objectives. Win by holding every standard at once with standing allies. Right-click or press Backspace to remove an extra standard. The Battle grid, Positions screen, and war table show all required tiles. During battle, the objective shows how many are held. Press **G** to locate a single standard or cycle through several. Check campaign flags standards cut off from deployment.
 
-On the tactical field, the flag rises and changes color when a company takes the square. The neutral flag hangs lower. Fog hides the flag where the company has no current sight.
+On the tactical field, the flag rises and changes color when a company takes the square. The neutral flag hangs lower. Fog hides the flag where the company has no current sight. At Cinderford, the nearest flag in sight can appear beside the fighters in a close-up. At the bridge, its pole stays on the bank and the cloth carries its motion through the cut and back.
 
 In a commander battle, **Find commander [G]** jumps to a commander in sight and cycles through them when more than one is visible. The field chart marks the same positions. A commander hidden by fog keeps their position concealed until scouted.
 
