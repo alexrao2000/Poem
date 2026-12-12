@@ -982,8 +982,11 @@ func check_unbound_cover():
  assert(clasp.get_meta("scouting_tile")==goal and absf(clasp.position.x-goal.x)<.2 and clasp.position.z<goal.y)
  Book.refresh_sites(cover,resumed,{goal:true})
  assert(clasp.visible and clasp.has_node("ClaspAssembly/EngravedTongue/StampedBookbinderMark"))
+ var closed_page=clasp.get_node("ClaspPages/PaperSlip1").transform
  Book.set_clasp_open(cover,true)
  assert(is_equal_approx(clasp.get_node("ClaspAssembly/EngravedTongue").rotation.x,Book.CLASP_OPEN))
+ var open_page=clasp.get_node("ClaspPages/PaperSlip1").transform
+ assert(open_page.origin.z>closed_page.origin.z+.9)
  cover.free()
  for direction in [-1.0,1.0]:
   var court=Node3D.new();root.add_child(court)
@@ -995,12 +998,19 @@ func check_unbound_cover():
   assert(signf(stronghold.position.x)==direction)
   scenery.batcher.combine(court)
   var tongue=stronghold.get_node("BinderClasp/ClaspAssembly/EngravedTongue")
+  var pages=stronghold.get_node("BinderClasp/ClaspPages")
+  var slip=pages.get_node("PaperSlip1")
+  assert(pages.get_child_count()==3 and slip.has_node("WrittenNames") and slip.transform.is_equal_approx(closed_page))
   assert(tongue.has_node("StampedBookbinderMark") and is_equal_approx(tongue.rotation.x,Book.CLASP_CLOSED))
   var unfasten=Book.set_clasp_open(court,true,.48)
   unfasten.pause()
   assert(unfasten.custom_step(.24) and tongue.rotation.x<Book.CLASP_CLOSED)
+  assert(slip.position.y>closed_page.origin.y+.16,"The page rises before settling outside the catch")
   unfasten.custom_step(.30)
   assert(is_equal_approx(tongue.rotation.x,Book.CLASP_OPEN))
+  assert(slip.transform.is_equal_approx(open_page))
+  Book.set_clasp_open(court,false)
+  assert(slip.transform.is_equal_approx(closed_page))
   court.free()
  var first={"x":16,"y":7};var second={"x":20,"y":7}
  var lit=scenery.combat_context(resumed,first,second).ink_crossing

@@ -574,18 +574,56 @@ static func clasp(scenery,parent: Node3D,at: Vector3,extent: float) -> Node3D:
   var bud=motif+Vector3(side*.30,0,0)
   triangle(engraving,bud+Vector3(0,0,-.070),bud+Vector3(side*.027,0,.047),bud+Vector3(-side*.051,0,.039),edge)
  ink_mesh(scenery,tongue,engraving,"StampedBookbinderMark")
+ clasp_pages(scenery,fixture)
  return fixture
+
+static func clasp_pages(scenery,fixture: Node3D):
+ var pages=Node3D.new();pages.name="ClaspPages";pages.set_meta("dynamic",true);fixture.add_child(pages)
+ for index in 3:
+  var slip=Node3D.new();slip.name="PaperSlip%d"%index;pages.add_child(slip)
+  var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
+  var width=.095+index*.02
+  var tip=.32+index*.043
+  var ivory=Color("f3d8ac").darkened(index*.047)
+  var left=Vector3(-width,0,-.27);var right=Vector3(width,0,-.25)
+  var edge_left=Vector3(-width,.027,.17);var edge_right=Vector3(width,.024,.145)
+  triangle(paper,left,right,edge_right,ivory);triangle(paper,left,edge_right,edge_left,ivory)
+  var curl=Vector3(-width+.025,.105,tip)
+  triangle(paper,edge_left,edge_right,curl,ivory.lightened(.18))
+  triangle(paper,edge_right,Vector3(width-.026,.077,tip-.018),curl,ivory.lightened(.11))
+  for row in 4:
+   var z=-.18+row*.075
+   var y=lerpf(.003,.029,(z+.27)/.44)
+   quad(paper,Vector3(-.009,y,z),Vector2(width*(.68-.10*((index+row)%3)),.010),INK.lightened(.23))
+  ink_mesh(scenery,slip,paper,"WrittenNames")
+ place_clasp_pages(0.0,pages)
+
+static func place_clasp_pages(progress: float,pages: Node3D):
+ pages.set_meta("opening",progress)
+ for index in pages.get_child_count():
+  var slip=pages.get_child(index) as Node3D
+  var side=float(index-1)
+  var start=Vector3(side*.24,.392-index*.019,.19+index*.079)
+  var finish=Vector3(side*(.74+index*.09),.041,1.05+(.30 if index==1 else 0.0))
+  var slide=smoothstep(index*.085,1.0,progress)
+  var lift=sin(PI*slide)
+  slip.position=start.lerp(finish,slide)+Vector3.UP*(.39+index*.06)*lift
+  slip.rotation=Vector3(lerpf(.21,.015,slide)-lift*.60,lerpf(side*.26,side*.83+.27,slide),side*lift*.39)
 
 static func set_clasp_open(parent: Node3D,opened: bool,duration=0.0) -> Tween:
  var fastener=parent.find_child("BinderClasp",true,false)
  if fastener==null:return null
  var tongue=fastener.get_node("ClaspAssembly/EngravedTongue")
+ var pages=fastener.get_node("ClaspPages")
  var angle=CLASP_OPEN if opened else CLASP_CLOSED
+ var release=1.0 if opened else 0.0
  if duration<=0.0:
   tongue.rotation.x=angle
+  place_clasp_pages(release,pages)
   return null
  var motion=tongue.create_tween()
  motion.tween_property(tongue,"rotation:x",angle,duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+ motion.parallel().tween_method(place_clasp_pages.bind(pages),float(pages.get_meta("opening")),release,duration)
  return motion
 
 static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
