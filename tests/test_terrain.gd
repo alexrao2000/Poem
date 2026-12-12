@@ -559,6 +559,16 @@ func verify_pass_beacons(parent: Node3D,slope: MeshInstance3D) -> Array:
   assert(is_equal_approx(beacon.position.y,PassEscarpment.height_at(slope,beacon.position)))
   var foundation=beacon.get_node("BeaconFooting")
   var base=foundation.global_transform*foundation.mesh.get_aabb()
+  var masonry=beacon.get_node("CairnMasonry")
+  var courses=masonry.mesh.get_aabb()
+  assert(courses.position.y<0 and courses.end.y>.72 and courses.end.x>.52)
+  assert(masonry.material_override.get_shader_parameter("ravine_weathering"))
+  var faces=masonry.mesh.surface_get_arrays(0)
+  for index in faces[Mesh.ARRAY_VERTEX].size():
+   var stone: Vector3=faces[Mesh.ARRAY_VERTEX][index]
+   assert(faces[Mesh.ARRAY_NORMAL][index].dot(Vector3(stone.x,0,stone.z))>0)
+  assert(beacon.has_node("BrazierLip") and beacon.find_children("BrazierStrap*","MeshInstance3D",false,false).size()==4)
+  assert(beacon.find_children("BrazierFuel*","MeshInstance3D",false,false).size()==2)
   for offset in [Vector3.ZERO,Vector3.LEFT*.25,Vector3.RIGHT*.25,Vector3.FORWARD*.25,Vector3.BACK*.25]:
    var point=beacon.to_global(offset)
    var y=PassEscarpment.height_at(slope,point)
@@ -573,6 +583,7 @@ func verify_pass_beacons(parent: Node3D,slope: MeshInstance3D) -> Array:
   var flame=beacon.get_node("BeaconFlame")
   flame.set_process(false)
   assert(is_equal_approx(flame.position.y,.92))
+  assert(flame.get_node("FlameTongues").material_override.vertex_color_use_as_albedo)
   for tongue in flame.get_children():
    assert(tongue.material_override.emission_enabled and tongue.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
    var bounds=(flame.transform*tongue.transform)*tongue.mesh.get_aabb()

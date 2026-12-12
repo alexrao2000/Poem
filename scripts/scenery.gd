@@ -22,6 +22,7 @@ const HarborCoast=preload("res://scripts/harbor_coast.gd")
 const HarborGulls=preload("res://scripts/harbor_gulls.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
 const PassEscarpment=preload("res://scripts/pass_escarpment.gd")
+const PassBeaconDetails=preload("res://scripts/pass_beacon_details.gd")
 const RuinedColumns=preload("res://scripts/ruined_columns.gd")
 const SanctuaryPlinth=preload("res://scripts/sanctuary_plinth.gd")
 const TrailLanterns=preload("res://scripts/trail_lanterns.gd")
@@ -754,7 +755,7 @@ func landscape(parent,game):
   var slope=PassEscarpment.build(parent,Vector3((board.x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77),beacon_ridge)
   if beacon_ridge:slope.material_override=basalt
   elif approach:slope.material_override=PassEscarpment.slate_finish(atlas,game.Snow.active(game))
-  pass_beacons(parent,slope,false)
+  pass_beacons(parent,slope,false,approach and game.Snow.active(game))
   PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),slope.material_override)
   if approach:
    PassEscarpment.add_approaches(parent,board,game.objective_position().y,ground_paint)
@@ -2014,7 +2015,7 @@ func battle_landscape(parent,center,context={}):
     slope.mesh=PassEscarpment.weathered_courses()
     slope.material_override=PassEscarpment.cliff_finish(atlas,true)
    elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas)
-   pass_beacons(parent,slope,true)
+   pass_beacons(parent,slope,true,windscar_frost)
    var station=context.get("night_signal",{})
    var shelter=Vector3.INF
    if not station.is_empty():
@@ -2071,12 +2072,13 @@ func add_arena_drift(parent: Node3D,center: Vector3,theme: String,context: Dicti
   Vector3(28,4,14),true,context.get("chapter",0),context.get("downpour",false))
  return atmosphere
 
-func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool):
- var flame_paint=materials.get("pass_beacon_flame") as StandardMaterial3D
- if flame_paint==null:
-  flame_paint=StandardMaterial3D.new();flame_paint.albedo_color=Color("e17838")
-  flame_paint.emission_enabled=true;flame_paint.emission=Color("f0a150")
-  materials["pass_beacon_flame"]=flame_paint
+func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool,frost: bool):
+ var ember_paint=materials.get("pass_beacon_ember") as StandardMaterial3D
+ if ember_paint==null:
+  ember_paint=StandardMaterial3D.new();ember_paint.albedo_color=Color("ab492d")
+  ember_paint.emission_enabled=true;ember_paint.emission=Color("e17838")
+  ember_paint.emission_energy_multiplier=.52
+  materials["pass_beacon_ember"]=ember_paint
  for name in PASS_BEACON_SITES:
   var sites=PASS_BEACON_SITES[name]
   var offset=sites.arena if arena else sites.field
@@ -2089,15 +2091,16 @@ func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool):
   cylinder(beacon,Vector3(0,.773,0),.19,.32,Color("4a4b45"),.46).name="BeaconBowl"
   cylinder(beacon,Vector3(0,.86,0),.105,.47,Color("9a8160"),.47).name="BeaconRim"
   cylinder(beacon,Vector3(0,.917,0),.043,.32,Color("623a2e")).name="BeaconCoal"
+  PassBeaconDetails.add_to(self,beacon,frost)
   var flame=preload("res://scripts/beacon_flame.gd").new()
   flame.name="BeaconFlame";flame.position=Vector3(0,.92,0);beacon.add_child(flame,true)
   flame.seek_phase(sites.arena.x)
-  var tongue=cylinder(flame,Vector3(0,.235,0),.52,.20,Color.WHITE,.012)
-  tongue.rotation.z=.18;tongue.material_override=flame_paint
-  tongue.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  var edge=cylinder(flame,Vector3(-.13,.14,0),.31,.125,Color.WHITE,.01)
-  edge.rotation.z=-.23;edge.material_override=flame_paint
-  edge.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var tongues=mesh(flame,HearthFire.shape(),Vector3.ZERO,Vector3(1.35,1.42,1.32),HearthFire.paint())
+  tongues.name="FlameTongues"
+  tongues.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var ember=cylinder(flame,Vector3(0,.015,0),.060,.166,Color.WHITE,.121)
+  ember.name="EmberCore";ember.material_override=ember_paint
+  ember.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func village_mill_site(houses: Array) -> Vector3:
  for site in [MILL_ARENA_SITE,MILL_ALTERNATE_SITE]:

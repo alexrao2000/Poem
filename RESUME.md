@@ -2,6 +2,10 @@
 
 ## Active checkpoint · 2026-12-11
 
+Use feature branches in the existing Poem checkout.
+
+- **Refit the pass braziers.** The ridge signals have staggered stone courses, a forged rim, charred fuel, and layered orange flame. Snow catches the raised stones. The flame stays in step through the map-to-combat transition. [Compare one cairn in the same exchange](build/review/windscar-signal-cairns/signal-cairn-before-and-after.jpg) or [watch the fight](build/review/windscar-signal-cairns/fight-by-the-cairn.mp4).
+
 - **Carry Windscar’s shale into the snowy arena.** The close-up ridge uses the tactical cliffs’ slate finish, with exposed seams and lighter snow on the high faces. The beacons and trees still sit on the same ridge geometry. [Compare the ridge during the counterattack](build/review/windscar-arena-slate/slate-in-the-arena.jpg) or [watch Lyra close in](build/review/windscar-arena-slate/rock-under-snow.mp4).
 
 - **Preview enemy sight while authoring a map.** In **Battle → Go to map grid**, choose **Enemy sight** to mark the opening enemy formation’s coverage. Change **Weather on turn** to compare the clear and rainy positions without changing the draft. [Open the Greywood draft](build/review/enemy-sight-preview/greywood-sight.campaign.json), [compare turns one and two](build/review/enemy-sight-preview/greywood-clear-and-rain.jpg), or [see the compact editor](build/review/enemy-sight-preview/compact-sight.png).
