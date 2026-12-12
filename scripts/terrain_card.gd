@@ -304,7 +304,10 @@ func inspect(game,point: Vector2i,selected=null):
  var bells=events.filter(func(site):return site.has("siege"))
  if not bells.is_empty():
   var site=bells[0]
-  dialogue.text="%s · %d/%d charges · range 3–6"%[site.siege.name,game.Bells.remaining(game,site),site.siege.charges]
+  var reach=game.Bells.range_for(site)
+  var supply="bolts" if game.Bells.is_windlass(site) else "charges"
+  dialogue.text="%s · %d/%d %s · range %d–%d"%[site.siege.name,game.Bells.remaining(game,site),site.siege.charges,supply,reach.x,reach.y]
+  if game.Bells.is_windlass(site):dialogue.text+="\nBow wielder required"
  var barriers=events.filter(func(site):return site.has("barrier"))
  if not barriers.is_empty():
   var site=barriers[0]

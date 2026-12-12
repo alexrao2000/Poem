@@ -26,12 +26,15 @@ func threatened_tiles(game,unit: Dictionary,occupants_override=null) -> Dictiona
  var moves={game.pos(unit):0} if anchored(game,unit) else game.reachable(unit,occupants)
  var water=game.Flight.water_targets(game)
  var steps=[] if unit.weapon=="staff" else _attack_offsets(game,unit)
- var stations=game.Bells.active(game).map(game.Bells.point)
+ var stations={}
+ for site in game.Bells.crew_stations(game,unit):
+  var distance=game.Bells.range_for(site)
+  stations[game.Bells.point(site)]=ActionRange.offsets(distance.x,distance.y,distance.y)
  for p in moves:
   var occupied=occupants.get(p)
   if occupied!=null and occupied.id!=unit.id:continue
   var reach=steps
-  if p in stations:reach=steps+Array(ActionRange.offsets(game.Bells.MIN_RANGE,game.Bells.MAX_RANGE,game.Bells.MAX_RANGE))
+  if p in stations:reach=steps+Array(stations[p])
   for step in reach:
    var target=p+step
    var terrain=game.terrain(target)

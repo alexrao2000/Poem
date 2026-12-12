@@ -1548,6 +1548,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("9f17cfe61331f98cd635707a9004531ab3fe65413cd5f9d891fcd042a28cc75b")
 		roads_between_template.content.prior_charter_signatures.push_front("05dcdd7900300e0e9b2e2d7cab7178a6030827c960d90c27163a4e2825f936d6")
 		roads_between_template.content.prior_charter_signatures.push_front("03b5bbabaaef433081ec966378f4b799255ab9db619b6bd34fb44be8f4cea6d6")
+		roads_between_template.content.prior_charter_signatures.push_front("ba916c8b490ba629480de16d0e84b60d8ee7b2c4b067a6678dca211bea202574")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2752,7 +2753,7 @@ func update_side(presentation_sight=null):
 				var art=tactics.hostile_staff_art(game,selected)
 				var range_note="Red: possible attacks after moving. Other units can block the route."
 				if selected.weapon=="staff":
-					range_note="Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Heals nearby enemies."
+					range_note="Can crew a siege bell. Red tiles include its reach." if not game.Bells.crew_stations(game,selected).is_empty() else "Heals nearby enemies."
 					if not art.is_empty():range_note="%s · range %d. Blue seals show where it can reach after moving."%[art,game.Conditions.RANGES[art]]
 				label_in(side,range_note,16)
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
@@ -3012,8 +3013,7 @@ func update_side(presentation_sight=null):
 				blot.tooltip_text=problem if not problem.is_empty() else "Spend one action to close the road to both armies."
 			var siege=game.Bells.station(game,selected)
 			if not siege.is_empty():
-				var charges=game.Bells.remaining(game,siege)
-				button_in(side,"%s · %d charge%s"%[siege.siege.name,charges,"" if charges==1 else "s"],show_siege_bell.bind(siege),busy or game.Bells.targets(game,selected,siege).is_empty())
+				button_in(side,"%s · %s"%[siege.siege.name,siege_supply_text(siege)],show_siege_bell.bind(siege),busy or game.Bells.targets(game,selected,siege).is_empty())
 			for site in game.Barriers.targets(game,selected):
 				var left=game.Barriers.remaining(game,site)
 				var after=maxi(0,left-game.Barriers.power(selected))
@@ -4319,20 +4319,26 @@ func present_ink_erasure(site: Dictionary,reverse: bool):
 	skip_combat=false
 	rebuild_terrain_map(true)
 
+func siege_supply_text(site: Dictionary) -> String:
+	var remaining=game.Bells.remaining(game,site)
+	var supply="bolt" if game.Bells.is_windlass(site) else "charge"
+	return "%d %s%s"%[remaining,supply,"" if remaining==1 else "s"]
+
 func show_siege_bell(site: Dictionary):
 	if busy or selected==null or game.Bells.station(game,selected)!=site:return
 	screen="siege_bell";reset_ui()
 	var foes=game.Bells.targets(game,selected,site)
-	var charges=game.Bells.remaining(game,site)
+	var reach=game.Bells.range_for(site)
+	var windlass=game.Bells.is_windlass(site)
 	var frame=menu_panel(700,false,minf(460,162+foes.size()*52));var list=scrolling_column(frame)
 	label_in(list,site.siege.name,32,GOLD)
-	label_in(list,"%d charge%s · range %d–%d · no counter"%[charges,"" if charges==1 else "s",game.Bells.MIN_RANGE,game.Bells.MAX_RANGE],19)
+	label_in(list,"%s · range %d–%d · no counter"%[siege_supply_text(site),reach.x,reach.y],19)
 	for foe in foes:
-		var damage=game.Bells.damage(game,foe)
+		var damage=game.Bells.damage(game,foe,site)
 		var result="Partner guard" if damage==0 else "HP %d → %d"%[foe.hp,foe.hp-damage]
 		var reserve=game.commander_reserve(foe)
 		if damage>=foe.hp and reserve>0:result="HP %d → %d with reserve"%[foe.hp,reserve]
-		button_in(list,"Ring for %s · %s"%[foe.name,result],fire_siege_bell.bind(foe))
+		button_in(list,"%s %s · %s"%["Fire at" if windlass else "Ring for",foe.name,result],fire_siege_bell.bind(foe))
 	button_in(frame,"Return to battle",show_battle)
 
 func fire_siege_bell(foe: Dictionary):
@@ -4347,7 +4353,8 @@ func fire_siege_bell(foe: Dictionary):
 	busy=false;finish_action()
 
 func present_siege_bell(events: Array):
-	play_sfx("tide-bell");await map_combat_feedback(events)
+	if events[0].get("emplacement_kind","")!=game.Bells.WINDLASS:play_sfx("tide-bell")
+	await map_combat_feedback(events)
 	if not events[0].first_ring:return
 	var site=game.info().site_scenes.filter(func(entry):return entry.id==events[0].bell_id)[0]
 	if site.lines.is_empty():return
@@ -10019,11 +10026,18 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if victim!=null and not attackers.is_empty() and not event.hit:
 			reaction=victim.evade_from(game.pos(attackers[0]),game.pos(unit))
 		var flight: Tween
+		var windlass=event.get("emplacement_kind","")==game.Bells.WINDLASS
 		if actor!=null and contact_actor!=null and not attackers.is_empty():
 			var attacker=attackers[0]
 			if event.has("emplacement"):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_contact_point(actor),map_contact_point(contact_actor),"magic","gale")
+				if windlass:
+					play_sfx("release_bow")
+					var fixture=world.get_node_or_null("WatchWindlass_"+event.bell_id)
+					var release=fixture.global_position+Vector3(0,.58,0) if fixture!=null else map_contact_point(actor)
+					flight=shot.fly(release,map_contact_point(contact_actor),"bow")
+					flight.set_speed_scale(.64)
+				else:flight=shot.fly(map_contact_point(actor),map_contact_point(contact_actor),"magic","gale")
 			elif event.has("edge_spell") or attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
 				var spell=combat_spell_visual(attacker,event)
@@ -10034,7 +10048,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if contact_actor!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
 			var spell=combat_spell_visual(attackers[0],event) if not attackers.is_empty() else ""
-			contact.contact(map_contact_point(contact_actor),camera,event,"gale" if event.has("emplacement") else spell)
+			contact.contact(map_contact_point(contact_actor),camera,event,"gale" if event.has("emplacement") and not windlass else spell)
 		if not covering.is_empty() and contact_actor!=null:
 			contact_actor.hp_ratio=float(event.guard_hp)/covering.max_hp;contact_actor.refresh_health()
 		if victim!=null:

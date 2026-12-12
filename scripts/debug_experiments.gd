@@ -246,6 +246,7 @@ const SETUPS=[
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"scribe_stretcher_plank","title":"The width of the litter","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Meret and Linnet stand together at Scribe’s Close. Only the ally who starts the conversation spends their action.","steps":"Select Meret and choose Talk to Linnet. Previewing or locating the pair spends nothing. Advance the chronicle to see the plank at Mill Gate, or recall the phase to compare leaving the conversation unheard."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
+ {"id":"beacon_windlass","title":"One bolt on the north rail","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells","durability","tactical_rewind"],"rules":"Tem is beside the North rail windlass. One bolt can reach as far as the High path watcher or Picket Chief Linn, eight tiles away.","steps":"Move Tem one tile east. Open North rail windlass and compare the forecasts before spending the bolt. Use Phase recall to try the other shot."},
  {"id":"beacon_runa","title":"Runa’s two roads","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Runa is on the charcoal road. Her map can open a crossing at the abbey if she reaches the kiln. From the nearer stone byre she can warn the ferryman and delay the Ward’s runner.","steps":"Select Tem beside Runa and choose Guide to the stone byre, or cover the road east to the kiln. Runa walks one tile each enemy phase. Use Phase recall after guiding her to compare the two routes."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
  {"id":"beacon_long_sight","title":"A shot from the bend","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","long_sight","durability","tactical_rewind"],"rules":"Tem is a Sharpshooter. The Ladder lookout stands four tiles east, in sight and beyond Tem’s usual longbow range.","steps":"Hold position and select the lookout for a Long sight shot at −20 Hit. Move Tem one tile east to compare a more accurate shot that the lookout can answer."},
@@ -997,6 +998,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
   if not RUNA_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="runa_wickkeeper" and site.get("escort",{}).has("refuge")):return false
+ if id=="beacon_windlass":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="West Beacon" or level.deployment<3:return false
+  if not ["lyra","ivo","recruit_tem"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="north_rail_windlass" and game.Bells.is_windlass(site) and game.Bells.point(site)==Vector2i(5,4)):return false
  if id=="beacon_long_sight":
   var level=game.content.chapters[setup.chapter]
   if level.place!="West Beacon" or level.deployment<4 or level.map.size()!=25 or level.map[0].length()!=37:return false
@@ -1630,6 +1636,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
  if id=="beacon_runa":game.deployed.assign(RUNA_COMPANY.keys())
+ if id=="beacon_windlass":game.deployed=["lyra","ivo","recruit_tem"]
  if id=="beacon_long_sight":
   game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
   var ranger=game.roster.filter(func(unit):return unit.id=="recruit_tem")[0]
@@ -2795,6 +2802,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=RUNA_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
   game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
+ elif id=="beacon_windlass":
+  var placements={"lyra":Vector2i(4,5),"ivo":Vector2i(3,4),"recruit_tem":Vector2i(4,4)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
  elif id=="beacon_long_sight":
   var placements={"lyra":Vector2i(24,12),"ivo":Vector2i(28,12),"recruit_sable":Vector2i(29,12),"recruit_tem":Vector2i(30,13)}

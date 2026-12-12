@@ -2623,7 +2623,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(position))
  var ink=layout.get("field_setting","")=="storybook"
  var command="Paint while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
- heading(panel,command if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
+ if scene.has("siege"):command="The dialogue plays the first time either army fires."
+ elif not scene.has("floodgate"):command="Triggers when a standing ally finishes an action on the tile."
+ heading(panel,command,15)
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
    if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")
@@ -2870,15 +2872,22 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    turn.name="EditorSupplyRaidTurn";field_label(panel,"Earliest enemy phase",turn)
  if layout.presentation!="valley_table":add_armory_controls(panel,layout,scene)
  if layout.presentation!="valley_table":
-  var siege=CheckButton.new();siege.name="EditorSiegeBell";siege.text="Place a siege bell"
+  var siege=CheckButton.new();siege.name="EditorSiegeBell";siege.text="Place a siege station"
   siege.button_pressed=scene.has("siege");panel.add_child(siege)
   siege.toggled.connect(func(enabled):
    if enabled:scene.siege={"name":"Tide bell","charges":2}
    else:scene.erase("siege")
    build_tile_dialogue(panel,layout);changed())
   if scene.has("siege"):
-   field_label(panel,"Bell name",line_edit(scene.siege.name,"Name on the map",40,func(value):scene.siege.name=value;changed()))
-   field_label(panel,"Charges",spin(scene.siege.charges,1,5,func(value):scene.siege.charges=int(value);changed()))
+   var windlass=Draft.Rules.Bells.is_windlass(scene)
+   var station_kind=choice(["Tide bell","Windlass"],"Windlass" if windlass else "Tide bell",func(value):
+    if value=="Windlass":scene.siege.kind=Draft.Rules.Bells.WINDLASS
+    else:scene.siege.erase("kind")
+    if scene.siege.name in ["Tide bell","Windlass"]:scene.siege.name=value
+    build_tile_dialogue(panel,layout);changed())
+   station_kind.name="EditorSiegeKind";field_label(panel,"Station type",station_kind)
+   field_label(panel,"Station name",line_edit(scene.siege.name,"Name on the map",40,func(value):scene.siege.name=value;changed()))
+   field_label(panel,"Bolts" if windlass else "Charges",spin(scene.siege.charges,1,5,func(value):scene.siege.charges=int(value);changed()))
   var wall=CheckButton.new();wall.name="EditorBreakableWall";wall.text="Place a breakable structure"
   wall.button_pressed=scene.has("barrier");panel.add_child(wall)
   wall.toggled.connect(func(enabled):

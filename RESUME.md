@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Fire one bolt from West Beacon’s north rail.** In Debug, choose **One bolt on the north rail**. Move Tem onto the station and compare targets four to eight tiles away. Bow wielders on either side can fire it. The campaign editor can place a windlass or tide bell. I imported an earlier West Beacon save, hit the watcher for 8 HP in the browser, and used Phase Recall to restore the bolt. Six siege, campaign, Debug, and editor suites passed, including a separate check for changing station type. [See the forecast and hit](build/review/watch-windlass/one-bolt-on-the-north-rail.jpg).
+
 - **Capture individual combat poses by default.** The native review script saves one 960 × 600 JPEG per distinct phase. `--frames` preserves the 24 fps output for timing and editing. The headless encoding check wrote an 85,446-byte compact frame where the full-size frame used 183,249 bytes. [Review commands](docs/combat-review.md).
 
 - **Follow Windscar’s winter road onto the atlas.** Three copper stakes stand five tiles apart beside the guides’ camp. Leaving a copy of the order there lets Oren recognize the winter road when the chart rises in Chapter 12. The guide adds that road to the charter copies in Chapter 26. I imported pre-change Windscar and Chapter 12 saves, visited the camp, and reached the war council after the callback in the browser. Five Windscar, story, atlas, save, and editor suites passed. [Compare Oren’s two scenes](build/review/windscar-survey-rubbing/the-winter-road.jpg).

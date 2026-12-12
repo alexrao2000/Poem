@@ -2,6 +2,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -38,6 +39,7 @@ func run():
  game.start_battle();assert(game.Bells.remaining(game,station)==2)
  check_commander_reserve(edition.content)
  check_tactics(game,station)
+ check_windlass(edition.content)
  await check_preview(edition.content)
  print("PASS: two shared siege charges, crew control for both armies, legal ranges, guarded and forecast damage, casualties, AI move and ring, save and story continuity, editor and map fixture")
  quit()
@@ -71,6 +73,45 @@ func check_tactics(game,site):
  assert(hits.size()==1 and hits[0].remaining==0 and game.DeathDoor.downed(ally) and foe.acted)
  game.bell_uses[site.id]=2;assert(not ai.threatened_tiles(game,foe).has(Vector2i(5,4)))
 
+func check_windlass(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"beacon_windlass",Rules.DEFAULT_COMBAT_SEED))
+ var site=game.Bells.active(game)[0]
+ assert(game.Bells.is_windlass(site) and game.Bells.range_for(site)==Vector2i(4,8))
+ var tile=game.Bells.point(site)
+ var tem=game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
+ var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var watcher=game.living("enemy").filter(func(unit):return unit.name=="High path watcher")[0]
+ assert(game.Bells.crew_stations(game,lyra).is_empty() and game.Bells.targets(game,lyra,site).is_empty())
+ assert(game.move_unit(tem,tile) and game.Bells.station(game,tem)==site)
+ for distance in [3,4,8,9]:
+  var enemy_probe=watcher.duplicate(true);enemy_probe.x=tile.x+distance;enemy_probe.y=tile.y
+  assert(game.Bells.reaches(game,site,enemy_probe)==(distance in [4,8]))
+ assert(watcher in game.Bells.targets(game,tem,site))
+ assert(game.Bells.damage(game,watcher,site)==19-game.combat_defense(watcher,false)-game.defensive_terrain(watcher,game.pos(watcher)).cover)
+ var wear=game.Wear.remaining(game,tem,game.item_for(tem))
+ var hit=game.Bells.fire(game,tem,watcher)
+ assert(hit.size()==1 and hit[0].emplacement_kind==game.Bells.WINDLASS and hit[0].first_ring)
+ assert(tem.acted and game.Wear.remaining(game,tem,game.item_for(tem))==wear and game.Bells.remaining(game,site)==0)
+ var saved=Rules.new(content)
+ assert(saved.import_code(game.export_code("battle"))=="battle" and saved.Bells.active(saved).is_empty())
+ assert(saved.rewind.use(saved) and saved.Bells.remaining(saved,site)==1)
+ assert(saved.site_scene_token(site) not in saved.story_seen)
+
+ assert(Debug.start(game,"beacon_windlass",Rules.DEFAULT_COMBAT_SEED))
+ watcher=game.living("enemy").filter(func(unit):return unit.name=="High path watcher")[0]
+ lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ game.units=[watcher,lyra];game.phase="enemy"
+ watcher.x=4;watcher.y=4;watcher.ai="pursue";watcher.move=1
+ lyra.x=12;lyra.y=5;lyra.hp=1
+ var tactics=Tactics.new()
+ assert(tactics.threatened_tiles(game,watcher).has(game.pos(lyra)))
+ var order=tactics.plan(game,watcher)
+ assert(order.action=="siege" and order.position==tile)
+ assert(tactics.apply_plan(game,watcher,order)[0].emplacement_kind==game.Bells.WINDLASS)
+ assert(not tactics.threatened_tiles(game,watcher).has(game.pos(lyra)))
+ print("PASS: West Beacon windlass checks bow crew, four-to-eight-tile reach, physical damage, shared bolt, enemy plan, save and recall")
+
 func check_preview(content):
  var app=load("res://main.tscn").instantiate();app.settings_path="";root.add_child(app);await process_frame
  app.game=Rules.new(content);app.game.chapter=17;app.game.trials.flags.siege_bells=true
@@ -81,4 +122,24 @@ func check_preview(content):
  assert(open.size()==1 and not open[0].disabled);open[0].pressed.emit()
  assert(app.screen=="siege_bell" and app.ui.find_children("*","Button",true,false).any(func(b):return b.text.begins_with("Ring for ")))
  assert(app.sfx_streams["tide-bell"].get_length()>1)
+ assert(Debug.start(app.game,"beacon_windlass",Rules.DEFAULT_COMBAT_SEED))
+ app.selected=app.game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
+ assert(app.game.move_unit(app.selected,Vector2i(5,4)))
+ app.make_map();app.show_battle()
+ assert(app.world.has_node("WatchWindlass_north_rail_windlass/BoltGuide") and app.markers.has_node("SiegeTargets"))
+ var windlass=app.side.find_children("*","Button",true,false).filter(func(b):return b.text=="North rail windlass · 1 bolt")
+ assert(windlass.size()==1 and not windlass[0].disabled);windlass[0].pressed.emit()
+ assert(app.screen=="siege_bell" and app.ui.find_children("*","Button",true,false).any(func(b):return b.text.begins_with("Fire at High path watcher")))
+ app.campaign_draft=Draft.new();app.campaign_draft.load_roads_between_template()
+ app.campaign_editor_chapter=app.campaign_draft.index_for("beacon")
+ app.show_campaign_editor("title");await process_frame
+ var editor=app.campaign_editor
+ assert(editor.open_story_source("north_rail_windlass")=="EditorTileScene")
+ var type=editor.find_child("EditorSiegeKind",true,false)
+ var site=editor.level().site_scenes[editor.selected_site_scene]
+ assert(type.selected==1)
+ type.item_selected.emit(0)
+ assert(not site.siege.has("kind") and site.siege.name=="North rail windlass")
+ editor.find_child("EditorSiegeKind",true,false).item_selected.emit(1)
+ assert(Rules.Bells.is_windlass(site) and app.campaign_draft.playtest_problem().is_empty())
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame

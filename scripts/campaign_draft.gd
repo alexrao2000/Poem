@@ -1039,6 +1039,7 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("siege"):
    var bell=scene.siege
    if not bell is Dictionary or not valid_text(bell.get("name"),40) or bell.name.strip_edges().is_empty() or not integer(bell.get("charges"),1,5):return false
+   if bell.get("kind","") not in ["",Rules.Bells.WINDLASS]:return false
   if scene.has("barrier"):
    var wall=scene.barrier
    if not wall is Dictionary or not valid_text(wall.get("name"),40) or wall.name.strip_edges().is_empty() or not integer(wall.get("strength"),1,9):return false
@@ -1495,9 +1496,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    reading_tiles[tile]=true
   if site.has("siege"):
    var tile=Rules.Bells.point(site)
-   if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,tile):return "Put the siege bell on a reachable battlefield tile."
-   if site.has("barrier") or site.has("escort") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.has("route_key") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the siege bell its own tile scene."
-   if emplacements.has(tile):return "Give each siege bell its own crew position."
+   if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,tile):return "Put the siege station on a reachable battlefield tile."
+   if site.has("barrier") or site.has("escort") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.has("route_key") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the siege station its own tile scene."
+   if emplacements.has(tile):return "Give each siege station its own crew position."
    emplacements[tile]=true
   if site.has("barrier"):
    var wall=Rules.Barriers.point(site)
