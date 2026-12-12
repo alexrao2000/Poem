@@ -3917,9 +3917,11 @@ func show_equipment_details(id: String):
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  heading(panel,"These values apply to every copy in this campaign.",17)
  var fields=draft.equipment_fields(item)
- var reset=action(panel,"Restore catalogue values",func():
+ var restore_values=func():
+  if dialog.is_queued_for_deletion():return
   for field in fields:draft.tune_equipment(item,field,draft.stock_equipment_value(item,field))
-  changed();dialog.hide();remove_child(dialog);dialog.queue_free();show_equipment_details(id),not draft.data.get("equipment_tuning",{}).has(id))
+  changed();dialog.hide();remove_child(dialog);dialog.queue_free();show_equipment_details(id)
+ var reset=action(panel,"Restore catalogue values",func():restore_values.call_deferred(),not draft.data.get("equipment_tuning",{}).has(id))
  reset.name="EditorResetEquipmentBalance"
  var tune=func(field,value):
   draft.tune_equipment(item,field,value);changed()
