@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Fight beside the quench trough at Reddeep.** The stone basin, water, and tongs beside the lower catwalk appear in nearby 3D exchanges. I checked Yuna’s cut, the Ash guard’s counter and the return to the tactical map. Architecture, batching, and Reddeep’s terrain suites passed. [See the trough on the map and in combat](build/review/reddeep-quench-trough/beside-the-trough.jpg) or [import the encounter and attack one tile east](build/review/reddeep-quench-trough/yuna-at-the-quench.txt).
+
 - **Find the night shift armory at Reddeep.** In Debug, choose **Three knocks at Reddeep**. Move Hale one tile south to read the pay plate and send Lyra to the newly marked chest. I bought a Tempered sword for two ingots in the browser. The focused checks verified save reload, Phase Recall, the authoring controls, and two genuine earlier Reddeep battle saves. Five armory, editor, save, recall, and storybook suites passed. [See the armory and its stock](build/review/reddeep-concealed-armory/three-knocks.jpg).
 
 - **Compare Sera’s two short bows at Glass Harbor.** The Scout bow, Ash recurve and Bitterreed bow have continuous wooden limbs, horn tips and different draw curves. The string endpoints move with the limbs. I fired the Scout bow and Ash recurve from two tiles and watched both exchanges return to the map. Five equipment and bow motion suites passed. [See the Scout bow on the left and the Ash recurve on the right](build/review/fitted-shorter-bows/sera-at-two-tiles.jpg).

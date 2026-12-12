@@ -745,6 +745,11 @@ func landscape(parent,game):
  if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
+  if game.info().get("place","")=="Reddeep":
+   var site=ReddeepWorks.QUENCH_SITE
+   var bank=Vector2i(site.round())
+   if game.terrain(bank)=="p":
+    ReddeepWorks.quench_trough(self,parent,Vector3(site.x,MapSurface.height_at(game,bank),site.y),ReddeepWorks.QUENCH_MAP_SCALE,0.0)
  if theme=="forest":
   TrailLanterns.roadside(parent)
   GreywoodShelter.map_lamp(self,parent,game)
@@ -1104,6 +1109,8 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if theme=="furnace" and field_setting=="standard" and source.get("place","")=="Reddeep" and not tabletop:
   context.reddeep_valley=not context.get("scheduled_rain",false)
   context.reddeep_washhouse=ReddeepWorks.near_washhouse(source,midpoint)
+  var bank=Vector2i(ReddeepWorks.QUENCH_SITE.round())
+  context.reddeep_quench_trough=tile!="=" and game.terrain(bank)=="p" and midpoint.distance_to(ReddeepWorks.QUENCH_SITE)<=4.0
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if theme=="harbor" and not tabletop and has_harbor_mist(game):
@@ -2118,6 +2125,8 @@ func battle_landscape(parent,center,context={}):
   reddeep_works.build(self,parent,gantry.position+Vector3(0,-.06,-4.3),sheds)
   if context.get("slag_cart",false):
    ReddeepCart.build(self,parent,center+ReddeepCart.ARENA_SITE,ReddeepCart.ARENA_SCALE,ReddeepCart.ARENA_YAW)
+  if context.get("reddeep_quench_trough",false):
+   ReddeepWorks.quench_trough(self,parent,center+ReddeepWorks.QUENCH_ARENA_SITE,ReddeepWorks.QUENCH_ARENA_SCALE,-1.08)
  if theme=="engine":
   EngineVault.painted_gallery(self,parent,center)
   if context.get("engine_boilers",false):

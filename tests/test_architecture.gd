@@ -16,6 +16,7 @@ const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
 const KingsroadHoist=preload("res://scripts/kingsroad_hoist.gd")
 const AqueductWheel=preload("res://scripts/aqueduct_waterwheel.gd")
 const ReddeepCart=preload("res://scripts/reddeep_slag_cart.gd")
+const ReddeepWorks=preload("res://scripts/reddeep_works.gd")
 func _initialize():call_deferred("run")
 func run():
  await verify_gate()
@@ -26,6 +27,7 @@ func run():
  await verify_harbor_quay()
  await verify_reddeep_furnaces()
  await verify_reddeep_cart()
+ verify_reddeep_quench_trough()
  await verify_aqueduct_gallery()
  await verify_abbey_arcade()
  verify_abbey_court_wall()
@@ -1347,6 +1349,39 @@ func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D
   assert(field_batches[index].mesh==arena_batches[index].mesh and field_batches[index].material_override==arena_batches[index].material_override)
  cached_field.free();cached_arena.free()
  print("PASS: shared Reddeep service sheds, eight iron roof slopes and 24 warm vents beyond the board and both gantry layouts")
+
+func verify_reddeep_quench_trough():
+ var scenery=Scenery.new()
+ scenery.batching_enabled=false
+ var game=Rules.new()
+ game.chapter=9
+ var point=Vector2i(ReddeepWorks.QUENCH_SITE.round())
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ var trough=map.get_node("ReddeepQuenchTrough")
+ assert(game.terrain(point)=="p" and game.terrain(point+Vector2i.LEFT)=="~")
+ for part in trough.get_children():
+  var bounds=part.global_transform*part.mesh.get_aabb()
+  for tile in [point,point+Vector2i.UP]:
+   var feet=Vector3(tile.x,0,tile.y)
+   assert(bounds.intersects_segment(feet,feet+Vector3.UP)==null,"The trough leaves both adjacent tile centers clear")
+ var water=trough.get_node("QuenchWater")
+ var sides=trough.find_children("QuenchSide*","MeshInstance3D",false,false)
+ assert(sides.size()==4 and water.mesh.size==Vector2(.58,1.446))
+ assert(water.position.y>trough.get_node("QuenchBasinFloor").position.y+.045)
+ assert(water.position.y<trough.get_node("QuenchSideLip").position.y-.0425)
+ var near=scenery.combat_context(game,{"x":15,"y":12},{"x":16,"y":12})
+ var deck=scenery.combat_context(game,{"x":12,"y":11},{"x":13,"y":11})
+ var far=scenery.combat_context(game,{"x":3,"y":5},{"x":4,"y":5})
+ assert(near.reddeep_quench_trough and not deck.reddeep_quench_trough and not far.reddeep_quench_trough)
+ var stage=Node3D.new();root.add_child(stage)
+ var center=Vector3(35,0,0)
+ scenery.battle_landscape(stage,center,near)
+ var closeup=stage.get_node("ReddeepQuenchTrough")
+ assert(closeup.position.is_equal_approx(center+ReddeepWorks.QUENCH_ARENA_SITE))
+ assert(closeup.get_node("QuenchWater").mesh==water.mesh)
+ assert(closeup.get_node("QuenchWater").material_override==water.material_override)
+ stage.free();map.free()
+ print("PASS: Reddeep’s open quench trough shares its water, rim and tools with nearby fights, leaving bridge stages and tactical tile centers clear")
 
 func verify_reddeep_cart():
  var scenery=Scenery.new();scenery.batching_enabled=false

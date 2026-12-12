@@ -7,12 +7,18 @@ const VALLEY = preload("res://assets/art/reddeep-furnace-valley.webp")
 const LOWER_WORKS = preload("res://assets/art/reddeep-lower-works.webp")
 const DARK_IRON = Color("42373b")
 const SHED_STONE = Color("988172")
+const QUENCH_SITE = Vector2(13.73,12.53)
+const QUENCH_MAP_SCALE = .43
+const QUENCH_ARENA_SCALE = 1.49
+const QUENCH_ARENA_SITE = Vector3(5.38,-.06,-5.20)
+const QUENCH_DEPTH = .414
 const BAYS = [
  Vector3(-15.0,3.45,10.6), Vector3(-4.0,4.00,11.4),
  Vector3(7.55,3.25,11.7), Vector3(18.0,3.62,9.2),
 ]
 static var glow: StandardMaterial3D
 static var triangle: ArrayMesh
+static var trough_stone: ShaderMaterial
 var shed_batches: Array[Dictionary] = []
 
 static func ash(scenery) -> StandardMaterial3D:
@@ -51,6 +57,37 @@ static func washhouse_gate(scenery,parent: Node3D,at: Vector3,opened: bool) -> N
  for y in [.16,.68,.93]:
   scenery.block(shutter,Vector3(0,y,.01),Vector3(.87,.069,.14),Color("9c6750"))
  return gate
+
+static func quench_trough(scenery,parent: Node3D,at: Vector3,size: float,yaw: float) -> Node3D:
+ var trough=Node3D.new()
+ trough.name="ReddeepQuenchTrough"
+ trough.position=at
+ trough.rotation.y=yaw
+ trough.scale=Vector3.ONE*size
+ parent.add_child(trough)
+ if trough_stone==null:trough_stone=Masonry.wall_paint(Color("71635a"))
+ var iron=scenery.material(DARK_IRON)
+ var worn=scenery.material(Color("898176"))
+ scenery.block(trough,Vector3(0,.10,0),Vector3(.92,.22,1.78),trough_stone).name="QuenchFoot"
+ scenery.block(trough,Vector3(0,.238,0),Vector3(.75,.09,1.66),iron).name="QuenchBasinFloor"
+ for side in [-1.0,1.0]:
+  scenery.block(trough,Vector3(side*.373,.309,0),Vector3(.170,.29,1.70),trough_stone).name="QuenchSide"
+  scenery.block(trough,Vector3(0,.309,side*.798),Vector3(.75,.29,.155),trough_stone).name="QuenchEnd"
+  scenery.block(trough,Vector3(side*.373,.458,0),Vector3(.212,.085,1.78),worn).name="QuenchSideLip"
+  scenery.block(trough,Vector3(0,.458,side*.802),Vector3(.746,.085,.176),worn).name="QuenchEndLip"
+  for z in [-.59,.59]:
+   scenery.block(trough,Vector3(side*.462,.273,z),Vector3(.035,.36,.065),iron).name="QuenchCornerBand"
+   scenery.block(trough,Vector3(side*.484,.404,z),Vector3(.025,.045,.043),worn).name="QuenchBandRivet"
+ var water=scenery.ground(trough,Vector3(0,QUENCH_DEPTH,0),Vector2(.58,1.446),3,scenery.water_material("furnace"))
+ water.name="QuenchWater"
+ water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var bronze=Color("997451")
+ scenery.cylinder(trough,Vector3(-.29,.544,.775),.21,.066,bronze).name="QuenchSpoutUpright"
+ scenery.timber_span(trough,Vector3(-.29,.645,.80),Vector3(-.29,.639,.51),Vector2(.103,.101),scenery.material(bronze)).name="QuenchSpout"
+ scenery.cylinder(trough,Vector3(-.29,.615,.51),.092,.043,bronze).name="QuenchSpoutMouth"
+ for side in [-1.0,1.0]:
+  scenery.timber_span(trough,Vector3(.41,.51,-.58+side*.045),Vector3(-.28,.526,-.42+side*.017),Vector2(.025,.033),iron).name="QuenchTongs"
+ return trough
 
 func fringe(scenery, parent: Node3D, board: Vector2i):
  for site in [Vector3(-1.7,.73,1.3),Vector3(-1.22,.44,2.0),Vector3(-1.5,.54,7.5),
