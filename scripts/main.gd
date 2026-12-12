@@ -7206,7 +7206,7 @@ func finish_dialogue():
 	var callback=dialogue_callback;dialogue_callback=Callable()
 	if callback.is_valid():callback.call()
 
-func show_dossier(unit):
+func show_dossier(unit,drill_feedback: Dictionary={}):
 	screen="dossier";reset_ui()
 	var panel=menu_panel()
 	label_in(panel,"COMPANY RECORD",17,GOLD)
@@ -7240,6 +7240,7 @@ func show_dossier(unit):
 				show_notice(("%s reached level %d."%[unit.name,unit.level]) if unit.level>previous_level else "%s gained %d XP."%[unit.name,spent]))
 		spend.name="SpendCampExperience"
 		spend.tooltip_text="%d XP remains in the company pool."%game.camp_experience
+	if game.trials.flags.camp_drills and game.camp_training_ready(unit):add_camp_drills(info,unit,drill_feedback)
 	if game.Sparring.available(game,unit):
 		button_in(info,"Practice bout",show_sparring.bind(unit)).name="OpenPracticeBout"
 	var condition=game.trials.deployment_condition(game,unit)
@@ -7281,6 +7282,31 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func add_camp_drills(parent: Control,unit: Dictionary,feedback: Dictionary):
+	var drills=VBoxContainer.new();drills.add_theme_constant_override("separation",6)
+	var toggle=button_in(parent,"Camp drills · %d XP"%game.CAMP_DRILL_COST,func():drills.visible=not drills.visible)
+	toggle.name="ShowCampDrills";toggle.toggle_mode=true
+	drills.visible=not feedback.is_empty();toggle.set_pressed_no_signal(drills.visible)
+	parent.add_child(drills)
+	label_in(drills,"%d company XP available. Choose a permanent gain."%game.camp_experience,17,GOLD)
+	if not feedback.is_empty():label_in(drills,feedback.message,17,GOLD).name="CampDrillFeedback"
+	var focus=toggle
+	for stat in game.Growth.STATS:
+		var title=game.Growth.STATS[stat]
+		var before=int(unit.get(stat,game.resistance_for(unit) if stat=="resistance" else 0))
+		var gain=game.camp_drill_gain(unit,stat)
+		var label="%s  %d → %d"%[title,before,before+gain] if gain>0 else "%s · Maximum %d"%[title,before]
+		var button=button_in(drills,label,func():
+			var trained=game.spend_camp_drill(unit.id,stat)
+			if trained==0:return
+			var saved=persist_campaign("camp",false,"camp_drill")
+			var message="%s gained %d %s."%[unit.name,trained,title]
+			if not saved:message+=" Save again at the war council to keep it."
+			show_dossier(unit,{"stat":stat,"message":message}),gain==0 or game.camp_experience<game.CAMP_DRILL_COST)
+		button.name="CampDrill_"+stat
+		if stat==feedback.get("stat","") and not button.disabled:focus=button
+	if not feedback.is_empty():focus.grab_focus.call_deferred()
 
 func use_rest_draught(unit: Dictionary):
 	if screen!="dossier" or not game.Fatigue.use_draught(game,unit):return

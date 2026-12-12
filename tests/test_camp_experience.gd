@@ -75,7 +75,33 @@ func run():
  assert(saved.roster.filter(func(person):return person.id=="sera")[0].level==previous_level+1)
  assert(app.ui.find_child("SpendCampExperience",true,false).text.contains("100 XP"))
  assert(app.game.spend_camp_experience("unknown")==0)
+
+ assert(Debug.start(app.game,"camp_drills",42))
+ sera=app.game.roster.filter(func(person):return person.id=="sera")[0]
+ var speed=int(sera.speed);var experience=int(sera.xp);var level=int(sera.level)
+ assert(app.game.spend_camp_drill("unknown","speed")==0 and app.game.spend_camp_drill("sera","move")==0)
+ app.show_dossier(sera);await process_frame
+ var drills=app.ui.find_child("ShowCampDrills",true,false)
+ var speed_drill=app.ui.find_child("CampDrill_speed",true,false)
+ assert(drills!=null and not speed_drill.is_visible_in_tree())
+ drills.pressed.emit();await process_frame
+ assert(speed_drill.is_visible_in_tree() and speed_drill.text=="Speed  %d → %d"%[speed,speed+1])
+ speed_drill.pressed.emit()
+ await process_frame
+ var feedback=app.ui.find_child("CampDrillFeedback",true,false)
+ assert(feedback!=null and feedback.is_visible_in_tree() and feedback.text=="Sera gained 1 Speed.")
+ assert(saved.load_game(app.save_path)=="camp" and saved.camp_experience==75)
+ var trained=saved.roster.filter(func(person):return person.id=="sera")[0]
+ assert(trained.speed==speed+1 and trained.level==level and trained.xp==experience)
+ trained.max_hp=Rules.STAT_CAPS.max_hp-1;trained.hp=100
+ assert(saved.camp_drill_gain(trained,"max_hp")==1)
+ assert(saved.spend_camp_drill("sera","max_hp")==1 and trained.max_hp==Rules.STAT_CAPS.max_hp and trained.hp==101)
+ assert(saved.camp_experience==0 and saved.spend_camp_drill("sera","speed")==0)
+ app.game.trials.flags.camp_experience=false
+ assert(app.game.spend_camp_drill("sera","speed")==0 and app.game.camp_experience==75)
+ app.game.trials.flags.camp_experience=true
  app.game.start_battle()
+ assert(app.game.spend_camp_drill("sera","speed")==0 and app.game.camp_experience==75)
  var standard=app.game.objective_position()
  var leader=app.game.living("player")[0]
  leader.x=standard.x;leader.y=standard.y
@@ -98,5 +124,5 @@ func run():
  custom.button_pressed=false
  assert(not editor.draft.data.chapters[0].level.has("camp_experience_award"))
  await Shutdown.dispose(app)
- print("PASS: chapter victory rewards, permanent section rollback, authored XP grants, capped stock, intact legacy saves, and camp training saved through the real company record")
+ print("PASS: chapter victory rewards, permanent section rollback, authored XP grants, capped stock, legacy saves, and both training options save from the real company record")
  quit()

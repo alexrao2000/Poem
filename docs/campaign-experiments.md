@@ -1156,6 +1156,8 @@ Enable **Camp experience** to bank 75 XP after a chapter victory, up to a compan
 
 Try **Debug → Choose an experiment setup → Lessons at Kingsroad** with 150 XP and two recruits close to a level. In the editor, set a custom award of 0–300 XP in the chapter’s **Story** workspace.
 
+Enable **Camp drills** alongside **Camp experience** to spend 75 company XP for a permanent, chosen gain at the war council. The drill grants 2 maximum HP or 1 Power, Defense, Resistance, or Speed, up to the recruit’s stat cap. In **One afternoon at Kingsroad**, compare a known gain for Sera with spending 30 XP on her next level. The rest of the pool stays available to the company.
+
 ### The north saddle
 
 If Kes reaches the bindery in the Drowned Archive, his letters lead to a sheltered route onto the abbey road in Chapter 26. In **Positions**, turn on **North saddle** and choose who goes in slots five and six. The other slots stay on the south road. Apply the formation to commit the choice. The north pair can reach the abbey earlier, with the rest of the company still working its way across the valley. Try **The road Kes brought back** in Debug to plan and deploy the split.

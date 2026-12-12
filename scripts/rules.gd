@@ -17,6 +17,7 @@ const LEGACY_DEPLOYMENTS=6
 const Growth=preload("res://scripts/level_growth.gd")
 const MAX_TRAINING_SEALS_PER_CHAPTER=4
 const CAMP_EXPERIENCE_AWARD=75
+const CAMP_DRILL_COST=75
 const MAX_CAMP_EXPERIENCE=300
 const DEFAULT_COMBAT_SEED=472019
 const BATTLE_RHYTHM=[0,5,10,5,0,-5,-10,-5]
@@ -2590,9 +2591,11 @@ func victory_experience() -> int:
 	if not trials.flags.camp_experience or chapter+1>=content.chapters.size() or result()!="victory":return 0
 	return mini(int(info().get("camp_experience_award",CAMP_EXPERIENCE_AWARD)),MAX_CAMP_EXPERIENCE-camp_experience)
 
+func camp_training_ready(unit: Dictionary) -> bool:
+	return trials.flags.camp_experience and not completed and units.is_empty() and trials.joined(self,unit) and not unit.get("fallen",false) and unit.hp>0
+
 func camp_training_amount(unit: Dictionary) -> int:
-	if not trials.flags.camp_experience or completed or not units.is_empty():return 0
-	if not trials.joined(self,unit) or unit.get("fallen",false) or unit.hp<=0 or unit.level>=MAX_LEVEL:return 0
+	if not camp_training_ready(unit) or unit.level>=MAX_LEVEL:return 0
 	return mini(camp_experience,100-int(unit.xp))
 
 func spend_camp_experience(recruit_id: String) -> int:
@@ -2604,6 +2607,25 @@ func spend_camp_experience(recruit_id: String) -> int:
 			camp_experience-=amount
 		return amount
 	return 0
+
+func camp_drill_gain(unit: Dictionary,stat: String) -> int:
+	if not Growth.STATS.has(stat):return 0
+	var current=int(unit.get(stat,resistance_for(unit) if stat=="resistance" else 0))
+	return clampi(STAT_CAPS[stat]-current,0,2 if stat=="max_hp" else 1)
+
+func spend_camp_drill(recruit_id: String,stat: String) -> int:
+	if not trials.flags.camp_drills or camp_experience<CAMP_DRILL_COST:return 0
+	var index=roster.find_custom(func(unit):return unit.id==recruit_id)
+	if index<0:return 0
+	var unit=roster[index]
+	if not camp_training_ready(unit):return 0
+	var gain=camp_drill_gain(unit,stat)
+	if gain==0:return 0
+	var trained=raise_stat(unit,stat,gain)
+	if trained==0:return 0
+	if stat=="max_hp":unit.hp=mini(unit.max_hp,unit.hp+trained)
+	camp_experience-=CAMP_DRILL_COST
+	return trained
 
 func training_seals_issued(through_chapter: int) -> int:
 	var supply=0
