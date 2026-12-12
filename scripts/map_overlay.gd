@@ -337,24 +337,24 @@ static func bend(surface: SurfaceTool,point: Vector2,incoming: Vector2,outgoing:
   var corner=point+offset
   surface.set_normal(Vector3.UP);surface.set_color(color);surface.add_vertex(Vector3(corner.x,height,corner.y))
 
-static func route(parent: Node3D,path: Array,elevation: Callable=Callable()) -> MeshInstance3D:
+static func route(parent: Node3D,path: Array,elevation: Callable=Callable(),accent=Color("ffe29a")) -> MeshInstance3D:
  if path.size()<2:return null
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- var dark=Color("69543a");var gold=Color("ffe29a")
+ var dark=Color("69543a")
  for i in range(1,path.size()):
   var a=Vector3(path[i-1].x,float(elevation.call(path[i-1])) if elevation.is_valid() else 0.0,path[i-1].y)
   var b=Vector3(path[i].x,float(elevation.call(path[i])) if elevation.is_valid() else 0.0,path[i].y)
   var middle=MapSurface.crossing(a,b)
   for ends in [[a,middle],[middle,b]]:
    ribbon(surface,ends[0],ends[1],.08,.057,dark)
-   ribbon(surface,ends[0],ends[1],.045,.060,gold)
+   ribbon(surface,ends[0],ends[1],.045,.060,accent)
   if i>1:
    var incoming=Vector2(path[i-1]-path[i-2])
    var outgoing=Vector2(path[i]-path[i-1])
    if incoming.dot(outgoing)==0.0:
     bend(surface,Vector2(path[i-1]),incoming,outgoing,.08,a.y+.057,dark)
-    bend(surface,Vector2(path[i-1]),incoming,outgoing,.045,a.y+.060,gold)
+    bend(surface,Vector2(path[i-1]),incoming,outgoing,.045,a.y+.060,accent)
  var last=Vector2(path[-1]);var direction=(last-Vector2(path[-2])).normalized()
  var level=float(elevation.call(path[-1])) if elevation.is_valid() else 0.0
- arrow(surface,last,direction,.22,level+.062,dark);arrow(surface,last,direction,.17,level+.065,gold)
+ arrow(surface,last,direction,.22,level+.062,dark);arrow(surface,last,direction,.17,level+.065,accent)
  return finish(parent,surface,"MovementRoute")

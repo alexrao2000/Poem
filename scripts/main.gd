@@ -2538,6 +2538,7 @@ func update_battle_phase_plate():
 	battle_header.set_phase(phase_text,game.phase=="enemy",save_failed)
 
 func update_side(presentation_sight=null):
+	clear_enemy_order_preview()
 	if presentation_sight==null and screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
 	if is_instance_valid(objective_label):objective_label.text=battle_objective_text(presentation_sight)
 	tracked_threats.prune(game)
@@ -2667,6 +2668,8 @@ func update_side(presentation_sight=null):
 			var track=button_in(ranges,"Track [T]: "+("on" if tracked_threats.contains(selected) else "off"),toggle_tracked_threat,busy)
 			track.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			track.name="TrackEnemyRange";track.tooltip_text="Keep this enemy’s range on the map while choosing allies. Purple marks weapons. Blue seals mark hostile staves."
+			if presentation_sight==null and not busy and game.phase=="player" and game.trials.flags.enemy_order_preview and not game.Fog.active(game) and not game.Press.part(selected):
+				add_enemy_order_preview(selected)
 		if target!=null:
 			var form=game.CombatArts.for_unit(game,selected)
 			var art_ready=game.CombatArts.ready(game,selected,target)
@@ -3596,6 +3599,53 @@ func highlight(presentation_sight=null):
 	if not healing:
 		var patients=game.units.filter(func(unit):return game.DeathDoor.can_rescue(game,selected,unit))
 		MapOverlay.tiles(markers,patients.map(func(unit):return game.pos(unit)),Color(.86,.66,.23,.42),.039,"RescueTargets",map_height)
+
+func clear_enemy_order_preview():
+	var previous=markers.get_node_or_null("EnemyOrderPreview")
+	if previous==null:return
+	markers.remove_child(previous)
+	previous.queue_free()
+
+func add_enemy_order_preview(enemy: Dictionary):
+	var toggle=CheckButton.new()
+	toggle.name="PreviewEnemyOrder"
+	toggle.text="Preview order"
+	toggle.custom_minimum_size.y=40
+	toggle.tooltip_text="Preview this enemy at the start of the hostile phase. Earlier orders may change their plan."
+	interface_audio.watch(toggle)
+	side.add_child(toggle)
+	toggle.add_theme_stylebox_override("hover_pressed",toggle.get_theme_stylebox("pressed","TitleAction"))
+	toggle.add_theme_color_override("font_hover_pressed_color",InterfaceSkin.LIGHT)
+	var summary=label_in(side,"",15,GOLD)
+	summary.name="EnemyOrderSummary";summary.hide()
+	toggle.toggled.connect(func(enabled):
+		clear_enemy_order_preview()
+		summary.visible=enabled
+		if not enabled:return
+		var order=tactics.preview_enemy_order(game,enemy)
+		if order.is_empty():
+			summary.text="No order expected this phase."
+			return
+		var marker=Node3D.new()
+		marker.name="EnemyOrderPreview"
+		markers.add_child(marker)
+		MapOverlay.route(marker,order.path,map_height,Color("ffe4ce"))
+		if not order.path.is_empty():
+			MapOverlay.tiles(marker,[order.position],Color(.92,.55,.42,.40),.058,"OrderDestination",map_height)
+		if not order.recipient.is_empty():
+			MapOverlay.tiles(marker,[order.recipient.position],Color(.91,.37,.36,.55),.061,"OrderTarget",map_height)
+		if marker.get_child_count()>0:
+			var ink: StandardMaterial3D=marker.get_child(0).material_override.duplicate()
+			ink.render_priority=2
+			for overlay in marker.get_children():overlay.material_override=ink
+		var verbs={"attack":"Attack","breach":"Strike a barrier","chest_raid":"Raid the chest","commander_withdrawal":"Withdraw",
+			"erase_ink":"Erase the ink road","heal":"Heal","invoke":"Invoke a staff","siege":"Fire a siege bell","snuff_signal":"Darken a signal",
+			"steal_tonic":"Steal a tonic","strike_decoy":"Strike the decoy","supply_raid":"Raid the supply post","tonic":"Use a tonic"}
+		if order.action=="wait":
+			summary.text="Hold position." if order.path.is_empty() else "Move to (%d, %d)."%[order.position.x,order.position.y]
+		else:
+			summary.text=verbs.get(order.action,"Move")
+			if not order.recipient.is_empty():summary.text+=" · "+order.recipient.name)
 
 func toggle_danger():
 	if busy or screen!="battle":return

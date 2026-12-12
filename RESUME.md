@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Preview a visible enemy’s order.** Enable **Enemy order preview** in campaign rules. Inspect the Sun sworn at Cinderford and choose **Preview order** to see the route toward a shot at Sera. The preview uses the opening hostile phase. Earlier orders may change the route. [See the compact preview](build/review/enemy-order-preview/bow-on-the-bank.jpg) or [import the position](build/review/enemy-order-preview/bow-on-the-bank.txt).
+
 - **Copy terrain between chapters.** In the Battle grid, choose **Copy terrain area** and select two corners. Switch chapters and choose **Paste terrain area** to preview where the area fits. Undo reverses the entire paste. [Compare the source, preview, and undone map](build/review/terrain-area-copy/terrain-between-chapters.jpg).
 
 - **Try Battle rhythm.** Enable it in the campaign’s rules. Each fighter has an eight-turn cycle for weapon Hit and Avoid. Inspect a fighter to see this turn and the next. On turn two at Cinderford, Sera’s forecast goes from 70% to 80% and the Sun sworn’s from 70% to 60%. [Import that position](build/review/battle-rhythm/rhythm-at-cinderford.txt) or [see the compact forecast](build/review/battle-rhythm/cinderford-rhythm.jpg).

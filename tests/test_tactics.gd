@@ -49,8 +49,31 @@ func _initialize():
  assert(ai.plan(g,enemy).position==g.pos(enemy),"Guard holds objective")
  verify_pursuit_ties(ai)
  verify_rescue_planning(ai)
+ verify_enemy_order_preview(ai)
  print("PASS: obstacle detours, archer spacing, pure planning, phase/action legality and healing")
  quit()
+
+func verify_enemy_order_preview(ai):
+ var game=Rules.new();game.start_battle()
+ var ally=game.living("player")[0];ally.x=8;ally.y=5
+ var foe=game.living("enemy")[2];foe.x=11;foe.y=5
+ assert(ai.preview_enemy_order(game,foe).is_empty())
+ game.trials.flags.enemy_order_preview=true
+ var saved=game.save_data("battle").duplicate(true)
+ var hint=ai.preview_enemy_order(game,foe)
+ assert(hint.action=="attack" and hint.recipient.position==game.pos(ally))
+ assert(hint.path.front()==game.pos(foe) and hint.path.back()==hint.position)
+ assert(game.save_data("battle")==saved)
+ game.begin_enemy_phase()
+ var actual=ai.plan(game,foe)
+ assert(actual.action==hint.action and actual.target==ally.id and actual.position==hint.position)
+ assert(ai.preview_enemy_order(game,foe).is_empty())
+ saved.trials.flags.erase("enemy_order_preview")
+ assert(game.restore_save(saved)=="battle" and not game.trials.flags.enemy_order_preview)
+ game.chapter=2;game.start_battle()
+ game.trials.flags.enemy_order_preview=true;game.trials.flags.fog=true
+ assert(game.Fog.active(game) and ai.preview_enemy_order(game,game.living("enemy")[0]).is_empty())
+ print("PASS: the enemy order preview matches live opening tactics, preserves the campaign and RNG, and stays hidden in fog")
 
 func verify_pursuit_ties(ai):
  var game=Rules.new();game.start_battle()

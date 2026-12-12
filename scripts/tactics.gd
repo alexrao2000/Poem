@@ -215,6 +215,26 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  if risk>=attacker.hp-cost:value-=50
  return value
 
+func preview_enemy_order(game,unit: Dictionary) -> Dictionary:
+ if not game.trials.flags.enemy_order_preview or game.Fog.active(game):return {}
+ if game.phase!="player" or unit.team!="enemy" or unit.hp<=0 or game.Press.part(unit):return {}
+ var preview=game.get_script().new(game.content)
+ if preview.restore_save(game.save_data("battle").duplicate(true))!="battle":return {}
+ preview.begin_enemy_phase()
+ if preview.result()!="":return {}
+ if preview.phase!="enemy":preview.begin_hostile_phase()
+ var at=preview.units.find_custom(func(candidate):return candidate.id==unit.id)
+ if at<0 or not preview.can_act(preview.units[at]):return {}
+ var foe: Dictionary=preview.units[at]
+ var order=plan(preview,foe)
+ var path=preview.movement_path(foe,order.position) if order.position!=preview.pos(foe) else []
+ var recipient={}
+ var target=game.units.find_custom(func(candidate):return candidate.id==order.target)
+ if target>=0:
+  var named: Dictionary=game.units[target]
+  recipient={"name":named.name,"position":game.pos(named)}
+ return {"action":order.action,"path":path,"position":order.position,"recipient":recipient}
+
 func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var here=game.pos(unit)
  var idle={"position":here,"action":"wait","target":"","alert":false}

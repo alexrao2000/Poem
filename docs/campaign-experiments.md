@@ -700,6 +700,8 @@ Try **Beyond the watch’s sight** in Debug at Greywood. Sera stands five tiles 
 
 With **Enemy scouting** active, **Search last sightings** lets pursuing enemies check a square where they spotted an ally at the end of the previous enemy phase. A fresh sighting takes priority and current sight still determines attack targets. Battle saves and Phase Recall carry the reported squares. Try **Tracks in the rain** in Debug. Sera has slipped west from Greywood’s landing. End the player phase to watch the Creek watch check the empty tile, then compare the same position with the search rule off.
 
+On maps with fog inactive, enable **Enemy order preview**, select an enemy, and choose **Preview order**. The arrow follows their planned movement, and a marked tile shows an intended target when there is one. The plan uses the start of the hostile phase. Prior enemy or local company orders can change it.
+
 Press **I** to open the field chart. Blank squares are unexplored. Dim terrain shows the last route the company surveyed, including bridges and doors as they looked at the time. Enemies and active sites appear only in current sight. If **Scouting reports** is on, a hollow amber diamond marks an enemy’s last known square. Terrain surveys follow battle saves and phase recall. A move you can still undo previews sight without committing it to the chart.
 
 In **The Unbound Cover**, either brush at the long paper wall can open a door to the other approach. An ally who crossed by the sheltered south road can draw from behind the wall and reach the north well without circling the strip. The opening also gives the enemy a route. Try **A brush on each side** in the Folio’s Debug menu.
