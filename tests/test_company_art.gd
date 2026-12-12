@@ -187,6 +187,11 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible!=base)
   assert(rig.get_node("RangerClasp").visible!=base)
+  var bow=rig.get_node("WeaponHand/Bow")
+  for reaction in [["braced_hit","hit_recover",bow.SERA_RECOIL],["critical_stagger","critical_hit_recover",bow.SERA_STAGGER]]:
+   var impact=actor.poses[reaction[0]]
+   var recovery=actor.poses[reaction[1]]
+   assert(impact.clip==reaction[2] and recovery.clip==impact.clip and recovery.from==impact.to)
   if base:
    assert(not rig.get_node("PortraitCostume").visible)
    assert("Linen" in materials and "ScarfStripe" in materials and "Fur" in materials)

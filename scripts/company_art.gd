@@ -330,6 +330,10 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if ranger_recovery:
   var error=FighterRecovery.install(player,rig,"sera",poses)
   if not error.is_empty():return error
+  var bow=rig.get_node("WeaponHand/Bow")
+  error=bow.install_sera_recoil(player,rig,poses)
+  if not error.is_empty():return error
+  motion.authored_clips.append_array([bow.SERA_RECOIL,bow.SERA_STAGGER])
  if not bow_preparation.is_empty():return rig.get_node("WeaponHand/Bow").install_preparation(player,poses,bow_preparation)
  if not mounted_preparation.is_empty():
   var lance=rig.get_node("WeaponHand/Grip")

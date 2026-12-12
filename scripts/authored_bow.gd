@@ -5,6 +5,8 @@ extends Node3D
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Quiver=preload("res://scripts/quiver_visuals.gd")
 const WatchtowerStave=preload("res://scripts/watchtower_stave.gd")
+const RangerMotion=preload("res://scripts/tem_bow_motion.gd")
+const Recovery=preload("res://scripts/fighter_recovery.gd")
 const ARROW_TAIL=Vector3(0,0,Projectile.ARROW_LENGTH*.5)
 const PICK_UP=.26
 const CLEAR_QUIVER=.51
@@ -31,6 +33,29 @@ const PREPARATIONS={
   "cant":-.23,"cant_in":Vector2(.075,.25),"cant_out":Vector2(.34,.79),"camera":"ranged_preparation",
  },
 }
+
+const SERA_RECOIL="SeraTurnsTheBow"
+const SERA_STAGGER="SeraBracesBehindTheBow"
+const SERA_RECOIL_PEAK=.15
+const SERA_RECOIL_END=.44
+const SERA_STAGGER_PEAK=.23
+const SERA_STAGGER_END=.65
+const SERA_RECOIL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.053,Vector3(-.024,-.021,-.043),Vector3(-.095,.089,-.094),Vector3.ZERO,-.24],
+ [SERA_RECOIL_PEAK,Vector3(-.054,-.068,-.085),Vector3(.14,.29,-.22),Vector3.ZERO,-.57],
+ [.27,Vector3(-.034,-.034,-.052),Vector3(.19,.20,-.138),Vector3.ZERO,-.38],
+ [SERA_RECOIL_END,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
+const SERA_STAGGER_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.07,Vector3(-.045,-.035,-.062),Vector3(-.16,.20,-.134),Vector3.ZERO,-.38],
+ [.15,Vector3(-.074,-.095,-.143),Vector3(.12,.39,-.287),Vector3.ZERO,-.81],
+ [SERA_STAGGER_PEAK,Vector3(-.085,-.178,-.178),Vector3(.29,.54,-.34),Vector3.ZERO,-.99],
+ [.37,Vector3(-.052,-.124,-.12),Vector3(.36,.31,-.241),Vector3.ZERO,-.72],
+ [.52,Vector3(-.014,-.057,-.047),Vector3(.18,.09,-.11),Vector3.ZERO,-.30],
+ [SERA_STAGGER_END,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 var equipped=""
 var finger_pad=Vector3(.015,.075,0)
@@ -206,6 +231,24 @@ func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -
  if player.get_animation_library("").add_animation(profile.clip,draw_clip)!=OK:return "Could not install the bow preparation for "+id+"."
  poses.windup={"clip":profile.clip,"from":0.0,"to":1.0,"duration":profile.duration}
  if profile.has("camera"):poses.windup.camera=profile.camera
+ return ""
+
+func install_sera_recoil(player: AnimationPlayer,rig: Skeleton3D,poses: Dictionary) -> String:
+ var source=player.get_animation("BowDraw")
+ var pelvis=rig.find_bone("pelvis")
+ var chest=rig.find_bone("spine_02")
+ var legs=[Recovery.LEFT.map(rig.find_bone),Recovery.RIGHT.map(rig.find_bone)]
+ if source==null or [pelvis,chest].has(-1) or legs.any(func(leg):return leg.has(-1)):
+  return "Sera’s bow reactions need the fitted Ranger rig."
+ var library=player.get_animation_library("")
+ var ordinary=RangerMotion.bake(source,rig,pelvis,chest,legs,SERA_RECOIL_KEYS,0.0,SERA_RECOIL)
+ var critical=RangerMotion.bake(source,rig,pelvis,chest,legs,SERA_STAGGER_KEYS,0.0,SERA_STAGGER)
+ if library.add_animation(SERA_RECOIL,ordinary)!=OK or library.add_animation(SERA_STAGGER,critical)!=OK:
+  return "Could not install Sera’s bow reactions."
+ poses.braced_hit={"clip":SERA_RECOIL,"from":0.0,"to":SERA_RECOIL_PEAK,"duration":SERA_RECOIL_PEAK}
+ poses.hit_recover={"clip":SERA_RECOIL,"from":SERA_RECOIL_PEAK,"to":SERA_RECOIL_END,"duration":SERA_RECOIL_END-SERA_RECOIL_PEAK}
+ poses.critical_stagger={"clip":SERA_STAGGER,"from":0.0,"to":SERA_STAGGER_PEAK,"duration":SERA_STAGGER_PEAK,"camera":"bow_recoil"}
+ poses.critical_hit_recover={"clip":SERA_STAGGER,"from":SERA_STAGGER_PEAK,"to":SERA_STAGGER_END,"duration":SERA_STAGGER_END-SERA_STAGGER_PEAK}
  return ""
 
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key
