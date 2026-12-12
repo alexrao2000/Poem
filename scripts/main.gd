@@ -1599,6 +1599,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("b09e3a75ac898c8394c50deb20fe84814560ec6787f13aab23a2dba02536c257")
 		roads_between_template.content.prior_charter_signatures.push_front("b89e6ef04076ab052a55f7c542db83be33203834c3b930be55ecb05bac616238")
 		roads_between_template.content.prior_charter_signatures.push_front("f2622b83fe0007f6612193c60b944f7cd9ebf4ce08bf0a973bddcc79f97ed952")
+		roads_between_template.content.prior_charter_signatures.push_front("a61f46ca8fa8eda72c12f67ad73509396f6dfd3ae0550a08b5f8046b43844078")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -3023,6 +3024,10 @@ func update_side(presentation_sight=null):
 					var caption="Pick "+site.chest.name if selected.job=="Duelist" else "Unlock "+site.chest.name if allowed else "Key held by "+site.chest.keeper
 					if game.Treasure.guarded(game,site):caption="Clear the chest tile"
 					button_in(side,caption,func():open_field_chest(site),busy or not allowed).name="OpenChest_"+site.id
+			if not game.Treasure.searchable_caches(game,selected).is_empty():
+				var search=button_in(side,"Search ground",search_buried_cache,busy)
+				search.name="SearchBuriedCache"
+				search.tooltip_text="Spend an action searching this tile. Duelists and Corsairs also search adjacent tiles."
 			var gate=game.Evac.gate_at(game,selected)
 			if not gate.is_empty():
 				var stranded_patients=game.Evac.stranded_patients(game,selected)
@@ -4626,6 +4631,25 @@ func open_field_chest(site: Dictionary):
 		while not done[0]:await get_tree().process_frame
 	show_battle();busy=false;finish_action()
 	show_notice("%d smithing ingot%s recovered."%[site.chest.ingots,"" if site.chest.ingots==1 else "s"])
+
+func search_buried_cache():
+	if busy or selected==null or not action_save_ready():return
+	var found=game.Treasure.search_buried(game,selected)
+	if found.is_empty() or not checkpoint_action("search_ground"):return
+	var cache=found.cache
+	if cache.is_empty():
+		finish_action();show_notice("Nothing buried within reach.")
+		return
+	var box=cache[game.Treasure.BURIED_CACHE]
+	play_sfx("select")
+	if not cache.lines.is_empty():
+		busy=true
+		var finished=[false]
+		show_dialogue(cache.lines,func():finished[0]=true)
+		while not finished[0]:await get_tree().process_frame
+		show_battle();busy=false
+	finish_action()
+	show_notice("%s · %d smithing ingot%s"%[box.name.capitalize(),box.ingots,"" if box.ingots==1 else "s"])
 
 func show_emergency_evacuation():
 	if busy or selected==null:return

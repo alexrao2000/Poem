@@ -189,6 +189,7 @@ const SETUPS=[
  {"id":"reddeep_washhouse","title":"Take the workers to the washhouse","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"The vent crew is beside the ash lane. The washhouse shutter is down, so the only way east runs through the north yard.","steps":"Move Hale one tile south and secure the shutter chain. Select Lyra and guide the vent crew to the washhouse. Keep an ally nearby to cover the six-tile crossing. Use Phase recall to try the western shelter from the same position."},
  {"id":"reddeep_steam","title":"Before the quench bell","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","steam_vents","tactical_rewind","reserve_pause"],"rules":"The catwalk vents burst after this enemy phase. The Shift bailiff assembles on the service road. Hale is guarding the workers’ route.","steps":"Move Lyra one tile east and wait at the quench relief valve. Or replay and end the phase to see which fighters take the burst. Keep someone near the quench workers while the Shift bailiff is around."},
  {"id":"reddeep_armory","title":"Three knocks at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories","tactical_rewind"],"rules":"The smelters keep a private chest beside the north lane. The watch is already on the road.","steps":"Move Hale one tile south and wait at the smelters’ pay plate. Read the clue, then send Lyra to the revealed armory. Visit it to buy one item for two ingots. Use Phase Recall to return to the unopened chest."},
+ {"id":"reddeep_buried_cache","title":"The shift’s buried pay","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","forging","tactical_rewind"],"rules":"The lower yard holds the shift’s pay. There is no chest marker. A chalk mark on the loading post tells you where to search.","steps":"Move Hale one tile south and wait to read the chalk mark. Try Search ground from Lyra’s square, or use Nell’s wider search from one tile north of the buried pay. Recall the phase to compare both routes."},
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","fog","fog_walls","reserve_pause","tactical_rewind"],"rules":"The vent crew’s warning reached the cooks. Rhea is by the scullery release and Lyra needs tonics. In The Roads Between, the cooks’ lamp reveals the larder guard and their decoy sends the relief to the west road.","steps":"Have Rhea open the shutter. Move Lyra through and take tonics from the larder. End the phase to see the relief arrive near Elian on the west road in The Roads Between."},
@@ -772,6 +773,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.get("site_scenes",[]).any(func(site):
     var refuge=site.get("escort",{}).get("refuge",{})
     return site.id=="vent_crew" and refuge.has("position") and game.Civilians.point(refuge.position)==Vector2i(33,16)):return false
+ if id=="reddeep_buried_cache":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Reddeep" or level.deployment<4:return false
+  if not ["lyra","nell","hale","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not game.Treasure.buried_caches(level).any(func(cache):return cache.id=="ash_yard_pay" and game.Winch.point(cache.position)==Vector2i(10,18)):return false
  if id in ["crown_service_moat","crown_night_larder","crown_reflector","crown_ash_stair"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Crown Approach" or level.deployment<4:return false
@@ -1558,6 +1564,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not game.set_formation_order(game.deployed):return false
  if id=="starfall_east_grille":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"inspection_mark"))
  if id in ["reddeep_quench","reddeep_vent_crew","reddeep_steam","reddeep_washhouse","reddeep_armory"]:game.deployed=["lyra","bram","hale","sera"]
+ if id=="reddeep_buried_cache":game.deployed=["lyra","nell","hale","sera"]
  if id=="reddeep_vent_crew":
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"mirror_log"))
   for member in game.roster:
@@ -2469,6 +2476,14 @@ static func start(game,id: String,seed_value: int) -> bool:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="reddeep_armory":
   var placements={"lyra":Vector2i(2,2),"bram":Vector2i(2,4),"hale":Vector2i(4,4),"sera":Vector2i(2,5)}
+  for member in game.living("player"):
+   var tile=placements[member.id]
+   if game.at(tile)!=null or game.terrain_profile(tile).move<=0:return false
+   game.FieldAssists.place(game,member,tile)
+  game.rewind.begin_phase(game)
+ elif id=="reddeep_buried_cache":
+  var placements={"lyra":Vector2i(11,18),"nell":Vector2i(10,17),"hale":Vector2i(12,16),"sera":Vector2i(11,16)}
+  game.turn=3
   for member in game.living("player"):
    var tile=placements[member.id]
    if game.at(tile)!=null or game.terrain_profile(tile).move<=0:return false

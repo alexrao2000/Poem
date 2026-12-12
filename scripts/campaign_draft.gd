@@ -1095,6 +1095,11 @@ func site_scenes_valid(scenes) -> bool:
    if box.has("raid"):
     var raid=box.raid
     if not raid is Dictionary or not integer(raid.get("turn"),1,99) or not point_valid(raid.get("exit")):return false
+  if scene.has(Rules.Treasure.BURIED_CACHE):
+   var cache=scene[Rules.Treasure.BURIED_CACHE]
+   if not cache is Dictionary or not valid_text(cache.get("name"),40) or cache.name.strip_edges().is_empty():return false
+   if not valid_text(cache.get("clue"),32) or (not cache.clue.is_empty() and not cache.clue.is_valid_identifier()):return false
+   if not integer(cache.get("ingots"),1,5) or not integer(cache.get("radius"),1,Rules.Treasure.MAX_SEARCH_RADIUS):return false
   if scene.has("supply_post"):
    var post=scene.supply_post
    if not post is Dictionary or not valid_text(post.get("name"),40) or post.name.strip_edges().is_empty() or not valid_text(post.get("raider"),80) or post.raider.strip_edges().is_empty() or not integer(post.get("turn"),1,99):return false
@@ -1600,6 +1605,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     if assigned.size()>1:return "Give each raider only one chest order."
     var source=Vector2i(raider.position[0],raider.position[1])
     if not route_between(level,spot,[source]) or not route_between(level,Vector2i(exit[0],exit[1]),[spot]):return "Connect the keyholder, chest, and escape tile by land."
+  if site.has(Rules.Treasure.BURIED_CACHE):
+   var issue=buried_cache_problem(level,site)
+   if not issue.is_empty():return issue
   if site.has("supply_post"):
    var problem=supply_post_problem(level,site)
    if not problem.is_empty():return problem
@@ -2060,6 +2068,21 @@ func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
 func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))
  return route_between(level,goal,deployments)
+
+func buried_cache_problem(level: Dictionary,site: Dictionary) -> String:
+ var field=Rules.Treasure.BURIED_CACHE
+ if level.presentation=="valley_table" or not Rules.Treasure.can_bury_at(site):
+  return "Place the buried cache in its own tile event on a battlefield."
+ var cache=site[field]
+ var clues=Rules.Winch.clue_sites(level,site)
+ var index=clues.find_custom(func(clue):return clue.id==cache.clue)
+ if index<0:return "Choose a separate dialogue tile as the buried cache’s clue."
+ var origin=Rules.Winch.point(clues[index].position)
+ var point=Rules.Winch.point(site.position)
+ var offset=(point-origin).abs()
+ if point==origin or offset.x+offset.y>int(cache.radius):return "Put the buried cache on a different tile inside the clue’s search radius."
+ if not walkable(level,site.position) or not route_from_deployment(level,point):return "Connect the buried cache to a deployment tile."
+ return ""
 
 func floodgate_crossing(level: Dictionary,site: Dictionary) -> Dictionary:
  var span=Rules.Winch.water_span(site)

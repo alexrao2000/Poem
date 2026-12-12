@@ -1952,6 +1952,7 @@ func verify_earlier_events_playtest(app):
  var editor=app.campaign_editor
  editor.draft.load_roads_between_template()
  verify_drawbridge_preview(editor)
+ await verify_buried_cache_controls(editor)
  var index=editor.draft.index_for("chapter_12")
  editor.select_chapter(index)
  await verify_recruit_arrival_search(editor)
@@ -2492,6 +2493,27 @@ func verify_drawbridge_preview(editor):
  assert(editor.grid.drawbridge.is_empty() and editor.grid.ink_road.is_empty() and not summary.visible)
  assert(editor.draft.encode()==before and editor.dirty==dirty)
  print("PASS: the drawbridge preview follows the crew placement, shows both decks and the far winch, and leaves the draft unchanged")
+
+func verify_buried_cache_controls(editor):
+ editor.select_chapter(9)
+ var before=editor.draft.encode()
+ var dirty=editor.dirty
+ await editor.open_tile_event(Vector2i(10,18),false)
+ var clue=editor.find_child("EditorBuriedCacheClue",true,false)
+ var distance=editor.find_child("EditorBuriedCacheRadius",true,false)
+ var cache=editor.level().site_scenes[editor.selected_site_scene]
+ assert(cache.id=="ash_yard_pay" and clue.get_selected_metadata()=="ash_yard_chalk" and distance.value==3)
+ assert(editor.find_child("EditorTileSceneLines",true,false)!=null)
+ assert(editor.find_child("EditorTileSceneRecruit",true,false)==null)
+ var original_radius=cache.buried_cache.radius
+ distance.value=2
+ assert(cache.buried_cache.radius==2 and "inside the clue’s search radius" in editor.draft.playtest_problem())
+ distance.set_value_no_signal(original_radius)
+ cache.buried_cache.radius=original_radius
+ editor.dirty=dirty
+ await editor.open_tile_event(Vector2i(15,11),false)
+ assert(editor.find_child("EditorBuriedCache",true,false)==null and editor.draft.encode()==before)
+ print("PASS: the cache editor keeps clues, radius, reward dialogue and incompatible tile actions in the correct forms")
 
 func verify_ink_road_preview(editor,tome):
  var picker=editor.find_child("EditorInkRoadPreview",true,false)

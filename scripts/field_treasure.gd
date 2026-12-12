@@ -1,11 +1,56 @@
 extends RefCounted
 
 const THIEF_JOBS=["Duelist","Corsair"]
+const BURIED_CACHE="buried_cache"
+const MAX_SEARCH_RADIUS=6
 
 const OPEN_LID=-1.80
 
 static func chests(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.has("chest"))
+
+static func buried_caches(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.has(BURIED_CACHE))
+
+static func can_bury_at(site: Dictionary) -> bool:
+ return site.keys().all(func(field):return field in ["id","name","position","lines",BURIED_CACHE])
+
+static func searchable_caches(game,actor: Dictionary) -> Array:
+ if not game.trials.flags.treasure or game.phase!="player" or actor.team!="player" or not game.can_act(actor):return []
+ if actor.get("airborne",false) or game.Paper.is_runner(actor):return []
+ var layout=game.info()
+ var point=game.pos(actor)
+ var result=[]
+ for cache in buried_caches(layout):
+  if game.site_scene_seen(cache):continue
+  var search=cache[BURIED_CACHE]
+  for clue in layout.site_scenes:
+   if clue.id!=search.clue or not game.site_scene_seen(clue):continue
+   var delta=(point-game.Winch.point(clue.position)).abs()
+   if delta.x+delta.y<=int(search.radius):result.append(cache)
+ return result
+
+static func search_buried(game,actor: Dictionary) -> Dictionary:
+ if not game.units.any(func(unit):return is_same(unit,actor)):return {}
+ var caches=searchable_caches(game,actor)
+ if caches.is_empty():return {}
+ var point=game.pos(actor)
+ var reward_site={}
+ var best_distance=2 if actor.job in THIEF_JOBS else 1
+ for cache in caches:
+  var tile=game.Winch.point(cache.position)
+  var delta=(point-tile).abs()
+  var distance=delta.x+delta.y
+  if distance<best_distance and not guarded(game,cache):
+   reward_site=cache
+   best_distance=distance
+ actor.acted=true
+ game.supports.earn(game,actor)
+ if reward_site.is_empty():return {"cache":{}}
+ var reward=reward_site[BURIED_CACHE]
+ game.story_seen.append(game.site_scene_token(reward_site))
+ game.trials.log_event("%s dug up the %s and recovered %d smithing ingot%s."%[actor.name,reward.name,reward.ingots,"" if reward.ingots==1 else "s"])
+ return {"cache":reward_site}
 
 static func stocked(site: Dictionary,seen: Array) -> bool:
  var delivery=site.chest.get("delivery",{})
@@ -16,13 +61,17 @@ static func unopened(game) -> Array:
  return chests(game.info()).filter(func(site):
   return stocked(site,game.story_seen) and game.site_scene_token(site) not in game.story_seen and game.Raids.state(game,site).is_empty())
 
-static func valid_deliveries(game,data: Dictionary) -> bool:
+static func valid_rewards(game,data: Dictionary) -> bool:
  var seen=data.get("story_seen",[])
  for chapter in game.content.chapters.size():
   for site in chests(game.content.chapters[chapter]):
    if not site.chest.has("delivery"):continue
    var visited=game.site_scene_token(site,chapter) in seen or "chest_key_%d_%s"%[chapter,site.id] in seen
    if visited and (chapter>int(data.chapter) or not stocked(site,seen)):return false
+  for cache in buried_caches(game.content.chapters[chapter]):
+   if game.site_scene_token(cache,chapter) not in seen:continue
+   var clue={"id":cache[BURIED_CACHE].clue}
+   if chapter>int(data.chapter) or game.site_scene_token(clue,chapter) not in seen:return false
  return true
 
 static func key_token(game,site: Dictionary) -> String:
@@ -107,6 +156,8 @@ static func bonus_ingots(game) -> int:
  for i in game.content.chapters.size():
   for site in chests(game.content.chapters[i]):
    if game.site_scene_token(site,i) in game.story_seen and stocked(site,game.story_seen):found+=int(site.chest.ingots)
+  for cache in buried_caches(game.content.chapters[i]):
+   if game.site_scene_token(cache,i) in game.story_seen:found+=int(cache[BURIED_CACHE].ingots)
  return found
 
 static func guarded(game,site: Dictionary) -> bool:

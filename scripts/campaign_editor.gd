@@ -2846,8 +2846,11 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(position))
  var ink=layout.get("field_setting","")=="storybook"
  var ink_seal=scene.get(Draft.Rules.InkSeals.FIELD,false)
+ var treasure=Draft.Rules.Treasure
+ var buried=scene.has(treasure.BURIED_CACHE)
  var command="Paint while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
  if ink_seal:command="Binds the first grounded fighter left here at the end of an enemy phase."
+ elif buried:command="Hidden in battle. The dialogue plays when a search finds the cache."
  elif scene.has("siege"):command="The dialogue plays the first time either army fires."
  elif not scene.has("floodgate"):command="Triggers when a standing ally finishes an action on the tile."
  heading(panel,command,15)
@@ -2878,6 +2881,11 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   coordinate.editable=not scene.has("route_key")
   coordinate.name="EditorTileScene"+str(axis)
   field_label(trigger,title,coordinate)
+ if layout.presentation!="valley_table" and (buried or treasure.can_bury_at(scene)):
+  add_buried_cache_controls(panel,layout,scene)
+  if buried:
+   dialogue_editor(panel,"EditorTileSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed(),"opening")
+   return
  if ink:
   var seal=CheckButton.new();seal.name="EditorInkSeal";seal.text="Place an ink seal"
   seal.button_pressed=ink_seal;panel.add_child(seal)
@@ -3438,6 +3446,34 @@ func site_clue_picker(layout: Dictionary,scene: Dictionary,refresh: Callable) ->
  for index in clues.size():control.set_item_text(index+1,tile_scene_label(clues[index]))
  return control
 
+func add_buried_cache_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictionary):
+ var treasure=Draft.Rules.Treasure
+ var key=treasure.BURIED_CACHE
+ var clues=Draft.Rules.Winch.clue_sites(layout,scene)
+ var bury=CheckButton.new();bury.name="EditorBuriedCache";bury.text="Bury a supply cache"
+ bury.button_pressed=scene.has(key)
+ bury.tooltip_text="Requires Locks, keys and theft. The cache stays hidden on the battle map."
+ panel.add_child(bury)
+ bury.toggled.connect(func(enabled):
+  if enabled:scene[key]={"name":"Buried supplies","clue":"" if clues.is_empty() else clues[0].id,"radius":3,"ingots":1}
+  else:scene.erase(key)
+  build_tile_dialogue(panel,layout);changed())
+ if not scene.has(key):return
+ var cache=scene[key]
+ field_label(panel,"Cache name",line_edit(cache.name,"Buried supplies",40,func(value):cache.name=value;changed()))
+ var choices=[""]+clues.map(func(clue):return clue.id)
+ if cache.clue not in choices:choices.append(cache.clue)
+ var clue_control=choice(choices,cache.clue,func(value):cache.clue=value;changed())
+ clue_control.name="EditorBuriedCacheClue";clue_control.clip_text=true;clue_control.fit_to_longest_item=false
+ clue_control.set_item_text(0,"Choose a dialogue tile")
+ for index in clues.size():clue_control.set_item_text(index+1,tile_scene_label(clues[index]))
+ field_label(panel,"Search after reading",clue_control)
+ var radius=spin(cache.radius,1,treasure.MAX_SEARCH_RADIUS,func(value):cache.radius=int(value);changed())
+ radius.name="EditorBuriedCacheRadius"
+ radius.tooltip_text="Distance from the clue that allows Search ground. Keep the cache inside this radius."
+ field_label(panel,"Search radius",radius)
+ field_label(panel,"Smithing ingots",spin(cache.ingots,1,5,func(value):cache.ingots=int(value);changed()))
+
 func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictionary):
  var equipment=draft.equipment.filter(func(item):return Draft.Rules.DEFAULT_ITEMS[item.kind]!=item.id)
  var names={}
@@ -3482,6 +3518,7 @@ func tile_scene_label(scene: Dictionary) -> String:
  if scene.get(Draft.Rules.InkSeals.FIELD,false):kind="Ink seal"
  elif scene.has("ferry"):kind="Ferry berth"
  elif scene.has("engine_anchor"):kind="Engine anchor"
+ elif scene.has(Draft.Rules.Treasure.BURIED_CACHE):kind="Buried cache"
  elif scene.get("signal_relay",false):kind="Relay signal"
  elif scene.get(Draft.Rules.Fog.CONTESTABLE,false):kind="Contestable lamp"
  elif scene.get("signal_light",false):kind="Signal lamp"

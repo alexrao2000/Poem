@@ -2842,6 +2842,24 @@
           ]
         },
         {
+          "id": "ash_yard_chalk",
+          "name": "Loading yard chalk mark",
+          "position": [12, 17],
+          "lines": [
+            {"speaker": "narrator", "text": "A crooked chalk line on the loading post runs two squares west and one south, to a raised stone in the ash."},
+            {"speaker": "hale", "text": "We buried the shift’s pay when we heard the bailiff was coming. Bring it up before the next flood takes the yard.", "when_absent": [{"speaker": "lyra", "text": "Someone left the pay where a bailiff wouldn’t look. We can carry it out for them."}]}
+          ]
+        },
+        {
+          "id": "ash_yard_pay",
+          "position": [10, 18],
+          "buried_cache": {"name": "shift’s pay", "clue": "ash_yard_chalk", "radius": 3, "ingots": 2},
+          "lines": [
+            {"speaker": "narrator", "text": "There are two ingots under the stone. The smelters wrapped them in a payroll sheet and wrote their names on the outside."},
+            {"speaker": "hale", "text": "When the washhouse opens, give the sheet to the woman keeping count. She’ll know who still has a wage coming.", "when_absent": [{"speaker": "lyra", "text": "Keep the names dry. Whoever opens the washhouse will need the list as much as the pay."}]}
+          ]
+        },
+        {
           "id": "smelters_pay_plate",
           "name": "Smelters’ pay plate",
           "position": [4, 5],

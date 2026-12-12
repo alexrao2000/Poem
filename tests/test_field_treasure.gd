@@ -34,6 +34,7 @@ func run():
   assert(game.Treasure.key_token(game,site) in game.story_seen)
  print("PASS: real keyholders, stealable finite tonics, speed-gated theft, picking, saved keys and one-time treasure that funds the personal forge")
  verify_enemy_theft(content)
+ verify_buried_cache(draft,content)
  quit()
 
 func verify_enemy_theft(content: Dictionary):
@@ -71,3 +72,53 @@ func verify_enemy_theft(content: Dictionary):
  opening.trials.flags.erase("enemy_tonic_theft")
  assert(loaded.restore_save(opening)=="battle" and not loaded.trials.flags.enemy_tonic_theft)
  print("PASS: the Southfold guard spends one action to steal without a combat roll, saves the tonic, can drink it, or loses it to a faster recruit who can recall the phase")
+
+func verify_buried_cache(draft,content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"reddeep_buried_cache",472019))
+ var treasure=game.Treasure
+ var cache=treasure.buried_caches(game.info())[0]
+ var clue=game.info().site_scenes.filter(func(site):return site.id=="ash_yard_chalk")[0]
+ var hale=game.at(Vector2i(12,16));var lyra=game.at(Vector2i(11,18));var nell=game.at(Vector2i(10,17))
+ var original_ingots=game.Workshop.ingots(game)
+ var random_state=game.rng.state
+ assert(not game.unread_site_scene(cache) and not treasure.can_open(game,nell,cache))
+ assert(treasure.search_buried(game,nell).is_empty() and not nell.acted)
+ assert(game.move_unit(hale,Vector2i(12,17)) and game.wait_unit(hale))
+ game.complete_site_scene(clue)
+ assert(game.site_scene_seen(clue))
+ assert(treasure.searchable_caches(game,lyra)==[cache])
+ game.trials.flags.treasure=false
+ assert(treasure.search_buried(game,lyra).is_empty() and not lyra.acted)
+ game.trials.flags.treasure=true
+ assert(treasure.search_buried(game,lyra)=={"cache":{}} and lyra.acted)
+ assert(game.Workshop.ingots(game)==original_ingots)
+ assert(treasure.search_buried(game,nell).cache==cache and nell.acted)
+ assert(game.rng.state==random_state and game.Workshop.ingots(game)==original_ingots+2)
+ assert(treasure.searchable_caches(game,nell).is_empty())
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.Workshop.ingots(restored)==original_ingots+2)
+ var invalid=game.save_data("battle",false).duplicate(true)
+ invalid.story_seen.erase(game.site_scene_token(clue))
+ assert(not restored.valid_save(invalid),"An imported cache must have a recorded clue")
+ assert(restored.rewind.use(restored) and restored.Workshop.ingots(restored)==original_ingots)
+ assert(restored.site_scene_token(clue) not in restored.story_seen)
+ hale=restored.at(Vector2i(12,16));lyra=restored.at(Vector2i(11,18))
+ assert(restored.move_unit(hale,Vector2i(12,17)) and restored.wait_unit(hale))
+ restored.complete_site_scene(clue)
+ assert(restored.move_unit(lyra,Vector2i(10,18)))
+ assert(treasure.search_buried(restored,lyra).cache==cache and restored.Workshop.ingots(restored)==original_ingots+2)
+ game.start_battle()
+ assert(game.Workshop.ingots(game)==original_ingots+2,"A retry must not create more ingots")
+
+ var transferred=Draft.new();assert(transferred.decode(draft.encode()).is_empty())
+ var reddeep=transferred.data.chapters[9].level
+ var authored=treasure.buried_caches(reddeep)[0]
+ assert(authored==cache and transferred.playtest_problem().is_empty())
+ authored[treasure.BURIED_CACHE].radius=2
+ assert("inside the clue’s search radius" in transferred.playtest_problem())
+ authored[treasure.BURIED_CACHE].radius=3
+ authored[treasure.BURIED_CACHE].clue=""
+ assert("separate dialogue tile" in transferred.playtest_problem())
+ print("PASS: hidden, clue-gated Reddeep cache, empty searches, Duelist reach, a one-time saved reward, phase recall and draft validation")

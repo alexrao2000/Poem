@@ -338,6 +338,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if not Winch.site_discovered(self,scene) or scene.get(InkSeals.FIELD,false):return false
+	if scene.has(Treasure.BURIED_CACHE):return false
 	if scene.has(Ferries.FIELD):return false
 	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
 	if ReserveOrders.spent(self,scene):return false
@@ -368,7 +369,7 @@ func site_events_at(tile: Vector2i) -> Array:
 func site_visitor(scene: Dictionary):
 	if scene.has(Anchors.FIELD):return null
 	if Winch.paper_door(info(),scene):return null
-	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
+	if scene.has("chest") or scene.has(Treasure.BURIED_CACHE) or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	if not ReserveOrders.deck_clear(self,scene):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
@@ -2274,7 +2275,7 @@ func valid_current_save(data) -> bool:
 	if not Armory.valid_history(self,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Fog.valid_bank_light_deadlines(self,data,content.chapters[int(data.chapter)]):return false
-	if not Treasure.valid_deliveries(self,data):return false
+	if not Treasure.valid_rewards(self,data):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	if not Civilians.valid_ferry_history(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[]),data.get("civilian_tiles",{})):return false
 	var ids={}
