@@ -20,6 +20,8 @@ In **Story → Linked chapters**, **Events used here** lists the battlefield eve
 
 Use **Story → Find consequence…** to search the selected chapter by its source event, effect, or dialogue, including lines used when a speaker is absent. Try `supply raid` in **The Roads We Keep**. The result shows the Drowned Archive’s infirmary ledger, and **Edit consequence** jumps to the Abbey medicine rule.
 
+Turn on **Search all chapters** in the same dialog to find rules elsewhere in the draft. Search `ash yard pay` to see both the Gardeners’ walk at Crown Approach and the hearing after the Sun Engine. Each result names the destination and the original event. **Edit consequence** switches to the destination chapter and focuses that rule.
+
 Choose **Preview crossing** on a linked bridge to see that square’s close-up arena. The preview opens with the state that satisfies the rule. Switch **Event completed** to compare the other outcome. For the Pale lock crossing, open **The Roads We Keep** and find the weights cupboard in **Events used here**. Return with Escape to keep your chapter, scroll position and draft.
 
 Choose **Play this state** to open the battle’s war council with that event completed or missed. Both outcomes use the same Rules and Playtest setup as **Play chapter**, with separate autosaves for each crossing state. Use **Return to editor** in camp or in the battle menu to resume the chapter and Story tab you were editing.

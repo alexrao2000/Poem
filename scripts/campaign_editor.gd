@@ -4563,39 +4563,61 @@ func show_chapter_search():
 
 func show_outcome_search():
  var names={}
- for source in Draft.Outcomes.branches(draft.data,selected,"closing"):
+ var chapters=draft.data.chapters
+ for source in Draft.Outcomes.branches(draft.data,chapters.size()-1,"closing"):
   names[[source.chapter,source.event]]=source.label
- var labels=[]
- var outcomes=chapter().get("outcomes",[])
- for index in outcomes.size():
-  var beat=outcomes[index]
-  var source=names.get([beat.chapter,beat.event],str(beat.event).trim_prefix("@").replace("_"," ").capitalize())
-  var origin=draft.index_for(beat.chapter)
-  var prefix="%02d · %s · "%[origin+1,draft.data.chapters[origin].level.place] if origin>=0 else ""
-  var condition="Completed" if beat.seen else "Missed"
-  var label="%s · %s · %s"%[source.trim_prefix(prefix),beat.at.capitalize(),condition]
-  var effects: Array=[]
-  var keywords: Array=[source,label,beat.chapter,beat.event]
-  if beat.has("approach"):keywords.append(beat.approach.name)
-  if beat.has("bridge_name"):keywords.append(beat.bridge_name)
-  if beat.has("supply_raid"):keywords.append(beat.supply_raid.site.replace("_"," "))
-  for key in STORY_LINK_EFFECTS:
-   if beat.has(key):effects.append(STORY_LINK_EFFECTS[key])
-  keywords.append_array(effects)
-  for line in beat.lines:
-   keywords.append(line.text)
-   for alternate in line.get("when_absent",[]):keywords.append(alternate.text)
-  var detail=source+" · "+beat.at.capitalize()+" · "+condition
-  if not effects.is_empty():detail+=" · "+", ".join(effects)
-  labels.append({"label":label,"value":index,"keywords":" ".join(keywords),"detail":detail})
- var find=func(query: String) -> Array:
+ var entries=[]
+ for destination in chapters.size():
+  var beats=chapters[destination].get("outcomes",[])
+  for index in beats.size():entries.append(outcome_search_entry(beats[index],destination,index,names))
+ var start=selected
+ var find=func(query: String,whole_campaign: bool) -> Array:
   var words=query.to_lower().split(" ",false)
-  return labels.filter(func(entry):return Settings.matches_search(entry.keywords,words))
+  var matches=[]
+  for entry in entries:
+   if not whole_campaign and entry.value.chapter!=start:continue
+   if not Settings.matches_search(entry.keywords,words):continue
+   matches.append(entry.merged({"label":entry.campaign_label,"detail":entry.campaign_detail},true) if whole_campaign else entry)
+  return matches
+ var jump=func(result: Dictionary):
+  if result.chapter!=selected:
+   active_tab=book.get_tab_idx_from_control(book.get_node("Story"))
+   select_chapter(result.chapter)
+  focus_story_control("OutcomeSource%d"%result.outcome)
  show_editor_search({
   "dialog":"EditorOutcomeSearchDialog","title":"Find consequence","confirm":"Edit consequence",
   "hint":"Event, effect, or dialogue","field":"EditorOutcomeSearch","list":"EditorOutcomeMatches",
   "empty":"No matching consequences.","details":"EditorOutcomeMatchDetails",
- },find,func(index):focus_story_control("OutcomeSource%d"%index))
+  "scope":{"name":"EditorOutcomeSearchScope","label":"Search all chapters"},
+ },find,jump)
+
+func outcome_search_entry(beat: Dictionary,destination: int,index: int,names: Dictionary) -> Dictionary:
+ var source=names.get([beat.chapter,beat.event],str(beat.event).trim_prefix("@").replace("_"," ").capitalize())
+ var origin=draft.index_for(beat.chapter)
+ var prefix="%02d · %s · "%[origin+1,draft.data.chapters[origin].level.place] if origin>=0 else ""
+ var condition="Completed" if beat.seen else "Missed"
+ var destination_level=draft.data.chapters[destination].level
+ var chapter_label="%02d · %s"%[destination+1,destination_level.title]
+ var chapter_detail=chapter_label
+ var place: String=destination_level.place
+ if not place.is_empty() and place!=destination_level.title:chapter_detail+=" · "+place
+ var timing="%s · %s"%[beat.at.capitalize(),condition]
+ var label="%s · %s"%[source.trim_prefix(prefix),timing]
+ var effects: Array=[]
+ var keywords: Array=[source,label,beat.chapter,beat.event,chapter_detail]
+ if beat.has("approach"):keywords.append(beat.approach.name)
+ if beat.has("bridge_name"):keywords.append(beat.bridge_name)
+ if beat.has("supply_raid"):keywords.append(beat.supply_raid.site.replace("_"," "))
+ for key in STORY_LINK_EFFECTS:
+  if beat.has(key):effects.append(STORY_LINK_EFFECTS[key])
+ keywords.append_array(effects)
+ for line in beat.lines:
+  keywords.append(line.text)
+  for alternate in line.get("when_absent",[]):keywords.append(alternate.text)
+ var detail=source+" · "+timing
+ if not effects.is_empty():detail+=" · "+", ".join(effects)
+ return {"label":label,"value":{"chapter":destination,"outcome":index},"keywords":" ".join(keywords),"detail":detail,
+  "campaign_label":chapter_label+" · "+label,"campaign_detail":"%s\nFrom %s"%[chapter_detail,detail]}
 
 func show_chapter_destination():
  var origin=selected
@@ -4942,7 +4964,14 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  dialog.canceled.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  var search=line_edit("",options.hint,100,Callable())
- search.name=options.field;search.clear_button_enabled=true;panel.add_child(search)
+ search.name=options.field;search.clear_button_enabled=true
+ var scope: CheckButton
+ if options.has("scope"):
+  var filter_row=row(panel)
+  search.size_flags_horizontal=SIZE_EXPAND_FILL;filter_row.add_child(search)
+  scope=CheckButton.new();scope.name=options.scope.name;scope.text=options.scope.label
+  filter_row.add_child(scope)
+ else:panel.add_child(search)
  var results=ItemList.new();results.name=options.list
  results.custom_minimum_size.y=152
  results.size_flags_vertical=SIZE_EXPAND_FILL
@@ -4971,7 +5000,9 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  var no_results=heading(panel,options.empty,15)
  var update=func(value: String):
   results.clear()
-  for entry in find.call(value.strip_edges()):
+  var query=value.strip_edges()
+  var matches=find.call(query) if scope==null else find.call(query,scope.button_pressed)
+  for entry in matches:
    results.add_item(entry.label)
    results.set_item_metadata(results.item_count-1,entry.value)
    results.set_item_tooltip(results.item_count-1,entry.get("detail",entry.label))
@@ -4990,6 +5021,7 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  results.item_activated.connect(func(_index):reveal.call())
  search.text_changed.connect(update)
  search.text_submitted.connect(func(_query):reveal.call())
+ if scope!=null:scope.toggled.connect(func(_all):update.call(search.text))
  update.call("")
  popup_editor_dialog(dialog,Vector2i(522,400 if options.has("details") else 360))
  dialog.size_changed.connect(func():fit_content.call_deferred())

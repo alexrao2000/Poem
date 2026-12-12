@@ -65,17 +65,18 @@ func verify_consequence_search():
  var results=dialog.find_child("EditorOutcomeMatches",true,false)
  var authored=draft.data.chapters[index].outcomes
  var ledger=authored.find_custom(func(beat):return beat.has("supply_raid"))
+ var ledger_result={"chapter":index,"outcome":ledger}
  assert(search.has_focus() and results.item_count==authored.size())
  search.text_changed.emit("supply raid archive")
- assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger_result)
  var details=dialog.find_child("EditorOutcomeMatchDetails",true,false)
  assert(details.visible and "Drowned Archive" in details.text and "Supply raid" in details.text)
  search.text_changed.emit("real hours on the door")
- assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger_result)
  search.text_changed.emit("saffron night fish")
  assert(results.item_count==0 and dialog.get_ok_button().disabled and not details.visible)
  search.text_changed.emit("  Infirmary Ledger Opening  ")
- assert(results.item_count==1 and results.get_item_metadata(0)==ledger)
+ assert(results.item_count==1 and results.get_item_metadata(0)==ledger_result)
  var controls=editor.book.get_current_tab_control() as ScrollContainer
  var footer=dialog.get_ok_button()
  await process_frame;await process_frame
@@ -86,9 +87,33 @@ func verify_consequence_search():
  var rule=editor.find_child("OutcomeSource%d"%ledger,true,false)
  assert(rule.has_focus() and controls.get_global_rect().encloses(rule.get_global_rect()),
   "Focused %s, viewport %s, rule %s, scroll %s"%[rule.has_focus(),controls.get_global_rect(),rule.get_global_rect(),controls.scroll_vertical])
+ editor.find_child("EditorFindOutcome",true,false).pressed.emit()
+ await process_frame
+ dialog=editor.get_node("EditorOutcomeSearchDialog")
+ search=dialog.find_child("EditorOutcomeSearch",true,false)
+ results=dialog.find_child("EditorOutcomeMatches",true,false)
+ var scope=dialog.find_child("EditorOutcomeSearchScope",true,false)
+ search.text="ash yard pay";search.text_changed.emit(search.text)
+ assert(results.item_count==0 and not scope.button_pressed)
+ scope.set_pressed_no_signal(true);scope.toggled.emit(true)
+ assert(search.text=="ash yard pay" and results.item_count==2)
+ assert("The Last Oath" in results.get_item_text(0) and "Dawn Without Kings" in results.get_item_text(1))
+ var engine=draft.index_for("chapter_12")
+ var hearing=draft.data.chapters[engine].outcomes.find_custom(func(beat):return beat.event=="ash_yard_pay")
+ assert(results.get_item_metadata(1)=={"chapter":engine,"outcome":hearing})
+ results.select(1);results.item_selected.emit(1)
+ details=dialog.find_child("EditorOutcomeMatchDetails",true,false)
+ assert("Dawn Without Kings" in details.text and "The Sun Engine" in details.text and "Reddeep" in details.text)
+ await process_frame;await process_frame
+ assert(details.get_global_rect().end.y<dialog.get_ok_button().get_global_rect().position.y)
+ search.text_submitted.emit(search.text)
+ for frame in 5:await process_frame
+ rule=editor.find_child("OutcomeSource%d"%hearing,true,false)
+ assert(editor.selected==engine and editor.book.get_current_tab_control().name=="Story")
+ assert(rule.has_focus() and editor.book.get_current_tab_control().get_global_rect().encloses(rule.get_global_rect()))
  assert(draft.encode()==encoded and editor.dirty==dirty)
  await Shutdown.dispose(app);viewport.queue_free()
- print("PASS: the consequence finder narrows the finale by effect, source chapter or dialogue and focuses the exact opening rule without editing the draft")
+ print("PASS: consequence search finds a rule by effect, chapter or dialogue, then can cross chapters from Reddeep’s payroll to the exact hearing rule without editing the draft")
 
 func verify_abbey_testimony(game,story: Dictionary):
  game.chapter=3;game.deployed=["lyra","rook","esme"];game.start_battle()
