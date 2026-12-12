@@ -402,7 +402,7 @@ func tactical_field_ambience() -> String:
 
 func reset_ui():
 	clear_forecast_fighters()
-	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","smite","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","smite","reposition","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -4015,7 +4015,7 @@ func _unhandled_input(event):
 		close_phase_losses();get_viewport().set_input_as_handled();return
 	if screen=="debug_tools" and back:
 		show_options(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["withdrawal","smite"] and back:
+	if screen in ["withdrawal","smite","reposition"] and back:
 		close_field_assist_forecast();get_viewport().set_input_as_handled();return
 	if screen in ["credits","campaign_rules"] and back:
 		interface_audio.cue("back");show_title();get_viewport().set_input_as_handled();return
@@ -9749,8 +9749,9 @@ func show_field_assists():
 		var ally=entry.ally
 		label_in(panel,ally.name+" · "+game.class_name_for(ally),22,GOLD)
 		for command in entry.commands:
-			if command=="smite":
-				button_in(panel,"Smite",show_smite_forecast.bind(ally)).name="PlanSmite_"+ally.id
+			if command in ["smite","reposition"]:
+				var title: String=FieldAssists.LABELS[command]
+				button_in(panel,title,show_two_tile_assist.bind(ally,command)).name="Plan"+title+"_"+ally.id
 				continue
 			if command=="withdraw":
 				button_in(panel,FieldAssists.LABELS[command],show_withdrawal_forecast.bind(ally)).name="PlanWithdrawal_"+ally.id
@@ -9846,44 +9847,49 @@ func perform_withdrawal(ally: Dictionary):
 	if before==null:show_notice("Withdrew together.")
 	await finish_action(before,"Withdrew together.")
 
-func show_smite_forecast(ally: Dictionary):
+func show_two_tile_assist(ally: Dictionary,command: String):
 	if busy or selected==null:return
-	var path=FieldAssists.smite_path(game,selected,ally)
+	var path=FieldAssists.two_tile_path(game,selected,ally,command)
 	if path.is_empty():return
-	screen="smite";reset_ui()
+	var title: String=FieldAssists.LABELS[command]
+	screen=command;reset_ui()
 	var frame=menu_panel(375,false,294,true)
-	frame.get_parent().name="SmiteForecast"
+	frame.get_parent().name=title+"Forecast"
 	var destination: Vector2i=path.back()
 	var across_water=game.terrain(path[1])=="~"
-	label_in(frame,"Smite",28,GOLD)
+	label_in(frame,title,28,GOLD)
 	var move_text="%s crosses the water to (%d, %d)." if across_water else "%s moves two tiles to (%d, %d)."
-	label_in(frame,move_text%[ally.name,destination.x,destination.y],20)
+	var move_description=move_text%[ally.name,destination.x,destination.y]
+	if command=="reposition":
+		move_description="%s moves past %s to (%d, %d)." % [ally.name,selected.name,destination.x,destination.y]
+	label_in(frame,move_description,20)
 	var action=ally.name+" has already acted." if ally.acted else ally.name+" can still act." if ally.get("moved",false) else ally.name+" can still move and act."
 	label_in(frame,selected.name+" spends an action. "+action,17)
 	var passenger=game.DeathDoor.passenger(game,ally)
 	if passenger!=null:label_in(frame,passenger.name+" goes with "+ally.name+".",18)
-	InterfaceSkin.primary(button_in(frame,"Confirm Smite",perform_smite.bind(ally))).name="ConfirmSmite"
+	InterfaceSkin.primary(button_in(frame,"Confirm "+title,perform_two_tile_assist.bind(ally,command))).name="Confirm"+title
 	button_in(frame,"Return to assists",close_field_assist_forecast).grab_focus()
 	highlight(game.Fog.sight(game))
-	var preview=Node3D.new();preview.name="SmitePreview";markers.add_child(preview)
-	MapOverlay.tiles(preview,[destination],Color(.27,.74,.68,.54),.039,"SmiteLanding",map_height)
+	var preview=Node3D.new();preview.name=title+"Preview";markers.add_child(preview)
+	MapOverlay.tiles(preview,[destination],Color(.27,.74,.68,.54),.039,title+"Landing",map_height)
 	MapOverlay.route(preview,[path.front(),destination],map_height)
 	var points=[map_position(path.front())+Vector3.UP*1.1,map_position(destination)]
 	map_navigation.frame_action(points,frame.get_parent().get_global_rect())
 
-func perform_smite(ally: Dictionary):
+func perform_two_tile_assist(ally: Dictionary,command: String):
 	if busy or selected==null or not action_save_ready():return
 	var leader=selected
-	var path=FieldAssists.smite_path(game,leader,ally)
+	var path=FieldAssists.two_tile_path(game,leader,ally,command)
 	if path.is_empty():close_field_assist_forecast();return
 	var before=game.Fog.sight(game) if game.Fog.active(game) else null
+	var repositioning=command=="reposition"
 	var across_water=game.terrain(path[1])=="~"
-	var height=.62 if across_water else .30
-	if not FieldAssists.apply(game,leader,ally,"smite"):return
+	var height=.13 if repositioning else .62 if across_water else .30
+	if not FieldAssists.apply(game,leader,ally,command):return
 	busy=true;skip_combat=false
 	show_battle(before)
-	if not checkpoint_action("smite"):show_battle();return
-	battle_hint.text="Tab · Skip Smite";arrange_battle_hint()
+	if not checkpoint_action(command):show_battle();return
+	battle_hint.text="Tab · Skip "+FieldAssists.LABELS[command];arrange_battle_hint()
 	var from: Vector2i=path.front()
 	var to: Vector2i=path.back()
 	var helper=unit_nodes.get(leader.id)
@@ -9894,13 +9900,16 @@ func perform_smite(ally: Dictionary):
 		figure.face_step(to-from)
 		map_facings[ally.id]=figure.player.facing
 		var start=figure.position;var finish=map_position(to)
+		var arc=Vector3.UP*height
+		if repositioning:arc+=(finish-start).cross(Vector3.UP).normalized()*.54
 		var motion=create_tween()
 		motion.tween_method(func(weight: float):
-			if is_instance_valid(figure):figure.position=start.lerp(finish,weight)+Vector3.UP*height*sin(PI*weight)
+			if is_instance_valid(figure):figure.position=start.lerp(finish,weight)+arc*sin(PI*weight)
 			,0.0,1.0,.36)
 		play_sfx("guard")
 		await combat_wait(motion)
 	var message=ally.name+" reached the far bank." if across_water else ally.name+" moved two tiles."
+	if repositioning:message=ally.name+" moved past "+leader.name+"."
 	skip_combat=false;busy=false
 	show_battle()
 	if before==null:show_notice(message)

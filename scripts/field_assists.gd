@@ -1,7 +1,7 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
 const FieldGuard=preload("res://scripts/field_guard.gd")
-const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","smite":"Smite","withdraw":"Covering withdrawal","interpose":"Interpose","refresh":"Dance","supply":"Give tonic"}
+const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","smite":"Smite","reposition":"Reposition","withdraw":"Covering withdrawal","interpose":"Interpose","refresh":"Dance","supply":"Give tonic"}
 const SMITE_CLASSES=["Knight","Corsair"]
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
@@ -20,6 +20,7 @@ static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
   if game.travel_cost(ally,game.terrain(beyond))>0 and game.at(beyond)==null:commands.append("shove")
   if game.travel_cost(ally,game.terrain(game.pos(actor)))>0 and game.travel_cost(actor,game.terrain(game.pos(ally)))>0:commands.append("swap")
  if not smite_path(game,actor,ally).is_empty():commands.append("smite")
+ if not reposition_path(game,actor,ally).is_empty():commands.append("reposition")
  if not withdrawal(game,actor,ally).is_empty():commands.append("withdraw")
  if FieldGuard.can_post(game,actor,ally):commands.append("interpose")
  if game.trials.flags.dance and actor.job=="Duelist" and ally.job!="Duelist" and ally.acted:commands.append("refresh")
@@ -42,6 +43,24 @@ static func smite_path(game,actor: Dictionary,ally: Dictionary) -> Array[Vector2
  if ground!="~" and game.travel_cost(ally,ground)<=0:return []
  if game.travel_cost(ally,game.terrain(landing))<=0:return []
  return [from,middle,landing]
+
+static func reposition_path(game,actor: Dictionary,ally: Dictionary) -> Array[Vector2i]:
+ if not game.trials.flags.reposition or actor.team!="player" or ally.team!=actor.team:return []
+ if not game.can_act(actor) or ally.hp<=0 or game.distance(actor,ally)!=1:return []
+ if game.Paper.is_runner(actor) or game.Paper.is_runner(ally):return []
+ var center=game.pos(actor)
+ var from=game.pos(ally)
+ var landing=center*2-from
+ if not Rect2i(Vector2i.ZERO,game.board_size()).has_point(landing):return []
+ if game.at(center)!=actor or game.at(from)!=ally:return []
+ for member in [actor,ally]:
+  if member.get("airborne",false) or game.movement_allowance(member)<=0:return []
+ if not game.Fog.known(game,landing) or game.at(landing)!=null:return []
+ if game.travel_cost(ally,game.terrain(landing),landing)<=0:return []
+ return [from,center,landing]
+
+static func two_tile_path(game,actor: Dictionary,ally: Dictionary,command: String) -> Array[Vector2i]:
+ return reposition_path(game,actor,ally) if command=="reposition" else smite_path(game,actor,ally)
 
 static func withdrawal(game,actor: Dictionary,ally: Dictionary) -> Dictionary:
  if not game.trials.flags.covered_retreat or actor.team!="player" or ally.team!="player":return {}
@@ -84,6 +103,9 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
    place(game,actor,end)
    place(game,ally,start)
   "smite":place(game,ally,smite_path(game,actor,ally).back())
+  "reposition":
+   place(game,ally,start*2-end)
+   ally.erase("charge_run")
   "withdraw":
    place(game,actor,start*2-end)
    place(game,ally,start)
