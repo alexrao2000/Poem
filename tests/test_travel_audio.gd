@@ -3,6 +3,7 @@ const Audio=preload("res://scripts/travel_audio.gd")
 const Dust=preload("res://scripts/combat_dust.gd")
 const Ground=preload("res://scripts/map_ground.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Drills=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 var contacts=[]
 var followed: Node3D
@@ -26,7 +27,7 @@ func watch_dust(node):
 func verify_dust():
  var stage=Node3D.new();root.add_child(stage);stage.position=Vector3(35,.4,2);stage.rotation.y=.4
  var point=Vector3(36,.4,3);var retained=[]
- for surface in ["soft","hard","wood"]:
+ for surface in ["soft","hard","wood","snow"]:
   for mounted in [false,true]:
    for direction in [-1,1]:
     var forward=Vector3(direction,0,0)
@@ -38,6 +39,7 @@ func verify_dust():
     assert(dust.material.billboard_keep_scale and not dust.material.no_depth_test and dust.material.disable_fog,"Small dust billboards retain scale, scene occlusion and transparent fog edges")
     assert(dust.material.blend_mode==BaseMaterial3D.BLEND_MODE_MIX,"Dust is softly opaque rather than luminous")
     var initial=dust.material.albedo_color.a
+    if surface=="snow":assert(dust.tint.b>dust.tint.r and dust.tint.b>.9)
     for step in range(6):
      dust.update_puffs(step/5.0)
      for puff in dust.puffs:
@@ -68,7 +70,7 @@ func run():
  for family in sound.streams:
   var stream=sound.streams[family]
   assert(stream is AudioStreamWAV and stream.mix_rate==22050 and not stream.stereo and stream.loop_mode==AudioStreamWAV.LOOP_DISABLED)
-  assert(stream.get_length()>=.099 and stream.get_length()<=.151 and stream.data not in clips,"Six distinct brief contact cues")
+  assert(stream.get_length()>=.099 and stream.get_length()<=.151 and stream.data not in clips,"Eight distinct brief contact cues")
   clips.append(stream.data)
  for theme in ["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]:
   for tile in [".","p","=","f","h","o","+"]:
@@ -140,11 +142,11 @@ func run():
  var a=app.game.units[0];var b=app.game.living("enemy")[0]
  a.job="Rider";a.weapon="lance";a.item="iron_lance"
  var arena_cues=[];sound.step_played.connect(func(family):arena_cues.append(family))
- for course in [[Vector2i(8,4),Vector2i(9,4),"hoof_hard",1],[Vector2i(12,7),Vector2i(12,8),"hoof_wood",2]]:
+ for course in [[Vector2i(8,4),Vector2i(9,4),"hoof_hard",1],[Vector2i(8,7),Vector2i(8,8),"hoof_wood",2]]:
   a.x=course[0].x;a.y=course[0].y;b.x=course[1].x;b.y=course[1].y
   app.refresh_pieces();arena_cues.clear()
   var map_sails=app.scenery.boat_sails(app.world)
-  assert(map_sails.size()==2)
+  assert(map_sails.size()==3 and map_sails.has(Vector2(26.1,14.4)))
   for site in map_sails:map_sails[site].seek_phase(3.0+site.x)
   var entry={}
   var returned={"checked":false}
@@ -159,7 +161,7 @@ func run():
   var stage_return=func():
    if app.stage.visible or app.world.visible:return
    var arena_sails=app.scenery.boat_sails(app.stage)
-   assert(arena_sails.size()==course[3] and entry.size()==2)
+   assert(arena_sails.size()==course[3] and entry.size()==map_sails.size())
    for site in map_sails:
     var expected=arena_sails[site].phase if arena_sails.has(site) else entry[site]
     assert(is_equal_approx(map_sails[site].phase,expected))
@@ -175,8 +177,9 @@ func run():
   assert(not arena_cues.is_empty() and arena_cues.all(func(family):return family==course[2]),"Actual mounted harbor approaches match paved and wooden floors")
   assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"Arena contacts do not change campaign outcomes")
  await verify_table_contacts(app)
+ await verify_snow_contacts(app)
  await Shutdown.dispose(app);await process_frame
- print("PASS: six original contacts, 84 matching terrain/chapter surfaces, real movement timing, planted final step, mounted map/harbor arena cues, grounded dust/wood suppression, muted visual contacts, isolated voices, volume/mute and unchanged simulation/score")
+ print("PASS: eight original contacts, 84 matching terrain/chapter surfaces, real movement timing, planted final step, mounted map/harbor arena cues, grounded dust/wood suppression, muted visual contacts, isolated voices, volume/mute and unchanged simulation/score")
  print("PASS: Harbor matches the sail phases of each shown boat during quay and pier cutaways and retains omitted sails")
  quit()
 
@@ -206,3 +209,32 @@ func verify_table_contacts(app):
  app.travel_audio.step_played.disconnect(record_contact)
  app.pieces.child_entered_tree.disconnect(watch_map_dust)
  print("PASS: tabletop regiments make wooden contacts at real arrival tiles, without hoof cues or ground dust")
+
+func verify_snow_contacts(app):
+ var edition=app.roads_between_campaign()
+ var game=Draft.Rules.new(edition.content);app.game=game;app.story=edition.story
+ assert(Drills.start(game,"windscar_snow",40041))
+ app.make_map();app.show_battle();app.busy=true
+ var rider=game.at(Vector2i(6,5))
+ var drifts=[Vector2i(6,5),Vector2i(6,4),Vector2i(6,3)]
+ assert(game.movement_path(rider,drifts.back())==drifts)
+ var affected=[]
+ var listener=func(family):affected.append(family)
+ app.travel_audio.step_played.connect(listener)
+ var saved=game.save_data("battle").duplicate(true)
+ await app.animate_map_move(rider,drifts)
+ assert(affected==["hoof_snow","hoof_snow"])
+ assert(game.save_data("battle")==saved)
+ var flying=rider.duplicate(true);flying.airborne=true
+ assert(not app.snow_contact(flying,drifts[1]))
+ var lyra=game.at(Vector2i(8,2));var enemy=game.at(Vector2i(9,2))
+ affected.clear()
+ await app.cinematic(lyra,enemy,[{"actor":lyra.id,"target":enemy.id,"damage":5,"remaining":29,"hit":true,"crit":false}],{lyra.id:27,enemy.id:34})
+ assert(not affected.is_empty() and affected.all(func(family):return family=="foot_snow"))
+ assert(game.save_data("battle")==saved and not app.stage.visible)
+ affected.clear();game.turn=5
+ app.map_step_feedback(rider,drifts[1],Vector2i.UP,0)
+ assert(affected==["hoof_"+Audio.surface_for(game.terrain(drifts[1]),"mountain")])
+ assert(Audio.surface_for("=","mountain",true)=="wood")
+ app.travel_audio.step_played.disconnect(listener)
+ print("PASS: snow contacts use the occupied tile in battle and on the map, then return to ordinary contacts after thaw")

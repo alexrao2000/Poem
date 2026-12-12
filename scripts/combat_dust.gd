@@ -25,6 +25,7 @@ func configure(direction: Vector3,mounted: bool,surface: String,index: int):
  material.albedo_texture=Impact.radial_texture()
  tint=Color("bba98b") if surface=="soft" else Color("b9b4a8")
  tint.a=(.38 if surface=="soft" else .21)+(.04 if mounted else 0)
+ if surface=="snow":tint=Color(.83,.91,.96,.34 if mounted else .29)
  var backward=global_basis.inverse()*-direction.normalized();var side=Vector3(backward.z,0,-backward.x)
  var count=3 if mounted else 2
  for i in range(count):

@@ -6170,11 +6170,12 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: String):
 	if not combatant.has_signal("travel_contact"):return
 	var mounted=game.Riding.mounted(unit)
+	var snow=snow_contact(unit,game.pos(unit))
 	combatant.travel_contact.connect(func(index):
 		if not stage.visible or skip_combat:return
-		travel_audio.step(terrain,"Rider" if mounted else "",index,setting)
+		travel_audio.step(terrain,"Rider" if mounted else "",index,setting,snow)
 		if combatant.has_method("ground_contact_position"):
-			preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,mounted,travel_audio.surface_for(terrain,setting),index))
+			preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,mounted,travel_audio.surface_for(terrain,setting,snow),index))
 
 func announce_broken_gear(events: Array):
 	var names=PackedStringArray()
@@ -7853,14 +7854,18 @@ func frame_map_action(units: Array,padding=Vector2(18,18)):
 func track_map_actor(actor: Node3D):
 	map_navigation.follow_action([actor.position,actor.position+Vector3.UP*1.1],action_occlusion())
 
+func snow_contact(unit: Dictionary,point: Vector2i) -> bool:
+	return not unit.get("airborne",false) and game.Snow.drifts(game,point) and game.terrain(point) in game.Snow.DRIFT_GROUND
+
 func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 	if game.info().get("presentation","")=="valley_table":
 		travel_audio.step("=","",index)
 		return
 	var terrain=game.terrain(point);var theme=game.info().get("environment","village")
 	var on_horse=game.Riding.mounted(unit)
-	travel_audio.step(terrain,"Rider" if on_horse else "",index,theme)
-	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme),index)
+	var snow=snow_contact(unit,point)
+	travel_audio.step(terrain,"Rider" if on_horse else "",index,theme,snow)
+	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme,snow),index)
 	if dust!=null:dust.name="MapFootstep";dust.scale=Vector3.ONE*.55
 
 func present_friendly_movement(unit,path: Array,passed: Array=[]):

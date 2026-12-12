@@ -476,7 +476,7 @@ Existing long back lengths, ponytails, braids and the side braid now retain a de
 
 ### Tactical travel audio
 
-`scripts/travel_accents.py` renders six original deterministic mono 22.05 kHz PCM clips, each 100 ms (foot) or 150 ms (paired hoof), using filtered noise and short inharmonic resonances. No external samples are used. Peak amplitudes are 0.103–0.161, with zero endpoints and negligible DC. `travel_audio.gd` selects soft/hard/wood contacts through the map surface mapping and keeps two voices separate from UI, combat and paired music. Effects volume/mute applies, with travel seven dB quieter; alternating contacts vary pitch by three percent. Cues occur at tile arrival every other movement step and at the final planted stop. Listening review remains pending.
+`scripts/travel_accents.py` renders eight original mono 22.05 kHz PCM clips, each 100 ms for a boot or 150 ms for paired hooves. Soft ground, stone and timber combine filtered noise and short resonances. Snow uses a dry burst of fractured grains followed by a softer compression sound. The peak amplitudes range from 0.103 to 0.161, with zero endpoints and negligible DC. Travel cues follow the ground material and use two independent voices seven dB below the Effects setting. Alternate contacts vary pitch by three percent. Cues occur at tile arrival every other movement step and at the final planted stop. During a scheduled snowfall, marked snowdrifts use the two snow sounds and a small blue-white powder puff. [Original snow cues](../build/review/snow-contacts/boot-and-hoof-on-snow.wav).
 
 ### Equipped item silhouettes
 

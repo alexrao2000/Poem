@@ -226,7 +226,11 @@ func run():
   assert(terrain.get_shader_parameter("wang_enabled")==true and terrain.get_shader_parameter("natural_surface")== (0 if tile==0 else 1),"Packaged combat uses the same varied grass and dirt as the tactical map")
   assert(terrain.get_shader_parameter("wang_texture")==wang,"Packaged standalone terrain binds the complete edge-matched atlas")
  assert(app.interface_audio.streams.size()==3 and app.interface_audio.streams.confirm.get_length()>.14,"Release includes the original interface cues")
- assert(app.travel_audio.streams.size()==6 and app.travel_audio.streams.hoof_wood.get_length()>.14,"Release includes all original terrain foot/hoof contacts")
+ for kind in ["foot","hoof"]:
+  for surface in ["soft","hard","wood","snow"]:
+   var family=kind+"_"+surface
+   var contact=app.travel_audio.streams.get(family)
+   assert(contact is AudioStreamWAV and contact.get_length()>(.14 if kind=="hoof" else .09),"Release includes "+family)
  for element in ["ember","gale","thunder"]:assert(app.sfx_streams["impact_"+element].get_length()>.37,"Packaged spells include their elemental contact sound")
  for family in ["sword","axe","lance","bow","ember","gale","thunder"]:assert(app.sfx_streams["release_"+family].get_length()>.13,"Packaged combat includes every original weapon/element release cue")
  for job in app.CLASSES:assert(app.map_catalog.assets.has("enemy."+job.to_lower()),"Release includes every dedicated enemy class atlas")

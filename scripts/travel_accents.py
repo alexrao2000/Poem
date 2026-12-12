@@ -1,9 +1,34 @@
-"""Original quiet foot/hoof contacts for soft ground, stone and timber."""
+"""Original quiet foot and hoof contacts for ground, timber and snow."""
 from pathlib import Path
 import wave
 import numpy as np
 
 SR = 22050
+
+
+def packed_snow(mounted):
+    duration = .15 if mounted else .10
+    t = np.arange(round(duration * SR)) / SR
+    random = np.random.default_rng(9514 if mounted else 9513)
+    grains = random.uniform(-1, 1, t.size)
+    coarse = np.convolve(grains, np.ones(5) / 5, mode="same")
+    compressed = np.convolve(grains, np.ones(19) / 19, mode="same")
+    result = np.zeros_like(t)
+    contacts = [(0, 1), (.047, .73)] if mounted else [(0, 1)]
+    for delay, pressure in contacts:
+        age = np.maximum(t - delay, 0)
+        onset = np.clip(age / .004, 0, 1)
+        fracture = np.exp(-((age - .013) / .009) ** 2)
+        settling = np.exp(-((age - .034) / .022) ** 2)
+        compression = np.sin(2 * np.pi * (104 * age - 160 * age ** 2)) * np.exp(-age * 49)
+        result += pressure * onset * (
+            .20 * (coarse - compressed) * fracture
+            + .16 * compressed * settling
+            + (.041 if mounted else .022) * compression
+        )
+    envelope = np.clip(t / .0015, 0, 1) * np.clip((t[-1] - t) / .015, 0, 1)
+    result *= envelope
+    return result - envelope * (result.sum() / envelope.sum())
 
 
 def render():
@@ -31,6 +56,7 @@ def render():
             result = (result - result.mean()) * envelope
             result -= envelope * (result.sum() / envelope.sum())
             sounds[("hoof" if mounted else "foot") + "_" + material] = result
+        sounds[("hoof" if mounted else "foot") + "_snow"] = packed_snow(mounted)
     return sounds
 
 
