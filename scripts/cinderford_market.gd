@@ -29,6 +29,7 @@ const WARES=[
 ]
 static var striped_canvas: ArrayMesh
 static var canvas_material: ShaderMaterial
+static var breezy_canvas: ShaderMaterial
 static var earthenware_mesh: ArrayMesh
 static var earthenware_material: StandardMaterial3D
 
@@ -38,7 +39,9 @@ static func build(scenery,parent: Node3D,position: Vector3,extent: float) -> voi
  stall.position=position
  stall.scale=Vector3.ONE*extent
  parent.add_child(stall)
- scenery.mesh(stall,canvas_mesh(),Vector3.ZERO,Vector3.ONE,paint()).name="StripedAwning"
+ var awning=scenery.mesh(stall,canvas_mesh(),Vector3.ZERO,Vector3.ONE,paint(true))
+ awning.name="StripedAwning"
+ awning.extra_cull_margin=.10
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
  var stone=scenery.detail_material(3)
  for depth in FRAME_DEPTH:
@@ -144,10 +147,24 @@ static func canvas_mesh() -> ArrayMesh:
   var hem=[Vector3(a,1.38,edge),Vector3(b,1.38,edge),
    Vector3(b-.013,1.245,edge+.013),Vector3(a+.013,1.245,edge+.013)]
   Architecture.quad(tool,hem,Vector3(0,.013,.135),color.darkened(.13))
- striped_canvas=tool.commit()
+ var arrays=tool.commit_to_arrays()
+ var cloth_coordinates=PackedVector2Array()
+ # Keep rest-space phase and slack when the scenery batch transforms the vertices.
+ for point in arrays[Mesh.ARRAY_VERTEX]:
+  var rail_distance=minf(absf(point.z-FRAME_DEPTH[0]),absf(point.z-FRAME_DEPTH[1]))
+  var hem=clampf((1.38-point.y)/.135,0.0,1.0)
+  var slack=smoothstep(0.0,.18,rail_distance)*lerpf(.64,1.0,hem)
+  cloth_coordinates.append(Vector2(point.x*4.0+point.z*2.0,slack))
+ arrays[Mesh.ARRAY_TEX_UV]=cloth_coordinates
+ striped_canvas=ArrayMesh.new()
+ striped_canvas.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
  return striped_canvas
 
-static func paint() -> ShaderMaterial:
+static func paint(with_breeze=false) -> ShaderMaterial:
  if canvas_material==null:
   canvas_material=ShaderMaterial.new();canvas_material.shader=preload("res://assets/shaders/market-canvas.gdshader")
- return canvas_material
+ if not with_breeze:return canvas_material
+ if breezy_canvas==null:
+  breezy_canvas=canvas_material.duplicate() as ShaderMaterial
+  breezy_canvas.set_shader_parameter("awning_breeze",true)
+ return breezy_canvas

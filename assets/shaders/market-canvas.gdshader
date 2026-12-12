@@ -1,10 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+uniform bool awning_breeze = false;
 varying vec3 world_position;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (awning_breeze) {
+		float billow = sin(TIME * TAU / 3.0 + UV.x);
+		float ripple = cos(TIME * TAU / 1.8 - UV.x * 0.86);
+		float lift = UV.y * (0.076 * billow + 0.019 * ripple);
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(0.0, lift, 0.0, 0.0)).xyz;
+	}
 }
 
 void fragment() {

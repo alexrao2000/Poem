@@ -213,7 +213,7 @@ func verify_combat_voice(app,chapter: int,theme: String,point: Vector2i,turn=1) 
   await process_frame
  assert(app.stage.visible and app.field_audio.player.stream==ambience and app.field_audio.player.get_stream_playback()==decoder)
  if theme=="village":
-  verify_prop_batches(app,"CinderfordMarketStall",CinderfordMarket.canvas_mesh(),CinderfordMarket.paint())
+  verify_prop_batches(app,"CinderfordMarketStall",CinderfordMarket.canvas_mesh(),CinderfordMarket.paint(true))
  if theme=="river":
   var roof_transform=Transform3D(Basis.from_scale(ReedTollhouse.ROOF_SCALE),ReedTollhouse.ROOF_OFFSET)
   verify_prop_batches(app,"ReedTollhouse",Architecture.roof(),Architecture.material(),roof_transform)

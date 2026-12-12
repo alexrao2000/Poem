@@ -581,7 +581,17 @@ func verify_market_stall():
  var arrays=mesh.surface_get_arrays(0)
  var vertices=arrays[Mesh.ARRAY_VERTEX];var normals=arrays[Mesh.ARRAY_NORMAL];var colors=arrays[Mesh.ARRAY_COLOR]
  var stripe_length=CinderfordMarket.ROWS.size()*6
- assert(vertices.size()==9*stripe_length and awning.material_override==CinderfordMarket.paint())
+ assert(vertices.size()==9*stripe_length and awning.material_override==CinderfordMarket.paint(true))
+ assert(awning.material_override.get_shader_parameter("awning_breeze")==true)
+ assert(CinderfordMarket.paint().get_shader_parameter("awning_breeze")!=true)
+ var vertex_coordinates=arrays[Mesh.ARRAY_TEX_UV]
+ for index in vertices.size():
+  var vertex: Vector3=vertices[index]
+  assert(vertex_coordinates[index].y>=0.0 and vertex_coordinates[index].y<=1.0)
+  if CinderfordMarket.FRAME_DEPTH.any(func(rail):return is_equal_approx(vertex.z,rail)):
+   assert(vertex_coordinates[index].y<.00001,"The canvas is pinned at both support rails")
+  if is_equal_approx(vertex.y,1.245):
+   assert(vertex_coordinates[index].y>.70,"Loose hems have more slack than the roof")
  for i in range(0,vertices.size(),3):
   var face=(vertices[i+1]-vertices[i]).cross(vertices[i+2]-vertices[i])
   assert(face.length()>.001 and face.normalized().dot(normals[i])<-.99)

@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Watch the market canvas lift at Cinderford.** A light breeze moves the loose cloth between the rails and along the hem. The supports stay pinned, and the map and arena share the same motion. [Watch the market canopy](build/review/cinderford-canopy-wind/market-canopy.mp4).
+
 - **Find a Debug setup by chapter or rule.** Open **Debug tools → Choose an experiment setup** and search. For example, **Old Aqueduct reset pressure** finds the rescue and retry setup. [See the filtered list](build/review/debug-setup-search/aqueduct-search.jpg).
 
 - **Preview a visible enemy’s order.** Enable **Enemy order preview** in campaign rules. Inspect the Sun sworn at Cinderford and choose **Preview order** to see the route toward a shot at Sera. The preview uses the opening hostile phase. Earlier orders may change the route. [See the compact preview](build/review/enemy-order-preview/bow-on-the-bank.jpg) or [import the position](build/review/enemy-order-preview/bow-on-the-bank.txt).
