@@ -8,6 +8,7 @@ signal recruit_preview_requested(recruit: Dictionary)
 signal arena_preview_requested(chapter_index: int, tile: Vector2i, from_route: bool)
 signal crossing_preview_requested(chapter_index: int, outcome_index: int)
 signal linked_playtest_requested(chapter_index: int, outcome_index: int, completed: bool)
+signal earlier_events_playtest_requested(chapter_index: int, outcome_slots: Array, resume: bool)
 signal reveal_preview_requested
 signal dialogue_preview_requested(lines: Array, kind: String, button: Button, losses: Array, revisit: int)
 const Draft=preload("res://scripts/campaign_draft.gd")
@@ -1448,7 +1449,16 @@ func show_story_links():
  else:
   var controls=row(layout)
   var cards=VBoxContainer.new()
+  var events={}
+  for link in incoming:
+   if link.source>=0 and link.source<link.target:
+    var token=Draft.Outcomes.token(link.source,link.event)
+    if not events.has(token):events[token]=link
+  var test_events=Button.new();test_events.name="EditorTestEarlierEvents"
+  test_events.text="Play with earlier events…";test_events.custom_minimum_size.y=42
+  test_events.pressed.connect(func():show_earlier_events_playtest(dialog,events.values()))
   var show_direction=func(inbound: bool):
+   test_events.visible=inbound and events.size()>1
    for child in cards.get_children():cards.remove_child(child);child.queue_free()
    story_link_group(cards,dialog,incoming if inbound else outgoing,inbound)
   var earlier=action(controls,"Events used here",show_direction.bind(true))
@@ -1459,6 +1469,7 @@ func show_story_links():
   for button in [earlier,later]:
    button.toggle_mode=true
    button.button_group=directions
+  layout.add_child(test_events)
   layout.add_child(cards)
   var default=earlier if not incoming.is_empty() else later
   default.set_pressed_no_signal(true)
@@ -1520,6 +1531,40 @@ func show_linked_playtest(links: AcceptDialog,link: Dictionary):
  dialog.confirmed.connect(back);dialog.canceled.connect(back)
  popup_editor_dialog(dialog,Vector2i(460,230))
  matching.grab_focus()
+
+func show_earlier_events_playtest(links: AcceptDialog,events: Array):
+ links.hide()
+ var chapter_index=selected
+ var dialog=ConfirmationDialog.new();dialog.name="EditorEarlierEventsPlaytest";dialog.title="Play with earlier events"
+ dialog.dialog_hide_on_ok=false;dialog.ok_button_text="Start test";dialog.get_cancel_button().text="Back"
+ add_child(dialog)
+ dialog.add_button("Resume test",false,"resume").name="EditorResumeEarlierEvents"
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ heading(panel,level().title,22)
+ heading(panel,"Check the earlier events that happened. This combination uses its own save.",16)
+ var scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.follow_focus=true;scroll.custom_minimum_size.y=250;panel.add_child(scroll)
+ var choices=VBoxContainer.new();choices.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(choices)
+ var boxes=[]
+ var sources=events.map(func(link):return link.source)
+ for source in range(chapter_index):
+  if source not in sources:continue
+  heading(choices,"%02d · %s"%[source+1,draft.data.chapters[source].level.title],17)
+  for link in events:
+   if link.source!=source:continue
+   var event=CheckButton.new();event.name="EditorEarlierEvent%d"%link.slot
+   event.text=link.name;event.clip_text=true;event.tooltip_text=link.name
+   choices.add_child(event);boxes.append({"check":event,"slot":link.slot})
+ var submit=func(resume: bool):
+  var selected_slots=boxes.filter(func(entry):return entry.check.button_pressed).map(func(entry):return entry.slot)
+  dialog.hide();dialog.queue_free();links.queue_free()
+  earlier_events_playtest_requested.emit.call_deferred(chapter_index,selected_slots,resume)
+ dialog.confirmed.connect(func():submit.call(false))
+ dialog.custom_action.connect(func(key):
+  if key=="resume":submit.call(true))
+ dialog.canceled.connect(func():dialog.queue_free();links.popup())
+ popup_editor_dialog(dialog,Vector2i(544,432))
+ boxes[0].check.grab_focus()
 
 func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,event: String=""):
  dialog.hide();dialog.queue_free()

@@ -22,6 +22,8 @@ On a **Storybook folio**, a crossing opened by an earlier chapter appears as a g
 
 For other linked events, select **Test outcome** and choose **Play with event completed** or **Play with event missed**. Each choice starts the destination chapter and keeps its own autosave. In **The Roads We Keep**, enable **Field ferries** and test the **Delivered pilots’ manifest** outcome from **The Lantern Quay**. Delivering it brings the boat to AD-22 and makes **Pilots’ landing** available in Positions.
 
+When a chapter links to several earlier events, choose **Play with earlier events…** under **Events used here**. Check the events that happened in this rehearsal. Each combination uses the current seed and retry pressure and has its own save. To continue it, check the same events and choose **Resume test**. At the Sun Engine, combine the two conversations from The Last Oath with **Night Larder** to open both stair approaches and the service bridge in one test.
+
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 
 Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.

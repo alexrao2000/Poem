@@ -1696,6 +1696,65 @@ func verify_loss_playtest(app,ordinary_path: String):
  for frame in 4:await process_frame
  print("PASS: editor casualty setup records prior permanent losses and Aster’s arrival, resumes its own save, and restores focus and scroll")
 
+func verify_earlier_events_playtest(app):
+ var editor=app.campaign_editor
+ editor.draft.load_roads_between_template()
+ var index=editor.draft.index_for("chapter_12")
+ editor.select_chapter(index)
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
+ var layout=editor.draft.encode()
+ var original=app.game
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ var slots=[]
+ for event in ["@ally_talk_ash_stair","@exchange_commander_rhea","night_larder"]:
+  var slot=editor.draft.data.chapters[index].outcomes.find_custom(func(beat):return beat.event==event)
+  assert(slot>=0);slots.append(slot)
+ var chooser=await earlier_event_dialog(app)
+ for slot in slots:
+  var check=chooser.find_child("EditorEarlierEvent%d"%slot,true,false) as CheckButton
+  assert(check!=null and not check.button_pressed)
+  check.button_pressed=true
+ chooser.confirmed.emit();await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.game.chapter==index)
+ var approaches=app.game.forward_approaches(app.game.info(),app.game.story_seen)
+ assert(approaches.map(func(approach):return approach.name)==["Bakehouse stair","Ash stair"])
+ assert(app.game.terrain(Vector2i(25,17))=="=")
+ var combined_path: String=app.campaign_preview.path
+ assert(FileAccess.file_exists(combined_path))
+ app.game.rng.randi();app.persist_campaign("camp")
+ var recorded_rng=app.game.rng.state
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ assert(app.campaign_editor.find_child("EditorStoryLinks",true,false).has_focus())
+ chooser=await earlier_event_dialog(app)
+ chooser.find_child("EditorEarlierEvent%d"%slots[0],true,false).button_pressed=true
+ chooser.confirmed.emit();await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.campaign_preview.path!=combined_path)
+ approaches=app.game.forward_approaches(app.game.info(),app.game.story_seen)
+ assert(approaches.size()==1 and approaches[0].name=="Ash stair" and app.game.terrain(Vector2i(25,17))=="~")
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ chooser=await earlier_event_dialog(app)
+ slots.reverse()
+ for slot in slots:chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ chooser.custom_action.emit("resume");await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.campaign_preview.path==combined_path and app.game.rng.state==recorded_rng)
+ assert(app.game.forward_approaches(app.game.info(),app.game.story_seen).size()==2)
+ assert(app.game.terrain(Vector2i(25,17))=="=")
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ assert(app.screen=="campaign_editor" and app.game==original and app.campaign_editor.draft.encode()==layout)
+ assert(FileAccess.get_file_as_string(app.save_path)==disk)
+ print("PASS: the editor rehearses two forward approaches and a bridge together, isolates other combinations, and resumes the exact test without changing the draft or campaign")
+
+func earlier_event_dialog(app) -> ConfirmationDialog:
+ var editor=app.campaign_editor
+ editor.find_child("EditorStoryLinks",true,false).pressed.emit();await process_frame
+ editor.find_child("EditorTestEarlierEvents",true,false).pressed.emit();await process_frame
+ return editor.get_node("EditorEarlierEventsPlaytest")
+
 func verify_arena_previews(app):
  var draft=app.campaign_editor.draft
  var recorded=draft.encode()
@@ -3532,6 +3591,7 @@ func run():
  await verify_valley_roads_template(app)
  await verify_arena_previews(app)
  await verify_standards_through_enemy_phase(app)
+ await verify_earlier_events_playtest(app)
  assert(FileAccess.get_file_as_string(app.save_path)==disk and app.game==installed)
  await Shutdown.dispose(app);await process_frame
  print("PASS: campaign JSON file transfer, draft library management, remembered playtest setup, campaign readiness, authored Hard bonuses, authored retry raiders, deployment comparison, authored formation previews, small deployment limits and save recovery, custom campaign atlas, terrain stroke undo, bulk terrain rows, editor dialogs at two viewport sizes, direct chapter reordering, continuous terrain strokes, connected terrain fill, placement moves and swaps, repeated placement copies, switching enemy difficulty groups, editor music, draft dialogue previews and simulated losses, multiple standards and exact resume, standard navigation and live progress, standards that follow route pins, route pins, war-table site terrain, war-table overlay, blank war-table chapter, framed Valley parchment, combat ink focus with full and skipped return, rising Valley landmarks, local war-table arena landmarks including Kingsroad and Windscar, authored route arenas, fading route seals, war-table landmark index and shared survey marks, Valley reveal sound cues, battlefield site markers, custom recruits, phase scenes, tile dialogue and reload, recruitment on battlefield sites, authored recruit starting equipment, live recruit art previews, 3D recruit preview and editor return, navigation between available sites, one-use field tonic caches, Valley landmark dialogue with revisited art, dialogue that follows route pins, timed reinforcements, chapter 32 saves, section dialogue, authored section relief, authored legacy stock and purchase persistence, authored loss recruits, authored loss dialogue, reproducible playtest setup, Valley carryover and resume, thirteen-chapter Valley template, built-in Hold the Valley Roads and both Signals in the Valley rule setups, 3D arena previews from Battle and Route, holding standards through an enemy phase, defense-triggered reserves, reserve stats in deployment previews, defense-triggered dialogue and exact resume, and single-battle tests")

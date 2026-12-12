@@ -903,6 +903,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.arena_preview_requested.connect(open_editor_arena_preview)
 	campaign_editor.crossing_preview_requested.connect(open_editor_crossing_preview)
 	campaign_editor.linked_playtest_requested.connect(open_editor_linked_playtest)
+	campaign_editor.earlier_events_playtest_requested.connect(open_editor_earlier_events_playtest)
 	campaign_editor.reveal_preview_requested.connect(open_editor_reveal_preview)
 	campaign_editor.dialogue_preview_requested.connect(open_editor_dialogue_preview)
 	campaign_editor.loss_playtest_requested.connect(open_editor_loss_playtest)
@@ -1024,6 +1025,22 @@ func test_editor_outcome(chapter_index: int,token: String,completed: bool,view_s
 	preview_return=Callable()
 	start_campaign_preview(campaign_draft.compile(),chapter_index,false,"chapter",campaign_playtest_setup,
 		{"token":token,"completed":completed,"editor_view":view_state,"kind":kind})
+
+func open_editor_earlier_events_playtest(chapter_index: int,outcome_slots: Array,resume: bool):
+	if screen!="campaign_editor":return
+	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
+	if not issue.is_empty():show_notice(issue);return
+	var outcomes=campaign_draft.data.chapters[chapter_index].get("outcomes",[])
+	var completed={}
+	for slot in outcome_slots:
+		if slot<0 or slot>=outcomes.size():return
+		var beat=outcomes[slot]
+		var source=campaign_draft.index_for(beat.chapter)
+		if source<0 or source>=chapter_index:return
+		completed[CampaignDraftModel.Outcomes.token(source,beat.event)]=true
+	var events=completed.keys();events.sort()
+	start_campaign_preview(campaign_draft.compile(),chapter_index,resume,"chapter",campaign_playtest_setup,
+		{"kind":"earlier-events","events":events,"editor_view":editor_preview_state("Story","EditorStoryLinks")})
 
 func open_editor_loss_playtest(chapter_index: int,losses: Array,resume: bool):
 	if screen!="campaign_editor" or not campaign_draft.data.settings.permadeath:return
@@ -1580,6 +1597,7 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 		if not scenario.is_empty():
 			prefix="%s-test-%d-"%[scenario.kind,start]
 			if scenario.has("losses"):signature+="|"+JSON.stringify(scenario.losses)
+			elif scenario.has("events"):signature+="|"+JSON.stringify(scenario.events)
 			else:signature="%s|%s|%s"%[signature,scenario.token,scenario.completed]
 		compiled.content.authoring_signature=(prefix+signature).sha256_text()
 		if scenario.has("losses"):
@@ -1595,11 +1613,16 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 	var existing=preview.read_saved_data(path) if resume else {}
 	if resume and existing.is_empty():
 		show_notice("No playtest has been saved for this version.");return
+	if not resume:
+		CampaignDraftModel.prepare_playtest(preview,compiled.settings,start,seed_value,pressure,return_to!="route",scenario.get("losses",[]))
+		if scenario.get("completed",false):preview.story_seen.append(scenario.token)
+		if scenario.has("events"):
+			preview.story_seen.append_array(scenario.events)
+			if not preview.valid_save(preview.save_data("camp")):
+				show_notice("These earlier events cannot share a test save.");return
 	enter_campaign_preview(preview,compiled.story,path,return_to)
 	if not scenario.is_empty():campaign_preview.editor_view=scenario.editor_view
 	if resume:await load_campaign();return
-	CampaignDraftModel.prepare_playtest(game,compiled.settings,start,seed_value,pressure,return_to!="route",scenario.get("losses",[]))
-	if scenario.get("completed",false):game.story_seen.append(scenario.token)
 	if return_to=="route":carry_valley_company(campaign_preview.game)
 	if return_to=="title":
 		assign_run_id();select_score_theme();score_director.play()
