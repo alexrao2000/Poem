@@ -16,6 +16,7 @@ const HarborBoat=preload("res://scripts/harbor_boat.gd")
 const HarborNet=preload("res://scripts/harbor_net.gd")
 const HarborSignal=preload("res://scripts/harbor_signal.gd")
 const HarborBreakwater=preload("res://scripts/harbor_breakwater.gd")
+const HarborCargoCrane=preload("res://scripts/harbor_cargo_crane.gd")
 const HarborCoast=preload("res://scripts/harbor_coast.gd")
 const HarborGulls=preload("res://scripts/harbor_gulls.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
@@ -856,7 +857,7 @@ func landmark(parent,p,kind,roof_variant=-1,map_site=Vector2.INF,vented=false):
  elif kind=="camp":
   GreywoodShelter.build(self,parent,p,.72)
  elif kind=="crane":
-  KingsroadHoist.build(self,parent,p,.70,PI*.5,"HarborCargoCrane")
+  HarborCargoCrane.build(self,parent,p,.70,PI*.5,map_site!=Vector2.INF)
  elif kind=="freight_barrels":
   var freight=Node3D.new();freight.name="BondedFreightBarrels";parent.add_child(freight);freight.position=p
   for offset in [Vector3(-.18,0,-.17),Vector3(.18,0,-.17),Vector3(0,0,.19)]:
