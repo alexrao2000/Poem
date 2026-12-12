@@ -8107,44 +8107,79 @@ func confirm_promotion(unit,path):
 		var preview=unit.duplicate(true);preview.promotion=path.id
 		show_model_view(preview,func():confirm_promotion(unit,path)))
 
-func show_supports(unit,reading_position: Dictionary={}):
+func show_supports(unit,reading_position: Dictionary={},feedback=""):
 	screen="supports";reset_ui()
 	var panel=menu_panel()
 	label_in(panel,"COMPANY BONDS",17,GOLD)
 	label_in(panel,unit.name+"  /  Support conversations",40,GOLD)
-	label_in(panel,"Fight or heal within 2 tiles of your partner: 1 point per pair each turn, up to 3 per chapter. Read conversations to gain ranks.",19)
+	label_in(panel,"Fight or heal within 2 tiles to earn 1 point per pair each turn, up to 3 per chapter. Read conversations to gain ranks.",19)
 	label_in(panel,"Your highest nearby rank grants +5 Hit and Avoid per rank. At rank A it also grants +1 damage.",18)
+	var entries=game.supports.for_unit(unit.id)
+	var partner_links: HBoxContainer
+	if entries.size()>1:
+		var navigation=ScrollContainer.new();navigation.name="SupportPartnerIndex";navigation.custom_minimum_size.y=57
+		navigation.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;navigation.follow_focus=true;panel.add_child(navigation)
+		partner_links=HBoxContainer.new();partner_links.add_theme_constant_override("separation",8);navigation.add_child(partner_links)
 	var scroll=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(scroll)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",16);scroll.add_child(list)
-	for entry in game.supports.for_unit(unit.id):
+	var highlighted=false
+	for entry in entries:
 		var partners=game.roster.filter(func(other):return other.id!=unit.id and other.id in entry.members)
 		if partners.is_empty():
 			label_in(list,"This bond opens once both recruits have joined the company.",20)
 			continue
 		var partner=partners[0]
 		var record=game.supports.progress(entry.id);var available=game.bond_available(entry)
+		var ready_to_read=available and game.supports.can_read(entry.id,game.chapter)
 		var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);list.add_child(row)
 		var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(partner);portrait.custom_minimum_size=Vector2(250,300)
 		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
 		var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;details.add_theme_constant_override("separation",10);row.add_child(details)
-		label_in(details,partner.name+" · Rank "+game.supports.RANKS[int(record.rank)],32,GOLD)
+		var heading=label_in(details,partner.name+" · Rank "+game.supports.RANKS[int(record.rank)],32,GOLD)
 		if entry.get("friendship",false):label_in(details,"Friendship",17,GOLD)
-		label_in(details,"%d bond points"%record.points if available else "A fallen bond. Read conversations remain as memories." if unit.get("fallen",false) or partner.get("fallen",false) else "Partner joins in chapter %d"%(int(partner.join)+1),20)
+		var bond_points=int(record.points)
+		var bond_label="%d bond point%s"%[bond_points,"" if bond_points==1 else "s"]
+		label_in(details,bond_label if available else "A fallen bond. Read conversations remain as memories." if unit.get("fallen",false) or partner.get("fallen",false) else "Partner joins in chapter %d"%(int(partner.join)+1),20)
+		var preferred: Button
 		for index in range(3):
 			var scene=entry.scenes[index];var read=index<int(record.rank)
-			var ready=index==int(record.rank) and available and game.supports.can_read(entry.id,game.chapter)
+			var ready=index==int(record.rank) and ready_to_read
 			var title="%s · %s"%[game.supports.RANKS[index+1],scene.title]
 			label_in(details,title,22,GOLD)
-			if not read and not ready:label_in(details,"Requires %d points, chapter %d, and previous rank."%[entry.points[index],int(entry.chapters[index])+1],17)
+			if not read and not ready:
+				var amount=int(entry.points[index])
+				var points="%d point%s"%[amount,"" if amount==1 else "s"]
+				label_in(details,"Requires %s, chapter %d, and previous rank."%[points,int(entry.chapters[index])+1],17)
 			var action_name="ReadSupport_%s_%d"%[entry.id,index]
 			var action=func():
 				var control=details.get_node(action_name)
 				var visible_y=control.get_global_rect().position.y-scroll.get_global_rect().position.y
 				read_support(unit,entry,index,{"y":visible_y,"focus":action_name})
-			button_in(details,"Replay conversation" if read else "Read conversation" if ready else "Not yet available",action,not (read or ready)).name=action_name
+			var control=button_in(details,"Replay conversation" if read else "Read conversation" if ready else "Not yet available",action,not (read or ready))
+			control.name=action_name
+			if ready or (read and preferred==null):preferred=control
+		if partner_links!=null:
+			var rank_label=game.supports.RANKS[int(record.rank)]
+			var text_value=partner.name
+			if int(record.rank)>0:text_value+=" · "+rank_label
+			if ready_to_read:text_value+=" · Ready"
+			var link=button_in(partner_links,text_value,jump_to_support.bind(scroll,heading,preferred))
+			link.name="SupportPartner_"+entry.id
+			link.icon=portrait.texture;link.add_theme_constant_override("icon_max_width",32)
+			link.tooltip_text="Find "+partner.name+"'s conversations."
+			if ready_to_read and not highlighted:
+				InterfaceSkin.primary(link);highlighted=true
+	if partner_links!=null:partner_links.get_parent().visible=partner_links.get_child_count()>1
+	if not feedback.is_empty():label_in(panel,feedback,17,GOLD).name="SupportSaveFeedback"
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 	if not reading_position.is_empty():restore_support_position.call_deferred(weakref(scroll),reading_position)
+
+func jump_to_support(scroll: ScrollContainer,heading: Label,action: Button):
+	scroll.scroll_vertical+=roundi(heading.get_global_rect().position.y-scroll.get_global_rect().position.y)
+	if action!=null:
+		action.grab_focus()
+		scroll.ensure_control_visible(action)
 
 func restore_support_position(scroll_ref: WeakRef,reading_position: Dictionary):
 	# Rebuilt rows need their final offsets before scrolling to an action.
@@ -8167,8 +8202,8 @@ func read_support(unit,entry,index: int,reading_position: Dictionary={}):
 		if index==int(game.supports.progress(entry.id).rank):
 			game.supports.complete_scene(entry.id,game.chapter)
 			var saved=persist_campaign("camp",false)
-			show_supports(unit,reading_position)
-			show_notice("Bond strengthened. Campaign saved." if saved else "Bond strengthened. Save failed; keep the game open and try saving again.")
+			var feedback="Bond strengthened. Campaign saved." if saved else "Bond strengthened. Save failed. Keep the game open and try saving again."
+			show_supports(unit,reading_position,feedback)
 		else:show_supports(unit,reading_position)
 	show_dialogue(entry.scenes[index].lines,completed,"support",int(entry.chapters[index]))
 

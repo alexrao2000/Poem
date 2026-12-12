@@ -63,7 +63,7 @@ func run():
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
 	assert(previous_draft.data.bonds.pop_back().id==LANDING_ROLL and previous_draft.save_signature()==PRIOR_LANDING_ROLL_SIGNATURE)
-	verify_landing_roll(app,previous_draft.compile().content)
+	await verify_landing_roll(app,previous_draft.compile().content)
 	previous_draft.data.chapters[previous_draft.index_for("needle")].level.erase("nightfall_turn")
 	assert(previous_draft.data.bonds.pop_back().id==SIGNAL_BOOK and previous_draft.save_signature()==PRIOR_SIGNAL_BOOK_SIGNATURE)
 	verify_signal_book(app,previous_draft.compile().content)
@@ -165,7 +165,26 @@ func verify_landing_roll(app,previous: Dictionary):
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var resumed=Rules.new(content)
 	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(LANDING_ROLL).rank==3)
+	var previous_game=app.game
+	var size=root.size
+	root.size=Vector2i(720,640)
+	app.game=resumed
+	resumed.supports.state[LANDING_ROLL]={"points":5,"rank":0,"chapter":25,"earned":0,"turn":0}
+	var linnet=resumed.roster.filter(func(unit):return unit.id=="recruit_linnet")[0]
+	var before=resumed.save_data("camp").duplicate(true)
+	app.show_supports(linnet)
+	await process_frame;await process_frame
+	var link=app.ui.find_child("SupportPartner_"+LANDING_ROLL,true,false)
+	var action=app.ui.find_child("ReadSupport_"+LANDING_ROLL+"_0",true,false)
+	assert(link.text=="Tem · Ready" and link.icon!=null)
+	link.pressed.emit()
+	await process_frame;await process_frame
+	var scroll=action.get_parent().get_parent().get_parent().get_parent() as ScrollContainer
+	assert(action.has_focus() and scroll.get_global_rect().grow(1).encloses(action.get_global_rect()))
+	assert(resumed.save_data("camp")==before)
+	app.game=previous_game;root.size=size
 	print("PASS: Linnet's field healing unlocks all three Tem conversations, while the earlier chronicle preserves its roster and signal-book rank")
+	print("PASS: Linnet's compact portrait index jumps to Tem and focuses the available scene without changing the campaign")
 
 func verify_signal_book(app,previous: Dictionary):
 	var content=app.roads_between_campaign().content
