@@ -55,11 +55,23 @@ func run():
    closed_mesh(mesh)
    var reach={"sword":-1.075,"lance":-1.62,"axe":-.97}[item.kind]
    assert(is_equal_approx(mesh.get_aabb().position.z,reach),"New item silhouettes keep their tested class contact reach")
+   if item.id=="great_axe":
+    var bounds=mesh.get_aabb()
+    assert(bounds.position.x<-.4 and bounds.end.x<-bounds.position.x*.5,"The Breaker has one broad edge and a short poll")
   var unit=rules.roster.filter(func(recruit):return recruit.weapon==item.kind)[0].duplicate(true);unit.team="player";unit.item=item.id
   for direction in [-1,1]:
    var actor=painter.build(stage,unit,Vector3.ZERO);actor.set_process(false);actor.rotation.y=-direction*PI/2;actor.pose_tween.kill()
    var hand=actor.bones.Weapon;assert(hand.get_meta("equipment")==item.id)
    if item.id=="war_hammer":assert(hand.has_node("HammerHead") and not hand.has_node("AxeBlade"),"War hammer has its own solid blunt head")
+   if item.id=="great_axe":
+    var fitted=hand.get_node("AxeBlade").mesh.surface_get_arrays(0)
+    assert(fitted[Mesh.ARRAY_VERTEX]==Looks.blade(item.id).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+    var tones=Array(fitted[Mesh.ARRAY_COLOR])
+    assert(tones.size()==fitted[Mesh.ARRAY_VERTEX].size())
+    var steel=Color(Looks.profiles[item.id].steel).darkened(.18).srgb_to_linear()
+    assert(tones.any(func(tone):return absf(tone.r-steel.r)<.005))
+    assert(tones.any(func(tone):return tone.r>.8),"The brighter grinding stays attached to the cutting edge")
+    for fitting in ["BreakerCollar","BreakerRivetBack","BreakerRivetFront"]:assert(hand.has_node(fitting))
    if item.kind=="staff":verify_staff(actor,hand,Looks.profiles[item.id])
    if direction==1:
     if item.id=="longbow":verify_longbow(hand)

@@ -102,11 +102,11 @@
   },
   "great_axe": {
     "kind": "axe",
-    "shape": "axe",
-    "width": 1.2,
-    "steel": "9ba6b8",
+    "shape": "breaker",
+    "width": 1.16,
+    "steel": "c1c9cc",
     "grip": "4c3b37",
-    "accent": "b19868"
+    "accent": "a58a62"
   },
   "casting_axe": {
     "kind": "axe",

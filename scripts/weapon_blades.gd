@@ -40,6 +40,19 @@ static func axe() -> ArrayMesh:
  var outline=PackedVector2Array([Vector2(-.06,-.66),Vector2(-.18,-.62),Vector2(-.33,-.69),Vector2(-.39,-.84),Vector2(-.30,-.97),Vector2(-.13,-.93),Vector2(-.08,-.83),Vector2(.08,-.83),Vector2(.13,-.93),Vector2(.30,-.97),Vector2(.39,-.84),Vector2(.33,-.69),Vector2(.18,-.62),Vector2(.06,-.66)])
  return beveled(outline)
 
+static func breaker_axe(steel: Color) -> ArrayMesh:
+ # A full cutting edge leads the swing. The short squared poll balances the head.
+ var outline=PackedVector2Array([
+  Vector2(-.046,-.892),Vector2(-.204,-.929),Vector2(-.317,-.97),
+  Vector2(-.380,-.946),Vector2(-.409,-.882),Vector2(-.418,-.813),
+  Vector2(-.404,-.745),Vector2(-.367,-.685),Vector2(-.323,-.642),
+  Vector2(-.279,-.625),Vector2(-.258,-.634),Vector2(-.227,-.705),
+  Vector2(-.151,-.749),Vector2(-.060,-.766),Vector2(.073,-.760),
+  Vector2(.149,-.738),Vector2(.193,-.753),Vector2(.198,-.862),
+  Vector2(.167,-.908),Vector2(.066,-.896),
+ ])
+ return beveled(outline,.030,.020,steel)
+
 static func hammer() -> ArrayMesh:
  return beveled(PackedVector2Array([Vector2(-.24,-.63),Vector2(.24,-.63),Vector2(.28,-.67),Vector2(.28,-.93),Vector2(.24,-.97),Vector2(-.24,-.97),Vector2(-.28,-.93),Vector2(-.28,-.67)]),.10,.025)
 
@@ -51,7 +64,7 @@ static func bearded_axe() -> ArrayMesh:
   Vector2(-.41,-.73),Vector2(-.36,-.57),Vector2(-.23,-.51),Vector2(-.24,-.65),
   Vector2(-.15,-.76),Vector2(.06,-.79)]),.038,.016)
 
-static func beveled(outline: PackedVector2Array,thickness=.035,bevel=.018) -> ArrayMesh:
+static func beveled(outline: PackedVector2Array,thickness=.035,bevel=.018,steel=Color.TRANSPARENT) -> ArrayMesh:
  var inset=PackedVector2Array();var winding=-1.0 if Geometry2D.is_polygon_clockwise(outline) else 1.0
  for i in range(outline.size()):
   var entering=(outline[i]-outline[(i-1+outline.size())%outline.size()]).normalized()
@@ -60,12 +73,17 @@ static func beveled(outline: PackedVector2Array,thickness=.035,bevel=.018) -> Ar
   inset.append(outline[i]+(a+b)*(bevel/(1.0+a.dot(b))))
  var indices=Geometry2D.triangulate_polygon(inset)
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var painted=steel.a>0.0
  for sign_value in [-1,1]:
+  if painted:surface.set_color(steel.darkened(.18).srgb_to_linear())
   for i in range(0,indices.size(),3):
    var a=inset[indices[i]];var b=inset[indices[i+1]];var c=inset[indices[i+2]]
    triangle(surface,Vector3(a.x,sign_value*thickness,a.y),Vector3(b.x,sign_value*thickness,b.y),Vector3(c.x,sign_value*thickness,c.y),Vector3.UP*sign_value)
   for i in range(outline.size()):
    var next=(i+1)%outline.size();var a=outline[i];var b=outline[next];var c=inset[next];var d=inset[i]
+   if painted:
+    var grind=smoothstep(.26,.39,-.5*(a.x+b.x))
+    surface.set_color(steel.darkened(.13).lerp(steel.lightened(.75),grind).srgb_to_linear())
    triangle(surface,Vector3(a.x,0,a.y),Vector3(b.x,0,b.y),Vector3(c.x,sign_value*thickness,c.y),Vector3.UP*sign_value)
    triangle(surface,Vector3(a.x,0,a.y),Vector3(c.x,sign_value*thickness,c.y),Vector3(d.x,sign_value*thickness,d.y),Vector3.UP*sign_value)
  return surface.commit()
