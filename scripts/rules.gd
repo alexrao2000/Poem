@@ -1598,6 +1598,7 @@ func finish_chapter(road: int=-1) -> bool:
 	Parley.mark_lost(self)
 	Surrender.settle(self)
 	GearDrops.settle(self)
+	Supply.settle_fallen_kits(self)
 	Fatigue.settle(self)
 	for u in units+evacuated:
 		if u.team!="player": continue

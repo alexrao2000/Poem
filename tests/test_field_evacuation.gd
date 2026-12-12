@@ -60,6 +60,8 @@ func check_emergency_withdrawal(built: Dictionary):
  var exit=Vector2i(6,19);var patient_tile=Vector2i(5,18)
  var sable=game.at(exit);var ivo=game.at(patient_tile)
  var report=game.Evac.left_wounded_token(game.chapter)
+ game.trials.flags.merge({"convoy":true,"fallen_kit":true},true)
+ game.Supply.add(game,ivo,{"id":"vigil_staff"})
  var initial=game.export_code("battle")
  game.trials.flags.emergency_evacuation=false
  assert(not game.Evac.depart(game,sable,true) and game.DeathDoor.downed(ivo))
@@ -103,9 +105,11 @@ func check_emergency_withdrawal(built: Dictionary):
   while app.busy or app.screen!="result":await process_frame
   var labels=app.ui.find_children("*","Label",true,false)
   assert(labels.any(func(label):return "Ivo" in label.text and "Left behind" in label.text and "permanently lost" in label.text))
+  assert(app.ui.find_child("RecoveredFallenKit",true,false)==null)
   if skip:assert(game.export_code("battle")==final)
   else:final=game.export_code("battle")
   assert(saved.finish_chapter() and saved.chapter==16 and saved.valid_save(saved.save_data("camp")))
+  assert(saved.convoy.get("stored",[]).is_empty())
   assert(Draft.Outcomes.lines(built.story,16,"opening",saved.story_seen).any(func(line):return line.text.contains("last cart came in empty")))
 
  assert(game.import_code(initial)=="battle")

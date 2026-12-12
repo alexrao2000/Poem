@@ -72,6 +72,24 @@ static func deposit(game,unit: Dictionary,id: String) -> bool:
  game.convoy.stored.append(record(unit,id));remove(game,unit,id)
  return true
 
+static func fallen_kits(game) -> Array[Dictionary]:
+ var recovered: Array[Dictionary]=[]
+ if not game.trials.flags.fallen_kit or not game.trials.flags.convoy or not game.permadeath:return recovered
+ if game.Evac.completed(game) or game.result()!="victory":return recovered
+ for unit in game.units:
+  if unit.team!="player" or unit.hp>0 or game.Paper.is_runner(unit) or game.DeathDoor.downed(unit):continue
+  var items: Array[Dictionary]=[]
+  for id in pack(game,unit):
+   if not stock_item(game,id).is_empty():items.append(record(unit,id))
+  if not items.is_empty():recovered.append({"unit":unit,"items":items})
+ return recovered
+
+static func settle_fallen_kits(game):
+ for recovery in fallen_kits(game):
+  var unit: Dictionary=recovery.unit
+  game.convoy.get_or_add("stored",[]).append_array(recovery.items)
+  for copy in recovery.items:remove(game,unit,copy.id)
+
 static func combine_preview(game,unit: Dictionary,slot: int,donor: Dictionary) -> Dictionary:
  if not game.trials.flags.durability or not camp_access(game,unit):return {}
  var stored=game.convoy.get("stored",[])

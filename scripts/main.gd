@@ -6709,8 +6709,10 @@ func draw_victory_record(panel: VBoxContainer):
 	var detained=game.Civilians.detained(game)
 	var relay=game.Fog.relay_ready(game)
 	var gear=game.GearDrops.field_rewards(game)
-	var experience=game.victory_experience() if campaign_preview.get("return","") not in ["chapter","route"] else 0
-	if not detained.is_empty() or relay or not gear.is_empty() or experience>0 or not game.surrenders.is_empty():
+	var settles_march=campaign_preview.get("return","") not in ["chapter","route"]
+	var experience=game.victory_experience() if settles_march else 0
+	var fallen_kits=game.Supply.fallen_kits(game) if settles_march else []
+	if not detained.is_empty() or relay or not gear.is_empty() or not fallen_kits.is_empty() or experience>0 or not game.surrenders.is_empty():
 		var outcomes=VBoxContainer.new();outcomes.add_theme_constant_override("separation",4);panel.add_child(outcomes)
 		var record=label_in(outcomes,"Battlefield outcomes",20,GOLD)
 		record.add_theme_font_override("font",InterfaceSkin.small_caps())
@@ -6720,6 +6722,9 @@ func draw_victory_record(panel: VBoxContainer):
 		if not gear.is_empty():
 			var names=gear.map(func(copy):return game.Supply.item_label(game,copy))
 			label_in(outcomes,"Recovered for the convoy · "+", ".join(names),18,GOLD).name="RecoveredEnemyGear"
+		for recovery in fallen_kits:
+			var names=recovery.items.map(func(copy):return game.Supply.item_label(game,copy))
+			label_in(outcomes,"Recovered from %s · %s"%[recovery.unit.name,", ".join(names)],18,GOLD).name="RecoveredFallenKit"
 		if experience>0:label_in(outcomes,"Camp experience earned · %d XP"%experience,18,GOLD).name="CampExperienceAward"
 		for id in game.surrenders:
 			var receipt=game.surrenders[id]

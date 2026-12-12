@@ -77,6 +77,40 @@ func verify_rules():
  for unit in legacy.roster:unit.erase("fallen");unit.erase("fallen_chapter")
  assert(failed.restore_save(legacy)=="camp" and failed.permadeath==false and failed.lost_ids().is_empty(),"Existing saves migrate to recovery without inventing losses")
 
+func check_fallen_recovery():
+ var game=Rules.new();game.new_campaign(true);game.action_saves=true
+ game.trials.flags.merge({"convoy":true,"durability":true,"forging":true,"fallen_kit":true},true)
+ var blade={"id":"dueling_sword","uses":11,"forge":1}
+ var javelin={"id":"javelin","uses":0}
+ game.Supply.add(game,dead_recruit(game),blade)
+ game.Supply.add(game,dead_recruit(game),javelin)
+ game.start_battle()
+ var casualty=game.units.filter(func(unit):return unit.id=="oren")[0]
+ casualty.hp=0;game.commit_casualties()
+ assert(dead_recruit(game).fallen and game.Supply.fallen_kits(game).is_empty())
+ var failed=Rules.new();assert(failed.import_code(game.export_code("battle"))=="battle")
+ failed.units.filter(func(unit):return unit.id=="lyra")[0].hp=0
+ assert(not failed.finish_chapter() and failed.retry_battle() and failed.convoy.is_empty() and dead_recruit(failed).fallen)
+ victory(game)
+ for flag in ["fallen_kit","convoy"]:
+  game.trials.flags[flag]=false
+  assert(game.Supply.fallen_kits(game).is_empty())
+  game.trials.flags[flag]=true
+ game.permadeath=false;assert(game.Supply.fallen_kits(game).is_empty())
+ game.permadeath=true;game.death_door=true
+ casualty.downed=true;assert(game.Supply.fallen_kits(game).is_empty())
+ casualty.erase("downed")
+ var resumed=Rules.new();assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.Supply.fallen_kits(resumed)[0].items==[blade,javelin])
+ assert(resumed.finish_chapter() and resumed.convoy.stored==[blade,javelin])
+ assert(not resumed.finish_chapter() and resumed.convoy.stored.size()==2)
+ assert(dead_recruit(resumed).fallen and resumed.Supply.pack(resumed,dead_recruit(resumed)).is_empty())
+ var restored=Rules.new();assert(restored.import_code(resumed.export_code("camp"))=="camp")
+ assert(restored.Supply.withdraw(restored,restored.roster[0],0,restored.convoy.stored[0]))
+ assert(restored.roster[0].weapon_uses.dueling_sword==11 and restored.roster[0].forge_levels.dueling_sword==1)
+ var legacy=Rules.new().save_data("camp");legacy.trials.flags.erase("fallen_kit")
+ assert(restored.restore_save(legacy)=="camp" and not restored.trials.flags.fallen_kit)
+
 func inspect(app,dimensions: Vector2):
  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
  await process_frame;await process_frame
@@ -90,6 +124,7 @@ func inspect(app,dimensions: Vector2):
 
 func run():
  verify_rules()
+ check_fallen_recovery()
  root.size=Vector2i(1440,900)
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-permadeath-ui.json"
  root.add_child(app);await process_frame
@@ -97,15 +132,19 @@ func run():
  app.ui.find_child("ChronicleChoice",true,false).select(0)
  app.ui.find_child("Permadeath",true,false).button_pressed=true
  press(app,"Begin the chronicle");assert(app.game.permadeath and app.screen=="dialogue")
+ app.game.trials.flags.merge({"convoy":true,"fallen_kit":true},true)
+ app.game.Supply.add(app.game,dead_recruit(app.game),{"id":"javelin"})
  app.finish_dialogue();app.game.start_battle()
  app.game.units.filter(func(unit):return unit.id=="oren")[0].hp=0;victory(app.game)
  await app.check_result();await process_frame
  assert(app.ui.find_children("*","Label",true,false).any(func(label):return "permanently lost" in label.text),"Victory names the permanent casualty")
+ assert("Oren · Throwing spear" in app.ui.find_child("RecoveredFallenKit",true,false).text)
  press(app,"Continue the chronicle")
  assert(app.dialogue_lines.all(func(line):return line.speaker!="oren"),"A fallen recruit cannot speak in the victory scene")
  app.finish_dialogue()
  if app.screen=="dialogue":app.finish_dialogue()
  assert(app.screen=="camp" and dead_recruit(app.game).fallen)
+ assert(app.game.convoy.stored==[{"id":"javelin"}])
  var card=app.ui.find_child("Company_oren",true,false)
  assert(card.deploy_button.disabled and card.deploy_button.text=="Permanently lost" and not card.portrait_button.disabled,"Memorial card prevents deployment while retaining the dossier")
  for dimensions in [Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:

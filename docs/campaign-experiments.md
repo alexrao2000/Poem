@@ -312,9 +312,13 @@ At **Scribe’s Close**, enable **Escort civilians** and **Field ferries**. An a
 
 Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supply convoy**. There is one additional copy of each specialty weapon or staff as its chapter or legacy unlock arrives. Existing equipped, worn and forged gear stays with its owner. Each recruit can carry up to three different specialty items, including equipment for another class. Class basics are always available.
 
-In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
+In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
 When the attack forecast is open, use **Weapon [X]** to cycle through carried weapons that can reach the target. Press **Y** to go back. The forecast updates with the equipped weapon, and equipping spends neither the attack nor a weapon use. **Field pack** also offers weapons for targets at other ranges.
+
+## Recover fallen allies’ gear
+
+Enable **Recover fallen allies’ gear** with Permadeath and Supply convoy. Victory lists specialty weapons and staves recovered from each permanently fallen ally. The next council puts them in the convoy with their uses and forge tiers intact. Evacuation and defeat leave the fallen gear in the field.
 
 ## Campaign route choices
 
