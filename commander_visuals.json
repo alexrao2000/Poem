@@ -17512,6 +17512,666 @@
           }
         }
       }
+    },
+    {
+      "id": "commander.loose_leaf_keeper",
+      "kind": "map_unit",
+      "texture": "assets/sprites/commanders/loose_leaf_keeper.png",
+      "source_pixel_scale": 0.6,
+      "logical_frame_px": [
+        64,
+        64
+      ],
+      "frames": [
+        {
+          "pivot_px": [
+            41,
+            60
+          ],
+          "rect": [
+            1,
+            241,
+            56,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            43,
+            60
+          ],
+          "rect": [
+            58,
+            241,
+            57,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            15,
+            68
+          ],
+          "rect": [
+            336,
+            95,
+            32,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            13,
+            69
+          ],
+          "rect": [
+            232,
+            95,
+            29,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            85
+          ],
+          "rect": [
+            65,
+            1,
+            37,
+            89
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            60
+          ],
+          "rect": [
+            311,
+            170,
+            52,
+            65
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            70
+          ],
+          "rect": [
+            333,
+            1,
+            32,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            34
+          ],
+          "rect": [
+            272,
+            241,
+            44,
+            38
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            63
+          ],
+          "rect": [
+            121,
+            170,
+            36,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            63
+          ],
+          "rect": [
+            158,
+            170,
+            38,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            69
+          ],
+          "rect": [
+            1,
+            170,
+            59,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            69
+          ],
+          "rect": [
+            61,
+            170,
+            59,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            30,
+            89
+          ],
+          "rect": [
+            1,
+            1,
+            63,
+            93
+          ]
+        },
+        {
+          "pivot_px": [
+            48,
+            74
+          ],
+          "rect": [
+            257,
+            1,
+            75,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            69
+          ],
+          "rect": [
+            64,
+            95,
+            41,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            22
+          ],
+          "rect": [
+            1,
+            306,
+            98,
+            26
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            61
+          ],
+          "rect": [
+            116,
+            241,
+            47,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            60
+          ],
+          "rect": [
+            223,
+            241,
+            48,
+            63
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            72
+          ],
+          "rect": [
+            106,
+            95,
+            62,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            72
+          ],
+          "rect": [
+            169,
+            95,
+            62,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            34,
+            76
+          ],
+          "rect": [
+            194,
+            1,
+            62,
+            79
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            61
+          ],
+          "rect": [
+            164,
+            241,
+            58,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            69
+          ],
+          "rect": [
+            262,
+            95,
+            40,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            72,
+            22
+          ],
+          "rect": [
+            100,
+            306,
+            93,
+            24
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            63
+          ],
+          "rect": [
+            197,
+            170,
+            56,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            14,
+            63
+          ],
+          "rect": [
+            254,
+            170,
+            56,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            73
+          ],
+          "rect": [
+            1,
+            95,
+            32,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            73
+          ],
+          "rect": [
+            34,
+            95,
+            29,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            12,
+            78
+          ],
+          "rect": [
+            156,
+            1,
+            37,
+            82
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            83
+          ],
+          "rect": [
+            103,
+            1,
+            52,
+            88
+          ]
+        },
+        {
+          "pivot_px": [
+            15,
+            68
+          ],
+          "rect": [
+            303,
+            95,
+            32,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            16
+          ],
+          "rect": [
+            317,
+            241,
+            44,
+            35
+          ]
+        }
+      ],
+      "clips": {
+        "idle": {
+          "south": {
+            "frames": [
+              0,
+              1
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              8,
+              9
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              16,
+              17
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              24,
+              25
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          }
+        },
+        "move": {
+          "south": {
+            "frames": [
+              2,
+              3
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              10,
+              11
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              18,
+              19
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              26,
+              27
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          }
+        },
+        "act": {
+          "south": {
+            "frames": [
+              4,
+              5,
+              0
+            ],
+            "duration_ms": [
+              135,
+              125,
+              110
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "west": {
+            "frames": [
+              12,
+              13,
+              8
+            ],
+            "duration_ms": [
+              135,
+              125,
+              110
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "east": {
+            "frames": [
+              20,
+              21,
+              16
+            ],
+            "duration_ms": [
+              135,
+              125,
+              110
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "north": {
+            "frames": [
+              28,
+              29,
+              24
+            ],
+            "duration_ms": [
+              135,
+              125,
+              110
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          }
+        },
+        "hurt": {
+          "south": {
+            "frames": [
+              6
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              14
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              22
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              30
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          }
+        },
+        "defeated": {
+          "south": {
+            "frames": [
+              7
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              15
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              23
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              31
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          }
+        }
+      }
     }
   ],
   "sources": {
@@ -17540,6 +18200,7 @@
     "assets/sprites/commanders/edrin.png": "1b70737fc3669d2f9f05a11e735f1efa1b4f6c6a15fb82dc8969894922b0cdc7",
     "assets/sprites/commanders/brann.png": "0e15a6f74a299b06881cbdc540da0d9d54f0f2186def9eb0dc16b52af920531c",
     "assets/sprites/commanders/dame_vey.png": "8a9ec3769454b2738c7490939fdb66c36c8c28dc4d2a22eaabb1150611f1864c",
-    "assets/sprites/commanders/the_binder.png": "2b2a168a74153a5672c63f25bd11325c77f23695c5e41e203c40f322059a0a6e"
+    "assets/sprites/commanders/the_binder.png": "2b2a168a74153a5672c63f25bd11325c77f23695c5e41e203c40f322059a0a6e",
+    "assets/sprites/commanders/loose_leaf_keeper.png": "ecd191098f460c48c5d68dffe52a2fcb2459b5e8dcf184f7d4c37526c58b8f61"
   }
 }

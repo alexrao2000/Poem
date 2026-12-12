@@ -64,24 +64,25 @@ func render(names: PackedStringArray):
  fill.rotation_degrees=Vector3(-16,143,0);fill.light_energy=.82;studio.add_child(fill)
  lens=Camera3D.new();lens.projection=Camera3D.PROJECTION_ORTHOGONAL;studio.add_child(lens)
  var remaining=names.duplicate()
- for template in ["load_storybook_template","load_roads_between_template"]:
+ for template in ["load_storybook_template","load_binders_folio_template","load_roads_between_template"]:
   draft.call(template)
   var game=Rules.new(draft.compile(false).content)
   for chapter in game.content.chapters.size():
    game.chapter=chapter;game.start_battle()
-   var unit=game.living("enemy")[0]
-   var profile=Commanders.portrait_profile(unit)
-   if profile.get("id","") not in remaining:continue
-   remaining.erase(profile.id)
-   if output!=null:output.current=profile.id
-   var actor=models.build(subjects,unit,Vector3.ZERO,true)
-   if actor==null or actor.model.get_meta("company_art","")!=profile.id:
-    fail("Missing rig for "+unit.name)
-    if actor!=null:actor.queue_free()
-    continue
-   var result=await render_unit(actor,unit)
-   if not result.is_empty():write_sheet(profile.id,unit,result)
-   actor.queue_free();await get_tree().process_frame
+   for unit in game.living("enemy"):
+    var profile=Commanders.portrait_profile(unit)
+    if profile.get("id","") not in remaining:continue
+    remaining.erase(profile.id)
+    if output!=null:output.current=profile.id
+    var actor=models.build(subjects,unit,Vector3.ZERO,true)
+    if actor==null or actor.model.get_meta("company_art","")!=profile.id:
+     fail("Missing rig for "+unit.name)
+     if actor!=null:actor.queue_free()
+     continue
+    var result=await render_unit(actor,unit)
+    if not result.is_empty():write_sheet(profile.id,unit,result)
+    actor.queue_free();await get_tree().process_frame
+   if remaining.is_empty():break
   if remaining.is_empty():break
  if not remaining.is_empty():fail("Unknown commanders "+", ".join(remaining))
 

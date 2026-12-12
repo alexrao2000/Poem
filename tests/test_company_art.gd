@@ -66,7 +66,14 @@ func run():
   await inspect(app,unit,commander.id,false)
  var olt=samples.Arcanist.merged({"name":"Quartermaster Olt","boss":true,"id":"enemy_0","item":"thunder"},true)
  await inspect(app,olt,"olt",false)
- assert(looks_seen.size()==54 and Company.cache.size()<=Company.CAPACITY)
+ var keeper=samples.Duelist.merged({"name":"Loose-leaf keeper","item":"dueling_sword"},true)
+ assert(Commanders.profile(keeper).is_empty() and Commanders.model_profile(keeper).id=="loose_leaf_keeper")
+ assert(app.portraits.get_forecast_portrait(keeper).atlas.resource_path.ends_with("loose-leaf-keeper.webp"))
+ assert(app.map_catalog.asset_id_for(keeper)=="commander.loose_leaf_keeper")
+ assert(Commanders.portrait_profile(keeper.merged({"job":"Vanguard"},true)).is_empty())
+ assert(Commanders.portrait_profile(keeper.merged({"boss":true},true)).is_empty())
+ await inspect(app,keeper,"loose_leaf_keeper",false)
+ assert(looks_seen.size()==55 and Company.cache.size()<=Company.CAPACITY)
  assert(finished_surfaces>400 and painted_hair>=80 and shaded_ears>=100 and Company.finishes.size()<=14)
  assert(app.game.save_data("camp")==progress and app.game.rng.state==rng)
  app.preferences.values.character_models="current"
@@ -74,7 +81,7 @@ func run():
  assert(not plain is Imported,"The existing presentation choice remains available")
  plain.queue_free()
  await Shutdown.dispose(app)
- print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 13 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, ",shaded_ears," consistent ear materials, private blink and fallback")
+ print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 13 commanders, the Loose-leaf keeper, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, ",shaded_ears," consistent ear materials, private blink and fallback")
  quit()
 
 func inspect(app,unit: Dictionary,id: String,verify_poses: bool):

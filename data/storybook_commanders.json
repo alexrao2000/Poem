@@ -30,5 +30,26 @@
         "sera": "The brush was for corrections. It was never yours to keep."
       }
     }
+  },
+  "Loose-leaf keeper": {
+    "id": "loose_leaf_keeper",
+    "job": "Duelist",
+    "field_character": true,
+    "fitted_study": true,
+    "appearance": {
+      "skin": "b98b69",
+      "hair": "3a2e2a",
+      "cloth": "624b60",
+      "cape": "735764",
+      "metal": "a47750",
+      "face_shape": "angular",
+      "open_head": true
+    },
+    "portrait": {
+      "path": "res://assets/portraits/loose-leaf-keeper.webp",
+      "region": [0, 0, 1240, 1269],
+      "cutout": true
+    },
+    "critical_focus": [0.487, 0.222]
   }
 }

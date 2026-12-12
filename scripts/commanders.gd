@@ -1,13 +1,14 @@
 extends RefCounted
-## A presentation identity requires the actual enemy commander flag, matching
-## chapter name and class. Ordinary foes and old/custom saves retain fallbacks.
+## Match the authored enemy name and class. Field characters have a visual
+## identity of their own while commander mechanics still require the boss flag.
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
 static var storybook_profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/storybook_commanders.json"))
 static var speaker_profiles=charter_portraits.merged(storybook_profiles)
 
 static func portrait_profile(unit: Dictionary) -> Dictionary:
- if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
+ if unit.get("team","")!="enemy":return {}
+ if not unit.get("boss",false):return field_profile(unit)
  var entry=charter_portraits.get(unit.get("name",""),{})
  if not entry.is_empty() and entry.job==unit.get("job",""):return entry
  return profile(unit)
@@ -23,7 +24,15 @@ static func profile(unit: Dictionary) -> Dictionary:
  var name_value=unit.get("name","")
  var entry=charter_portraits.get(name_value,{})
  if not entry.has("appearance"):entry=profiles.get(name_value,storybook_profiles.get(name_value,{}))
- return entry if entry.get("job","")==unit.get("job","") else {}
+ return entry if not entry.get("field_character",false) and entry.get("job","")==unit.get("job","") else {}
+
+static func field_profile(unit: Dictionary) -> Dictionary:
+ if unit.get("team","")!="enemy" or unit.get("boss",false):return {}
+ var entry=storybook_profiles.get(unit.get("name",""),{})
+ return entry if entry.get("field_character",false) and entry.get("job","")==unit.get("job","") else {}
+
+static func model_profile(unit: Dictionary) -> Dictionary:
+ return profile(unit) if unit.get("boss",false) else field_profile(unit)
 
 static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_boss: String,seen: Array) -> Dictionary:
  var commander=attacker if attacker.get("team","")=="enemy" else defender

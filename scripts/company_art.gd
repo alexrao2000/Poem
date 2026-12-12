@@ -93,8 +93,8 @@ var expression_target=0.0
 
 static func key_for(unit: Dictionary) -> String:
  if unit.get("team","")=="player":return str(unit.get("company_identity",unit.get("id","")))
- var commander=Commanders.profile(unit)
- return commander.id if not commander.is_empty() else "imperial_"+str(unit.get("job","")).to_lower()
+ var appearance=Commanders.model_profile(unit)
+ return appearance.id if not appearance.is_empty() else "imperial_"+str(unit.get("job","")).to_lower()
 
 static func read_parts(id: String) -> Array:
  if cache.has(id):
@@ -183,7 +183,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if use_lyra:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
- if id=="olt":
+ if id in ["olt","loose_leaf_keeper"]:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if use_alternate:

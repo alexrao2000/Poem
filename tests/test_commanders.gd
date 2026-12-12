@@ -224,7 +224,7 @@ func verify_charter_officers(app,forecasts: Dictionary):
  assert(verdict.size()==1 and verdict[0].text.contains("east bridge"))
  app.show_dialogue(verdict,func():app.show_battle(),"closing",25)
  await process_frame
- assert(app.dialogue_name.text=="Dame Vey" and app.dialogue_portrait.texture==portrait)
+ assert(app.dialogue_name.text=="Dame Vey" and app.dialogue_portrait.texture==app.portraits.commander_cutout("dame_vey"))
  app.finish_dialogue();await process_frame
  var old=rules.save_data("battle");old.campaign_id="3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9"
  var resumed=Rules.new(campaign.content)

@@ -103,7 +103,7 @@ The six Common Charter identities use portraits from `assets/portraits/charter-*
 
 Add `-- --on-foot` for the three on-foot Charter Rider atlases and `charter_on_foot.json`. The isolated Web studio uses `?stance=foot` for the same pass. The atlas uses Jory’s dismounted combat rig and his fitted lance preparation in all four facings.
 
-The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for the 25 chronicle commanders and The Binder. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Pass `--only the_binder` to the indexer to update that atlas from a single rendered sheet. The studio also accepts `?officers=the_binder` in a separate web export.
+The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for the chronicle commanders, the Binder and the Loose-leaf keeper. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Pass `--only the_binder` or `--only loose_leaf_keeper` to the indexer to update one atlas. The studio also accepts `?officers=the_binder` in a separate web export.
 
 The ordinary Imperial Arcanist and Warden use a fitted plum hood and ivory veil. The openings follow the brow and cheeks, and the cloth at the shoulder weights into the upper spine. Their portraits and spell and staff motion use the existing face maps and combat rig.
 

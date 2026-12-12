@@ -5743,8 +5743,8 @@ def imperial_vanguard_wrap(art, neck, chest, depth, waist, torso, spine, collar_
                 ((.014,angle-.26),(.007,angle),(.014,angle+.26))]
         lock(art,mark,.0018,.0013,"Thread",spine,density=2)
 
-def imperial_duelist_clothes(art, neck, chest, depth, waist, torso, spine, collar_weight):
-    """Place the wrap and the sword belt over the Duelist’s standing collar."""
+def imperial_duelist_clothes(art, neck, chest, depth, waist, torso, spine, collar_weight, keeper=False):
+    """Place the wrap and the shoulder strap over the standing collar."""
     collar = []
     for layer in range(14):
         t = layer/13
@@ -5758,7 +5758,8 @@ def imperial_duelist_clothes(art, neck, chest, depth, waist, torso, spine, colla
             p = Vector((spread*math.sin(angle),neck.y-lerp(.074,.082,t)*math.cos(angle),neck.z-.037+height*t))
             row.append((p,collar_weight(p),(u,t),.90+.14*t+.053*math.sin(u*20-t*8)))
         collar.append(row)
-    art.rings(collar,lambda i,j:"BurnishedBrass" if i==12 or j in (0,49) else "CollarFacing",wrapped=False)
+    rim, facing = ("LinenSeam", "Linen") if keeper else ("BurnishedBrass", "CollarFacing")
+    art.rings(collar,lambda i,j:rim if i==12 or j in (0,49) else facing,wrapped=False)
 
     def wrap(t, angle):
         front = max(0,math.cos(angle-.26))
@@ -5784,6 +5785,30 @@ def imperial_duelist_clothes(art, neck, chest, depth, waist, torso, spine, colla
             row.append((p,collar_weight(p),(u,t),dye))
         layers.append(row)
     art.rings(layers,lambda i,j:"WrapHem" if i in (0,22) else "WrapWool",reverse=True)
+
+    if keeper:
+        apron = []
+        for layer in range(18):
+            t = layer/17
+            row = []
+            for column in range(21):
+                u = column/20-.5
+                x = chest*u*lerp(1.06,1.40,t)
+                z = lerp(neck.z-.249,waist-.092,t)+.042*u*u*(1-t)
+                gather = .008*math.cos(21*u+.8)*(1-t)
+                y = bodice_front_y(torso,x,z,neck.y-.068)-.031-gather
+                p = Vector((x,y,z))
+                row.append((p,spine(p),(u+.5,t),.88+.15*math.sin(17*u+2*t)**2))
+            apron.append(row)
+        art.rings(apron,lambda i,j:"Thread" if i==1 or j in (0,19) else "SwordLeather",wrapped=False)
+        clasp = wrap(.60,.60)+Vector((0,-.013,0))
+        plate = [(clasp+Vector((0,0,z)),width,depth) for z,width,depth in
+                 [(-.018,.032,.006),(-.013,.038,.009),(.009,.039,.010),(.023,.025,.006)]]
+        tube(art,plate,"BurnishedBrass",collar_weight,sides=18)
+        for x in (-.024,.024):
+            p = clasp+Vector((x,-.008,.002))
+            tube(art,[(p+Vector((0,0,z)),r,r*.69) for z,r in [(-.006,.001),(-.003,.005),(.003,.005),(.006,.001)]],
+                 "Thread",collar_weight,sides=12)
 
     def belt(t, u, relief=0.0):
         x = chest*lerp(-.83,.67,t)+.057*u
@@ -6783,8 +6808,9 @@ def make_outfit(bone,entry,gender):
         imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
     elif identity in {"imperial_vanguard","imperial_rider"}:
         imperial_vanguard_wrap(art,neck,chest,depth,waist,torso,spine,collar_weight)
-    elif identity=="imperial_duelist":
-        imperial_duelist_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight)
+    elif identity in {"imperial_duelist","loose_leaf_keeper"}:
+        imperial_duelist_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight,
+                                 keeper=identity=="loose_leaf_keeper")
     elif identity=="imperial_corsair":
         imperial_corsair_layers(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_ranger":
@@ -6878,6 +6904,7 @@ def make_head(bone,entry,gender):
     vanguard=entry["id"]=="imperial_vanguard"
     duelist=entry["id"]=="imperial_duelist"
     corsair=entry["id"]=="imperial_corsair"
+    keeper=entry["id"]=="loose_leaf_keeper"
     jory=entry["id"]=="recruit_jory"
     sable=entry["id"]=="recruit_sable"
     meret=entry["id"]=="recruit_meret"
@@ -6986,6 +7013,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.181,.016,-.13,0
         if corsair:
             hairline,volume,part,strands=.183,.012,.32,0
+        if keeper:
+            hairline,volume,part,strands=.172,.018,-.19,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
         if maelin:
@@ -7191,6 +7220,13 @@ def make_head(bone,entry,gender):
     elif arden:
         scalp_coils(art,skull,fixed,hair_edge,1.25)
         arden_beard(art,skull,fixed)
+    elif keeper:
+        scalp_coils(art,skull,fixed,hair_edge,1.20,gray_temples=True)
+        for index, angle in enumerate((-.92,-.56,-.23,.18,.49,.78)):
+            curl = [skull(.225,angle+.26,.022),skull(.202,angle-.19,.034),
+                    skull(.177,angle-.17,.037),skull(.154+.012*abs(angle),angle+.10,.019),
+                    skull(.163+.015*abs(angle),angle+.29,.006)]
+            lock(art,curl,.014,.010,"Hair",fixed,.92+.046*(index%3))
     elif ari:
         ari_curls_and_hood(art,skull,point,fixed,hair_pose)
     elif hair_style=="curls" and not helmet:
@@ -7222,6 +7258,7 @@ def make_head(bone,entry,gender):
     elif rook:rook_short_beard(art,skull,fixed)
     elif dax:harbor_beard(art,skull,fixed)
     elif corsair:harbor_beard(art,skull,fixed,.024,.020,.82,"CorsairBeard")
+    elif keeper:harbor_beard(art,skull,fixed,.017,.018,.85,"CorsairBeard")
     elif hale:hale_miner_beard(art,skull,fixed)
     elif beard in {"moustache","goatee","muttonchops"}:
         for side in (-1,1):
@@ -7446,6 +7483,9 @@ def generate(entry):
         "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_duelist":palette.update({"EtchedLeatherMask":"3e3533","MaskSeam":"4d403b","Hair":"392f2b","HairTie":"553932",
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
+    if identity=="loose_leaf_keeper":palette.update({"Hair":"4c3933","SilverHair":"80716a","CorsairBeard":"67564d",
+        "Linen":"b4a188","LinenSeam":"d1bda1","WrapWool":"744f63","WrapHem":"593e4c","BurnishedBrass":"ac693f",
+        "Thread":"c29a71","SwordLeather":"644634","Pants":"54443d","Boot":"463731"})
     if identity=="sera":palette.update({"Hair":"925738","CopperHair":"ac6945","HairTie":"554133"})
     if identity=="imperial_corsair":palette.update({"Hair":"5c4437","CorsairBeard":"705240","WrapWool":"763a34","WrapHem":"59312c",
         "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
