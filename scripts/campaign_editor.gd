@@ -62,6 +62,10 @@ var book: TabContainer
 var grid: Control
 var sight_preview_enabled=false
 var sight_preview_button: CheckButton
+var enemy_sight_enabled=false
+var enemy_sight_button: CheckButton
+var enemy_sight_turn=1
+var enemy_sight_weather: HBoxContainer
 var base_sight: SpinBox
 var base_sight_label: Label
 var signal_coverage_picker: OptionButton
@@ -302,8 +306,24 @@ func build_battle(panel: VBoxContainer):
  sight_preview_button.tooltip_text="Preview the playtest company’s opening sight when fog is on."
  sight_preview_button.button_pressed=sight_preview_enabled
  view_controls.add_child(sight_preview_button)
- sight_preview_button.toggled.connect(func(value):sight_preview_enabled=value;validation())
- var signal_row=row(panel)
+ sight_preview_button.toggled.connect(func(enabled):
+  sight_preview_enabled=enabled
+  if enabled:
+   enemy_sight_enabled=false;enemy_sight_button.set_pressed_no_signal(false)
+  validation())
+ enemy_sight_button=CheckButton.new()
+ enemy_sight_button.name="EditorEnemySight";enemy_sight_button.text="Enemy sight"
+ enemy_sight_button.tooltip_text="Mark squares the enemy starting formation can see."
+ enemy_sight_button.button_pressed=enemy_sight_enabled
+ view_controls.add_child(enemy_sight_button)
+ enemy_sight_button.toggled.connect(func(enabled):
+  enemy_sight_enabled=enabled
+  if enabled:
+   sight_preview_enabled=false;sight_preview_button.set_pressed_no_signal(false)
+  validation())
+ var coverage_controls=row(panel)
+ var signal_row=row(coverage_controls)
+ signal_row.size_flags_horizontal=SIZE_EXPAND_FILL
  signal_coverage_picker=OptionButton.new();signal_coverage_picker.name="EditorSignalCoverage"
  signal_coverage_picker.custom_minimum_size.y=42
  signal_coverage_picker.fit_to_longest_item=false;signal_coverage_picker.clip_text=true
@@ -315,6 +335,12 @@ func build_battle(panel: VBoxContainer):
  signal_coverage_picker.item_selected.connect(func(index):
   signal_coverage_id=signal_coverage_picker.get_item_metadata(index)
   refresh_signal_coverage())
+ enemy_sight_weather=row(coverage_controls)
+ var weather_turn=spin(enemy_sight_turn,1,99,func(turn):
+  enemy_sight_turn=int(turn);refresh_starting_sight(not play_buttons[1].disabled))
+ weather_turn.name="EditorEnemySightTurn"
+ weather_turn.tooltip_text="Apply the scheduled weather for this turn to the starting placements."
+ field_label(enemy_sight_weather,"Weather on turn",weather_turn)
  var ink_row=row(panel)
  ink_access_button=CheckButton.new();ink_access_button.name="EditorInkAccess"
  ink_access_button.text="Ink well access";ink_access_button.button_pressed=ink_access_enabled
@@ -4291,15 +4317,24 @@ func refresh_starting_sight(selected_ready: bool):
  base_sight_label.visible=supported
  sight_preview_button.visible=supported
  sight_preview_button.disabled=not selected_ready
- var sight={}
- if supported and selected_ready and sight_preview_enabled:
+ enemy_sight_button.visible=supported
+ enemy_sight_button.disabled=not selected_ready
+ var shortens_sight=level().get("rain",{}).get("shrouds_sight",false) and draft.data.settings.get("forecast_rain",false)
+ enemy_sight_weather.visible=supported and selected_ready and enemy_sight_enabled and shortens_sight
+ var sight={};var enemy_sight={}
+ if supported and selected_ready and (sight_preview_enabled or enemy_sight_enabled):
   var compiled=draft.compile(false)
   var game=Draft.Rules.new(compiled.content)
   Draft.prepare_playtest(game,compiled.settings,selected,0,0)
   game.trials.flags.fog=true
   game.start_battle()
-  sight=game.Fog.sight(game)
+  if enemy_sight_enabled:
+   game.turn=enemy_sight_turn
+   enemy_sight=game.Fog.enemy_sight(game)
+  else:
+   sight=game.Fog.sight(game)
  grid.show_starting_sight(sight)
+ grid.show_enemy_sight(enemy_sight)
 
 func refresh_signal_coverage():
  var fog=Draft.Rules.Fog
@@ -4307,7 +4342,9 @@ func refresh_signal_coverage():
  if fog.supports_fog(level()):
   for site in level().get("site_scenes",[]):
    if site.get("signal_light",false):signals[site.id]=site
- signal_coverage_picker.get_parent().visible=not signals.is_empty()
+ var signal_row=signal_coverage_picker.get_parent()
+ signal_row.visible=not signals.is_empty()
+ signal_row.get_parent().visible=signal_row.visible or enemy_sight_weather.visible
  var options=[["","Off"]]
  for key in signals:
   var site=signals[key]

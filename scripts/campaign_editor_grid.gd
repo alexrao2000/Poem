@@ -27,6 +27,7 @@ var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
 var starting_sight: Dictionary
+var enemy_sight: Dictionary
 var signal_coverage: Dictionary
 var ink_access: Dictionary
 var zoom_level=1
@@ -103,6 +104,11 @@ func show_starting_sight(sight: Dictionary):
  starting_sight=sight
  queue_redraw()
 
+func show_enemy_sight(sight: Dictionary):
+ if enemy_sight==sight:return
+ enemy_sight=sight
+ queue_redraw()
+
 func show_signal_coverage(coverage: Dictionary):
  if signal_coverage==coverage:return
  signal_coverage=coverage
@@ -133,6 +139,9 @@ func _draw():
    draw_rect(square,color)
    if not starting_sight.is_empty() and not starting_sight.has(point):
     draw_rect(square,Color(0.07,0.11,0.20,0.58))
+   if enemy_sight.has(point):
+    draw_rect(square,Color(.90,.31,.24,.34))
+    draw_rect(square.grow(-1),Color(1.0,.50,.39,.65),false,1)
    if signal_coverage.has(point):
     draw_rect(square,Color(.95,.69,.28,.34))
     draw_rect(square.grow(-1),Color(.99,.79,.42,.58),false,1)

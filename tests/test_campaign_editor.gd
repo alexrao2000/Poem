@@ -2164,6 +2164,14 @@ func verify_starting_sight(app):
  assert(not editor.grid.starting_sight.has(Vector2i(19,6)))
  assert(tome.encode()==authored and tome.dirty==dirty)
  var ordinary=editor.grid.starting_sight.duplicate()
+ var enemy_preview=editor.find_child("EditorEnemySight",true,false)
+ enemy_preview.button_pressed=true
+ assert(not preview.button_pressed and editor.grid.starting_sight.is_empty())
+ assert(editor.grid.enemy_sight==playtest.Fog.enemy_sight(playtest))
+ assert(tome.encode()==authored and app.game.save_data("battle")==play_state)
+ preview.button_pressed=true
+ assert(not enemy_preview.button_pressed and editor.grid.enemy_sight.is_empty())
+ assert(editor.grid.starting_sight==ordinary)
  assert(base_sight.visible and base_sight.value==3)
  base_sight.value=6
  assert(editor.grid.starting_sight.size()>ordinary.size())

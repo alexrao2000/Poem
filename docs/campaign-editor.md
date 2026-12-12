@@ -200,7 +200,7 @@ Use **Battle dialogue** at the top of **Story** to jump to the phase scene contr
 
 Under **Story → Tile events**, choose a recruit in **Personal visit** to give them alternate dialogue when they finish an action on that tile. Other visitors read the standard scene. The lamp, recruit, or other tile effect works for either visitor. A tile with only personal dialogue waits for that recruit. Windscar’s ravine waylamp has a scene for Una.
 
-Enable **Enemy scouting** under **Rules** to make enemies share sight on chapters that support fog. Rangers, marked ridges, fog-blocking terrain and heavy rain all affect the squares they can scout.
+Enable **Enemy scouting** under **Rules** to make enemies share sight on chapters that support fog. Rangers, marked ridges, fog-blocking terrain and heavy rain all affect the squares they can scout. In **Battle**, **Enemy sight** marks the opening enemy formation’s coverage. **Weather on turn** applies the chosen rain schedule to those same placements.
 
 In Encounters, choose Arrive to contest the standards for a reserve you want to send in when that defense starts. It deploys at the start of the enemy phase and can act right away. The reserve uses its normal arrival time whenever the chapter uses immediate capture.
 
