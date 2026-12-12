@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. The Yard watcher walks between the upper fold and the lamp. Read the loose names below the clasp before defeating the Binder.",
+    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. The Yard watcher walks between the upper fold and the lamp. Read the loose names below the clasp. With Field surrender on, two allies can offer the wounded loose-leaf keeper a pass.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -332,8 +332,10 @@
           18
         ],
         "job": "Duelist",
-        "item": "iron_sword",
-        "ai": "sentry"
+        "item": "dueling_sword",
+        "ai": "sentry",
+        "safe_conduct_event": "loose_leaf_keeper",
+        "surrender_line": "I used to write the names. The Binder made me guard them after he took mine off the list. Let me through with a pass I can sign myself."
       },
       {
         "name": "Binding riders",
@@ -485,6 +487,15 @@
           "speaker": "narrator",
           "text": "The company waits at the inn with an extra cup at every table. They’ll learn the names as the people come through."
         }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_03",
+      "event": "@safe_conduct_loose_leaf_keeper",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The innkeeper asks for the keeper’s name. He flattens the pass with both hands and writes Miro. Then he moves his chair beside the door to meet the others as they come in."}
       ]
     },
     {

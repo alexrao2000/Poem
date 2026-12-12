@@ -159,6 +159,8 @@ In the linked Folio, an ink tide reaches the northern landings on enemy phase fi
 
 **The Unbound Cover** is a 38 × 24 finale. Its west wells share a single charge of copper ink. The north crossing is faster and exposes the company to a bow, while the south crossing has more cover and leads toward a leaf of crossed-out names. Each stroke parts the ink fog around its landing. If Elsi reached shelter on the previous page, she lights the yard before deployment. Try both roads with **One road through the cover** in the Folio’s Debug menu.
 
+With **Field surrender** enabled, bring two allies beside the wounded Loose-leaf keeper. Granting safe conduct records his pass, marks an approaching reserve if one is waiting, and adds a closing scene. With supply convoy enabled, impound his Dueling blade instead to receive it after victory.
+
 ### Standalone chapters
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Paint east** or **Paint north** to preview the route and the ground it will reveal. Either army can use the crossing. The outer margins also connect the banks.

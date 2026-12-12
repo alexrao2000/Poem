@@ -1557,10 +1557,12 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("8426c481ae77484cf159c0d5436468fb994f234345ab97b1b073a4adaf1305ff")
 		binders_folio_template.content.prior_charter_signatures.push_front("0ef8ab1a54477d3528780df5eda3d6d11079803a6093b5b257ab73289860e07e")
 		binders_folio_template.content.prior_charter_signatures.push_front("62df6f94fd8adc86eafadf17852bab5587d7d1483d4b10d56f5039afad854cbc")
+		binders_folio_template.content.prior_charter_signatures.push_front("8f15de7fa097bc1897164ecd1986b1f1f36ee2c5e5f51d0acd13c3e242869679")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
+		binders_folio_template.featured_rules.surrender={"text":"Two adjacent allies can offer a wounded enemy safe conduct. Listen for the loose-leaf keeper in the final battle."}
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
 	roads.title_briefing="Scout through fog from Reed Crossing to the Drowned Archive. Raise a lantern or open a signal shutter to see farther."

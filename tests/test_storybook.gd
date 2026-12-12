@@ -986,7 +986,51 @@ func check_unbound_cover():
  after_escort.start_battle()
  assert(after_escort.Fog.known(after_escort,Vector2i(34,14)))
  check_paired_door(edition)
+ check_loose_leaf_terms(draft,edition)
  print("PASS: the cover hides both banks, either stroke reveals its own guard, and saves and recall preserve the ink choice")
+
+func check_loose_leaf_terms(draft,edition: Dictionary):
+ const COVER=2
+ const KEEPER=Vector2i(34,18)
+ const SPEAKER=Vector2i(33,18)
+ const OLD_CAMPAIGN="8f15de7fa097bc1897164ecd1986b1f1f36ee2c5e5f51d0acd13c3e242869679"
+ const EVENT="@safe_conduct_loose_leaf_keeper"
+ var token=Rules.Outcomes.token(COVER,EVENT)
+ var content=edition.content.duplicate(true)
+ content.prior_charter_signatures=[OLD_CAMPAIGN]
+ assert(Rules.Outcomes.branches(draft.data,COVER,"closing").any(func(branch):return branch.event==EVENT))
+ for safe_conduct in [true,false]:
+  var game=Rules.new(content)
+  var settings=edition.settings.merged({"surrender":true,"convoy":true,"hard_campaign":true,"tactical_rewind":true},true)
+  Draft.prepare_playtest(game,settings,COVER,103,0)
+  game.start_battle()
+  game.turn=5;game.phase="enemy";game.bring_in_enemy_waves();game.next_player_turn()
+  var position={"lyra":SPEAKER,"oren":Vector2i(34,17),"sera":Vector2i(33,9),"ivo":Vector2i(33,16)}
+  for member in game.living("player"):game.FieldAssists.place(game,member,position[member.id])
+  var keeper=game.at(KEEPER);keeper.hp=Rules.Surrender.limit(keeper)
+  var actor=game.at(SPEAKER)
+  var boss=game.at(Vector2i(35,9));boss.hp=1
+  game.Fog.record_scouting(game);game.rewind.begin_phase(game)
+  assert(keeper.item=="dueling_sword" and Rules.Surrender.can_accept(game,actor,keeper) and Rules.Surrender.can_impound(game,keeper))
+  var terms=Rules.Surrender.PASS if safe_conduct else Rules.Surrender.ARMS
+  assert(Rules.Surrender.accept(game,actor,keeper,terms) and game.at(KEEPER)==null)
+  assert((token in game.story_seen)==safe_conduct)
+  assert(Rules.Surrender.reports(game).any(func(wave):return wave.unit.name=="Thread breaker")==safe_conduct)
+  var reloaded=Rules.new(content)
+  assert(reloaded.import_code(game.export_code("battle"))=="battle" and (token in reloaded.story_seen)==safe_conduct)
+  assert(reloaded.rewind.use(reloaded) and token not in reloaded.story_seen and reloaded.at(KEEPER).id==keeper.id)
+  if safe_conduct:
+   var old=game.save_data("battle").duplicate(true)
+   old.campaign_id=OLD_CAMPAIGN;old.rewind.opening.campaign_id=OLD_CAMPAIGN
+   old.story_seen.erase(token)
+   old.rewind.opening.units.filter(func(unit):return unit.id==keeper.id)[0].item="iron_sword"
+   assert(reloaded.restore_save(old)=="battle" and token in reloaded.story_seen)
+  game.combat(game.at(position.sera),boss)
+  assert(game.result()=="victory" and game.finish_chapter())
+  var ending=Rules.Outcomes.lines(edition.story,COVER,"closing",game.story_seen)
+  assert(ending.any(func(line):return "writes Miro" in line.text)==safe_conduct)
+  assert(game.convoy.get("stored",[]).any(func(kit):return kit.id=="dueling_sword")!=safe_conduct)
+ print("PASS: the Loose-leaf keeper’s pass reports the Hard reserve and changes the ending, impounding keeps his blade, and saves and recall preserve both choices")
 
 func check_paired_door(edition: Dictionary):
  var game=Rules.new(edition.content)
