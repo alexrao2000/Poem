@@ -2,6 +2,7 @@ shader_type spatial;
 
 uniform sampler2D slate_atlas : source_color, filter_linear_mipmap;
 uniform bool ravine_weathering = false;
+uniform bool frost_dusting = false;
 varying vec3 site;
 
 void vertex() {
@@ -53,6 +54,12 @@ void fragment() {
 		float lichen = smoothstep(0.53, 0.78, weather * 0.77 + specks * 0.24) * (0.31 + 0.69 * normal.y);
 		vec3 shale = ALBEDO * (0.67 + weather * 0.27 + specks * 0.14 - seam * 0.21);
 		ALBEDO = mix(shale, vec3(0.25, 0.27, 0.16), lichen * 0.59);
+	}
+	if (frost_dusting) {
+		float drift = weathering(vec2(site.x * 0.71 + site.z * 0.34, folded * 1.78));
+		float exposed = smoothstep(0.40, 0.82, normal.y + 0.16 * drift);
+		vec3 powder = vec3(0.58, 0.65, 0.69) * (0.80 + 0.38 * grain);
+		ALBEDO = mix(ALBEDO, powder, exposed * (0.38 + 0.46 * smoothstep(0.21, 0.83, drift)));
 	}
 	ROUGHNESS = 0.96;
 }

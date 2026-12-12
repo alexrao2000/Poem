@@ -46,7 +46,7 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
    states.append({"x":random.randf_range(-.42,.42),"z":random.randf_range(-.42,.42),"phase":random.randf(),"life":random.randf_range(.66,1.10),"scale":random.randf_range(.76,1.1),"color":color})
   elif kind=="snow":
    color=Color("ffffff").lerp(Color("c6e1ef"),random.randf_range(.1,.68))
-   states.append({"x":random.randf_range(-.42,.41),"z":random.randf_range(-.43,.43),"phase":random.randf(),
+   states.append({"x":random.randf_range(-.37,.37),"z":random.randf_range(-.43,.43),"phase":random.randf(),
     "life":random.randf_range(2.4,4.5),"scale":random.randf_range(.030,.087),"spin":random.randf_range(-PI,PI),"color":color})
   elif kind=="wind":
    color=Color("d3e0e1").lerp(Color("a4babf"),random.randf())

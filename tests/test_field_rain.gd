@@ -106,11 +106,24 @@ func verify_snow(app,canon: Dictionary):
  var arena=stage.get_node("AmbientDrift")
  snow.seek_elapsed(1.71);app.scenery.transfer_environment_motion(app.world,stage,"mountain")
  assert(arena.kind=="snow" and is_equal_approx(arena.elapsed,snow.elapsed))
+ var frosted_sky=windscar_panorama(stage)
+ assert(frosted_sky.resource_path.ends_with("windscar-storm.webp") and frosted_sky.get_size()==Vector2(1774,887))
+ assert(stage.find_children("*","MeshInstance3D",true,false).any(func(node):
+  var paint=node.material_override
+  return paint is ShaderMaterial and paint.shader.resource_path=="res://assets/shaders/ground.gdshader" and paint.get_shader_parameter("frost_dusting")==true))
+ var slate=app.scenery.PassEscarpment.slate_finish(app.scenery.atlas,true)
+ assert(slate.get_shader_parameter("frost_dusting") and not app.scenery.PassEscarpment.slate_finish(app.scenery.atlas).get_shader_parameter("frost_dusting"))
  var mesh=stage.get_node("Snowdrift").mesh
  for normal in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:assert(normal.y>.65)
  stage.free()
  game.turn=5;app.show_battle()
  assert(app.world.get_node("AmbientDrift").kind=="wind" and game.reachable(rider)[stair]==4)
+ var clear_stage=Node3D.new();root.add_child(clear_stage)
+ var clear_context=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)))
+ app.scenery.battle_landscape(clear_stage,Vector3.ZERO,clear_context)
+ var clear_sky=windscar_panorama(clear_stage)
+ assert(clear_sky.resource_path.ends_with("windscar-saddle.webp") and clear_sky.get_size()==frosted_sky.get_size())
+ clear_stage.free()
  game.turn=2;game.trials.flags.forecast_snow=false;app.show_battle()
  assert(app.terrain_card.values.text.begins_with("Move 1"))
  var draft=Draft.new();draft.load_roads_between_template()
@@ -128,6 +141,13 @@ func verify_snow(app,canon: Dictionary):
  level.snow.tiles.append(level.snow.tiles[0]);assert(draft.playtest_problem(index).contains("once"))
  host.free();editor.free()
  print("PASS: Windscar’s alternate route, equal AI and player drift costs, flight, exact save, arena snowfall, geometry, and draft schedule")
+
+func windscar_panorama(stage: Node3D) -> Texture2D:
+ for node in stage.find_children("*","MeshInstance3D",true,false):
+  var paint=node.material_override
+  if paint is ShaderMaterial and paint.shader.resource_path=="res://assets/shaders/arena-panorama.gdshader":
+   return paint.get_shader_parameter("skyline")
+ return null
 
 func verify_editor():
  var draft=Draft.new();draft.load_roads_between_template()

@@ -41,6 +41,8 @@ static var approach_meshes={}
 static var shared_material: StandardMaterial3D
 static var slate_material: ShaderMaterial
 static var ravine_material: ShaderMaterial
+static var frost_material: ShaderMaterial
+static var ravine_frost_material: ShaderMaterial
 
 static func vertex(column: int,row: int,beacon=false) -> Vector3:
  var x=(float(column)/(BEACON_COLUMNS if beacon else COLUMNS)-.5)*WIDTH
@@ -95,12 +97,16 @@ static func stone_paint() -> StandardMaterial3D:
   shared_material.roughness=.97
  return shared_material
 
-static func slate_finish(atlas: Texture2D) -> ShaderMaterial:
+static func slate_finish(atlas: Texture2D,frost=false) -> ShaderMaterial:
  if slate_material==null:
   slate_material=ShaderMaterial.new()
   slate_material.shader=preload("res://assets/shaders/pass-slate.gdshader")
   slate_material.set_shader_parameter("slate_atlas",atlas)
- return slate_material
+ if not frost:return slate_material
+ if frost_material==null:
+  frost_material=slate_material.duplicate() as ShaderMaterial
+  frost_material.set_shader_parameter("frost_dusting",true)
+ return frost_material
 
 static func add_talus(parent: Node3D,origin: Vector3,paint: Material=null):
  if talus_mesh==null:
@@ -212,10 +218,11 @@ static func arena_scree(scenery,parent: Node3D,center: Vector3):
    rock.scale=Vector3(radius*1.30,radius*.39,radius*.77)
    rock.rotation=Vector3(.12*sin(index*1.19),index*.70,.14*cos(index*1.84))
 
-static func arena_horizon(scenery,parent: Node3D,center: Vector3):
+static func arena_horizon(scenery,parent: Node3D,center: Vector3,frost=false):
  var paint=ShaderMaterial.new()
  paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
- paint.set_shader_parameter("skyline",preload("res://assets/art/windscar-saddle.webp"))
+ var skyline=preload("res://assets/art/windscar-storm.webp") if frost else preload("res://assets/art/windscar-saddle.webp")
+ paint.set_shader_parameter("skyline",skyline)
  paint.set_shader_parameter("horizon",.61)
  paint.set_shader_parameter("vertical_span",.82)
  paint.set_shader_parameter("panorama_offset",.105)
@@ -257,12 +264,16 @@ static func ravine_point(column: int,ledge: int) -> Vector3:
  var split=smoothstep(.05,.94,layer.x)*(sin(x*1.62+ledge*.32)*.14+cos(x*3.96+ledge*.78)*.045)
  return Vector3(x+layer.x*.26*sin(ledge*.85+x*.45),maxf(-.11,layer.x*crown+split-.08),layer.y+fault)
 
-static func arena_ravine(scenery,parent: Node3D,center: Vector3):
+static func arena_ravine(scenery,parent: Node3D,center: Vector3,frost=false):
  var origin=center+Vector3(0,0,-7.3)
  if ravine_material==null:
   ravine_material=slate_finish(scenery.atlas).duplicate() as ShaderMaterial
   ravine_material.set_shader_parameter("ravine_weathering",true)
- var cliff=scenery.mesh(parent,ravine_cliff_mesh(),origin,Vector3.ONE,ravine_material)
+ if frost and ravine_frost_material==null:
+  ravine_frost_material=ravine_material.duplicate() as ShaderMaterial
+  ravine_frost_material.set_shader_parameter("frost_dusting",true)
+ var paint=ravine_frost_material if frost else ravine_material
+ var cliff=scenery.mesh(parent,ravine_cliff_mesh(),origin,Vector3.ONE,paint)
  cliff.name="WindscarRavineWall"
  cliff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  cliff.set_meta("static_batch",true)

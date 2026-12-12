@@ -51,6 +51,7 @@ static func material(game,atlas: Texture2D) -> ShaderMaterial:
 	var setting=game.info().get("field_setting","")
 	if game.Rain.active(game) or theme=="forest" or setting in ["charter_steps","measures_court","mill_gate"] or (theme=="village" and setting=="lowwater_camp") or (theme=="road" and setting=="bent_mile"):paint.set_shader_parameter("rain_soaked",true)
 	if theme=="furnace":paint.set_shader_parameter("ash_paving",true)
+	if padding==PassEscarpment.APPROACH_DEPTH and game.Snow.active(game):paint.set_shader_parameter("frost_dusting",true)
 	return paint
 
 static func pass_ground(point: Vector2i,board: Vector2i,exit_row: int) -> Color:

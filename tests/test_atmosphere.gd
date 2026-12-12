@@ -22,7 +22,8 @@ func run():
    source_meshes[mesh]=true;materials[paint]=true
    assert(mesh==b.cloud.multimesh.mesh and paint==b.cloud.material_override and a.cloud.multimesh!=b.cloud.multimesh,
     "Every repeated atmosphere shares immutable appearance and owns its own instances")
-   assert(a.get_child_count()==(2 if theme=="forest" else 1) and a.cloud.multimesh.instance_count<=(84 if theme=="forest" else 32),
+   var instance_limit=104 if theme=="snow" else 84 if theme=="forest" else 32
+   assert(a.get_child_count()==(2 if theme=="forest" else 1) and a.cloud.multimesh.instance_count<=instance_limit,
     "One batch covers the air, with one more batch for Greywood's ground rings")
    assert(a.cloud.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and a.find_children("*","Light3D",true,false).is_empty(),"Atmosphere adds no lights or shadows")
    assert(a.cloud.material_override.disable_fog,"Fog cannot reveal fully faded particle quads")
@@ -35,6 +36,12 @@ func run():
      var earlier=a.particle_position(state,.25)
      var later=a.particle_position(state,.75)
      assert(later.y<earlier.y and later.x>earlier.x and later.z==earlier.z and state.life<1.11,"Rain falls quickly along one wind direction")
+   elif theme=="snow":
+    assert(a.kind=="snow" and a.cloud.multimesh.instance_count==(104 if arena else 84))
+    for state in a.states:
+     var earlier=a.particle_position(state,.25)
+     var later=a.particle_position(state,.75)
+     assert(later.y<earlier.y and later.x>earlier.x and state.life>=2.4 and state.life<=4.5,"Snow falls slowly and moves with the wind")
    elif theme=="mountain":
     assert(a.kind=="wind" and a.cloud.multimesh.instance_count==(24 if arena else 14))
     assert(a.cloud.material_override.albedo_texture!=null and a.cloud.multimesh.mesh is QuadMesh)
@@ -68,7 +75,7 @@ func run():
     var bounds=transform*a.cloud.multimesh.mesh.get_aabb()
     assert(a.cloud.multimesh.custom_aabb.encloses(bounds),"Actual uploaded instance geometry stays within the culling volume")
     assert(basis.determinant()>0 and basis.orthonormalized().determinant()>.99,"Packed rows retain a valid rotated/scaled basis")
-    assert(buffer[offset+15]>=0 and buffer[offset+15]<=.7,"Uploaded opacity remains restrained")
+    assert(buffer[offset+15]>=0 and buffer[offset+15]<=(.761 if theme=="snow" else .7),"Uploaded opacity remains restrained")
     if a.kind=="wind":
      var reach=basis.x.length()/basis.y.length()
      assert(reach>=7.4 and reach<=10.3,"Wind uses quiet horizontal wisps with a smoothly changing length")
@@ -84,7 +91,7 @@ func run():
    if theme=="forest":verify_ripples(a,b)
    a.queue_free();b.queue_free();await process_frame
  assert(source_meshes.size()==3 and materials.size()==4,"Airborne weather shares three meshes and four immutable paints")
- print("PASS: all 24 airborne atmosphere configurations share three meshes and four materials with private instance buffers and stable paint and basis channels")
+ print("PASS: all 26 airborne atmosphere configurations share three meshes and four materials with private instance buffers and stable paint and basis channels")
  assert(game.rng.state==rng and game.save_data("camp")==saved,"Atmosphere never consumes campaign RNG or modifies saves")
  var scenery=Scenery.new()
  for chapter in range(12):
@@ -102,7 +109,7 @@ func run():
  await verify_chimneys(scenery,host,game)
  host.queue_free();await process_frame
  print("PASS: all twelve battlefields share seeded particles and exact phases in both directions at three sampled times")
- print("PASS: seamless deterministic cloud panorama, cached cover, horizon/zenith continuity, theme contrast; twelve chapter atmospheres, 24 map/arena configurations, bounded rain streaks, low Windscar crosswind and other instances, deterministic motion, hidden suspension, fade loops and cleanup")
+ print("PASS: seamless deterministic cloud panorama, cached cover, horizon/zenith continuity, theme contrast; 26 map/arena configurations, bounded rain and snow, low Windscar crosswind, deterministic motion, hidden suspension, fade loops and cleanup")
  quit()
 
 func verify_ripples(first,second):

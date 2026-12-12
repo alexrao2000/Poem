@@ -748,7 +748,7 @@ func landscape(parent,game):
   var basalt=NightSignal.basalt_paint() if beacon_ridge else null
   var slope=PassEscarpment.build(parent,Vector3((board.x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77),beacon_ridge)
   if beacon_ridge:slope.material_override=basalt
-  elif approach:slope.material_override=PassEscarpment.slate_finish(atlas)
+  elif approach:slope.material_override=PassEscarpment.slate_finish(atlas,game.Snow.active(game))
   pass_beacons(parent,slope,false)
   PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),slope.material_override)
   if approach:
@@ -1698,6 +1698,7 @@ func battle_landscape(parent,center,context={}):
   if context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  var setting=context.get("field_setting","standard")
+ var windscar_frost=context.get("windscar_saddle",false) and context.get("scheduled_snow",false)
  var nearby_signal=context.get("field_signal",{})
  if not nearby_signal.is_empty():
   NightSignal.signal_post(self,parent,center+Vector3(nearby_signal.side*3.3,0,-3.4),1.48,nearby_signal.lit)
@@ -1766,6 +1767,9 @@ func battle_landscape(parent,center,context={}):
   if rain_soaked:
    if paint==null:paint=ground_material(0,true)
    else:paint.set_shader_parameter("rain_soaked",true)
+  if windscar_frost:
+   if paint==null:paint=ground_material(0).duplicate() as ShaderMaterial
+   paint.set_shader_parameter("frost_dusting",true)
   if road_canal:
    var bank_center=center-Vector3.UP*.06 if wooden_floor else center
    kingsroad_canal(parent,bank_center,paint)
@@ -1989,10 +1993,10 @@ func battle_landscape(parent,center,context={}):
   UnlockedMill.painted_far_bank(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   var painted_pass=context.get("windscar_saddle",false)
-  if painted_pass:PassEscarpment.arena_horizon(self,parent,center)
+  if painted_pass:PassEscarpment.arena_horizon(self,parent,center,windscar_frost)
   else:ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain" and context.has("ravine_neighborhood"):
-   PassEscarpment.arena_ravine(self,parent,center)
+   PassEscarpment.arena_ravine(self,parent,center,windscar_frost)
   elif theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
    var basalt_shelves=setting=="night_beacon"
@@ -2001,7 +2005,7 @@ func battle_landscape(parent,center,context={}):
     var basalt=NightSignal.basalt_paint()
     slope.material_override=basalt
     PassEscarpment.add_talus(parent,slope_origin+Vector3(.82,0,-.78),basalt)
-   elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas)
+   elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas,windscar_frost)
    pass_beacons(parent,slope,true)
    var station=context.get("night_signal",{})
    var shelter=Vector3.INF

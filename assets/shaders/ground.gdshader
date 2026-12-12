@@ -21,6 +21,7 @@ uniform vec2 control_size = vec2(1.0);
 uniform float control_padding = 2.0;
 uniform vec2 control_origin = vec2(0.0);
 uniform bool rain_soaked = false;
+uniform bool frost_dusting = false;
 uniform bool ash_paving = false;
 uniform bool crown_road = false;
 uniform vec2 crown_map_origin = vec2(0.0);
@@ -152,6 +153,14 @@ void fragment() {
 		float pooled = smoothstep(0.47, 0.80, basin);
 		ALBEDO *= mix(vec3(0.93, 0.946, 0.96), vec3(0.73, 0.79, 0.82), pooled);
 		ROUGHNESS = mix(0.92, 0.43, pooled);
+	}
+	if (frost_dusting) {
+		vec2 field = world_position.xz;
+		float sheet = terrain_field(field * vec2(0.44, 0.76) + vec2(18.4, 6.1));
+		float edges = terrain_field(field * vec2(2.3, 3.7));
+		float dust = smoothstep(0.37, 0.82, 0.71 * sheet + 0.29 * edges) * (1.0 - 0.82 * road);
+		vec3 frozen = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.21, 0.72, 0.07))), 0.33) * vec3(0.98, 1.01, 1.07);
+		ALBEDO = mix(frozen, vec3(0.55, 0.61, 0.64) * (0.87 + edges * 0.19), dust * 0.43);
 	}
 	if (ash_paving) {
 		float dust = smoothstep(0.22, 0.84, terrain_field(world_position.xz * vec2(0.43, 0.82) + vec2(11.8, 7.2)));
