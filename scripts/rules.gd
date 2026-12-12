@@ -290,7 +290,11 @@ func pending_phase_scenes() -> Array:
 		var due=phase=="enemy" and standard_hold_turn==turn if scene.get("on_defense",false) else scene.turn==turn and scene.phase==phase
 		if scene.get("on_countermarch",false):
 			due=phase=="enemy" and primary_standard_claimed() and living("enemy").any(func(unit):return unit.ai=="retake" and can_act(unit))
-		return due and not scene.lines.is_empty() and phase_scene_token(scene) not in story_seen)
+		if not due or scene.lines.is_empty() or phase_scene_token(scene) in story_seen:return false
+		match scene.get("weather",""):
+			"rain":return Rain.active(self)
+			"snow":return Snow.active(self)
+		return true)
 
 func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
 	return "site_scene_%d_%s"%[chapter if chapter_index<0 else chapter_index,scene.id]

@@ -2384,6 +2384,15 @@ func build_phase_scenes(panel: VBoxContainer,record: Dictionary):
  var phase=choice(["player","enemy"],scene.phase,func(value):
   scene.phase=value;picker.set_item_text(index,phase_scene_label(scene));changed())
  phase.name="EditorPhaseScenePhase";field_label(trigger,"Phase",phase)
+ var weather_options=Draft.PHASE_SCENE_WEATHER
+ var weather=choice(weather_options.keys(),scene.get("weather",""),func(value):
+  if value.is_empty():scene.erase("weather")
+  else:scene.weather=value
+  picker.set_item_text(index,phase_scene_label(scene));changed())
+ for option in weather.item_count:weather.set_item_text(option,weather_options[weather.get_item_metadata(option)])
+ weather.name="EditorPhaseSceneWeather"
+ weather.tooltip_text="Requires the chosen weather to be active when the phase or battlefield event begins."
+ field_label(row(panel),"Weather",weather)
  var defense=CheckButton.new();defense.name="EditorPhaseSceneDefense"
  defense.text="When a standards defense begins"
  defense.tooltip_text="Plays once when all required standards are held at the start of the enemy phase."
@@ -2412,9 +2421,11 @@ func build_phase_scenes(panel: VBoxContainer,record: Dictionary):
  dialogue_editor(panel,"EditorPhaseSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed())
 
 func phase_scene_label(scene: Dictionary) -> String:
- if scene.get("on_defense",false):return "Defense begins"
- if scene.get("on_countermarch",false):return "Enemy retakes the standard"
- return "Turn %d · %s phase"%[scene.turn,scene.phase.capitalize()]
+ var label="Turn %d · %s phase"%[scene.turn,scene.phase.capitalize()]
+ if scene.get("on_defense",false):label="Defense begins"
+ if scene.get("on_countermarch",false):label="Enemy retakes the standard"
+ var weather: String=scene.get("weather","")
+ return label if weather.is_empty() else label+" · "+weather.capitalize()
 
 func confirm_remove_battle_scene(scenes: Array,index: int,trigger: String,refresh: Callable,on_remove=Callable()):
  var dialog=ConfirmationDialog.new();dialog.title="Remove this %s scene?"%trigger

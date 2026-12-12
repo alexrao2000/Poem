@@ -62,6 +62,7 @@ func run():
  verify_editor()
  await verify_greywood(app,canon)
  await verify_snow(app,canon)
+ verify_weather_dialogue(canon)
  await Shutdown.dispose(app)
  print("PASS: the two armies’ rain movement, clear and paved routes, timed display, save and old save, arena rainfall and editor schedule")
  quit()
@@ -141,6 +142,61 @@ func verify_snow(app,canon: Dictionary):
  level.snow.tiles.append(level.snow.tiles[0]);assert(draft.playtest_problem(index).contains("once"))
  host.free();editor.free()
  print("PASS: Windscar’s alternate route, equal AI and player drift costs, flight, exact save, arena snowfall, geometry, and draft schedule")
+
+func verify_weather_dialogue(canon: Dictionary):
+ var game=Rules.new(canon.content)
+ assert(Drills.start(game,"windscar_snow",67))
+ assert(game.pending_phase_scenes().is_empty())
+ var earlier=game.save_data("battle").duplicate(true)
+ earlier.campaign_id="ce14d57d274f393fb971a37367cf45759937c5f1a7c6f4ee4ec26fbd0c5e9afc"
+ earlier.rewind.opening.campaign_id=earlier.campaign_id
+ var restored=Rules.new(canon.content)
+ assert(restored.restore_save(earlier)=="battle" and restored.Snow.active(restored))
+ assert(restored.pending_phase_scenes().is_empty())
+ game.turn=3
+ var scenes=game.pending_phase_scenes()
+ assert(scenes.size()==1 and scenes[0].id=="low_lantern")
+ assert(scenes[0].lines.all(func(line):return line.painting=="windscar_storm" and line.when_absent[0].painting=="windscar_storm"))
+ game.trials.flags.forecast_snow=false
+ assert(game.pending_phase_scenes().is_empty())
+ game.trials.flags.forecast_snow=true
+ game.phase="enemy"
+ assert(game.pending_phase_scenes().is_empty())
+ game.phase="player"
+ game.rewind.begin_phase(game)
+ game.story_seen.append(game.phase_scene_token(scenes[0]))
+ assert(game.pending_phase_scenes().is_empty())
+ assert(game.move_unit(bram(game),Vector2i(6,4)))
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.pending_phase_scenes().is_empty())
+ assert(restored.rewind.use(restored) and restored.pending_phase_scenes().size()==1)
+
+ var draft=Draft.new();draft.load_roads_between_template()
+ var index=draft.index_for("chapter_07")
+ var record=draft.data.chapters[index]
+ var editor=load("res://scripts/campaign_editor.gd").new()
+ var host=VBoxContainer.new();root.add_child(host)
+ editor.draft=draft;editor.build_phase_scenes(host,record)
+ var weather=host.find_child("EditorPhaseSceneWeather",true,false)
+ assert(weather.get_item_metadata(weather.selected)=="snow" and weather.text=="Scheduled snow")
+ weather.select(1);weather.item_selected.emit(1)
+ assert(record.phase_scenes[0].weather=="rain")
+ assert(host.find_child("EditorPhaseScene",true,false).text.ends_with("· Rain"))
+ record.level.erase("snow")
+ record.level.rain={"first":2,"length":3}
+ draft.data.settings.forecast_rain=true
+ var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty())
+ var wet=Rules.new(reopened.compile().content)
+ wet.chapter=index;wet.turn=3
+ wet.trials.flags.forecast_rain=true
+ assert(wet.pending_phase_scenes().size()==1)
+ wet.turn=5
+ assert(wet.pending_phase_scenes().is_empty())
+ record.phase_scenes[0].weather="fog"
+ assert(reopened.decode(draft.encode()).contains("invalid phase scene"))
+ weather.select(0);weather.item_selected.emit(0)
+ assert(not record.phase_scenes[0].has("weather") and reopened.decode(draft.encode()).is_empty())
+ host.free();editor.free()
+ print("PASS: weather dialogue, legacy saves, Phase Recall, any weather, and edited rain schedules")
 
 func windscar_panorama(stage: Node3D) -> Texture2D:
  for node in stage.find_children("*","MeshInstance3D",true,false):

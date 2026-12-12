@@ -20,6 +20,7 @@ const MAX_CHAPTERS=32
 const MAX_CUSTOM_RECRUITS=16
 const MAX_GUEST_SPEAKERS=12
 const MAX_PHASE_SCENES=8
+const PHASE_SCENE_WEATHER={"":"Any weather","rain":"Scheduled rain","snow":"Scheduled snow"}
 const MAX_SITE_SCENES=20
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
@@ -91,6 +92,7 @@ func new_document(stock: bool) -> Dictionary:
    result.chapters.append({"key":"chapter_%02d"%(index+1),"source":index,"section":opens_section,
     "level":level,"opening":story.opening,"closing":story.closing})
    if source.has("exchanges"):result.chapters[-1].exchanges=source.exchanges
+   if source.has("phase_scenes"):result.chapters[-1].phase_scenes=source.phase_scenes
    if story.has("outcomes"):
     var key=result.chapters[-1].key
     result.chapters[-1].outcomes=story.outcomes.map(func(beat):return beat.merged({"chapter":key}))
@@ -957,6 +959,7 @@ func phase_scenes_valid(scenes) -> bool:
    return false
   if not integer(scene.get("turn"),1,99) or scene.get("phase") not in ["player","enemy"] or not dialogue_valid(scene.get("lines")):
    return false
+  if not PHASE_SCENE_WEATHER.has(scene.get("weather","")):return false
   if not scene.get("on_defense",false) is bool:return false
   if not scene.get("on_countermarch",false) is bool or (scene.get("on_countermarch",false) and scene.get("on_defense",false)):return false
   found[scene.id]=true

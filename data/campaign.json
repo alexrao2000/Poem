@@ -1862,6 +1862,34 @@
         "tiles": [[6, 2], [6, 3], [6, 4], [6, 5], [7, 2], [8, 2], [9, 2], [10, 2], [11, 3], [11, 4]],
         "brief": "Una’s guides know a sheep track south of the rocks. It takes longer in clear weather but stays sheltered when snow fills the upper stair."
       },
+      "phase_scenes": [
+        {
+          "id": "low_lantern",
+          "turn": 3,
+          "phase": "player",
+          "weather": "snow",
+          "lines": [
+            {
+              "speaker": "bram",
+              "expression": "concerned",
+              "painting": "windscar_storm",
+              "text": "The upper stair’s filled in. If we hang a light below the rocks, the last wagon can take the sheep track.",
+              "when_absent": [
+                {"speaker": "lyra", "painting": "windscar_storm", "text": "The upper stair’s filled in. Hang a light below the rocks. The last wagon can take the sheep track."}
+              ]
+            },
+            {
+              "speaker": "una",
+              "expression": "resolute",
+              "painting": "windscar_storm",
+              "text": "Take mine. The driver tied that blue ribbon on it herself. She’ll know whose light she’s following.",
+              "when_absent": [
+                {"speaker": "lyra", "painting": "windscar_storm", "text": "Tie a strip of blue to the handle. The driver tied that ribbon on Una’s lamp herself. She’ll know whose light she’s following."}
+              ]
+            }
+          ]
+        }
+      ],
       "objective": "survive",
       "boss": "General Kest",
       "intro": "Una’s embassy has been betrayed. Hold the pass for six turns while Silas carries the proof to the cities.",
