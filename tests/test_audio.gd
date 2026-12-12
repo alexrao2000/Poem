@@ -25,6 +25,7 @@ func run():
   release_data.append(stream.data)
  await verify_elemental_contacts(app)
  verify_physical_contacts(app)
+ verify_directional_effects(app)
  assert(app.sfx_streams.guard.get_length()>.2 and app.sfx_streams.guard.get_length()<.23,"Guard is a short distinct steel accent")
  assert(app.sfx_streams.cutin.get_length()>.31 and app.sfx_streams.cutin.get_length()<.33,"Portrait cue ends before the strike resumes")
  assert(app.sfx_streams.levelup.get_length()>.71 and app.sfx_streams.levelup.get_length()<.73,"Level-up bell ends within the stat reveal")
@@ -56,6 +57,26 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: fifteen exact Calm/Ablaze pairs, 12 main chapter mappings plus the Valley, compensated arrangement curve and seamless reversal, continuous combat mixing, bounded theme crossfades, mute/interruption and independent effects")
  quit()
+
+func verify_directional_effects(app):
+ var view=app.get_viewport().get_visible_rect()
+ var left=view.get_center()-Vector2(view.size.x*.30,0)
+ var right=view.get_center()+Vector2(view.size.x*.30,0)
+ app.play_sfx("release_bow",app.camera.project_position(left,5.0))
+ app.play_sfx("impact_bow",app.camera.project_position(right,5.0))
+ app.play_sfx("select")
+ var release=app.sfx_players.filter(func(voice):return voice.playing and voice.stream==app.sfx_streams.release_bow)[0]
+ var impact=app.sfx_players.filter(func(voice):return voice.playing and voice.stream==app.sfx_streams.impact_bow)[0]
+ assert(release is AudioStreamPlayer2D and impact is AudioStreamPlayer2D and release!=impact)
+ assert(release.position.is_equal_approx(left) and impact.position.is_equal_approx(right))
+ assert(release.playback_type==AudioServer.PLAYBACK_TYPE_STREAM and impact.attenuation==0)
+ assert(app.sfx_players.any(func(voice):return voice is AudioStreamPlayer and voice.playing and voice.stream==app.sfx_streams.select))
+ var effects=app.preferences.values.effects
+ app.preferences.values.effects=0;app.apply_audio_preferences()
+ assert(release.volume_db==-80 and impact.volume_db==-80)
+ app.preferences.values.effects=effects;app.apply_audio_preferences()
+ for player in app.sfx_players:player.stop();player.stream=null
+ print("PASS: release and contact keep their screen sides, centered UI keeps its own voices, and Effects mute covers both")
 
 func verify_victory_cue(app):
  var cue=app.sfx_streams.victory

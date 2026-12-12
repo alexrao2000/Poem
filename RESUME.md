@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Hear release and impact from opposite piers.** Arena weapon sounds follow the release and contact positions on screen. On Sera’s confirmed three-tile harbor hit, the browser recording measured 1.06 dB more release on the left and 2.25 dB more impact on the right. Audio, exchange, and field ambience suites passed. [Measurement notes](build/review/arena-effect-direction/mix-check.txt).
+
 - **Watch Sera’s miss lodge in the far pier.** The arena uses the deck edges to determine where missed arrows can settle. The open channel stays clear, and the sling bridge can catch arrows once the two decks are joined. I checked the planted fletching in a three-tile Glass Harbor shot and returned to the map. Harbor, projectile, and Cinderford suites passed. [See the arrow in the planks](build/review/harbor-arrow-landings/an-arrow-in-the-planks.jpg) or [import the same shot](build/review/harbor-arrow-landings/across-the-open-channel.txt).
 
 - **See both fighters as the arena opens.** The 3D reveal widens to the distance between the fighters, keeping the two stances visible before the tactical frame clears. I checked Sera’s three-tile shot at Glass Harbor and resized to 720 × 850 during Rook’s entry at Hallow Abbey. Both exchanges returned to their maps. Four combat camera, map camera, playback, and scene lifecycle suites passed. [See both piers inside the cut](build/review/combat-pair-aperture/both-piers-in-the-cut.jpg).

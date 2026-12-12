@@ -300,10 +300,24 @@ func setup_audio():
 		sfx_streams["impact_"+family]=load("res://assets/audio/impact_"+family+".wav")
 	for i in range(6):
 		var player=AudioStreamPlayer.new();player.volume_db=-12;sfx_players.append(player);add_child(player)
+	for i in range(4):
+		var voice=AudioStreamPlayer2D.new()
+		voice.name="ArenaEffect%d"%i
+		voice.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
+		voice.attenuation=0.0;voice.max_distance=16384.0;voice.panning_strength=.75
+		sfx_players.append(voice);add_child(voice)
 
-func play_sfx(effect: String):
+func play_sfx(effect: String,source=Vector3.INF):
+	if source.is_finite() and not camera.is_position_behind(source):
+		var view=get_viewport().get_visible_rect()
+		var x=camera.unproject_position(source).x
+		var margin=view.size.x*.10
+		for voice in sfx_players:
+			if voice is AudioStreamPlayer2D and not voice.playing:
+				voice.position=Vector2(clampf(x,view.position.x+margin,view.end.x-margin),view.get_center().y)
+				voice.stream=sfx_streams.get(effect);voice.play();return
 	for player in sfx_players:
-		if not player.playing:
+		if player is AudioStreamPlayer and not player.playing:
 			player.stream=sfx_streams.get(effect);player.play();return
 
 func combat_release_sound(unit: Dictionary) -> String:
@@ -333,8 +347,8 @@ func combat_contact_sounds(unit: Dictionary,event: Dictionary) -> Array:
 	if event.get("weapon_break",false):sounds.append("guard")
 	return sounds
 
-func play_combat_contact(unit: Dictionary,event: Dictionary):
-	for effect in combat_contact_sounds(unit,event):play_sfx(effect)
+func play_combat_contact(unit: Dictionary,event: Dictionary,source=Vector3.INF):
+	for effect in combat_contact_sounds(unit,event):play_sfx(effect,source)
 
 func campaign_score_profile(chapter: int) -> Dictionary:
 	var theme_id=str(game.content.chapters[chapter].get("score_theme",""))
@@ -6076,7 +6090,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if is_instance_valid(gathering):gathering.queue_free()
 				break
 			if close_critical_draw or edge_close_up:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
-		if not is_ranged:play_sfx(combat_release_sound(unit))
+		if not is_ranged:play_sfx(combat_release_sound(unit),who.socket_position("trail_tip"))
 		var contact_point=receiver.socket_position(contact_socket)
 		var strike_target=contact_point
 		if not event.hit and not is_ranged and has_authored_dodge(whom):
@@ -6121,7 +6135,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
-			play_sfx("release_gale" if magic_edge else combat_release_sound(unit))
+			play_sfx("release_gale" if magic_edge else combat_release_sound(unit),release)
 			var flight_time=.38 if magic_edge else CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
 			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
@@ -6133,9 +6147,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"lance_contact" if lance_guard else "impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_contact:
-				play_sfx("guard")
-				if critical_guard:play_sfx("critical")
-			else:play_combat_contact(unit,event)
+				play_sfx("guard",contact_point)
+				if critical_guard:play_sfx("critical",contact_point)
+			else:play_combat_contact(unit,event,contact_point)
 			if shield_recoil:whom.pose("shield_hit",whom.poses.shield_hit.duration)
 			elif braced_recoil:whom.pose("braced_hit",whom.poses.braced_hit.duration)
 			elif critical_stagger:whom.pose("critical_stagger",whom.poses.critical_stagger.duration)
