@@ -151,11 +151,32 @@ func check_menu():
  assert(app.game.equip(lyra,"iron_sword"))
  app.game.start_battle()
  app.selected=recruit(app.game.units,"lyra")
+ app.make_map()
  app.show_field_pack()
+ await process_frame
+ var panel=app.ui.find_child("FieldPackPanel",true,false)
+ assert(panel.size.y<app.ui.size.y*.7 and panel.position.x>0)
+ assert(app.ui.find_child("FieldPackReturn",true,false).has_focus())
  var blade=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text.begins_with("Equip Dueling blade"))
  assert(blade.size()==1 and not blade[0].disabled)
- app.make_map()
  blade[0].pressed.emit()
  assert(app.screen=="battle" and app.selected.item=="dueling_sword" and not app.selected.acted)
+ var ally=recruit(app.game.units,"oren")
+ var tile=app.game.pos(app.selected)+Vector2i.RIGHT
+ ally.x=tile.x;ally.y=tile.y
+ app.selected.pack=["dueling_sword","tempered_sword","mend_staff"]
+ ally.pack=["war_hammer","longbow","beacon_staff"]
+ app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(720,640)
+ app.show_field_pack();await process_frame;await process_frame
+ panel=app.ui.find_child("FieldPackPanel",true,false)
+ var back=panel.find_child("FieldPackReturn",true,false)
+ var scroll=panel.find_children("*","ScrollContainer",true,false)[0]
+ var offers=scroll.find_children("*","Button",true,false).filter(func(button):return button.text.begins_with("Swap "))
+ assert(offers.size()==9 and Rect2(Vector2.ZERO,app.ui.size).encloses(panel.get_global_rect()))
+ offers.back().grab_focus()
+ await process_frame;await process_frame
+ assert(scroll.get_global_rect().grow(1).encloses(offers.back().get_global_rect()))
+ assert(panel.get_global_rect().encloses(back.get_global_rect()))
+ print("PASS: a small field pack leaves the battlefield open, and all nine swaps and the return button remain reachable at a narrow size.")
  await preload("helpers/game_shutdown.gd").dispose(app)
  await process_frame

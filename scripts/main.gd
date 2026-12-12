@@ -9714,9 +9714,31 @@ func show_field_pack():
 	screen="field_pack";reset_ui()
 	var convoy=game.trials.flags.convoy
 	var items=game.Supply.field_items(game,selected)
-	var height=INF if convoy else minf(720,145+52*items.size())
-	var frame=menu_panel(720,false,height);var list=scrolling_column(frame)
-	label_in(list,selected.name+(" · Field pack" if convoy else " · Field weapons"),32,GOLD)
+	var partners=[]
+	var height=148+50*items.size()
+	for ally in game.living("player"):
+		var trades=game.Supply.options(game,selected,ally)
+		if trades.is_empty():continue
+		partners.append({"ally":ally,"trades":trades})
+		height+=36+50*trades.size()
+	var frame=menu_panel(500,false,minf(620,height),true)
+	frame.get_parent().name="FieldPackPanel"
+	var banner=PanelContainer.new();banner.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,12,7));frame.add_child(banner)
+	var title_row=HBoxContainer.new();title_row.add_theme_constant_override("separation",10);banner.add_child(title_row)
+	var portrait=TextureRect.new()
+	portrait.texture=portraits.get_unit_portrait(selected)
+	portrait.custom_minimum_size=Vector2(42,48)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;title_row.add_child(portrait)
+	var title=VBoxContainer.new();title.add_theme_constant_override("separation",0)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
+	label_in(title,"Field pack" if convoy else "Field weapons",23,InterfaceSkin.LIGHT).add_theme_font_override("font",InterfaceSkin.display())
+	var details=selected.name
+	if convoy:details+=" · %d/%d carried"%[game.Supply.pack(game,selected).size(),game.Supply.CAPACITY]
+	var owner=label_in(title,details,16,InterfaceSkin.GOLD)
+	owner.autowrap_mode=TextServer.AUTOWRAP_OFF;owner.clip_text=true;owner.tooltip_text=details
+	var list=scrolling_column(frame)
+	list.add_theme_constant_override("separation",7)
 	for id in items:
 		var item=game.equipment[game.equipment.find_custom(func(entry):return entry.id==id)]
 		var compatible=game.can_wield(selected,item.kind)
@@ -9731,19 +9753,22 @@ func show_field_pack():
 		,not compatible or not trained or not usable or selected.item==id)
 		action.name="FieldEquip_"+id
 		action.icon=WeaponIcons.get_item_icon(item.id,item.kind);action.add_theme_constant_override("icon_max_width",24)
-	for ally in game.living("player"):
-		var trades=game.Supply.options(game,selected,ally)
-		if trades.is_empty():continue
-		label_in(list,"Trade with "+ally.name,24,GOLD)
-		for trade in trades:
+		action.alignment=HORIZONTAL_ALIGNMENT_LEFT;action.clip_text=true;action.tooltip_text=action.text
+	for partner in partners:
+		var ally=partner.ally
+		label_in(list,"Trade with "+ally.name,20,GOLD)
+		for trade in partner.trades:
 			var give=game.Supply.item_label(game,game.Supply.record(selected,trade.give))
 			var take=game.Supply.item_label(game,game.Supply.record(ally,trade.take))
 			var caption="Give "+give if take.is_empty() else "Take "+take if give.is_empty() else "Swap "+give+" for "+take
-			button_in(list,caption,func():
+			var offer=button_in(list,caption,func():
 				if action_save_ready() and game.Supply.trade(game,selected,ally,trade.give,trade.take) and checkpoint_action("trade_equipment"):
 					show_battle()
 					finish_action())
-	button_in(frame,"Return to battle",show_battle)
+			offer.alignment=HORIZONTAL_ALIGNMENT_LEFT;offer.clip_text=true
+			offer.tooltip_text=caption+". Trade spends "+selected.name+"’s action."
+	var back=button_in(frame,"Return to battle",show_battle)
+	back.name="FieldPackReturn";back.grab_focus()
 
 func show_field_assists():
 	if selected==null or not game.can_act(selected):return
