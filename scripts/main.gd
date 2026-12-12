@@ -1593,11 +1593,13 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("6e00637f2bfecf54e9557f608b575cbbc45fae97b7d4912d2bc9f993fd5f6407")
 		binders_folio_template.content.prior_charter_signatures.push_front("98f1814e03d1ad658f29d3c2c54faaf5e311761c8cf41c45221fe3f4bb6fa331")
 		binders_folio_template.content.prior_charter_signatures.push_front("656374fd72e09a18f6c3d0314094213ae322492b5e0354c3176d1661be7ed6eb")
+		binders_folio_template.content.prior_charter_signatures.push_front("a59b9d76c6bd46c4665579959f7eea00e9225cbe80edd44440613823a2fe9b35")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 		binders_folio_template.featured_rules.surrender={"text":"Two adjacent allies can offer a wounded enemy safe conduct. Listen for the loose-leaf keeper in the final battle."}
+		binders_folio_template.featured_rules.commander_reserves={"name":"The Binder’s spare leaf","text":"The Binder restores 22 HP when first reduced to zero on the final page."}
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
 	roads.title_briefing="Scout through fog from Reed Crossing to the Drowned Archive. Raise a lantern or open a signal shutter to see farther."
@@ -2616,6 +2618,8 @@ func update_side(presentation_sight=null):
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
 			label_in(side,intent,17,GOLD)
+			var reserve=game.commander_reserve(selected)
+			if reserve>0:label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),reserve],15,GOLD).name="CommanderReserve"
 			if presentation_sight==null and not busy:
 				var stops=tactics.scouted_patrol_stops(game,selected)
 				if not stops.is_empty():
@@ -2656,6 +2660,8 @@ func update_side(presentation_sight=null):
 				label_in(side,"Armor · +%d DEF/RES from %d sections"%[left*game.Press.ARMOR,left] if left>0 else "Armor broken · no retaliation",16,GOLD)
 			var versus=label_in(side,("Effective vs " if f.effective else "VS  ")+target.name,19,GOLD)
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
+			if f.has("target_reserve"):
+				label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),f.target_reserve],15,GOLD).name="CommanderReserveForecast"
 			var prize=game.GearDrops.item_for(game,target)
 			if not prize.is_empty():label_in(side,"Packed gear · "+prize.name,15,GOLD).name="ForecastPackedGear"
 			var counter=game.counter_forecast(selected,target,f)
@@ -4140,6 +4146,8 @@ func show_siege_bell(site: Dictionary):
 	for foe in foes:
 		var damage=game.Bells.damage(game,foe)
 		var result="Partner guard" if damage==0 else "HP %d → %d"%[foe.hp,foe.hp-damage]
+		var reserve=game.commander_reserve(foe)
+		if damage>=foe.hp and reserve>0:result="HP %d → %d with reserve"%[foe.hp,reserve]
 		button_in(list,"Ring for %s · %s"%[foe.name,result],fire_siege_bell.bind(foe))
 	button_in(frame,"Return to battle",show_battle)
 
@@ -5561,7 +5569,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			hp-=int(events[0].exchange_forecast[a.id].art_cost)
 		if initial_hp.is_empty():
 			for strike_event in events:
-				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)
+				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)-strike_event.get("reserve_health",0)
 				if strike_event.actor==unit.id:hp+=strike_event.get("cast_cost",0)+strike_event.get("art_cost",0)-strike_event.get("drain",strike_event.get("sol",0))
 		var opponent=b if unit.id==a.id else a
 		var snapshot=events[0].get("exchange_forecast",{}).get(unit.id,{})
@@ -5930,6 +5938,16 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not assisting:
 				displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 			caption.show_line("MOTHLIGHT · +%d HP"%int(event.drain),"revival")
+		if event.has("reserve_health"):
+			var refill=event.reserve_health
+			caption.show_line("%s · +%d HP"%[commander_reserve_label(),refill],"revival")
+			if folio_cut:
+				play_sfx("folio-fold")
+				if not await combat_wait(refold_commander(stage,receiver.global_position+Vector3.UP*.62,1.22,.48)):break
+			else:
+				play_sfx("heal")
+				if not await combat_pause(.26):break
+			displayed_hp[event.target]=refill;banner.set_health(event.target,refill)
 		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
@@ -6395,6 +6413,19 @@ func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},mi
 
 func show_impact(point,event,spell="",ground=null,source=null):
 	var impact=CombatImpact.new();stage.add_child(impact);impact.configure(point,event,camera,spell,ground,source)
+
+func commander_reserve_label() -> String:
+	return "Spare leaf" if game.info().get("field_setting","")==scenery.Storybook.SETTING else "Reserve health"
+
+func refold_commander(parent: Node3D,point: Vector3,size: float,duration: float) -> Tween:
+	var fold=preload("res://scripts/storybook_defeat.gd").new()
+	parent.add_child(fold)
+	fold.build(point,[Color("c78949"),Color("e0a961"),Color("f4cb85"),Color("ffe2a9"),Color("fff4d5")])
+	fold.name="RefoldingCommander";fold.scale=Vector3.ONE*size;fold.scatter(1.0)
+	var motion=fold.create_tween()
+	motion.tween_method(fold.scatter,1.0,0.0,duration)
+	motion.tween_callback(fold.queue_free)
+	return motion
 
 func check_result(present_victory=true) -> bool:
 	var outcome=game.result()
@@ -9642,6 +9673,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		if event.has("drain"):cue_text+=" · Mothlight +%d HP"%int(event.drain)
+		if event.has("reserve_health"):cue_text+=" · %s +%d HP"%[commander_reserve_label(),event.reserve_health]
 		var contact_unit=unit if covering.is_empty() else covering
 		var framing=[unit]+attackers
 		if not covering.is_empty():framing.append(covering)
@@ -9680,7 +9712,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)
 			else:victim.react(event.hit and event.damage>0,int(event.remaining))
-			victim.hp_ratio=clampf(float(event.remaining)/maxf(1,unit.max_hp),0,1);victim.refresh_health()
+			victim.hp_ratio=clampf(float(event.remaining-event.get("reserve_health",0))/maxf(1,unit.max_hp),0,1);victim.refresh_health()
 			if event.hit and event.damage>0 and not attackers.is_empty():
 				var recoil_source=attackers[0] if backfire_target.is_empty() else backfire_target
 				reaction=victim.recoil_from(game.pos(recoil_source),game.pos(unit),event.crit)
@@ -9691,6 +9723,12 @@ func map_combat_feedback(events: Array,prior_sight=null):
 			var returning=preload("res://scripts/map_projectile.gd").new();pieces.add_child(returning)
 			play_sfx("return_mothlight")
 			await returning.fly(map_contact_point(contact_actor),map_contact_point(actor),"magic",CombatSpell.MOTHLIGHT).finished
+		if event.has("reserve_health") and victim!=null:
+			if game.info().get("field_setting","")==scenery.Storybook.SETTING:
+				play_sfx("folio-fold")
+				await refold_commander(pieces,map_contact_point(victim),.52,.28).finished
+			else:play_sfx("heal")
+			victim.hp_ratio=float(event.remaining)/unit.max_hp;victim.refresh_health()
 		if event.has("attacker_hp") and actor!=null and not attackers.is_empty():
 			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
 		if event.has("sol"):cue_text+=" · Sol +%d"%int(event.sol)

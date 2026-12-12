@@ -866,8 +866,18 @@ func build_encounters():
     enemy.erase("tonic_thief")
     enemy.erase(Draft.Rules.Surrender.PASS_KEY)
     enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
-   else:enemy.erase("co_commander")
+   else:
+    enemy.erase("co_commander")
+    enemy.erase("reserve_health")
    grid.queue_redraw();changed();build_encounters())
+ if is_commander:
+  var reserve=spin(int(enemy.get("reserve_health",0)),0,Draft.Rules.STAT_CAPS.max_hp,func(value):
+   if value==0:enemy.erase("reserve_health")
+   else:enemy.reserve_health=int(value)
+   changed())
+  reserve.name="EditorCommanderReserve"
+  reserve.tooltip_text="With Commander health reserves enabled, restore this much HP on the first fall, up to maximum HP. Use 0 for one health bar."
+  field_label(fields,"Reserve HP",reserve)
  if primary and layout.presentation!="valley_table":
   var press=choice(["None"]+Draft.Rules.Press.FACINGS.keys(),layout.get("press_facing","None"),func(value):
    if value=="None":layout.erase("press_facing")
@@ -1014,6 +1024,7 @@ func build_encounters():
    var previous=layout.enemies[0]
    previous.co_commander=true
    if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
+  else:layout.enemies[0].erase("reserve_health")
   enemy.erase("patrol_route")
   clear_guard_escort(layout,enemy)
   enemy.erase(Draft.Rules.Surrender.PASS_KEY)

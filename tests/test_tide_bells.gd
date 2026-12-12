@@ -36,10 +36,26 @@ func run():
  assert(hit.size()==1 and not hit[0].first_ring and hit[0].guard_id==partner.id and patient.hp==before)
  assert(game.Bells.remaining(game,station)==0 and game.Bells.station(game,foe).is_empty())
  game.start_battle();assert(game.Bells.remaining(game,station)==2)
+ check_commander_reserve(edition.content)
  check_tactics(game,station)
  await check_preview(edition.content)
  print("PASS: two shared siege charges, crew control for both armies, legal ranges, guarded and forecast damage, casualties, AI move and ring, save and story continuity, editor and map fixture")
  quit()
+
+func check_commander_reserve(content):
+ var game=Rules.new(content);game.chapter=17
+ game.trials.flags.siege_bells=true;game.trials.flags.commander_reserves=true
+ game.start_battle()
+ var crew=game.living("player")[0];var commander=game.living("enemy")[0]
+ crew.x=9;crew.y=4;commander.x=13;commander.y=4
+ commander.hp=1;commander.reserve_health=4
+ var first=game.Bells.fire(game,crew,commander)
+ assert(first.size()==1 and first[0].damage==1 and first[0].reserve_health==4 and first[0].remaining==4)
+ assert(commander.hp==4 and not commander.has("reserve_health"))
+ crew.acted=false
+ var second=game.Bells.fire(game,crew,commander)
+ assert(second.size()==1 and not second[0].has("reserve_health") and second[0].remaining==0)
+ print("PASS: a lethal siege shot spends only the reserve; the next shot can defeat the commander")
 
 func check_tactics(game,site):
  var foe=game.living("enemy")[0];var ally=game.living("player")[0]

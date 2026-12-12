@@ -5,7 +5,7 @@ const COLORS=[Color("482f50"),Color("70425b"),Color("b26d61"),Color("d3a569"),Co
 const FLAKES=32
 var flakes: Array[MeshInstance3D]=[]
 
-func build(at: Vector3):
+func build(at: Vector3,inks: Array=COLORS):
  name="LooseInk"
  global_position=at
  var fold=SurfaceTool.new()
@@ -19,7 +19,7 @@ func build(at: Vector3):
    fold.set_color(face[3]);fold.add_vertex(face[index])
  var shape=fold.commit()
  var materials: Array[StandardMaterial3D]=[]
- for ink in COLORS:
+ for ink in inks:
   var material=StandardMaterial3D.new()
   material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   material.cull_mode=BaseMaterial3D.CULL_DISABLED

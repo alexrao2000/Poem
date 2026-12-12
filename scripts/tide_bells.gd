@@ -44,7 +44,7 @@ static func fire(game,unit: Dictionary,target: Dictionary) -> Array:
  if guard!=null:
   game.Pair.spend_guard(guard);event.guard_id=guard.id;event.guard_name=guard.name
  target.hp-=dealt
- if target.hp==0:game.DeathDoor.fall(game,target)
+ game.settle_weapon_fall(target,event)
  game.bell_uses[site.id]=int(game.bell_uses.get(site.id,0))+1
  if first:game.story_seen.append(game.site_scene_token(site))
  unit.acted=true;game.Fatigue.exert(game,unit,1)

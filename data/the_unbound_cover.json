@@ -232,6 +232,7 @@
         ],
         "job": "Arcanist",
         "item": "thunder",
+        "reserve_health": 22,
         "ai": "guard"
       },
       {

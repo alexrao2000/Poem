@@ -88,8 +88,10 @@ class OrderStrip extends Control:
   resized.connect(arrange);arrange()
  func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> Dictionary:
   var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
+  var maximum_hp={a.id:int(a.get("max_hp",a.hp)),b.id:int(b.get("max_hp",b.hp))}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   var wards={a.id:counter.get("last_ward",false),b.id:attack.get("last_ward",false)}
+  var reserves={a.id:counter.get("target_reserve",0),b.id:attack.get("target_reserve",0)}
   var lead_struck=false
   for index in order.size():
    var actor=order[index]
@@ -102,10 +104,16 @@ class OrderStrip extends Control:
    elif not lead_struck:continue
    if actor==a.id:lead_struck=true
    if protected[target]:protected[target]=false;continue
+   var previous_hp=hp[target]
    if wards[target] and hp[target]>1 and int(form.damage)>=hp[target]:
     wards[target]=false;hp[target]=1
    else:hp[target]-=int(form.damage)
-   if hp[target]<=0:return {"target":target,"strike":index+1}
+   if hp.has(actor) and form.has("drain"):
+    var lost=previous_hp-maxi(0,hp[target])
+    hp[actor]=mini(maximum_hp[actor],hp[actor]+lost/2)
+   if hp[target]<=0:
+    if reserves[target]<=0:return {"target":target,"strike":index+1}
+    hp[target]=reserves[target];reserves[target]=0
   return {}
  func mark_deciding_strike(number: int):
   var chip=chips[number-1]
@@ -300,7 +308,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    var lead=record.unit==a.id
    var fighter=a if lead else b
    var strike=attack if lead else counter
-   var fatal_backfire=(lead or attack.counter) and strike.get("backfire_hp",0)>=fighter.hp-int(strike.art_cost) and not rules.Skills.last_ward_ready(rules,fighter)
+   var fatal_backfire=(lead or attack.counter) and strike.get("backfire_hp",0)>=fighter.hp-int(strike.art_cost) and not rules.Skills.last_ward_ready(rules,fighter) and rules.commander_reserve(fighter)==0
    if record.unit==fallen.get("target") or fatal_backfire:
     var suffix=" on backfire" if fatal_backfire else " on %d if all hit"%fallen.strike
     var consequence="Falls"

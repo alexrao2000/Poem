@@ -654,6 +654,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	enemy.team="enemy";enemy.acted=false;enemy.moved=false
 	if index>0 and entry.get("co_commander",false):enemy.co_commander=true
 	enemy.boss=index==0 or enemy.get("co_commander",false)
+	if enemy.boss and entry.has("reserve_health"):enemy.reserve_health=int(entry.reserve_health)
 	enemy.ai=entry.get("ai","pursue");enemy.alerted=false
 	if entry.has("patrol_route"):
 		enemy.patrol_route=entry.patrol_route.duplicate(true)
@@ -1268,6 +1269,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if item.get("life_drain",false) and a.team!=b.team:
 		var available_hp=int(b.hp)-int(form.get("last_ward",false))
 		form.drain=drain_recovery(mini(form.damage,available_hp),int(a.max_hp-a.hp)+cost+cast_cost)
+	var reserve=commander_reserve(b)
+	if reserve>0:form.target_reserve=reserve
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
@@ -1287,6 +1290,20 @@ func roll_weapon_hit(hit: int) -> bool:
 
 func drain_recovery(hp_lost: int,hp_missing: int) -> int:
 	return maxi(0,mini(hp_missing,hp_lost/2))
+
+func commander_reserve(unit: Dictionary) -> int:
+	if not trials.flags.commander_reserves:return 0
+	return mini(int(unit.get("reserve_health",0)),int(unit.max_hp))
+
+func settle_weapon_fall(unit: Dictionary,event: Dictionary):
+	if unit.hp>0:return
+	var reserve=commander_reserve(unit)
+	unit.erase("reserve_health")
+	if reserve>0:
+		unit.hp=reserve
+		event.remaining=reserve
+		event.reserve_health=reserve
+	else:DeathDoor.fall(self,unit)
 
 func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> Dictionary:
 	var item=item_for(a)
@@ -1325,8 +1342,8 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	var sol=mini(missing,damage/2) if Skills.known(self,a,"sol") and crit else 0
 	var restored=maxi(drain,sol)
 	a.hp+=restored
-	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	settle_weapon_fall(b,event)
 	if backfired:event.backfire_target=intended_target
 	if f.has("edge_spell"):event.edge_spell=f.edge_spell
 	if f.has("long_sight"):event.long_sight=f.long_sight
@@ -1743,7 +1760,7 @@ func layout_data() -> Array:
 	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
 	for entry in placement:
-		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route","tonic_thief",Surrender.PASS_KEY,Surrender.TERMS_LINE]:entry.erase(key)
+		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route","tonic_thief","reserve_health",Surrender.PASS_KEY,Surrender.TERMS_LINE]:entry.erase(key)
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
@@ -2303,6 +2320,8 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	var loss_chapter=unit.get("fallen_chapter",-1)
 	if not (loss_chapter is int or loss_chapter is float) or not is_finite(float(loss_chapter)) or loss_chapter!=int(loss_chapter) or loss_chapter< -1 or loss_chapter>=content.chapters.size():return false
 	if unit.get("fallen",false)!=(loss_chapter>=0):return false
+	if unit.has("reserve_health") and (not in_battle or unit.get("team")!="enemy" or not unit.get("boss",false) or not trials.integer(unit.reserve_health,1,STAT_CAPS.max_hp)):
+		return false
 	if in_battle:
 		if unit.get("team") not in ["player","enemy",Watch.TEAM] or not unit.get("acted") is bool:return false
 		for key in ["x","y"]:

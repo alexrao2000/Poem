@@ -875,6 +875,12 @@ The **Mothlight folio** is available from Chapter 7. A hit restores half the HP 
 
 The attack forecast shows the price and how many strikes the caster can afford at current HP. Damage before a counter or follow-up can prevent it. **Draw the Ember** adds its 4 HP cost to the equipped folio’s price. In **The cost of thunder** in Debug, Tarin has enough HP for one spell. Have Ivo heal him first to see a second cast in the same forecast.
 
+## Commander health reserves
+
+Enable **The Binder’s spare leaf** on the Folio’s campaign options to give the final Binder a one-use reserve of 22 HP. When a strike or siege shot first reduces him to zero, he regains that amount, capped by his maximum HP. Overkill never carries into the reserve. The current exchange continues, including eligible counters and follow-ups. The clasp opens only on the final defeat.
+
+Campaign authors can set **Reserve HP** for a commander in the **Encounters** tab and enable **Commander health reserves** for the campaign. A reserve already spent stays spent when you resume a battle. Phase Recall restores the reserve only when the recalled starting position still had it.
+
 ## Faultline axe
 
 The Faultline axe becomes available at Mill Gate. Each strike that would hit a combatant has a 20% chance to turn back and deal up to 12 HP to the wielder. A backfire spends one weapon use with durability enabled. If both fighters are still standing, counters and follow-ups go ahead. The forecast flags backfire and the risk of a fall. The axe is too unstable for covering strikes from an adjacent ally. In the close-up, the flash starts at the axe edge while the damage number appears over the wielder. Corsairs keep their fitted outfits and motions when they equip it.

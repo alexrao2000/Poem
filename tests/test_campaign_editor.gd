@@ -2733,6 +2733,8 @@ func run():
  await process_frame
  editor.find_child("EditorEncounterBaseLevel",true,false).value=6
  editor.find_child("EditorEncounterLevel",true,false).value=5
+ editor.find_child("EditorCommanderReserve",true,false).value=18
+ assert(editor.draft.compile().content.chapters[1].enemies[0].reserve_health==18)
  var equipment=editor.find_child("EditorEncounterEquipment",true,false)
  for index in equipment.item_count:
   if equipment.get_item_metadata(index)=="javelin":equipment.select(index);equipment.item_selected.emit(index)
@@ -2740,6 +2742,7 @@ func run():
  encounter.select(1);encounter.item_selected.emit(1)
  controls(app,"Make commander").pressed.emit()
  assert(editor.level().enemies[0].name=="Capital garrison")
+ assert(not editor.level().enemies[1].has("reserve_health"))
  encounter=editor.find_child("EditorEncounter",true,false)
  encounter.select(1);encounter.item_selected.emit(1)
  controls(app,"Make commander").pressed.emit()

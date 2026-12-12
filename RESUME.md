@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Give the Binder a spare leaf.** This optional rule restores 22 HP on his first fall and leaves the clasp shut while he counters. The forecast shows the reserve before you confirm. Import [The spare leaf](build/review/reserve-health/the-spare-leaf.txt) and attack him with Sera, or [watch the browser exchange](build/review/reserve-health/the-spare-leaf.mp4). The same reserve works in Quick Map, after a siege shot, and through action saves and Phase Recall. Authors can set **Reserve HP** for their own commanders in **Encounters**.
+
 - **Hear Mothlight’s flight.** The folio has separate wingbeats for release, a dry impact and a rising return cue. [Watch the Compositor’s counter](build/review/mothlight-audio/mothlight-at-the-fold.mp4). The browser recording contains all three cues. Quick Map uses the same sounds, and Skip preserves combat without playing the remaining cues.
 
 - **Face Mothlight on the Folio’s north bank.** In [Wings on the fold](build/review/folio-mothlight/wings-on-the-fold.txt), the copper road is already drawn. Select Lyra or Sera to compare their attacks on the Compositor. [Lyra risks a draining counter](build/review/folio-mothlight/close-forecast.png), while [Sera can shoot from three squares away](build/review/folio-mothlight/long-forecast.png). [Watch Lyra’s exchange](build/review/folio-mothlight/wings-on-the-fold.mp4). Three earlier transfers stay on the same page with their saved enemy equipment and Phase Recall position.

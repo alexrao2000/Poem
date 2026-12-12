@@ -112,6 +112,13 @@ func mothlight_recovery():
  game.rng.seed=3
  var response=game.combat(tarin,mage).filter(func(hit_event):return hit_event.actor==mage.id)
  assert(response.size()==1 and response[0].hit and response[0].drain>0 and mage.hp>response[0].cast_hp)
+ var forecast_script=load("res://scripts/battle_forecast.gd")
+ var order=forecast_script.OrderStrip.new()
+ order.order.assign(["caster","guard","caster"])
+ var caster={"id":"caster","hp":12,"max_hp":38}
+ var guard={"id":"guard","hp":52,"max_hp":52}
+ assert(order.ordinary_hit_fall(caster,guard,{"damage":14,"cast_cost":2,"drain":7},{"damage":13}).is_empty())
+ order.free()
  print("PASS: Mothlight recovers half of actual damage after paying for the spell, caps recovery at missing HP, allows a draining enemy counter and persists through transfer")
 
 func affordability():

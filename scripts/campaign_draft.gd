@@ -707,6 +707,7 @@ func copy_placement(index: int,from: Vector2i,to: Vector2i) -> String:
   var copied=group[source.index].duplicate(true)
   copied.position=position
   copied.erase("co_commander")
+  copied.erase("reserve_health")
   group.append(copied)
  return ""
 
@@ -1235,6 +1236,8 @@ func map_structure_problem(level: Dictionary) -> String:
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
    var commander=key=="enemies" and (index==0 or enemy.get("co_commander",false))
+   if enemy.has("reserve_health") and (not commander or not integer(enemy.reserve_health,1,Rules.STAT_CAPS.max_hp)):
+    return "Give reserve HP to a commander in the starting formation."
    var regular=not enemy.has("parley") and not commander
    if enemy.has("tonic_thief") and (not enemy.tonic_thief is bool or commander or enemy.job not in Rules.Treasure.THIEF_JOBS):
     return "Give tonic theft to a regular Duelist or Corsair."
