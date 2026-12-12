@@ -21,7 +21,7 @@ const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
-const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events","Snowdrifts"]
+const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events","Snowdrifts","Copy terrain area","Paste terrain area"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
@@ -31,6 +31,8 @@ const FLOODPLAIN=9
 const RIDGE=10
 const TILE_EVENTS=11
 const SNOWDRIFT=12
+const COPY_TERRAIN=13
+const PASTE_TERRAIN=14
 const GOLD=Color("896937")
 const STORY_LINK_EFFECTS={
  "bridge":"Crossing","ferry":"Ferry","signal":"Signal lamp","cache":"Chest supplies",
@@ -76,8 +78,11 @@ var ink_access_button: CheckButton
 var ink_access_count: Label
 var ink_access_enabled=false
 var terrain_changed=false
+var terrain_clip: Array[String]=[]
+var terrain_anchor=Vector2i(-1,-1)
 var fill_connected=false
 var fill_terrain: CheckButton
+var brush_picker: OptionButton
 var undo_terrain: Button
 var redo_terrain: Button
 var placement_hint: Label
@@ -265,17 +270,23 @@ func build_battle(panel: VBoxContainer):
   draft.resize_map(layout,dimensions)
   grid.marks=draft.valley_marks(selected)
   grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
+  show_brush_options()
   grid.fit_map();grid.tile_inspected.emit(grid.cursor);update_terrain_history();changed())
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
  available.append(TOOLS[TILE_EVENTS])
+ available.append_array([TOOLS[COPY_TERRAIN],TOOLS[PASTE_TERRAIN]])
  if war_table:available.append(TOOLS[REVEAL_ORIGIN])
  else:
   if layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
   available.append(TOOLS[RIDGE])
   if layout.has("snow"):available.append(TOOLS[SNOWDRIFT])
  if TOOLS[brush] not in available:brush=0
- var mode=choice(available,TOOLS[brush],func(value):brush=TOOLS.find(value);show_brush_options())
+ var mode=choice(available,TOOLS[brush],func(value):
+  brush=TOOLS.find(value)
+  show_brush_options()
+  if brush in [COPY_TERRAIN,PASTE_TERRAIN]:grid.grab_focus())
+ brush_picker=mode
  mode.name="EditorBrush";tools.add_child(mode)
  for index in mode.item_count:
   if mode.get_item_metadata(index)==TOOLS[FLOODPLAIN]:mode.set_item_text(index,"Hazard tiles")
@@ -361,7 +372,9 @@ func build_battle(panel: VBoxContainer):
  refresh_tile_scene_markers()
  grid.stroke_started.connect(func():terrain_changed=false)
  grid.terrain_step_requested.connect(step_terrain)
- grid.placement_canceled.connect(clear_placement_selection)
+ grid.placement_canceled.connect(func():
+  if brush in [COPY_TERRAIN,PASTE_TERRAIN]:cancel_terrain_area()
+  else:clear_placement_selection())
  grid.tile_edited.connect(edit_tile)
  grid.terrain_segment_edited.connect(paint_terrain_segment)
  var inspected=heading(panel,"",15)
@@ -372,6 +385,8 @@ func build_battle(panel: VBoxContainer):
   inspected.text="%d, %d · %s"%[point.x,point.y,terrain_name]
   if not site.is_empty():inspected.text+=" · "+site
  grid.tile_inspected.connect(show_tile)
+ grid.tile_inspected.connect(preview_terrain_area)
+ grid.mouse_exited.connect(hide_terrain_stamp)
  show_tile.call(grid.cursor)
  show_brush_options()
 
@@ -615,10 +630,61 @@ func show_brush_options():
   grid_help.text="The grid reveals from %s. Choose a tile to move the origin. Right-click or press Backspace to restore the default."%mark
  if brush==TILE_EVENTS:
   grid_help.text="Choose a tile to edit its event or add one at that position."
+ if brush==COPY_TERRAIN:
+  grid_help.text="Choose the first corner of the terrain area."
+ if brush==PASTE_TERRAIN:
+  grid_help.text="Copy a terrain area first." if terrain_clip.is_empty() else "Choose the upper-left tile for the copied terrain."
  grid.show_reveal_origin=brush==REVEAL_ORIGIN
- grid.paint_on_drag=not placement_hint.visible and brush not in [EXTRA_STANDARD,REVEAL_ORIGIN,TILE_EVENTS] and (brush!=0 or not fill_connected)
+ grid.terrain_area_active=brush in [COPY_TERRAIN,PASTE_TERRAIN]
+ grid.paint_on_drag=not placement_hint.visible and brush not in [EXTRA_STANDARD,REVEAL_ORIGIN,TILE_EVENTS,COPY_TERRAIN,PASTE_TERRAIN] and (brush!=0 or not fill_connected)
  grid.connect_terrain_strokes=brush==0 and not fill_connected
+ terrain_anchor=Vector2i(-1,-1)
+ grid.terrain_region=Rect2i()
+ grid.terrain_stamp.assign(terrain_clip if brush==PASTE_TERRAIN else [])
+ preview_terrain_area(grid.cursor)
  clear_placement_selection()
+
+func preview_terrain_area(point: Vector2i):
+ if brush==COPY_TERRAIN and terrain_anchor.x>=0:
+  grid.terrain_region=Rect2i(terrain_anchor.min(point),(point-terrain_anchor).abs()+Vector2i.ONE)
+ elif brush==PASTE_TERRAIN and not terrain_clip.is_empty():
+  var dimensions=Vector2i(terrain_clip[0].length(),terrain_clip.size())
+  grid.terrain_region=Rect2i(point,dimensions)
+  var fits=Rect2i(Vector2i.ZERO,grid.board_size()).encloses(grid.terrain_region)
+  grid_help.text="Place %d × %d terrain tiles."%[dimensions.x,dimensions.y] if fits else "Move the area inside the map edges."
+ else:return
+ grid.queue_redraw()
+
+func hide_terrain_stamp():
+ if brush!=PASTE_TERRAIN:return
+ grid.terrain_region=Rect2i()
+ grid.queue_redraw()
+
+func cancel_terrain_area():
+ brush=0
+ brush_picker.select(0)
+ show_brush_options()
+
+func edit_terrain_area(point: Vector2i,erase: bool):
+ if erase:
+  cancel_terrain_area()
+  return
+ if brush==COPY_TERRAIN:
+  if terrain_anchor.x<0:
+   terrain_anchor=point
+   grid_help.text="Choose the opposite corner."
+   preview_terrain_area(point)
+   return
+  preview_terrain_area(point)
+  var dimensions: Vector2i=grid.terrain_region.size
+  terrain_clip=Draft.copy_terrain_area(level(),grid.terrain_region)
+  terrain_anchor=Vector2i(-1,-1)
+  grid_help.text="Copied %d × %d tiles. Choose Paste terrain area to place them."%[dimensions.x,dimensions.y]
+  return
+ if draft.paste_terrain_area(selected,point,terrain_clip,grid.marks):
+  update_terrain_history()
+  grid.queue_redraw()
+  changed()
 
 func clear_placement_selection():
  grid.marked_placement=Vector2i(-1,-1)
@@ -652,6 +718,7 @@ func update_terrain_history():
 func step_terrain(redo: bool):
  if grid.stroke_active or not draft.step_terrain(selected,redo):return
  grid.queue_redraw();grid.tile_inspected.emit(grid.cursor);grid.grab_focus()
+ hide_terrain_stamp()
  update_terrain_history();changed()
 
 func show_terrain_rows():
@@ -726,6 +793,8 @@ func paint_terrain_segment(points: Array[Vector2i],erase: bool):
   changed()
 
 func edit_tile(point: Vector2i,erase: bool):
+ if brush in [COPY_TERRAIN,PASTE_TERRAIN]:
+  edit_terrain_area(point,erase);return
  if brush in [MOVE_PLACEMENT,COPY_PLACEMENT]:
   use_placement_tool(point,erase);return
  if brush==TILE_EVENTS:

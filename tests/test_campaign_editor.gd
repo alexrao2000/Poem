@@ -1107,6 +1107,46 @@ func verify_terrain_rows(app):
  dialog.confirmed.emit();await process_frame
  assert(editor.level().map[landmark.y][landmark.x]=="f" and grid.terrain_at(landmark)=="o")
  assert(editor.draft.battle_level(editor.selected).map[landmark.y][landmark.x]=="o")
+ await verify_terrain_area(editor,landmark)
+
+func verify_terrain_area(editor,landmark: Vector2i):
+ var destination=editor.selected
+ var select_tool=func(name: String):
+  var picker=editor.find_child("EditorBrush",true,false)
+  for item in picker.item_count:
+   if picker.get_item_metadata(item)==name:
+    picker.select(item);picker.item_selected.emit(item);return
+  assert(false,"Missing terrain area tool")
+ editor.select_chapter(0);await process_frame
+ select_tool.call("Copy terrain area")
+ var source=editor.level().duplicate(true)
+ editor.grid.tile_edited.emit(Vector2i.ONE,false)
+ editor.grid.tile_inspected.emit(Vector2i.ZERO)
+ assert(editor.grid.terrain_region==Rect2i(0,0,2,2))
+ editor.grid.tile_edited.emit(Vector2i.ZERO,false)
+ assert(editor.terrain_clip==[source.map[0].left(2),source.map[1].left(2)] and editor.level()==source)
+ editor.select_chapter(destination);await process_frame
+ select_tool.call("Paste terrain area")
+ var before=editor.level().duplicate(true)
+ var corner=editor.grid.board_size()-Vector2i.ONE
+ editor.grid.tile_edited.emit(corner,false)
+ assert(editor.level()==before)
+ editor.grid.tile_inspected.emit(landmark)
+ assert(editor.grid.terrain_region==Rect2i(landmark,Vector2i(2,2)) and editor.grid.terrain_stamp==editor.terrain_clip)
+ editor.grid.tile_edited.emit(landmark,false)
+ var after=editor.level().duplicate(true)
+ assert(after.map[landmark.y][landmark.x]==before.map[landmark.y][landmark.x] and editor.grid.terrain_at(landmark)=="o")
+ assert(after.map[landmark.y+1].substr(landmark.x,2)==editor.terrain_clip[1])
+ assert(after.enemies==before.enemies and after.deployment_positions==before.deployment_positions)
+ editor.step_terrain(false)
+ assert(editor.level()==before)
+ editor.step_terrain(true)
+ assert(editor.level()==after)
+ editor.step_terrain(false)
+ var escape=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true
+ editor.grid._gui_input(escape)
+ assert(editor.brush==0 and editor.grid.terrain_stamp.is_empty() and not editor.grid.terrain_region.has_area())
+ print("PASS: terrain area copies across chapters, previews a stamp, preserves route locations, rejects overflow and undoes in one step")
 
 func verify_editor_dialog_layout(app):
  var editor=app.campaign_editor

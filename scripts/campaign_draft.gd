@@ -668,6 +668,32 @@ func step_terrain(index: int,redo: bool) -> bool:
  chapter.level.map=previous.pop_back()
  return true
 
+static func copy_terrain_area(level: Dictionary,region: Rect2i) -> Array[String]:
+ var result: Array[String]=[]
+ for y in range(region.position.y,region.end.y):
+  result.append(str(level.map[y]).substr(region.position.x,region.size.x))
+ return result
+
+func paste_terrain_area(index: int,origin: Vector2i,tiles: Array[String],route_marks: Dictionary) -> bool:
+ if tiles.is_empty():return false
+ var level=data.chapters[index].level
+ var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))
+ var region=Rect2i(origin,Vector2i(tiles[0].length(),tiles.size()))
+ if not bounds.encloses(region):return false
+ var rows=level.map.duplicate()
+ for y in range(region.position.y,region.end.y):
+  var row: String=rows[y]
+  var patch=tiles[y-origin.y]
+  for x in range(region.position.x,region.end.x):
+   if route_marks.has(Vector2i(x,y)):
+    var offset=x-origin.x
+    patch=patch.left(offset)+row[x]+patch.substr(offset+1)
+  rows[y]=row.left(origin.x)+patch+row.substr(region.end.x)
+ if rows==level.map:return false
+ remember_terrain(index)
+ level.map=rows
+ return true
+
 func fill_terrain(index: int,start: Vector2i,symbol: String,route_marks: Dictionary) -> bool:
  var level=data.chapters[index].level
  var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))

@@ -22,6 +22,9 @@ var stroke_active=false
 var paint_on_drag=true
 var connect_terrain_strokes=false
 var marked_placement=Vector2i(-1,-1)
+var terrain_area_active=false
+var terrain_region=Rect2i()
+var terrain_stamp: Array[String]=[]
 var patrol_points: Array
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
@@ -145,6 +148,11 @@ func _draw():
    if signal_coverage.has(point):
     draw_rect(square,Color(.95,.69,.28,.34))
     draw_rect(square.grow(-1),Color(.99,.79,.42,.58),false,1)
+   if not terrain_stamp.is_empty() and terrain_region.has_point(point) and not marks.has(point):
+    var offset=point-terrain_region.position
+    var ghost=Color(COLORS[terrain_stamp[offset.y][offset.x]])
+    ghost.a=.78
+    draw_rect(square,ghost)
    draw_rect(square,Color(.20,.14,.10,.32),false,1)
    if marks.has(point):
     var marker=square.position+Vector2(cell*.78,cell*.22)
@@ -241,6 +249,13 @@ func _draw():
   draw_arc(center,cell*.43,0,TAU,24,Color("cbf1da"),2,true)
  for index in patrol_points.size():
   draw_token(patrol_points[index],str(index+1),Color("2d625b"))
+ if terrain_region.has_area():
+  var region_rect=Rect2(rect.position+Vector2(terrain_region.position)*cell,Vector2(terrain_region.size)*cell)
+  var fits=bounds.encloses(terrain_region)
+  var outline=Color("fff1bd" if fits else "f3a191")
+  if terrain_stamp.is_empty():draw_rect(region_rect,Color(1.0,.83,.42,.20))
+  draw_rect(region_rect,Color("45352b"),false,4)
+  draw_rect(region_rect,outline,false,2)
  if marked_placement.x>=0:
   var selection=Rect2(rect.position+Vector2(marked_placement)*cell,Vector2.ONE*cell).grow(-2)
   draw_rect(selection,Color(.90,.65,.24,.24))
@@ -285,7 +300,7 @@ func _gui_input(event: InputEvent):
   if paint_on_drag and event.button_mask & (MOUSE_BUTTON_MASK_LEFT|MOUSE_BUTTON_MASK_RIGHT):
    use_pointer(event.position,(event.button_mask & MOUSE_BUTTON_MASK_RIGHT)!=0)
  elif event is InputEventKey and event.pressed:
-  if event.keycode==KEY_ESCAPE and marked_placement.x>=0:
+  if event.keycode==KEY_ESCAPE and (marked_placement.x>=0 or terrain_area_active):
    placement_canceled.emit();accept_event();return
   if event.keycode==KEY_Z and (event.ctrl_pressed or event.meta_pressed) and not event.echo:
    terrain_step_requested.emit(event.shift_pressed);accept_event();return

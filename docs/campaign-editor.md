@@ -184,6 +184,8 @@ Use Edit terrain rows in Battle to copy or paste the full grid as text. Each cha
 
 Switch on Fill connected area to paint touching tiles of the same terrain in one step. The fill stops at different terrain and inherited route tiles. Undo terrain reverses the whole fill.
 
+Choose **Copy terrain area** from the Battle grid’s brush menu and select opposite corners. On this chapter or another, choose **Paste terrain area**. Point to the upper-left tile to preview the placement, then click or press **Enter**. Each paste can be undone as one edit. Deployment positions, objectives, tile events, and inherited route locations keep their assignments. Press **Escape** to return to the terrain brush.
+
 Use Move placement to relocate a deployment tile or enemy with its equipment, level, strategy, and arrival settings. Select another placement to swap their tiles. Right-click or press Escape to cancel the selection.
 
 Use Copy placement to repeat an enemy or deployment position on empty passable tiles. Enemy copies keep their equipment, level, Hard assignment, and arrival settings. Click more tiles to repeat the same source, or press Escape to clear the selection.
