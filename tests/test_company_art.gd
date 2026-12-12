@@ -187,6 +187,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible!=base)
   assert(rig.get_node("RangerClasp").visible!=base)
+  var head=rig.get_node("CompanyHead").mesh
+  var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert("Hair" in hair and "CopperHair" in hair and "HairTie" in hair)
   var bow=rig.get_node("WeaponHand/Bow")
   for reaction in [["braced_hit","hit_recover",bow.SERA_RECOIL],["critical_stagger","critical_hit_recover",bow.SERA_STAGGER]]:
    var impact=actor.poses[reaction[0]]
@@ -413,7 +416,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="Stubble"))
   if base:assert(layer.identity.cloak.anchor.visible)
  check_motion(actor,layer,id)
- if unit.job=="Corsair" or id in ["yuna","silas"]:check_fall(actor,id)
+ if unit.job=="Corsair" or id in ["yuna","silas","sera"]:check_fall(actor,id)
  if verify_poses:
   if unit.weapon=="sword" and unit.item!="estoc":
    assert(actor.poses.windup.clip==(ArdenMotion.CLIP if id=="recruit_arden" else Cut.CLIP))

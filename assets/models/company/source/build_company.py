@@ -168,6 +168,68 @@ def lock(mesh,points,width,depth,shade,skin,brightness=1.0,density=4):
         rows.append(row)
     mesh.rings(rows,shade,reverse=True)
 
+def sera_swept_hair(art, skull, point, fixed, hair_pose):
+    """Part copper waves over Sera's brow, tuck the far temple and tie the back."""
+    for side, count in [(-1, 10), (1, 14)]:
+        for index in range(count):
+            u = index / (count - 1)
+            a = side * lerp(.52, 2.48, u)
+            finish = lerp(.180, .104, u) - .009 * math.sin(index * 1.08)
+            path = [
+                skull(.230 - .019*u, -.28 + side*.14*u, .017) + Vector((0,0,.004)),
+                skull(.221 - .023*u, a*.43 - .15, .032) + Vector((0,0,.007)),
+                skull(.198 - .036*u, a + side*.09, .025),
+                skull(finish + .028, a + side*.18, .031),
+                skull(finish, a + side*.06, .021),
+            ]
+            shade = .87 + .15*math.sin(index*1.45 + side*.40)**2
+            lock(art, path, .012 - .002*u, .007, "Hair", fixed, shade)
+            if index % 3 != 1:
+                lock(art, [p+Vector((side*.003,-.002,.003)) for p in path[1:]],
+                     .0025, .0015, "CopperHair", fixed, shade)
+
+    for side in (-1, 1):
+        for index in range(7):
+            u = index/6
+            lower = lerp(.085,.112,u) + (.016 if side < 0 else 0.0)
+            path = [
+                skull(.214 - .022*u, side*(.60+.34*u), .024),
+                point(side*(.083+.021*u), -.045+.023*u, .165-.016*u),
+                point(side*(.091+.021*u), -.047+.025*u, .135-.018*u),
+                point(side*(.094+.020*u), -.041+.029*u, lower+.022),
+                point(side*(.102+.013*u), -.028+.027*u, lower),
+                point(side*(.096+.011*u), -.016+.031*u, lower+.009),
+            ]
+            shade = .86+.13*math.sin(index*1.46+side)**2
+            lock(art, path, .0098-.0022*u, .0058, "Hair", fixed, shade)
+            if index in (1,3,5):
+                lock(art, [p+Vector((side*.003,-.002,.002)) for p in path[1:]],
+                     .0022, .0015, "CopperHair", fixed, shade)
+
+    root = point(-.018,.106,.189)
+    for index in range(19):
+        phase = TAU*index/19
+        shift = math.sin(phase)
+        depth = math.cos(phase)
+        tail = []
+        for step in range(21):
+            t = step/20
+            fullness = .013 + .025*math.sin(math.pi*t)
+            ripple = .007*math.sin(phase+10.5*t)*math.sin(math.pi*t)
+            x = -.018 + .063*t + shift*fullness + ripple
+            y = .110 + .072*math.sin(math.pi*t*.97) + depth*fullness + .026*t
+            z = .184 - .390*t + .027*t*t*math.sin(index*1.44)
+            tail.append(point(x,y,z))
+        shade = .82 + .13*math.sin(index*1.17)**2
+        lock(art,tail,.0118,.0072,"Hair",hair_pose,shade,density=1)
+        if index%3!=1:
+            lock(art,[p+Vector((shift*.005,depth*.005,.002)) for p in tail[4:17]],
+                 .0027,.0016,"CopperHair",hair_pose,shade,density=1)
+    for i, dz in enumerate((-.013,-.006,.001,.009)):
+        wrap=[root+Vector((.024*math.cos(k*TAU/20),.023*math.sin(k*TAU/20),dz+.006*math.cos(k*TAU/20))) for k in range(21)]
+        lock(art,wrap,.0038,.0031,"HairTie",fixed,.83+.052*i,density=1)
+
+
 def rhea_auburn_waves(art, skull, point, fixed, hair_pose):
     """Sweep the crown off her brow and drape its longer curls over one shoulder."""
     for side in (-1, 1):
@@ -6842,8 +6904,9 @@ def make_head(bone,entry,gender):
     una=entry["id"]=="una"
     cassian=entry["id"]=="cassian"
     rhea=entry["id"]=="rhea"
+    sera=entry["id"]=="sera"
     if esme or maelin or vela or noor or faye or una or cassian or petra or hale or yuna or ari:hair_style="short"
-    if rhea:hair_style="short"
+    if rhea or sera:hair_style="short"
     if galen:hair_style="bald"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
@@ -6871,6 +6934,8 @@ def make_head(bone,entry,gender):
         y+=power*(-nose-bridge+eye-cheek-mouth)
         return origin+Vector((x,y,z*scale))
     rows=[]
+    portrait_u_scale=2.88 if sera else 3.1
+    portrait_fade=(.32,.72) if sera else (.40,.78)
     for i in range(37):
         z=i/36*head[-1][0]
         row=[]
@@ -6878,8 +6943,9 @@ def make_head(bone,entry,gender):
             a=j/64*TAU
             p=skull(z,a)
             local=p-origin
-            projection=(.5+local.x*3.1/scale,.521+(z-.121)*3.36)
-            row.append((p,fixed(p),projection if math.cos(a)>0 else (.45,.46),smooth(.40,.78,math.cos(a))))
+            facing=math.cos(a)
+            projection=(.5+local.x*portrait_u_scale/scale,.521+(z-.121)*3.36)
+            row.append((p,fixed(p),projection if facing>0 else (.45,.46),smooth(*portrait_fade,facing)))
         rows.append(row)
     art.rings(rows,"CompanyFace")
     for side in (-1,1):
@@ -6950,6 +7016,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.181,.027,-.12,0
         if rhea:
             hairline,volume,part,strands=.181,.022,-.21,0
+        if sera:
+            hairline,volume,part,strands=.181,.022,-.24,0
         if rook:
             hairline,volume,part,strands=.190,.010,.015,0
         if hale:
@@ -6990,8 +7058,8 @@ def make_head(bone,entry,gender):
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if vanguard or arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea:
-            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian or rhea else .012 if petra or ari else .006))
+        if vanguard or arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea or sera:
+            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian or rhea or sera else .012 if petra or ari else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
@@ -7114,6 +7182,8 @@ def make_head(bone,entry,gender):
         cassian_tied_hair(art,skull,point,fixed,hair_pose)
     elif rhea:
         rhea_auburn_waves(art,skull,point,fixed,hair_pose)
+    elif sera:
+        sera_swept_hair(art,skull,point,fixed,hair_pose)
     elif petra:
         petra_engineer_hair(art,skull,point,fixed,hair_edge)
     elif sable:
@@ -7376,6 +7446,7 @@ def generate(entry):
         "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_duelist":palette.update({"EtchedLeatherMask":"3e3533","MaskSeam":"4d403b","Hair":"392f2b","HairTie":"553932",
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
+    if identity=="sera":palette.update({"Hair":"925738","CopperHair":"ac6945","HairTie":"554133"})
     if identity=="imperial_corsair":palette.update({"Hair":"5c4437","CorsairBeard":"705240","WrapWool":"763a34","WrapHem":"59312c",
         "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
     if identity=="imperial_rider":palette.update({"Steel":"9295a1","Thread":"c4aa75",
