@@ -104,6 +104,8 @@ const Skills=preload("res://scripts/camp_skills.gd")
 const FieldAssists=preload("res://scripts/field_assists.gd")
 const FieldGuard=preload("res://scripts/field_guard.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
+const InkSeals=preload("res://scripts/ink_seals.gd")
+var last_ink_seals: Array=[]
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
 var last_venom: Dictionary={}
@@ -328,7 +330,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
-	if not Winch.ink_discovered(self,scene):return false
+	if not Winch.ink_discovered(self,scene) or scene.get(InkSeals.FIELD,false):return false
 	if scene.has(Ferries.FIELD):return false
 	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
 	if ReserveOrders.spent(self,scene):return false
@@ -580,6 +582,7 @@ func battle_copy(recruit: Dictionary,tile: Vector2i) -> Dictionary:
 
 func start_battle():
 	last_ally_arrivals.clear()
+	last_ink_seals.clear()
 	story_seen.erase(Withdrawal.token(chapter))
 	Ferries.reset(self)
 	story_seen.erase(GearDrops.token(chapter))
@@ -625,7 +628,7 @@ func start_battle():
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has(Fog.REFLECTOR):story_seen.erase(Fog.turned_token(chapter,site))
-		if site.has(Anchors.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has(Anchors.FIELD) or site.has(InkSeals.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	if trials.flags.ally_reserves:
 		for order in info().get("ally_reserves",[]):
 			if order.has("signal"):story_seen.erase(site_scene_token({"id":order.signal}))
@@ -1661,7 +1664,8 @@ func retry_battle() -> bool:
 	return trials.restart(self)
 
 func next_player_turn() -> Array:
-	var civilian_updates=Civilians.advance(self) if phase=="enemy" else []
+	var after_enemy=phase=="enemy"
+	var civilian_updates=Civilians.advance(self) if after_enemy else []
 	last_venom=Conditions.tick_venom(self,"enemy") if phase=="enemy" else {}
 	last_surge=Flood.apply(self)
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
@@ -1681,6 +1685,7 @@ func next_player_turn() -> Array:
 			u.erase("second_wind_from")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("charge_run");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		u.hp+=terrain_recovery(u,pos(u))
+	last_ink_seals=InkSeals.spring(self) if after_enemy else []
 	apply_phase_renewal()
 	faded_ink_roads=Winch.fade_ink_roads(self)
 	bring_in_enemy_waves()
@@ -2442,6 +2447,7 @@ func restore_save(data) -> String:
 		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
 	rewind.from_data(data.get("rewind",{}))
 	last_ally_arrivals.clear()
+	last_ink_seals.clear()
 	last_venom.clear()
 	last_renewals.clear()
 	ink_deadlines=data.get("ink_deadlines",{})

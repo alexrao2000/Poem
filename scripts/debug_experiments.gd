@@ -125,6 +125,11 @@ const FOLIO_TIDE={"id":"folio_ink_tide","title":"Before the ink rises","chapter"
  "rules":"The Last Margin · Ink will spill over the marked northern landings at the end of this enemy phase.",
  "steps":"Select Sera at the blotting fold and finish her action to stop the tide. Recall the phase and leave it open to see the ink hit the exposed company."}
 const TIDE_COMPANY={"lyra":Vector2i(12,7),"oren":Vector2i(16,7),"sera":Vector2i(12,6),"ivo":Vector2i(17,8)}
+const FOLIO_SEAL={"id":"folio_ink_seal","title":"A print that holds your boots","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering","evacuation","ink_seals"],
+ "rules":"The Last Margin · Oren is one step west of the printer’s seal. The Black nib guard is one step east.",
+ "steps":"End the player phase where Oren stands to draw the guard onto the seal. Restart the setup and move Oren one tile east first to see the ink bind him instead."}
+const SEAL_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,10),"sera":Vector2i(8,11),"ivo":Vector2i(7,10)}
 const FOLIO_ENDPAPER={"id":"folio_endpaper","title":"A way through the endpaper","chapter":1,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the endpaper well. The bend will light the far bank, where the Paper shearer has arrived.",
@@ -381,6 +386,7 @@ static func choices(game) -> Array:
   if has_fold_passage(game):setups.append(FOLIO_FOLD_PASSAGE)
   if has_forked_ink(game):setups.append(FOLIO_FORK)
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
+  if has_ink_seal(game):setups.append(FOLIO_SEAL)
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   if has_cover(game):setups.push_front(FOLIO_COVER)
   if has_endpaper_seam(game):setups.push_front(FOLIO_SEAM)
@@ -512,6 +518,16 @@ static func has_ink_tide(game) -> bool:
  if not level.site_scenes.any(func(site):return site.id=="upper_well" and site.has("floodgate")):return false
  return game.Flood.stop_position(level)==TIDE_COMPANY.sera and TIDE_COMPANY.oren in game.Flood.points(level.flood)
 
+static func has_ink_seal(game) -> bool:
+ var index: int=FOLIO_SEAL.chapter
+ if game.authored_chapters.size()<=index:return false
+ var level=game.authored_chapters[index]
+ if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
+ if not SEAL_COMPANY.keys().all(func(id):return game.recruit_templates.get(id,{}).get("join",99)<=index):return false
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not (SEAL_COMPANY.values()+[Vector2i(10,10),Vector2i(11,10)]).all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.get("site_scenes",[]).any(func(site):return site.id=="margin_printer_seal" and site.get(game.InkSeals.FIELD,false) and game.InkSeals.point(site)==Vector2i(10,10)) and level.enemies.any(func(enemy):return enemy.name=="Black nib guard")
+
 static func has_endpaper(game) -> bool:
  var index: int=FOLIO_ENDPAPER.chapter
  if game.authored_chapters.size()<=index:return false
@@ -590,7 +606,7 @@ static func has_endpaper_seam(game) -> bool:
  return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT,GREYWOOD_ENEMY_SEARCH]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_SEAL,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT,GREYWOOD_ENEMY_SEARCH]+SETUPS).filter(func(setup):return setup.id==id)
  var creek_study=id in [GREYWOOD_RAIN.id,GREYWOOD_ENEMY_SCOUT.id,GREYWOOD_ENEMY_SEARCH.id]
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
@@ -603,6 +619,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
  if id==FOLIO_FORK.id and not has_forked_ink(game):return false
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
+ if id==FOLIO_SEAL.id and not has_ink_seal(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id==FOLIO_COVER.id and not has_cover(game):return false
  if id==FOLIO_SEAM.id and not has_endpaper_seam(game):return false
@@ -1425,7 +1442,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_SEAL.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id,FOLIO_PROOF.id,FOLIO_RUBBING.id]:game.deployed.assign(COVER_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
@@ -1868,6 +1885,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
   game.turn=int(game.info().flood.first)
   game.rewind.begin_phase(game)
+ elif id==FOLIO_SEAL.id:
+  for unit in game.living("player"):
+   var tile=SEAL_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):
+   enemy.ai="guard"
+   if enemy.name=="Black nib guard":
+    enemy.x=11;enemy.y=10;enemy.move=1;enemy.ai="pursue"
+  game.Fog.record_scouting(game)
  elif id==FOLIO_ENDPAPER.id:
   for unit in game.living("player"):
    var tile=ENDPAPER_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y

@@ -2622,8 +2622,10 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  locate.name="EditorLocateTileScene"
  locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(position))
  var ink=layout.get("field_setting","")=="storybook"
+ var ink_seal=scene.get(Draft.Rules.InkSeals.FIELD,false)
  var command="Paint while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
- if scene.has("siege"):command="The dialogue plays the first time either army fires."
+ if ink_seal:command="Binds the first grounded fighter left here at the end of an enemy phase."
+ elif scene.has("siege"):command="The dialogue plays the first time either army fires."
  elif not scene.has("floodgate"):command="Triggers when a standing ally finishes an action on the tile."
  heading(panel,command,15)
  action(actions,"Remove tile scene",func():
@@ -2653,6 +2655,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   coordinate.editable=not scene.has("route_key")
   coordinate.name="EditorTileScene"+str(axis)
   field_label(trigger,title,coordinate)
+ if ink:
+  var seal=CheckButton.new();seal.name="EditorInkSeal";seal.text="Place an ink seal"
+  seal.button_pressed=ink_seal;panel.add_child(seal)
+  seal.toggled.connect(func(enabled):
+   if enabled:scene[Draft.Rules.InkSeals.FIELD]=true
+   else:scene.erase(Draft.Rules.InkSeals.FIELD)
+   build_tile_dialogue(panel,layout);changed())
+  if ink_seal:return
  var keepers=layout.enemies.slice(1).filter(func(foe):return not foe.get("name","").is_empty() and not foe.has("parley")).map(func(foe):return foe.name)
  if not keepers.is_empty() or scene.has("chest"):
   var locked=CheckButton.new();locked.text="Place a locked chest";locked.button_pressed=scene.has("chest");panel.add_child(locked)
@@ -3225,7 +3235,8 @@ func tile_scene_label(scene: Dictionary) -> String:
  var name=scene.get("name","").strip_edges()
  if not name.is_empty():return "%s · %d, %d"%[name,point[0],point[1]]
  var kind="Tile"
- if scene.has("ferry"):kind="Ferry berth"
+ if scene.get(Draft.Rules.InkSeals.FIELD,false):kind="Ink seal"
+ elif scene.has("ferry"):kind="Ferry berth"
  elif scene.has("engine_anchor"):kind="Engine anchor"
  elif scene.get("signal_relay",false):kind="Relay signal"
  elif scene.get(Draft.Rules.Fog.CONTESTABLE,false):kind="Contestable lamp"

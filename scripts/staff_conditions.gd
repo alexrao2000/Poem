@@ -1,4 +1,5 @@
 extends RefCounted
+const InkSeals=preload("res://scripts/ink_seals.gd")
 const WITHER="Wither"
 const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sleep","discord_staff":"Discord","wane_staff":WITHER,"mend_staff":"Restore"}
 const RANGES={"Silence":3,"Freeze":2,"Sleep":2,"Discord":2,WITHER:3,"Restore":2}
@@ -13,7 +14,7 @@ const HELP={
  "Sleep":"Put an enemy within two tiles to sleep. They cannot move, act or counter until their next friendly phase ends. An ally can wake them with Restore.",
  "Discord":"Cast from up to two tiles away. On their next phase, the target attacks the nearest fighter they can reach. Ties favor their own side. Commanders and staff users are immune.",
  WITHER:"Reduce a foe’s maximum HP to 75% until Restore or the end of battle. Range three. Commanders are immune.",
- "Restore":"Clear Silence, Freeze, Sleep, Discord, Wither, Venom, Exposed and Disarmed from an ally within two tiles.",
+ "Restore":"Clear Silence, Freeze, Sleep, Discord, Wither, Venom, Exposed, Disarmed and ink binding from an ally within two tiles.",
 }
 static func has(game,unit: Dictionary,condition: String) -> bool:
  return game.trials.flags.status_staves and unit.get(condition,false)
@@ -22,7 +23,7 @@ static func muted(game,unit: Dictionary) -> bool:
  return has(game,unit,"silenced") and unit.weapon in ["magic","staff"]
 
 static func immobile(game,unit: Dictionary) -> bool:
- return has(game,unit,"frozen") or has(game,unit,"asleep")
+ return has(game,unit,"frozen") or has(game,unit,"asleep") or unit.get(InkSeals.BOUND,false)
 
 static func disarmed(game,unit: Dictionary) -> bool:
  return game.trials.flags.disarming_blows and unit.get("disarmed",false) and unit.weapon in PHYSICAL_WEAPONS
@@ -37,6 +38,7 @@ static func accuracy(game,actor: Dictionary,recipient: Dictionary,art: String) -
 static func clear(unit: Dictionary):
  unit.erase("frozen");unit.erase("silenced");unit.erase("asleep");unit.erase("disoriented")
  unit.erase("exposed");unit.erase("disarmed")
+ unit.erase(InkSeals.BOUND)
 
 static func natural_max_hp(unit: Dictionary) -> int:
  return int(unit.get("unwithered_hp",unit.get("max_hp",0)))
@@ -112,7 +114,7 @@ static func valid(unit: Dictionary,in_battle: bool,maximum: int) -> bool:
  if unit.has("venom_turns"):
   var left=unit.venom_turns
   if not in_battle or typeof(left) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(left)) or left!=int(left) or left<1 or left>VENOM_PHASES:return false
- for key in ["silenced","frozen","asleep","exposed"]:
+ for key in ["silenced","frozen","asleep","exposed",InkSeals.BOUND]:
   if unit.has(key) and (not in_battle or not unit[key] is bool or not unit[key]):return false
  if unit.has("disarmed") and (not in_battle or unit.get("boss",false) or unit.has("press_role") or not unit.disarmed is bool or not unit.disarmed):return false
  if unit.has("disoriented") and (not in_battle or unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or not unit.disoriented is bool or not unit.disoriented):return false

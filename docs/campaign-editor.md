@@ -148,6 +148,8 @@ Give two or more wells the same **Shared ink supply** name to make their routes 
 
 To add an ink tide, select **Schedule a field hazard → Ink tide** on a storybook battlefield, then paint the affected land tiles with **Floodplain**. Set the first enemy phase, interval, and HP loss. With **Flood surges** enabled, the battle marks scouted hazard tiles and applies nonlethal damage after the scheduled phases. Set **Stop hazard after** to a reachable tile scene if an ally can divert it. The Last Margin uses the blotting fold to protect the northern landings.
 
+Under **Story → Tile events**, add a tile scene on a reachable storybook tile and enable **Place an ink seal**. With **Ink seals** enabled, a seal binds the first grounded fighter left on it after an enemy phase. The fighter can still act and counter from that square. Movement returns at the end of their next friendly phase or when Restore clears the ink. The seal is spent for the current attempt and can be referenced in linked story outcomes.
+
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.
 
 Choose **Tile events** in the Battle map’s tool list and select a square to open its event in Story. Selecting an empty square creates a tile event there. The keyboard cursor and Enter open the same editor. In Story, **Show on map** returns to the selected event’s square, including events that follow a route pin.

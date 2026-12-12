@@ -1,6 +1,6 @@
 {
   "title": "The Binder’s Folio",
-  "rules": ["fog_walls", "scouting_reports", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers", "flood_surges"],
+  "rules": ["fog_walls", "scouting_reports", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers", "flood_surges", "ink_seals"],
   "erasers": {"upper_ink": "Rubric guard"},
   "summoners": {
     "Closing rider": "Copyist",
@@ -121,7 +121,7 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights both banks for two turns, and either bank can redraw it. The forked well has ink for one stroke. Paint north into cover, or spend short-lived gold ink to light the Outer margin and its archer. The gilded road gives Elsi a direct route to shelter. The endpaper well leads to the Binder’s first inscription. Reach the blotting fold by the first north well to stop the tide.",
+  "second_brief": "Paint a road across each river. The north nib lights both banks for two turns, and either bank can redraw it. The forked well has ink for one stroke. Paint north into cover, or spend short-lived gold ink to light the Outer margin and its archer. The gilded road gives Elsi a direct route to shelter. The endpaper well leads to the Binder’s first inscription. Reach the blotting fold by the first north well to stop the tide. With Ink seals on, cross the printer’s stamp without stopping or leave it armed for a pursuer.",
   "ink_tide": {
     "first": 5, "interval": 3, "damage": 7, "stop_scene": "blotting_fold",
     "tiles": [[12, 7], [11, 7], [12, 8], [16, 7], [16, 8], [17, 8], [23, 9], [24, 9], [24, 10], [28, 9], [28, 10], [29, 9], [29, 10]]

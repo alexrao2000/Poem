@@ -68,6 +68,20 @@ static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: C
     start=end
  return finish(parent,surface,"FloodMarks")
 
+static func ink_seals(parent: Node3D,points: Array,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var edges=[Vector3(-.38,0,0),Vector3(0,0,-.38),Vector3(.38,0,0),Vector3(0,0,.38)]
+ for point in points:
+  var center=Vector3(point.x,float(elevation.call(point))+.084,point.y)
+  for index in edges.size():
+   var start=center+edges[index]
+   var end=center+edges[(index+1)%edges.size()]
+   ribbon(surface,start,end,.072,0,Color("542842"))
+   ribbon(surface,start,end,.029,.002,Color("f0adce"))
+  rectangle(surface,Vector2(point),Vector2(.030,.14),center.y+.003,Color("f0adce"))
+ return finish(parent,surface,"InkSealMarks")
+
 static func guard_stops(parent: Node3D,points: Array,elevation: Callable):
  if points.is_empty():return
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

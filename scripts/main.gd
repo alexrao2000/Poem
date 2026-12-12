@@ -693,17 +693,19 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			pennant.configure(u.battalion,u.get("gambit_spent",false))
 		var silenced=game.Conditions.has(game,u,"silenced")
 		var frozen=game.Conditions.has(game,u,"frozen")
+		var ink_bound=u.get(game.InkSeals.BOUND,false)
 		var asleep=game.Conditions.has(game,u,"asleep")
 		var disoriented=game.Conditions.has(game,u,"disoriented")
 		var withered=u.has("unwithered_hp")
 		var venom=game.Conditions.venom_turns(game,u)
 		var exposed=game.Conditions.exposure(game,u)>0
 		var disarmed=game.Conditions.disarmed(game,u)
-		if silenced or frozen or asleep or disoriented or withered or venom>0 or exposed or disarmed:
+		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or exposed or disarmed:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
 			if frozen:marks.append("ICE")
+			if ink_bound:marks.append("INK")
 			if asleep:marks.append("SLEEP")
 			if disoriented:marks.append("DISCORD")
 			if withered:marks.append("WITHER")
@@ -713,7 +715,7 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 else Color("f6b877") if exposed or disarmed else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if exposed or disarmed else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -1622,6 +1624,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("b85e6affcaab742355dd77d6c6d97fc6d616a35563e5c057cd2d5c81052a4fd1")
 		binders_folio_template.content.prior_charter_signatures.push_front("e1d23c3ff314cf9eb30bab39264b8ff5aa75cf41d768352b9c442bccf02e6ecc")
 		binders_folio_template.content.prior_charter_signatures.push_front("2140c16651293cbb648713ab7274167bea3dec41400124fc0088e9fa02380950")
+		binders_folio_template.content.prior_charter_signatures.push_front("c4629c2480453032ecf928b84ab30c823fccc23625f91c0a81dc826e33050f2d")
 		binders_folio_template.content.previous_chronicle=CampaignDraftModel.BINDERS_FOLIO_PRIOR_RELEASE.merged({
 			"revisions":binders_folio_template.content.prior_charter_signatures.duplicate()})
 		binders_folio_template.content.prior_charter_signatures.push_front("2aa016a5351965c247541df3f4bc46c835f3134b385c8d113b3f44eec0a3be69")
@@ -3141,6 +3144,9 @@ func update_side(presentation_sight=null):
 			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
 		if game.Conditions.has(game,selected,"frozen"):conditions.append("Frozen");condition_help.append("Movement returns at the end of this unit’s next friendly phase.")
+		if selected.get(game.InkSeals.BOUND,false):
+			conditions.append("Ink bound")
+			condition_help.append("Fight from this square until the end of this unit’s next friendly phase. Restore clears the ink sooner.")
 		if game.Conditions.has(game,selected,"asleep"):
 			conditions.append("Asleep")
 			condition_help.append("Sleep prevents orders and counters until the end of this unit’s next friendly phase. Restore wakes the unit sooner.")
@@ -3568,6 +3574,7 @@ func highlight(presentation_sight=null):
 		var exposed=game.Flood.known_points(game)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
 		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height,game.Flood.is_ink(game.info()),game.Flood.current(game.info()))
+	MapOverlay.ink_seals(markers,game.InkSeals.known_points(game),map_height)
 	if selected!=null and selected.team=="player":
 		var siege=game.Bells.station(game,selected)
 		if not siege.is_empty():
@@ -5246,6 +5253,9 @@ func end_turn(resuming=false):
 		show_notice("Allied relief · "+arrivals+" reached the landing.",2.8).name="AlliedReservesArrived"
 	await show_terrain_recovery(recovery_before,CombatHeal.RECOVERY_TINT,"",game.last_renewals)
 	show_venom_losses()
+	var ink_caught=game.last_ink_seals.filter(func(unit):return unit.team=="player" or game.Fog.known(game,game.pos(unit)))
+	if not ink_caught.is_empty():
+		show_notice("Ink seal · "+", ".join(ink_caught.map(func(unit):return unit.name))+" bound through their next phase.",3.2)
 	if not game.faded_ink_roads.is_empty():
 		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
 	elif not game.Fog.bank_lights_due(game,game.turn).is_empty():

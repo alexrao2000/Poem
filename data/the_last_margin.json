@@ -280,6 +280,12 @@
         ]
       },
       {
+        "id": "margin_printer_seal",
+        "position": [10, 10],
+        "ink_seal": true,
+        "lines": []
+      },
+      {
         "id": "fold_shelter",
         "position": [
           18,

@@ -1003,6 +1003,7 @@ func site_scenes_valid(scenes) -> bool:
   if not scene is Dictionary or not valid_text(scene.get("id"),32) or not scene.id.is_valid_identifier() or identities.has(scene.id):
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
+  if scene.has(Rules.InkSeals.FIELD) and not scene[Rules.InkSeals.FIELD] is bool:return false
   var site_name=scene.get("name","")
   if not valid_text(site_name,SITE_NAME_LIMIT) or site_name.contains("\n") or site_name.contains("\r"):return false
   if scene.has("personal_visit"):
@@ -1468,7 +1469,15 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var ink_supplies={}
  var holding_tiles={}
  var blockaded_decks={}
+ var ink_seal_tiles={}
  for site in level.get("site_scenes",[]):
+  if site.get(Rules.InkSeals.FIELD,false):
+   var tile=Rules.InkSeals.point(site)
+   if level.get("field_setting","")!="storybook" or not walkable(level,site.position) or not route_from_deployment(level,tile) or ink_seal_tiles.has(tile):
+    return "Give each ink seal a reachable tile on a storybook battlefield."
+   if not site.lines.is_empty() or site.keys().any(func(key):return key not in ["id","position","name","lines",Rules.InkSeals.FIELD]):
+    return "Give each ink seal its own tile scene."
+   ink_seal_tiles[tile]=true
   if site.has(Rules.ReserveOrders.BLOCK_DECK):
    var blockade_problem=order_blockade_problem(level,site,permanent_tiles,blockaded_decks)
    if not blockade_problem.is_empty():return blockade_problem

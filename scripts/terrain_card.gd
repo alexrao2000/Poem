@@ -202,6 +202,9 @@ func inspect(game,point: Vector2i,selected=null):
  if (known or not ink_tide) and (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Ink-stained ground" if ink_tide else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
+ var ink_seal=game.InkSeals.site_at(game,point) if known else {}
+ if not ink_seal.is_empty():
+  detail.text+="\nInk seal · Binds a grounded fighter left here after enemy phase" if game.InkSeals.armed(game,ink_seal) else "\nInk seal spent"
  var report=game.Fog.unconfirmed_reports(game,seen).get(point,[]) if not known else []
  if not report.is_empty():detail.text+="\nEnemy last seen · Turn %d"%int(report[2])
  set_last_sighting(report)
