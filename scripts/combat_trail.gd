@@ -34,6 +34,7 @@ var sampling=false
 var samples=[]
 var stroke: MeshInstance3D
 var fade: Tween
+var sword_edge_start=0.0
 
 func follow(actor: Node3D,weapon: String,critical=false) -> bool:
  if not actor.has_method("weapon_trail_points"):return false
@@ -45,7 +46,16 @@ func follow(actor: Node3D,weapon: String,critical=false) -> bool:
  material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  material.vertex_color_use_as_albedo=true;material.disable_fog=true
  material.albedo_color=Color("ffe4a3") if critical or weapon=="axe" else Color("e3f2ff")
+ # An estoc already provides a narrow span across its point.
+ if weapon=="sword" and edge[0].distance_squared_to(edge[1])>.16*.16:
+  sword_edge_start=.62 if critical else .74
+  material.albedo_color.a=.84 if critical else .70
  stroke.material_override=material;stroke.hide();add_child(stroke);sample();return true
+
+func stroke_span(edge: PackedVector3Array) -> PackedVector3Array:
+ if sword_edge_start==0:return edge
+ var inner=edge[0].lerp(edge[1],sword_edge_start)
+ return PackedVector3Array([inner,inner.lerp(edge[1],.64),edge[1]])
 
 func sample():
  if not sampling:return
@@ -56,24 +66,31 @@ func sample():
  var edge=PackedVector3Array([to_local(points[0]),to_local(points[1])])
  if not samples.is_empty() and edge[0].distance_squared_to(samples[-1][0])+edge[1].distance_squared_to(samples[-1][1])<.00000001:return
  samples.append(edge)
- if samples.size()>12:samples.pop_front()
+ var sword_sweep=sword_edge_start>0
+ if samples.size()>(6 if sword_sweep else 12):samples.pop_front()
  if samples.size()<2:return
  var vertices=PackedVector3Array()
  var normals=PackedVector3Array()
  var colors=PackedColorArray()
+ var opacity=[0.0,1.0,0.0] if sword_sweep else [0.0,1.0]
+ var previous=stroke_span(samples[0])
  for i in range(1,samples.size()):
-  var points4=[samples[i-1][0],samples[i-1][1],samples[i][1],samples[i][0]]
+  var current=stroke_span(samples[i])
   var strength=float(i)/float(samples.size()-1)
-  var colors4=[Color(1,1,1,0),Color(1,1,1,strength*.8),Color(1,1,1,strength),Color(1,1,1,0)]
-  for corners in [[0,1,2],[0,2,3]]:
-   var a=points4[corners[0]];var b=points4[corners[1]];var c=points4[corners[2]]
-   var normal=(c-a).cross(b-a)
-   if normal.length_squared()<.000000000001:continue
-   var unit_normal=normal.normalized()
-   for index in corners:
-    vertices.append(points4[index])
-    normals.append(unit_normal)
-    colors.append(colors4[index])
+  var older=float(i-1)/float(samples.size()-1) if sword_sweep else strength*.8
+  for band in range(opacity.size()-1):
+   var points4=[previous[band],previous[band+1],current[band+1],current[band]]
+   var alphas=[opacity[band]*older,opacity[band+1]*older,opacity[band+1]*strength,opacity[band]*strength]
+   for corners in [[0,1,2],[0,2,3]]:
+    var a=points4[corners[0]];var b=points4[corners[1]];var c=points4[corners[2]]
+    var normal=(c-a).cross(b-a)
+    if normal.length_squared()<.000000000001:continue
+    var unit_normal=normal.normalized()
+    for index in corners:
+     vertices.append(points4[index])
+     normals.append(unit_normal)
+     colors.append(Color(1,1,1,alphas[index]))
+  previous=current
  if not vertices.is_empty():
   var arrays=[]
   arrays.resize(Mesh.ARRAY_MAX)
@@ -92,7 +109,10 @@ func finish():
  if not sampling:return
  # Sample once more in the caller after the strike tween reaches its endpoint.
  sampling=false;set_process(false)
- fade=create_tween();fade.tween_interval(.035);fade.tween_property(material,"albedo_color:a",0.0,.18);fade.tween_callback(queue_free)
+ fade=create_tween()
+ if sword_edge_start==0:fade.tween_interval(.035)
+ fade.tween_property(material,"albedo_color:a",0.0,.095 if sword_edge_start>0 else .18)
+ fade.tween_callback(queue_free)
 
 func _process(_dt):
  if sampling and is_visible_in_tree():sample()
