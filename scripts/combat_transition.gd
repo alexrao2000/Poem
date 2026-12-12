@@ -136,23 +136,26 @@ func close_map_frame():
 func can_match_map_frame() -> bool:
  return is_instance_valid(map_frame) and match_held_frame
 
-func reveal_through_frame(source: Callable,duration=ARENA_REVEAL_SECONDS):
+func reveal_through_frame(source: Callable,duration=ARENA_REVEAL_SECONDS,subject_span=Callable()):
  # Open the held image around the incoming scene's tracked focus.
  var outgoing=focal_source
  var start=projected_focus()/size.max(Vector2.ONE)
  var aperture=map_frame.material as ShaderMaterial
  aperture.set_shader_parameter("edge_color",cool_streak.lerp(warm_streak,.28))
  aperture.set_shader_parameter("focus",start)
+ aperture.set_shader_parameter("subject_half_span",0.0)
  revealing=true;focal_source=source
  motion=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
- motion.tween_method(open_arena_aperture.bind(aperture,outgoing,start,progress),0.0,1.0,duration)
+ motion.tween_method(open_arena_aperture.bind(aperture,outgoing,start,progress,subject_span),0.0,1.0,duration)
  await motion.finished
  discard_map_frame()
 
-func open_arena_aperture(weight: float,aperture: ShaderMaterial,outgoing: Callable,start: Vector2,initial_shade: float):
+func open_arena_aperture(weight: float,aperture: ShaderMaterial,outgoing: Callable,start: Vector2,initial_shade: float,subject_span: Callable):
  if outgoing.is_valid():start=outgoing.call()/size.max(Vector2.ONE)
  var destination=projected_focus()/size.max(Vector2.ONE)
  aperture.set_shader_parameter("focus",start.lerp(destination,weight))
+ if subject_span.is_valid():
+  aperture.set_shader_parameter("subject_half_span",clampf(subject_span.call()/maxf(1.0,size.x),0.0,.42))
  aperture.set_shader_parameter("opening",weight)
  progress=initial_shade*(1.0-weight)
 

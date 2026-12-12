@@ -5768,7 +5768,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		music_mix(true)
 		if folio_cut:scenery.Storybook.unfold_woodland(stage)
 	var reveal_focus=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)
-	if matched_cut:await veil.reveal_through_frame(reveal_focus)
+	if matched_cut:
+		var half_span=func():return absf(camera.unproject_position(actor.global_position).x-camera.unproject_position(defender.global_position).x)*.5
+		await veil.reveal_through_frame(reveal_focus,CombatTransition.ARENA_REVEAL_SECONDS,half_span)
 	else:await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,reveal_focus).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]

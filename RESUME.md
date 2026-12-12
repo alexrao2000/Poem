@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **See both fighters as the arena opens.** The 3D reveal widens to the distance between the fighters, keeping the two stances visible before the tactical frame clears. I checked Sera’s three-tile shot at Glass Harbor and resized to 720 × 850 during Rook’s entry at Hallow Abbey. Both exchanges returned to their maps. Four combat camera, map camera, playback, and scene lifecycle suites passed. [See both piers inside the cut](build/review/combat-pair-aperture/both-piers-in-the-cut.jpg).
+
 - **Fire one bolt from West Beacon’s north rail.** In Debug, choose **One bolt on the north rail**. Move Tem onto the station and compare targets four to eight tiles away. Bow wielders on either side can fire it. The campaign editor can place a windlass or tide bell. I imported an earlier West Beacon save, hit the watcher for 8 HP in the browser, and used Phase Recall to restore the bolt. Six siege, campaign, Debug, and editor suites passed, including a separate check for changing station type. [See the forecast and hit](build/review/watch-windlass/one-bolt-on-the-north-rail.jpg).
 
 - **Capture individual combat poses by default.** The native review script saves one 960 × 600 JPEG per distinct phase. `--frames` preserves the 24 fps output for timing and editing. The headless encoding check wrote an 85,446-byte compact frame where the full-size frame used 183,249 bytes. [Review commands](docs/combat-review.md).

@@ -143,14 +143,14 @@ func run():
  assert(veil.cover_alpha()==1,"Closing the held frame makes the reveal start from full cover")
  print("PASS: the framed combat approach holds the aperture before the arena swap")
  verify_focused_reveal(host,veil)
- await verify_scene_aperture(host,Transition.FRAMED_APERTURE,Transition.ARENA_REVEAL_SECONDS)
+ await verify_scene_aperture(host,Transition.FRAMED_APERTURE,Transition.ARENA_REVEAL_SECONDS,360.0)
  await verify_scene_aperture(host,0.0,.25)
  await verify_retained_combat_resize(host)
  host.queue_free();await process_frame
  print("PASS: camera framing, axis continuity, mounted framing, impact settling, transition coverage and cleanup")
  quit()
 
-func verify_scene_aperture(host: Control,shade: float,duration: float):
+func verify_scene_aperture(host: Control,shade: float,duration: float,half_span=0.0):
  var veil=Transition.new()
  veil.configure(host,func():return Vector2(410,340))
  veil.progress=shade
@@ -162,14 +162,17 @@ func verify_scene_aperture(host: Control,shade: float,duration: float):
  veil.match_held_frame=true
  assert(veil.can_match_map_frame())
  var held=veil.map_frame
- veil.reveal_through_frame(func():return Vector2(820,460),duration)
+ var paired=func():return half_span
+ veil.reveal_through_frame(func():return Vector2(820,460),duration,paired if half_span>0 else Callable())
  veil.motion.pause()
  var start=Vector2(410,340)/veil.size
  var finish=Vector2(820,460).clamp(veil.size*.10,veil.size*.90)/veil.size
  assert(aperture.get_shader_parameter("focus").is_equal_approx(start))
+ assert(aperture.get_shader_parameter("subject_half_span")==0.0)
  veil.motion.custom_step(duration*.5)
  assert(is_equal_approx(aperture.get_shader_parameter("opening"),.5))
  assert(aperture.get_shader_parameter("focus").is_equal_approx(start.lerp(finish,.5)))
+ assert(is_equal_approx(aperture.get_shader_parameter("subject_half_span"),half_span/veil.size.x))
  assert(held.visible and veil.cover_alpha()==0.0,"The retained scene stays visible around the opening")
  veil.motion.custom_step(duration*.5+.001)
  await process_frame
@@ -191,7 +194,7 @@ func verify_retained_combat_resize(host: Control):
  veil.focal_source=func():return veil.captured_image.position+veil.captured_focus*veil.captured_image.size/source
  veil.size=source;veil.fit_held_frame()
  assert(veil.captured_image==Rect2(Vector2.ZERO,source))
- veil.reveal_through_frame(func():return Vector2(320,420),.25)
+ veil.reveal_through_frame(func():return Vector2(320,420),.25,func():return 180.0)
  veil.motion.pause()
  for dimensions in [Vector2(720,960),Vector2(520,960),Vector2(1280,560)]:
   veil.size=dimensions;veil.fit_held_frame()
@@ -203,6 +206,7 @@ func verify_retained_combat_resize(host: Control):
   assert(Vector2(sample.x,sample.y).is_equal_approx(image.position/dimensions))
   assert(Vector2(sample.z,sample.w).is_equal_approx(image.size/dimensions))
  veil.motion.custom_step(.125)
+ assert(is_equal_approx(aperture.get_shader_parameter("subject_half_span"),180.0/veil.size.x))
  var center=aperture.get_shader_parameter("focus")
  var outgoing=(veil.captured_image.position+veil.captured_focus*veil.captured_image.size/source)/veil.size
  var incoming=veil.projected_focus()/veil.size

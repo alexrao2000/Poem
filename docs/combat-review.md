@@ -14,6 +14,8 @@ The roster pass keeps the fitted contact poses and adds separate class movement 
 
 As the tactical camera pushes in, the first striker moves into a ready pose on the map. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. The pose holds through the aperture before the cut. The weapon release and damage play in the arena.
 
+The opening follows the distance between the two 3D fighters. A longbow exchange opens across both piers early enough to see both stances while the tactical map still surrounds them. Close exchanges open across the shorter space between their fighters.
+
 ### First browser exchange at the Drowned Archive
 
 The cold browser capture of Jory at the intake stair measured 3 ms to place scenery, 59–67 ms to batch it and 544–573 ms to draw the first arena frame on ANGLE Metal. A separate CPU trace counted 97 shader and program status calls taking at least 2 ms each in that frame. Godot’s WebGL Compatibility renderer compiles these variants on their first visible draw. [Godot 4.5 shader compilation guidance](https://docs.godotengine.org/en/4.5/tutorials/performance/pipeline_compilations.html#compatibility)
