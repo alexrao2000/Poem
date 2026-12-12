@@ -54,16 +54,20 @@ func run():
    var vertices=trail.stroke.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
    assert(vertices.size()<=66)
    for i in range(0,vertices.size(),3):assert((vertices[i+1]-vertices[i]).cross(vertices[i+2]-vertices[i]).length_squared()>1e-12,"Sweep excludes degenerate triangles")
-   if look.kind=="sword" and item!="estoc":
+   if look.kind=="axe" or (look.kind=="sword" and item!="estoc"):
+    var axe: bool=look.kind=="axe"
+    var inner=.57 if axe else .74
+    var opacity=.66 if axe else .70
     var colors=trail.stroke.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-    assert(trail.samples.size()<=6 and is_equal_approx(trail.material.albedo_color.a,.70))
+    assert(trail.samples.size()<=6 and is_equal_approx(trail.material.albedo_color.a,opacity))
     for blade in trail.samples:
      var span=trail.stroke_span(blade)
-     assert(span[0].is_equal_approx(blade[0].lerp(blade[1],.74)) and span[2]==blade[1])
+     assert(span[0].is_equal_approx(blade[0].lerp(blade[1],inner)) and span[2]==blade[1])
      for i in vertices.size():
       if vertices[i]==span[0] or vertices[i]==span[2]:assert(colors[i].a==0)
     var critical=Trail.new();stage.add_child(critical);assert(critical.follow(actor,look.kind,true))
-    assert(is_equal_approx(critical.sword_edge_start,.62) and is_equal_approx(critical.material.albedo_color.a,.84))
+    assert(is_equal_approx(critical.edge_start,.43 if axe else .62))
+    assert(is_equal_approx(critical.material.albedo_color.a,.83 if axe else .84))
     critical.queue_free()
    else:assert(trail.stroke_span(trail.samples[-1])==trail.samples[-1])
    var count=trail.samples.size();trail.sample();assert(trail.samples.size()==count,"A stationary weapon adds no redundant geometry")

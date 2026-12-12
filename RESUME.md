@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Watch the smaller axe stroke.** The amber trail follows the end of the swing and fades ahead of the recoil. Ordinary and critical swings use different widths. I checked the Crown scout’s counter and return to the Cinderford map. Four equipment and motion suites passed. [See the trail on the counter](build/review/fitted-axe-trail/along-the-edge.jpg).
+
 - **Look along Cinderford’s bridge rails.** The tactical crossings and combat deck share cut oak posts, grained handrails, and iron pins. I checked Lyra’s strike, the scout’s reply, and the return to the map. The Cinderford, terrain, batching, and architecture suites passed. [See the rails behind the exchange](build/review/cinderford-timberwork/upper-bridge-timber.jpg).
 
 - **See the Crown scout’s Company axe.** The head has a single curved cutting edge, a short rounded poll, and iron fittings around the haft. The tip keeps its original strike position. I played the scout’s counter through the return to the Cinderford map. Four equipment and motion suites passed, including 1,080 Corsair camera layouts. [See the scout draw back](build/review/company-axe/the-scouts-axe.jpg).
