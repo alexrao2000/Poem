@@ -79,6 +79,7 @@ func run():
   assert(app.game.turn==7 and app.game.result()=="victory" and app.screen=="result" and "6/6" in app.battle_objective_text())
  await verify_chain_release(app,viewport)
  await verify_defense(app,viewport)
+ await verify_second_watch(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d chapter layouts and 72 Debug status layouts, separate chapter and phase plates at 720 pixels, inset text and readable palette; exact objective descriptions, phase counters, attack contact ordering and both survival finishes"%layouts)
  quit()
@@ -174,6 +175,57 @@ func verify_defense(app,viewport: SubViewport):
  await app.end_turn()
  assert(app.game.turn==2 and app.game.result()=="victory" and app.screen=="result" and "1/1" in app.battle_objective_text())
  print("PASS: editor-authored Defend objective, JSON round trip, narrow layout, breach capture and save, reinforcement safety, protected holder, and timed relief")
+
+func verify_second_watch(app,viewport: SubViewport):
+ var draft=Draft.new()
+ app.campaign_draft=draft;app.campaign_editor_chapter=0
+ app.show_campaign_editor("title")
+ app.campaign_editor.open_library()
+ app.campaign_editor.find_child("EditorSecondWatchTemplate",true,false).pressed.emit()
+ await process_frame
+ assert(draft.data.title=="The Second Watch" and draft.playtest_readiness(0)==["",""])
+ var level=draft.data.chapters[0].level
+ var editor=app.campaign_editor
+ var length=editor.find_child("EditorHoldStandardLength",true,false)
+ assert(length.value==2)
+ length.value=3
+ assert(level.hold_enemy_phases==3)
+ var decoded=Draft.new()
+ assert(decoded.decode(draft.encode()).is_empty() and decoded.compile().content.chapters[0].hold_enemy_phases==3)
+ length.value=1;assert(not level.has("hold_enemy_phases"))
+ length.value=2
+ var invalid=level.duplicate(true);invalid.hold_enemy_phases=4
+ assert("two or three" in draft.map_structure_problem(invalid))
+ var game=Rules.new(draft.compile().content)
+ game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ assert(Rules.standard_defense_length(game.info())==2)
+ var standards=game.capture_tiles()
+ var north=game.at(Vector2i(5,4));var south=game.at(Vector2i(6,8))
+ assert(game.move_unit(north,standards[0]) and game.move_unit(south,standards[1]))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.standard_defense_count==1 and game.result().is_empty())
+ assert(game.rewind.opening.standard_defense_count==1)
+ assert(game.wait_unit(north) and game.rewind.use(game))
+ assert(game.standard_defense_count==1 and not game.at(standards[0]).acted)
+ app.game=game;app.make_map();app.show_battle()
+ viewport.size=Vector2i(720,640);await process_frame
+ assert(app.objective_text()=="Hold all 2 standards for 2 enemy phases")
+ assert(app.objective_label.text=="2/2 standards · 1/2 phases")
+ verify_header(app,viewport.size)
+ game.begin_enemy_phase()
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.standard_defense_count==1)
+ var bad_save=restored.save_data("battle")
+ bad_save.standard_defense_count=2
+ assert(not restored.valid_save(bad_save))
+ restored.at(standards[1]).hp=0
+ restored.next_player_turn()
+ assert(restored.standard_hold_turn==0 and restored.standard_defense_count==0 and restored.result().is_empty())
+ game.next_player_turn()
+ assert(game.standard_defense_count==2 and game.result()=="victory")
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.result()=="victory")
+ print("PASS: authored defense length, standing claims, count across resume and rewind, lost standard reset, two phases to victory and compact objective feedback")
 
 func verify_chain_release(app,viewport: SubViewport):
  for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:

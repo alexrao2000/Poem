@@ -56,6 +56,7 @@ var chapter: int = 0
 var turn: int = 1
 var phase: String = "player"
 var standard_hold_turn: int = 0
+var standard_defense_count: int = 0
 var raid_head_start: int=0
 var roster: Array = []
 var recruit_templates: Dictionary = {}
@@ -234,7 +235,7 @@ func new_campaign(permadeath_enabled=false):
 	chapter = 0
 	turn = 1
 	phase = "player"
-	standard_hold_turn = 0
+	clear_standard_defense()
 	raid_head_start=0
 	dispatch={}
 	civilian_tiles.clear();evacuated.clear();units.clear()
@@ -466,6 +467,17 @@ func defense_lost() -> bool:
 static func standard_hold_required(level: Dictionary) -> bool:
 	return level.objective=="seize" and level.get("hold_enemy_phase",false)
 
+static func standard_defense_length(level: Dictionary) -> int:
+	return int(level.get("hold_enemy_phases",1)) if standard_hold_required(level) else 0
+
+func all_standards_held() -> bool:
+	var tiles=capture_tiles()
+	return not tiles.is_empty() and tiles.all(ally_holds_standard)
+
+func clear_standard_defense():
+	standard_hold_turn=0
+	standard_defense_count=0
+
 func local_companies() -> Dictionary:
 	var result={}
 	if not trials.flags.local_companies:return result
@@ -642,7 +654,7 @@ func start_battle():
 	enemy_waves.clear()
 	turn = 1
 	phase = "player"
-	standard_hold_turn = 0
+	clear_standard_defense()
 	raid_head_start=int(trials.enemy_modifiers(chapter).raid_phases)
 	var spots=deployment_tiles()
 	var placement=deployment_slots()
@@ -1168,7 +1180,8 @@ func begin_enemy_phase() -> Dictionary:
 	DeathDoor.end_player_phase(self)
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
-		standard_hold_turn=turn if not dispatch_is_objective() and capture_tiles().all(ally_holds_standard) else 0
+		if all_standards_held():standard_hold_turn=turn
+		else:clear_standard_defense()
 	for rider in units:rider.erase("canto_steps")
 	var guards=living(Watch.TEAM)
 	if guards.is_empty():begin_hostile_phase()
@@ -1584,8 +1597,10 @@ func result() -> String:
 			if Fog.relay_ready(self):return "victory"
 			if defense_clock_complete():return "victory"
 		"seize":
+			var required=standard_defense_length(info())
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
-			if (defended or not standard_hold_required(info())) and capture_tiles().all(ally_holds_standard):
+			if required>1:defended=defended and standard_defense_count>=required
+			if (defended or required==0) and all_standards_held():
 				return "victory"
 	return ""
 
@@ -1646,7 +1661,7 @@ func advance_chapter():
 	forward_deployment=false
 	forward_approach_token=""
 	raid_head_start=0
-	standard_hold_turn=0
+	clear_standard_defense()
 	enemy_waves.clear()
 	if chapter>=content.chapters.size():
 		completed=true
@@ -1669,8 +1684,11 @@ func next_player_turn() -> Array:
 	var civilian_updates=Civilians.advance(self) if after_enemy else []
 	last_venom=Conditions.tick_venom(self,"enemy") if phase=="enemy" else {}
 	last_surge=Flood.apply(self)
-	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
-		standard_hold_turn=0
+	if standard_hold_turn>0:
+		if not all_standards_held():clear_standard_defense()
+		elif after_enemy and standard_hold_turn==turn:
+			var required=standard_defense_length(info())
+			if required>1:standard_defense_count=mini(standard_defense_count+1,required)
 	Readings.secure(self)
 	if phase=="enemy":Fog.record_enemy_contacts(self)
 	turn+=1
@@ -1839,6 +1857,7 @@ func layout_data() -> Array:
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
+	if info().has("hold_enemy_phases"):result.append({"hold_enemy_phases":standard_defense_length(info())})
 	var rain=info().get("rain",{})
 	if rain.get("shrouds_sight",false):result.append({"rain":rain})
 	var snow=info().get("snow",{})
@@ -1895,6 +1914,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not ink_deadlines.is_empty():saved.ink_deadlines=ink_deadlines.duplicate()
 	if stage=="battle" and not bank_light_deadlines.is_empty():saved.bank_light_deadlines=bank_light_deadlines.duplicate()
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
+	if stage=="battle" and standard_defense_count>0:saved.standard_defense_count=standard_defense_count
 	if stage=="battle" and raid_head_start>0:saved.raid_head_start=raid_head_start
 	if stage=="battle" and include_rewind:
 		rewind.protect(self)
@@ -2174,6 +2194,11 @@ func valid_current_save(data) -> bool:
 		if data.stage!="battle" or not standard_hold_required(content.chapters[int(data.chapter)]) or hold_turn<1:
 			return false
 		if not trials.integer(data.standard_hold_turn,hold_turn,hold_turn):return false
+	if data.has("standard_defense_count"):
+		var required=standard_defense_length(content.chapters[int(data.chapter)])
+		if required<=1 or not data.has("standard_hold_turn"):return false
+		var maximum=mini(required if data.phase=="player" else required-1,int(data.turn)-1)
+		if not trials.integer(data.standard_defense_count,1,maximum):return false
 	if not supports.valid_state(data.get("supports",{})) or not supports.valid_state(data.get("battle_supports",{})):return false
 	if data.roster.size()<content.roster.size() or data.roster.size()>recruit_templates.size():return false
 	if not data.get("story_seen",[]) is Array:return false
@@ -2488,6 +2513,7 @@ func restore_save(data) -> String:
 		var report=reports[id]
 		scouting_reports[id]=[int(report[0]),int(report[1]),int(report[2])]+report.slice(3)
 	standard_hold_turn=int(data.get("standard_hold_turn",0))
+	standard_defense_count=int(data.get("standard_defense_count",0))
 	raid_head_start=int(data.get("raid_head_start",0))
 	# Older authored camps let the player select six allies on smaller maps.
 	if deployed.size()>int(info().deployment):
@@ -2508,12 +2534,12 @@ func restore_save(data) -> String:
 	if not evacuated.is_empty():units=units.filter(func(unit):return not unit.has("escaped_via"))
 	if continue_chronicle:
 		evacuated.clear();completed=false
-		units.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";turn=1
+		units.clear();enemy_waves.clear();dispatch={};clear_standard_defense();phase="player";turn=1
 		advance_chapter()
 		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
-		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();enemy_contacts.clear();field_decoy=Decoy.EMPTY;scouting_reports.clear();scouted_ground.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
+		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();enemy_contacts.clear();field_decoy=Decoy.EMPTY;scouting_reports.clear();scouted_ground.clear();dispatch={};clear_standard_defense();phase="player";return "camp"
 	if data.stage=="battle":
 		Riding.refresh_field(self)
 		if not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()

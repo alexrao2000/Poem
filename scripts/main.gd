@@ -2371,14 +2371,17 @@ func objective_text(chapter: Dictionary={}) -> String:
 		"rout":return "Defeat every enemy"
 		"seize":
 			var required=Rules.standard_tiles(chapter).size()
+			var defense=Rules.standard_defense_length(chapter)
 			var leader_seizes=game.commander_standard_active() if screen=="battle" and chapter==game.info() else game.commander_standard(chapter)
 			if leader_seizes:
 				var order="%s must hold the primary standard"%game.leader_name()
 				if required>1:order+=" · company holds all %d"%required
-				if Rules.standard_hold_required(chapter):order+=" through enemy phase"
+				if defense>1:order+=" for %d enemy phases"%defense
+				elif defense==1:order+=" through enemy phase"
 				return order
-			if Rules.standard_hold_required(chapter):
-				return "Hold the standard through an enemy phase" if required==1 else "Hold all %d standards through an enemy phase"%required
+			if defense>0:
+				var objective="Hold the standard" if required==1 else "Hold all %d standards"%required
+				return objective+(" through an enemy phase" if defense==1 else " for %d enemy phases"%defense)
 			if required>1:return "Hold all %d standards with standing allies"%required
 			return "Occupy the golden standard with any standing ally"
 		"survive":
@@ -2433,8 +2436,14 @@ func battle_objective_text(presentation_sight=null) -> String:
 			var local_count=points.filter(func(point):return game.standard_claim(point)=="local").size()
 			var aid=" · %d local"%local_count if local_count>0 else ""
 			if game.commander_standard_active() and not game.ally_holds_standard(game.objective_position()):aid+=" · %s to primary"%game.leader_name()
-			if Rules.standard_hold_required(game.info()):
-				var status="Defending" if game.phase=="enemy" and game.standard_hold_turn==game.turn and held==points.size() else "Hold through enemy phase"
+			var defense=Rules.standard_defense_length(game.info())
+			if defense>0:
+				var defending=game.phase=="enemy" and game.standard_hold_turn==game.turn and held==points.size()
+				if defense>1:
+					var status="%d/%d standards%s · %d/%d phases"%[held,points.size(),aid,game.standard_defense_count,defense]
+					if defending:status+=" · Defending"
+					return status
+				var status="Defending" if defending else "Hold through enemy phase"
 				return "%d/%d held%s · %s"%[held,points.size(),aid,status]
 			if points.size()>1:return "%d/%d standards held%s"%[held,points.size(),aid]
 			return objective_text()
@@ -4499,7 +4508,10 @@ func show_surrender(foe: Dictionary,ceasefire=false):
 		voice.name="SurrenderVoice";voice.add_theme_font_override("font",InterfaceSkin.reading_font())
 	list.add_child(InterfaceSkin.Divider.new())
 	if ceasefire:
-		label_in(list,"%s spends this action. %s leaves alive. Hold every standard through the next enemy phase to win."%[selected.name,foe.name],18)
+		var defense=Rules.standard_defense_length(game.info())
+		var remaining=maxi(1,defense-game.standard_defense_count)
+		var order="Hold every standard through the next enemy phase to win." if remaining==1 else "Hold every standard through %d more enemy phases to win."%remaining
+		label_in(list,"%s spends this action. %s leaves alive. %s"%[selected.name,foe.name,order],18)
 		InterfaceSkin.primary(button_in(list,"Accept the ceasefire",accept_surrender.bind(foe,game.Surrender.TRUCE))).name="AcceptCeasefire"
 	else:
 		label_in(list,"%s spends this action. The prisoner leaves alive."%selected.name,18)

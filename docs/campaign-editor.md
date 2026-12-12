@@ -206,7 +206,7 @@ For a seize battle, use Extra standard in Battle to add more objectives. Win by 
 
 In a commander battle, **Find commander [G]** jumps to a commander in sight and cycles through them when more than one is visible. The field chart marks the same positions. A commander hidden by fog keeps their position concealed until scouted.
 
-Turn on Hold standards through an enemy phase to require a defense after your allies capture the objectives. End the player phase with a standing ally on every standard. If a standard falls, retake it and defend again. Action saves keep the current defense if you leave during the enemy phase.
+On a seize map, turn on **Defend the Standards** and set **Enemy Phases to Hold** to one, two, or three. Have a standing ally on every standard at the start and end of each enemy phase. A phase that starts or ends with a standard unheld resets progress. Action saves keep the phase in progress and the number already completed. Choose **Open drafts → Copy The Second Watch → Play chapter** to defend the Cinderford landing and ford through two phases.
 
 Choose **Defend a position** under Objective to create a timed defense. Use the **Objective** brush to mark a passable tile and set the **Phase limit**. The company wins by keeping enemies off that tile for the required number of enemy phases or by defeating every enemy and its reinforcements. An enemy who takes the tile wins immediately. The tile can be left unoccupied, but pursuing enemies will move toward it. Enemy deployments and reinforcement markers belong on other tiles. During battle, choose **Inspect defense** or press **G** to find the position. To try a complete example, choose **Open drafts → Copy Riverwatch → Play chapter**.
 

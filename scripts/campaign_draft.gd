@@ -43,7 +43,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","snow","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","hold_enemy_phases","reveal_position","dispatch","field_setting","exits","flood","rain","snow","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -541,6 +541,32 @@ func load_riverwatch_template():
   "ivo":"Ivo turned the empty lamp shed into an aid post for the crews working the crossing."}
  for recruit in data.recruits:
   if endings.has(recruit.id):recruit.ending=endings[recruit.id]
+
+func load_second_watch_template():
+ load_riverwatch_template()
+ data.title="The Second Watch"
+ var chapter=data.chapters[0]
+ var level=chapter.level
+ level.merge({"title":"The Second Watch",
+  "intro":"Raise the ferrymen’s flags at the landing and the ford. Keep both up until the relief boats have passed.",
+  "outro":"The boats pass with the last light. At the ford, the ferrymen take the flags from the company’s tired hands.",
+  "tactical_brief":"Crossing patrols can reach either flag. Put a standing ally on each and hold for two enemy phases.",
+  "objective":"seize","objective_position":[6,4],"extra_standards":[[6,7]],
+  "hold_enemy_phase":true,"hold_enemy_phases":2,
+  "deployment_positions":[[5,4],[6,8],[5,5],[4,6]],
+  "enemies":[{"position":[12,4],"job":"Vanguard","ai":"guard","name":"Captain Fen"},
+   {"position":[10,4],"job":"Corsair","ai":"pursue","name":"Landing raider"},
+   {"position":[10,6],"job":"Ranger","ai":"guard","name":"Bank scout"},
+   {"position":[8,7],"job":"Knight","ai":"pursue","name":"Ford watch","arrive_on_defense":true},
+   {"position":[9,7],"job":"Vanguard","ai":"pursue","name":"Relief patrol","arrival_turn":2,"arrival_phase":"enemy"}]},true)
+ chapter.opening=[{"speaker":"ivo","text":"The boats will look for the landing flag at the first bend and the ford flag at the second."},
+  {"speaker":"lyra","text":"Oren, take the ford. If our flag goes down, the boats will wait for us to raise both again."}]
+ chapter.phase_scenes=[{"id":"the_ford_watch","turn":1,"phase":"enemy","on_defense":true,"lines":[
+  {"speaker":"sera","text":"That’s the mill bell. Someone’s on the lower crossing."},
+  {"speaker":"oren","text":"I see them. Keep the flag up at the landing."}]}]
+ chapter.closing=[{"speaker":"oren","text":"The last boat’s past the bend. The ferrymen are coming up to take our watch."}]
+ for recruit in data.recruits:
+  if recruit.id=="oren":recruit.ending="Oren handed the ford flag to a ferryman who had kept his lantern lit on the far bank."
 
 func load_valley_roads_trial():
  load_poem_template(true)
@@ -1156,6 +1182,8 @@ func map_structure_problem(level: Dictionary) -> String:
   if not dialogue_valid(talk.get("lines")):return "A battlefield conversation contains invalid dialogue."
   talk_ids[talk.id]=true;pairs[pair_id]=true
  if not level.get("hold_enemy_phase",false) is bool:return "Choose whether standards must be held through an enemy phase."
+ if level.has("hold_enemy_phases") and (not level.get("hold_enemy_phase",false) or not integer(level.hold_enemy_phases,2,3)):
+  return "Choose two or three enemy phases for an extended standard defense."
  if not level.get("fog_enabled",false) is bool:return "Choose whether this battlefield supports fog of war."
  if not level.get("force_dismount",false) is bool:return "Choose whether Riders must fight on foot here."
  var fog=Rules.Fog

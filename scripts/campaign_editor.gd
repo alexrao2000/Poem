@@ -186,12 +186,26 @@ func build_battle(panel: VBoxContainer):
  var parameters=GridContainer.new();parameters.columns=2
  parameters.add_theme_constant_override("h_separation",12);parameters.add_theme_constant_override("v_separation",8);panel.add_child(parameters)
  var hold=CheckButton.new();hold.name="EditorHoldStandard"
- hold.text="Hold standards through an enemy phase"
+ hold.text="Defend the Standards"
+ hold.tooltip_text="End the player phase with every standard occupied. A lost standard resets the defense."
  hold.button_pressed=layout.get("hold_enemy_phase",false)
  hold.visible=layout.objective=="seize"
+ var hold_length=spin(int(layout.get("hold_enemy_phases",1)),1,3,func(value):
+  if int(value)>1:layout.hold_enemy_phases=int(value)
+  else:layout.erase("hold_enemy_phases")
+  changed())
+ hold_length.name="EditorHoldStandardLength"
+ var defense_controls=HBoxContainer.new()
+ defense_controls.add_theme_constant_override("separation",12)
+ var defense_label=Label.new();defense_label.text="Enemy Phases to Hold"
+ defense_controls.add_child(defense_label);defense_controls.add_child(hold_length)
+ defense_controls.visible=hold.visible and hold.button_pressed
  hold.toggled.connect(func(enabled):
   if enabled:layout.hold_enemy_phase=true
-  else:layout.erase("hold_enemy_phase")
+  else:
+   layout.erase("hold_enemy_phase");layout.erase("hold_enemy_phases")
+   hold_length.set_value_no_signal(1)
+  defense_controls.visible=hold.visible and enabled
   changed())
  var limit=spin(int(layout.turn_limit),1,99,func(value):layout.turn_limit=value;changed())
  limit.name="EditorPhaseLimit"
@@ -204,6 +218,7 @@ func build_battle(panel: VBoxContainer):
  objective.item_selected.connect(func(index):
   var value=objective.get_item_metadata(index)
   layout.objective=value;hold.visible=value=="seize"
+  defense_controls.visible=hold.visible and hold.button_pressed
   limit.visible=value in ["survive","defend"];limit_label.visible=limit.visible
   grid.marks=draft.valley_marks(selected);refresh_linked_standards();show_brush_options();changed())
  var environment_controls=HBoxContainer.new();environment_controls.add_theme_constant_override("separation",8)
@@ -265,6 +280,7 @@ func build_battle(panel: VBoxContainer):
   reveal.tooltip_text="Watch the current chart become the battlefield and return to this draft."
  field_label(parameters,"Width",width);field_label(parameters,"Height",height)
  panel.add_child(hold)
+ panel.add_child(defense_controls)
  build_dispatch_controls(panel,layout)
  build_evacuation_controls(panel,layout)
  build_flood_controls(panel,layout)
@@ -4412,6 +4428,7 @@ func open_library():
  action(list,"Copy The Roads Between",open_template.bind(draft.load_roads_between_template)).name="EditorRoadsBetweenTemplate"
  action(list,"Copy Poem with the Valley battle",open_template.bind(draft.load_poem_template.bind(true))).name="EditorValleyTemplate"
  action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
+ action(list,"Copy The Second Watch",open_template.bind(draft.load_second_watch_template)).name="EditorSecondWatchTemplate"
  action(list,"Copy The Unwritten Road",open_template.bind(draft.load_storybook_template)).name="EditorStorybookTemplate"
  action(list,"Copy The Last Margin",open_template.bind(draft.load_last_margin_template)).name="EditorLastMarginTemplate"
  action(list,"Copy The Binder’s Folio",open_template.bind(draft.load_binders_folio_template)).name="EditorBindersFolioTemplate"
