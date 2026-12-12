@@ -5,6 +5,7 @@ extends Node
 
 const Actor=preload("res://scripts/fighter_actor.gd")
 const LooseInk=preload("res://scripts/storybook_defeat.gd")
+const ContactShadow=preload("res://scripts/arena_contact_shadow.gd")
 const DURATION=.32
 const INK_DURATION=.68
 const MAP_VISIBILITY=.68
@@ -49,6 +50,8 @@ func own(source: Material) -> Material:
  if source.next_pass!=null:copy.next_pass=own(source.next_pass)
  if copy is ShaderMaterial and copy.shader in SUPPORTED:
   copy.shader=fade_shader(copy.shader);shaders.append(copy)
+ elif copy is ShaderMaterial and copy.shader==ContactShadow.SURFACE:
+  shaders.append(copy)
  elif copy is BaseMaterial3D:
   standards[copy]=copy.albedo_color.a
   if copy.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED,BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR,BaseMaterial3D.TRANSPARENCY_ALPHA_HASH]:copy.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA

@@ -57,6 +57,7 @@ func run():
   effect.finish();assert(not defeated.visible and survivor.visible and not effect.motion.is_valid(),"Completion hides only the defeated actor and stops the tween")
   effect.finish();effect.queue_free();defeated.queue_free();survivor.queue_free();await process_frame
  verify_authored_surfaces(world)
+ verify_contact_shadows(world,painter,rules)
  world.queue_free();await process_frame
  print("PASS: %d roster fade samples, private complete material graphs, live face/cape bindings, survivor/cache isolation, imported surface slots and immediate cancellation"%count)
  quit()
@@ -84,3 +85,36 @@ func verify_authored_surfaces(world):
  assert(custom.material_override.shader==shader,"Unknown authored shaders retain their fall appearance")
  effect.finish();assert(not actor.visible,"All authored materials hide at the common endpoint")
  effect.queue_free();actor.queue_free()
+
+func verify_contact_shadows(world: Node3D,painter,rules):
+ var foot_unit=rules.recruit_templates.lyra.duplicate(true);foot_unit.team="player"
+ var horse_unit=rules.recruit_templates.bram.duplicate(true);horse_unit.team="player"
+ var fighter=painter.build(world,foot_unit,Vector3(4,.6,0));fighter.set_process(false)
+ var rider=painter.build(world,horse_unit,Vector3(7,.6,0));rider.set_process(false)
+ var first=Defeat.ContactShadow.new();first.configure(fighter,.6,false,"village")
+ var second=Defeat.ContactShadow.new();second.configure(rider,.6,true,"village")
+ var ground=first.mesh
+ var original=first.material_override
+ var untouched=second.material_override
+ var initial_coverage: Variant=untouched.get_shader_parameter("defeat_visibility")
+ assert(ground==second.mesh and original!=untouched)
+ assert(first.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+ assert(first.material_override.get_shader_parameter("body_shape").w<second.material_override.get_shader_parameter("body_shape").w)
+ fighter.position+=Vector3(.6,.4,1.2);fighter.rotation.y=PI*.7
+ first._process(0.0)
+ assert(first.global_position.is_equal_approx(Vector3(4.6,.618,1.2)))
+ assert(first.material_override.get_shader_parameter("foot_strength")<.05)
+ fighter.position.y=.6;fighter.pose("down",.03).custom_step(.05)
+ first._process(0.0)
+ var body=fighter.socket_position("recovery")
+ var body_offset=first.to_local(body)
+ var shader_footprint=first.material_override.get_shader_parameter("body_shape")
+ assert(Vector2(body_offset.x,body_offset.z).is_equal_approx(Vector2(shader_footprint.x,shader_footprint.y)))
+ var departure=Defeat.new();world.add_child(departure);departure.begin(fighter);departure.motion.pause()
+ departure.apply_visibility(.33)
+ assert(first.material_override!=original and first.material_override.shader==original.shader)
+ assert(is_equal_approx(first.material_override.get_shader_parameter("defeat_visibility"),.33))
+ assert(untouched.get_shader_parameter("defeat_visibility")==initial_coverage and rider.visible)
+ departure.finish()
+ assert(not first.is_visible_in_tree() and second.is_visible_in_tree())
+ print("PASS: foot and mounted arena contacts stay on the stage floor, and only the defeated fighter’s shadow fades")

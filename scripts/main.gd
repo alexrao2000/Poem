@@ -63,6 +63,7 @@ const CombatCamera=preload("res://scripts/combat_camera.gd")
 const CombatHUD=preload("res://scripts/combat_hud.gd")
 const CombatCaption=preload("res://scripts/combat_caption.gd")
 const CombatDefeat=preload("res://scripts/combat_defeat.gd")
+const ArenaContactShadow=preload("res://scripts/arena_contact_shadow.gd")
 const CombatSupportMotion=preload("res://scripts/combat_support_motion.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const CombatTransition=preload("res://scripts/combat_transition.gd")
@@ -5545,9 +5546,14 @@ func release_prepared_fighters(prepared: Dictionary):
 func place_combat_fighter(unit: Dictionary,position: Vector3,prepared: Dictionary) -> Node3D:
 	var fighter=prepared.get(unit.id)
 	prepared.erase(unit.id)
-	if not is_instance_valid(fighter):return make_fighter(unit,position)
-	fighter.reparent(stage,false);fighter.position=position
+	if is_instance_valid(fighter):
+		fighter.reparent(stage,false);fighter.position=position
+	else:fighter=make_fighter(unit,position)
+	add_arena_contact_shadow(fighter,unit)
 	return fighter
+
+func add_arena_contact_shadow(fighter: Node3D,unit: Dictionary):
+	ArenaContactShadow.new().configure(fighter,stage.global_position.y,game.Riding.mounted(unit),stage.get_meta("environment","village"))
 
 func can_show_exchange(a: Dictionary,b: Dictionary) -> bool:
 	return preferences.show_cinematic(a.team) and a.team!=game.Watch.TEAM and b.team!=game.Watch.TEAM and not game.Paper.is_runner(a) and not game.Paper.is_runner(b) and not game.Press.part(a) and not game.Press.part(b)
@@ -5850,6 +5856,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var ready=defender.position+Vector3(-opening_direction*lane,0,0)
 			var entry=ready+Vector3(-opening_direction*1.16,0,.58)
 			who=make_fighter(unit,entry)
+			add_arena_contact_shadow(who,unit)
 			who.name="SupportStriker";who.rotation.y=actor.rotation.y
 			if who.has_method("face_opponent"):who.face_opponent(whom)
 			bind_combat_steps(who,unit,contact_terrain,arena_context.environment)
@@ -5980,6 +5987,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				guard_entry=whom.position+Vector3(-front*.76,0,1.68 if shot_mounted else 1.38)
 				var landing=whom.position+Vector3(front*(1.30 if shot_mounted else 1.07),0,.52)
 				interception=make_fighter(guard,guard_entry)
+				add_arena_contact_shadow(interception,guard)
 				interception.name="InterposeGuard" if event.has("interpose_cost") else "PartnerGuard"
 				interception.rotation.y=whom.rotation.y
 				interception.face_opponent(who)
