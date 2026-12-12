@@ -1126,6 +1126,8 @@ With **Escort civilians** on, a public record secured before the final phase giv
 
 Finish an action at the tail brake at Pale Weir to unlock **Lockkeepers’ landing** at Scribe’s Close. In **Positions**, choose the landing to put slots five and six between the ferry channels. They can cover Nessa by the annex or head across the second bridge toward the compositor’s spare type. The Ferry warrant runner still arrives on its usual schedule. Try **Two dry coats at the ferry** in Debug, with Sable and Bram assigned to the landing slots.
 
+With **Battlefield conversations** on, have Ari and Bram talk beside the old tow ring at (7, 10) at Pale Weir. The keeper replies at Scribe’s Close. Choose **Binders’ lane** in **Positions** to put slots five and six at (25, 11) and (25, 12), beyond the east channel and near the compositor’s yard. Keep the other four near the writing room. Try **At the old tow ring** for the conversation or **The roof with the lead patch** to compare both forward approaches in Debug.
+
 In the campaign editor, choose a defense chapter, add a tile scene, and select **Count toward a public reading victory**. Name the place, choose its landmark, write the exchange and mark a reachable square. Every lectern in that chapter counts toward the same victory. Later dialogue can depend on **Secured every public reading**.
 
 ### Reedwing riders

@@ -3,6 +3,7 @@ extends RefCounted
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
 const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const LOCKKEEPERS_COMPANY=["lyra","oren","sera","recruit_meret","recruit_sable","bram"]
+const TOW_RING_COMPANY={"lyra":Vector2i(3,3),"ari":Vector2i(7,10),"bram":Vector2i(7,9),"ivo":Vector2i(6,10)}
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
@@ -249,6 +250,7 @@ const SETUPS=[
  {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
  {"id":"scribe_lockkeepers_landing","title":"Two dry coats at the ferry","chapter":21,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","supply_raids","hard_campaign","tactical_rewind"],"rules":"The tail brake at Pale Weir is pinned. The keeper has room to land two fighters between the ferry channels. Sable and Bram are in slots five and six.","steps":"Open Positions and choose Lockkeepers’ landing. Apply and deploy. Cover Nessa’s crossing to the north or ride toward the compositor’s yard before the Ledger foragers take the spare type."},
+ {"id":"scribe_binders_lane","title":"The roof with the lead patch","chapter":21,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","supply_raids","tactical_rewind"],"rules":"Ari and Bram mapped the old pack road, and the tail brake is pinned. Two forward approaches are ready.","steps":"Open Positions. Compare Lockkeepers’ landing between the channels with Binders’ lane beyond the east bank. The last two allies take the selected approach. Deploy and read the keeper’s reply."},
  {"id":"scribe_annex_skiff","title":"The skiff before the bell","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","tactical_rewind"],"rules":"Three enemy phases remain. Bram is at the annex skiff. Nessa is one square south, and the warrant runner is on the far bank.","steps":"Select Bram and choose Ferry with Nessa. Guard her last three steps to the annex. If she gets there, the Outlying levy patrol arrives two phases later at Mill Gate."},
  {"id":"scribe_escort_hold","title":"Stay for the last ferry","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Tem has reached the kitchen stile. The other readings are filed, Lyra holds the writing room, and Nessa is two steps from shelter with Bram beside her.","steps":"Have Tem wait at the stile and end the phase. Choose Hold for the escort, then keep Bram by Nessa for another enemy phase. Compare with Finish the defense. March to Mill Gate to see whether Nessa opened the southern plank."},
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
@@ -265,6 +267,7 @@ const SETUPS=[
  {"id":"pale_shutter_alarm","title":"An open shutter","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign","tactical_rewind"],"rules":"The Middle lock lamp shows the sluice mage, but the Ward recognizes the signal. The Stone road escort assembles early if the shutter opens.","steps":"Have Lyra wait on the Middle lock lamp. End the phase to see the escort muster near Sable. Replay and leave the shutter closed to keep the regular arrival on enemy phase three."},
  {"id":"pale_lower_patrol","title":"The surveyor makes his rounds","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","scouting_reports","tactical_rewind"],"rules":"Sera can see the Lower lock surveyor from the towpath. His rounds take him out of sight. Bram can reach the stone road by the bridge to the north.","steps":"End the phase and check the empty bank. Scout east along the northern bridge or stay on the towpath and wait for the surveyor to return. Phase Recall restores the current phase’s opening position."},
  {"id":"pale_infirmarian","title":"A book by the gauge","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","field_talks","tactical_rewind"],"rules":"Meret has found Linnet tending the Ward’s wounded on the lower towpath.","steps":"Select Meret beside Linnet and choose Talk. Linnet takes their place in the company and can heal on the next player phase. Use Phase Recall to restore the opening position."},
+ {"id":"pale_tow_ring","title":"At the old tow ring","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Ari and Bram are beside the old tow ring. Bram remembers a pack road that stays above the ferry channel.","steps":"Select Ari and talk to Bram. The sketch opens Binders’ lane at Scribe’s Close. Recall the phase to compare, or use The roof with the lead patch in Debug to try the approach directly."},
  {"id":"pale_hold_line","title":"Shields at the winch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hold_the_line","canto","tactical_rewind"],"rules":"The Winch guard covers the eastern bank. Bram can reach the line and fight, but he cannot spend unused movement on a mounted retreat after stopping there. Sable can hold the line for the company.","steps":"Select Bram and inspect one of the bracketed squares. Move north to (11, 6) and attack the guard east of him. Tarin can cast from two squares west of the guard."},
  {"id":"pale_shield_escort","title":"A shield beside the sluice","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_guard_pairs","tactical_rewind"],"rules":"The Winch guard shares the Sluice spark’s square and blocks the first landed hit.","steps":"Have Sera shoot two squares east to spend the ready guard. Send Lyra or Tarin after the mage. Phase Recall restores the ready guard."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
@@ -821,11 +824,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   var token=game.Outcomes.token(setup.chapter-1,"lockhouse_book")
   if level.place!="The Bent Mile" or level.deployment!=6 or game.forward_approach(level,[token]).is_empty():return false
   if not CARTERS_COMPANY.all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
- if id=="scribe_lockkeepers_landing":
+ if id in ["scribe_lockkeepers_landing","scribe_binders_lane"]:
   var level=game.content.chapters[setup.chapter]
   var token=game.Outcomes.token(setup.chapter-2,"tail_brake")
   if level.get("field_setting","")!="scribe_close" or level.deployment!=6 or game.forward_approach(level,[token],token).is_empty():return false
+  if id=="scribe_binders_lane":
+   var tow_ring=game.Outcomes.token(setup.chapter-2,"@ally_talk_lead_patch")
+   if game.forward_approach(level,[tow_ring],tow_ring).is_empty():return false
   if not LOCKKEEPERS_COMPANY.all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
+ if id=="pale_tow_ring":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Pale Weir" or level.deployment<TOW_RING_COMPANY.size():return false
+  if not TOW_RING_COMPANY.keys().all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("ally_talks",[]).any(func(talk):return talk.id=="lead_patch" and game.Winch.point(talk.get("rendezvous",{}).get("position",[-1,-1]))==TOW_RING_COMPANY.ari):return false
  if id in ["bent_east_warrants","bent_retry_raids","bent_slip_through"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
@@ -1404,9 +1415,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id in CARTERS_COMPANY and member.level<12:
     game.award_xp(member,100*(12-int(member.level))-int(member.xp))
   return game.set_formation_order(game.deployed)
- if id=="scribe_lockkeepers_landing":
+ if id in ["scribe_lockkeepers_landing","scribe_binders_lane"]:
   game.deployed.assign(LOCKKEEPERS_COMPANY)
   game.story_seen.append(game.Outcomes.token(game.chapter-2,"tail_brake"))
+  if id=="scribe_binders_lane":game.story_seen.append(game.Outcomes.token(game.chapter-2,"@ally_talk_lead_patch"))
   for member in game.available():
    if member.id in LOCKKEEPERS_COMPANY and member.level<17:
     game.award_xp(member,100*(17-int(member.level))-int(member.xp))
@@ -1687,6 +1699,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not game.promote(ranger,"sharpshooter") or not game.equip(ranger,"longbow"):return false
  if id=="beacon_contested_signal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"))
  if id in ["pale_settling_basin","pale_counterdeck"]:game.deployed=["lyra","bram","sera","recruit_sable"]
+ if id=="pale_tow_ring":game.deployed.assign(TOW_RING_COMPANY.keys())
  if id=="pale_gauge_keeper":
   game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-2,game.Outcomes.DISPATCH))
@@ -2911,6 +2924,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="beacon_signal_relay":
    for site in game.Fog.relay_sites(game.info()):
     if site.id in ["charcoal_lamp","widows_wick"]:game.story_seen.append(game.site_scene_token(site))
+ elif id=="pale_tow_ring":
+  for member in game.living("player"):game.FieldAssists.place(game,member,TOW_RING_COMPANY[member.id])
+  game.rewind.begin_phase(game)
  elif id in ["pale_settling_basin","pale_counterdeck"]:
   var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(9,15) if id=="pale_counterdeck" else Vector2i(6,13)}
   for unit in game.living("player"):

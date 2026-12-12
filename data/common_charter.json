@@ -1452,6 +1452,15 @@
         "presentation": "battlefield",
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
+        "ally_talks": [
+          {"id": "lead_patch", "members": ["ari", "bram"], "rendezvous": {"name": "The old tow ring", "position": [7, 10]}, "lines": [
+            {"speaker": "ari", "expression": "concerned", "text": "The Ward drew the road and the towpath meeting at its warrant post. The water has taken out half the marks on this side."},
+            {"speaker": "bram", "text": "Feel for that ring in the stone. My mare used to pull the binders’ punts from here. At the next ring the towpath goes down, but the old pack road keeps climbing."},
+            {"speaker": "ari", "text": "Where will we be when it comes out?"},
+            {"speaker": "bram", "text": "Above the ferry at Scribe’s Close. There’s a lead patch on the keeper’s roof. She lets the binders in before the ferry bell, two at a time."},
+            {"speaker": "ari", "expression": "resolute", "text": "I’ll put the two rings and the roof on a slip for the relay. Ask her to leave room for two more before the bell."}
+          ]}
+        ],
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
         "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place. With Battlefield conversations on, send Meret to speak with the infirmarian on the lower towpath.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
@@ -2030,6 +2039,13 @@
           "lines": [
             {"speaker": "narrator", "text": "The keeper from Pale Weir ties her punt below the ferry steps. She has two dry coats rolled inside it. While the brake holds, she can put two of the company ashore on the strip between the channels."},
             {"speaker": "lyra", "text": "Ask Nessa which side she needs us on. Keep the rest of us at the writing room."}
+          ]
+        },
+        {"at": "opening", "chapter": "pale_weir", "event": "@ally_talk_lead_patch", "seen": true,
+          "approach": {"name": "Binders’ lane", "positions": [[25, 11], [25, 12]]},
+          "lines": [
+            {"speaker": "narrator", "text": "A runner lays Ari and Bram’s sketch on the reading table. The keeper added the upper gate in soft pencil. She can let two of the company up the pack road before the ferry bell."},
+            {"speaker": "lyra", "text": "They’ll come out beyond the second channel. Take the lane if we need hands at the compositor’s yard. The rest of us have to hold this table."}
           ]
         },
         {"at": "opening", "chapter": "pale_weir", "event": "@talk_recruit_linnet", "seen": true, "lines": [

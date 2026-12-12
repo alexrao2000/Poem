@@ -64,6 +64,9 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	previous_draft.data.chapters[previous_draft.index_for("pale_weir")].level.erase("ally_talks")
+	var previous_witness=previous_draft.data.chapters[previous_draft.index_for("witness")]
+	previous_witness.outcomes=previous_witness.outcomes.filter(func(beat):return beat.event!="@ally_talk_lead_patch")
 	assert(previous_draft.data.bonds.pop_back().id==LOW_PERCH and previous_draft.save_signature()==PRIOR_LOW_PERCH_SIGNATURE)
 	verify_low_perch(app,previous_draft.compile().content)
 	assert(previous_draft.data.bonds.pop_back().id==LANDING_ROLL and previous_draft.save_signature()==PRIOR_LANDING_ROLL_SIGNATURE)

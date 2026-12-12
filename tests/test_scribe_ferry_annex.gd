@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -71,7 +72,60 @@ func run():
  print("PASS: expanded Scribe’s Close, an independent seven-step ferry escort, guarded and detained outcomes on the next phase, saved testimony, and a matching annex on the map and in the arena")
  verify_compositor(draft,edition)
  verify_skiff(draft,edition)
+ await verify_binders_lane(draft)
  quit()
+
+func verify_binders_lane(draft):
+ var pale=draft.index_for("pale_weir")
+ var scribe=draft.index_for("witness")
+ var previous=Draft.new();assert(previous.decode(draft.encode()).is_empty())
+ previous.data.chapters[pale].level.erase("ally_talks")
+ var outcomes=previous.data.chapters[scribe].outcomes
+ outcomes.erase(outcomes.filter(func(beat):return beat.event=="@ally_talk_lead_patch")[0])
+ assert(previous.save_signature()=="881c0c108bc610750c89538c6b0ca466334697ecfaa753e467da7c19eacd9c2d")
+ var old=Rules.new(previous.compile().content)
+ old.chapter=pale;old.deployed=["lyra","ari","bram","ivo"];old.start_battle()
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ await Shutdown.dispose(app)
+ var game=Rules.new(edition.content)
+ assert(game.import_code(old.export_code("battle"))=="battle" and game.layout_signature()==old.layout_signature())
+ assert(JSON.parse_string(JSON.stringify(game.units))==JSON.parse_string(JSON.stringify(old.units)))
+ assert(game.story_seen==old.story_seen)
+
+ assert(Debug.start(game,"pale_tow_ring",game.DEFAULT_COMBAT_SEED))
+ var ring=Vector2i(7,10)
+ var ari=game.at(ring)
+ var bram=game.at(ring+Vector2i.UP)
+ var talks=game.Parley.ally_talks(game)
+ assert(talks.size()==1 and talks[0].scene.id=="lead_patch" and game.Parley.can_speak(game,talks[0],ari))
+ assert(game.Parley.visible_rendezvous(game,talks)[0].name=="The old tow ring")
+ game.FieldAssists.place(game,ari,Vector2i(6,9))
+ assert(game.Parley.speak(game,ari,"lead_patch").is_empty() and not ari.acted)
+ game.FieldAssists.place(game,ari,ring)
+ var scene=game.Parley.speak(game,ari,"lead_patch")
+ var token=game.Outcomes.token(pale,"@ally_talk_lead_patch")
+ assert(scene.size()==5 and "lead patch" in scene[3].text and token in game.story_seen and ari.acted and not bram.acted)
+ var saved=Rules.new(edition.content)
+ assert(saved.import_code(game.export_code("battle"))=="battle" and token in saved.story_seen)
+ assert(game.rewind.use(game) and token not in game.story_seen and not game.at(ring).acted)
+ assert(not game.Parley.speak(game,game.at(ring),"lead_patch").is_empty())
+
+ var level=edition.content.chapters[scribe]
+ var brake=game.Outcomes.token(pale,"tail_brake")
+ assert(game.forward_approaches(level,[]).is_empty())
+ assert(game.forward_approaches(level,[brake]).map(func(route):return route.name)==["Lockkeepers’ landing"])
+ assert(game.forward_approaches(level,[brake,token]).map(func(route):return route.name)==["Lockkeepers’ landing","Binders’ lane"])
+ assert(game.Outcomes.lines(edition.story,scribe,"opening",game.story_seen).any(func(line):return "upper gate in soft pencil" in line.text))
+ assert(not game.Outcomes.lines(edition.story,scribe,"opening",[]).any(func(line):return "upper gate in soft pencil" in line.text))
+ assert(Debug.start(saved,"scribe_binders_lane",game.DEFAULT_COMBAT_SEED) and token in saved.story_seen)
+ saved.forward_deployment=true;saved.forward_approach_token=token
+ saved.start_battle()
+ assert(saved.at(Vector2i(25,11)).id=="recruit_sable" and saved.at(Vector2i(25,12)).id=="bram")
+ assert(saved.at(Vector2i(6,2)).id=="lyra" and saved.at(Vector2i(5,3)).id=="oren")
+ assert(game.import_code(saved.export_code("battle"))=="battle" and game.deployment_approach().token==token)
+ print("PASS: the old Pale Weir battle transfers, Ari and Bram’s meeting commits only from the tow ring, and their road deploys exactly two allies beside the compositor’s yard")
 
 func verify_skiff(draft,edition: Dictionary):
  var copy=Draft.new()
