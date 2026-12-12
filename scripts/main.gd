@@ -3009,9 +3009,15 @@ func update_side(presentation_sight=null):
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
 			for enemy in game.Fog.enemies(game):
 				for what in game.Treasure.commands(game,selected,enemy):
-					var order="Steal "+what+" from "+enemy.name
+					var spare=game.GearDrops.item_for(game,enemy) if what=="baggage" else {}
+					var order="Take "+spare.name if not spare.is_empty() else "Steal "+what+" from "+enemy.name
 					var theft=button_in(side,order,func():steal_field_item(enemy,what),busy)
 					theft.clip_text=true;theft.tooltip_text=order
+					if not spare.is_empty():
+						theft.name="TakeBaggage_"+enemy.id
+						theft.icon=WeaponIcons.get_item_icon(spare.id,spare.kind)
+						theft.add_theme_constant_override("icon_max_width",22)
+						theft.tooltip_text="Take the %s from %s. It goes into %s’s pack and spends their action."%[spare.name,enemy.name,selected.name]
 				if game.Surrender.can_accept(game,selected,enemy):
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Surrender.can_truce(game,selected,enemy):
@@ -4551,8 +4557,11 @@ func show_reserve_reports():
 
 func steal_field_item(foe: Dictionary,what: String):
 	if busy or selected==null or not action_save_ready():return
+	var spare=game.GearDrops.item_for(game,foe) if what=="baggage" else {}
+	var notice="Recovered "+what+" from "+foe.name+"."
+	if not spare.is_empty():notice=spare.name+" goes into "+selected.name+"’s pack."
 	if game.Treasure.steal(game,selected,foe,what) and checkpoint_action("steal"):
-		play_sfx("select");finish_action();show_notice("Recovered "+what+" from "+foe.name+".")
+		play_sfx("select");finish_action();show_notice(notice)
 
 func open_field_chest(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return

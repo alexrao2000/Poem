@@ -188,7 +188,7 @@ func _init(campaign: Dictionary={}):
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
 			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
-		if GearDrops.has_carriers(level):story_limit+=1
+		if GearDrops.has_carriers(level):story_limit+=2
 		if level.get("track_commander_fate",false):story_limit+=1
 		if level.has("commander_withdrawal"):story_limit+=1
 		if level.has("exits"):story_limit+=1
@@ -604,6 +604,7 @@ func start_battle():
 	story_seen.erase(Withdrawal.token(chapter))
 	Ferries.reset(self)
 	story_seen.erase(GearDrops.token(chapter))
+	story_seen.erase(GearDrops.theft_token(chapter))
 	rewind.reset()
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
@@ -2440,6 +2441,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("last_ward_spent") and (not in_battle or not Skills.eligible(unit,"last_ward") or not unit.last_ward_spent is bool or not unit.last_ward_spent):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
+	if unit.has(GearDrops.TAKEN) and (not in_battle or unit.get("team")!="enemy" or not unit[GearDrops.TAKEN] is bool or not unit[GearDrops.TAKEN]):return false
 	if unit.has("guard_marks") and (not in_battle or unit.get("team") not in ["player","enemy"] or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false
 	if not Conditions.valid(unit,in_battle,STAT_CAPS.max_hp) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false

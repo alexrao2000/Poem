@@ -49,11 +49,14 @@ static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
  if foe.team!="enemy" or foe.hp<=0 or game.distance(actor,foe)!=1 or game.attack_speed(actor)<=game.attack_speed(foe):return result
  if not held_keys(game,foe).is_empty():result.append("key")
  if foe.get("held_tonics",0)>0 and actor.get("potions",0)<2:result.append("tonic")
+ if not game.GearDrops.stealable(game,actor,foe).is_empty():result.append("baggage")
  return result
 
 static func steal(game,actor: Dictionary,foe: Dictionary,what: String) -> bool:
  if actor not in game.units or foe not in game.units or what not in commands(game,actor,foe):return false
  if what=="key":award_keys(game,held_keys(game,foe))
+ elif what=="baggage":
+  if not game.GearDrops.take(game,actor,foe):return false
  else:foe.held_tonics-=1;actor.potions=actor.get("potions",0)+1
  actor.acted=true;game.supports.earn(game,actor)
  return true

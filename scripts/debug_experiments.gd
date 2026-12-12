@@ -198,6 +198,7 @@ const SETUPS=[
  {"id":"lowwater_allied_reserve","title":"Sable’s boat","chapter":13,"permadeath":true,"action_saves":true,"death_door":true,"flags":["ally_reserves","tactical_rewind"],"rules":"Sable waits downriver. Oren stands at the ferry painter, with the landing one tile to the east.","steps":"Have Oren wait to cut the ferry painter. Once the boat is free, end the phase. Keep the marked landing clear for Sable."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"lowwater_enemy_gear","title":"The hook from the flood","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","enemy_gear","staff_arts","tactical_rewind"],"rules":"Lyra holds the landing for the final phase. The wounded Dike raider has a Tether staff packed in his baggage. Sable is one tile away.","steps":"Inspect the raider or forecast Sable’s attack. Defeat him and hold the landing. Take the staff from the convoy at Needle Weir and give it to a Warden."},
+ {"id":"lowwater_steal_baggage","title":"The raider’s spare","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","enemy_gear","treasure","baggage_theft","staff_arts","tactical_rewind"],"rules":"Nell is beside the Dike raider. His baggage holds a Tether staff. Ivo can move next to her and take it in trade.","steps":"Select Nell and choose Take Tether staff. Move Ivo next to Nell to trade for it, or hold the landing and trade at the next council. Phase Recall returns the spare to the raider."},
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
@@ -786,12 +787,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lowwater Camp" or level.deployment<4:return false
   if not level.get("ally_reserves",[]).any(func(order):return order.recruit=="recruit_sable" and order.get("signal","")=="ferry_painter"):return false
- if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:
+ if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear","lowwater_steal_baggage"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lowwater Camp" or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="west_bank_roll"):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
-  if id=="lowwater_enemy_gear" and not level.enemies.any(func(foe):return foe.name=="Dike raider" and foe.get("packed_gear","")=="tether_staff"):return false
+  if id in ["lowwater_enemy_gear","lowwater_steal_baggage"] and not level.enemies.any(func(foe):return foe.name=="Dike raider" and foe.get("packed_gear","")=="tether_staff"):return false
+  if id=="lowwater_steal_baggage" and game.recruit_templates.get("nell",{}).get("job","")!="Duelist":return false
   if id=="lowwater_pump_yard":
    if level.map.size()!=22 or level.map[0].length()!=34:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="pump_yard_cache" and site.has("supply_post") and game.Winch.point(site.position)==Vector2i(19,18)):return false
@@ -1549,6 +1551,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id in game.deployed and member.level<11:game.award_xp(member,100*(11-int(member.level))-int(member.xp))
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id=="lowwater_steal_baggage":game.deployed=["lyra","oren","ivo","nell"]
  if id=="lowwater_allied_reserve":game.deployed=["lyra","oren","ivo","sera"]
  if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
@@ -2509,11 +2512,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
- elif id=="lowwater_enemy_gear":
-  var placements={"lyra":Vector2i(5,4),"oren":Vector2i(6,4),"ivo":Vector2i(11,7),"recruit_sable":Vector2i(12,9)}
+ elif id in ["lowwater_enemy_gear","lowwater_steal_baggage"]:
+  var placements={"lyra":Vector2i(5,4),"oren":Vector2i(6,4),"ivo":Vector2i(11,7),"recruit_sable":Vector2i(12,9),"nell":Vector2i(12,9)}
   for wave in game.enemy_waves:
    if wave.unit.name=="Dike raider":
-    var raider=wave.unit;raider.hp=1;game.units.append(raider)
+    var raider=wave.unit
+    if id=="lowwater_enemy_gear":raider.hp=1
+    game.units.append(raider)
     break
   game.enemy_waves.clear()
   for unit in game.units:

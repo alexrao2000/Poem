@@ -86,6 +86,7 @@ func run():
  var village=Node3D.new();root.add_child(village);scenery.landscape(village,source)
  assert(village.has_node("CinderfordStream") and village.has_node("CinderfordMill") and not village.has_node("LowwaterAidShelter"))
  village.free();await verify_gear_drops(app,draft,canon)
+ await verify_stolen_baggage(app,draft,canon)
  await Shutdown.dispose(app)
  print("PASS: Lowwater’s wide reaches, evacuation station, close-up bridge and bank scenes, story painting and supply consequence use the new preset; the campaign draft and old Lowwater battle both reopen")
  quit()
@@ -135,3 +136,59 @@ func verify_gear_drops(app,draft,canon: Dictionary):
  assert(not Draft.new().decode(draft.encode()).is_empty())
  edited.packed_gear="tether_staff"
  print("PASS: Lowwater marks and forecasts the recovered staff, preserves it in a suspended victory, recalls the defeat, and issues exactly one early staff from the convoy")
+
+func verify_stolen_baggage(app,draft,canon: Dictionary):
+ var debug=preload("res://scripts/debug_experiments.gd")
+ var game=Rules.new(canon.content)
+ assert(debug.start(game,"lowwater_steal_baggage",Rules.DEFAULT_COMBAT_SEED))
+ var raider_tile=Vector2i(13,9)
+ var nell_tile=Vector2i(12,9)
+ var raider=game.at(raider_tile);var nell=game.at(nell_tile)
+ var health=raider.hp;var wielded=raider.item
+ assert(game.Treasure.commands(game,nell,raider)==["baggage"])
+ game.trials.flags.baggage_theft=false
+ assert(not game.Treasure.steal(game,nell,raider,"baggage"))
+ game.trials.flags.baggage_theft=true
+ var speed=nell.speed
+ nell.speed=0
+ assert(not game.Treasure.steal(game,nell,raider,"baggage"))
+ nell.speed=speed
+ for carried in [["tether_staff"],["tempered_sword","longbow","war_hammer"]]:
+  nell.pack=carried
+  assert(not game.Treasure.steal(game,nell,raider,"baggage"))
+ nell.erase("pack")
+
+ app.game=game;app.story=canon.story;app.make_map();app.show_battle()
+ app.click_tile(nell_tile)
+ var take=app.side.find_child("TakeBaggage_"+raider.id,true,false)
+ assert(take.text=="Take Tether staff" and take.icon!=null)
+ take.pressed.emit()
+ await process_frame
+ assert(nell.acted and game.Supply.pack(game,nell)==["tether_staff"])
+ assert(raider.hp==health and raider.item==wielded and game.GearDrops.item_for(game,raider).is_empty())
+ assert(app.unit_nodes[raider.id].get_node_or_null("PackedGearIcon")==null)
+ var resumed=Rules.new(canon.content)
+ assert(resumed.load_game(app.save_path)=="battle" and resumed.Supply.pack(resumed,resumed.at(nell_tile))==["tether_staff"])
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.GearDrops.item_for(resumed,resumed.at(raider_tile)).is_empty())
+ assert(game.rewind.use(game) and game.Supply.pack(game,game.at(nell_tile)).is_empty())
+ assert(game.GearDrops.item_for(game,game.at(raider_tile)).id=="tether_staff")
+
+ var stolen=resumed.save_data("battle").duplicate(true)
+ resumed.at(raider_tile).hp=0
+ assert(resumed.GearDrops.field_rewards(resumed).is_empty())
+ var ivo=resumed.at(Vector2i(11,7))
+ assert(resumed.move_unit(ivo,Vector2i(12,8)))
+ assert(resumed.Supply.trade(resumed,ivo,resumed.at(nell_tile),"","tether_staff"))
+ assert(resumed.Supply.pack(resumed,ivo)==["tether_staff"])
+ resumed.begin_enemy_phase();resumed.next_player_turn()
+ assert(resumed.result()=="victory" and resumed.GearDrops.victory_token(resumed)==resumed.GearDrops.token(resumed.chapter))
+ assert(resumed.finish_chapter() and resumed.convoy.get("stored",[]).is_empty())
+ assert(resumed.Supply.pack(resumed,resumed.roster.filter(func(unit):return unit.id=="ivo")[0])==["tether_staff"])
+ app.game=resumed
+ assert(app.chapter_dialogue(draft.index_for("needle"),"opening").any(func(line):return line.text.contains("worn clean through")))
+ assert(resumed.restore_save(stolen)=="battle")
+ resumed.start_battle()
+ var new_nell=resumed.living("player").filter(func(unit):return unit.id=="nell")[0]
+ assert(resumed.Supply.pack(resumed,new_nell).is_empty() and resumed.GearDrops.theft_token(resumed.chapter) not in resumed.story_seen)
+ print("PASS: theft checks speed and pack space, saves the spare once, supports immediate trading and recall, and carries the chapter consequence into Needle Weir.")

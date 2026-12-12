@@ -490,6 +490,8 @@ At Lowwater, cutting the ferry painter keeps the Dike raider away. Let the raide
 
 In the campaign editor, choose an enemy under **Encounters** and set **Recover on victory**. With the convoy and recovery rules on, any specialty item can serve as the reward. Use **Recovered enemy gear** as a condition in Story.
 
+Enable **Steal enemy baggage** alongside **Locks, keys and theft**, **Recover enemy gear**, and **Supply convoy and trading**. A faster adjacent Duelist or Corsair can spend an action to put the marked spare into an open pack slot. An ally can trade for it during the same phase. The spare comes from the baggage, so the carrier keeps their equipped weapon. Victory records the recovery for the chapter’s story. Try **The raider’s spare** in Debug to have Nell take the Tether staff and hand it to Ivo at Lowwater.
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
