@@ -27,6 +27,7 @@ const RuinedColumns=preload("res://scripts/ruined_columns.gd")
 const SanctuaryPlinth=preload("res://scripts/sanctuary_plinth.gd")
 const TrailLanterns=preload("res://scripts/trail_lanterns.gd")
 const GreywoodShelter=preload("res://scripts/greywood_shelter.gd")
+const GreywoodCrossing=preload("res://scripts/greywood_crossing.gd")
 const CinderfordMarket=preload("res://scripts/cinderford_market.gd")
 const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
 const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
@@ -1065,7 +1066,11 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if theme=="forest" and not tabletop:
   var lamp=GreywoodShelter.lamp_site(game.info())
   if not lamp.is_empty():
-   context.greywood_creek=tile=="=" or game.terrain(game.pos(a))=="="
+   var across=game.terrain(game.pos(a))=="="
+   context.greywood_creek=tile=="=" or across
+   if context.greywood_creek:
+    context.greywood_crossing={"attacker":across,"defender":tile=="=","flow":-1.0 if depth.y<0 else 1.0,
+     "feet":Vector2(-1.6,1.6)*screen_direction}
    var offset=Vector2(lamp.position[0],lamp.position[1])-midpoint
    if offset.length_squared()<19.0:
     var x=-4.1 if offset.dot(axis)<0.0 else 4.1
@@ -1692,6 +1697,7 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
+ if parent.has_meta("greywood_deck"):parent.remove_meta("greywood_deck")
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
   cylinders.clear();cylinder_environment=theme
@@ -1731,6 +1737,10 @@ func battle_landscape(parent,center,context={}):
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var greywood_creek=context.get("greywood_creek",false)
+ var creek_span=Vector2.ZERO
+ if greywood_creek:
+  var crossing=context.greywood_crossing
+  creek_span=GreywoodCrossing.layout(crossing,crossing.feet)
  var lowwater=theme=="village" and setting=="lowwater_camp"
  var mill=context.get("mill",{})
  var stretcher_crossing=mill.has("stretcher_x")
@@ -1760,7 +1770,7 @@ func battle_landscape(parent,center,context={}):
  elif mill_race and wooden_floor:
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif greywood_creek:
-  CinderfordStream.arena(self,parent,center-Vector3.UP*.06,ground_material(0,true),1,"forest")
+  GreywoodCrossing.build(self,parent,center,creek_span,context.greywood_crossing.flow)
  elif cinderford_bridge:
   CinderfordStream.bridge_arena(self,parent,center)
  elif road_canal or continuous_floor:
@@ -1819,7 +1829,7 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if split_pier:arena_split_piers(parent,center)
- elif wooden_floor:arena_deck(parent,center)
+ elif wooden_floor and not greywood_creek:arena_deck(parent,center)
  if context.get("pale_feeder_beam",false):
   for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
  if context.has("pale_gauge_x"):
@@ -1903,6 +1913,9 @@ func battle_landscape(parent,center,context={}):
    for i in range(28 if theme=="forest" or tile=="f" else 17):
     var site=Vector3(-20+(i*11)%41,base,tree_line-(i%4)*3)
     if absf(site.x-tollhouse.x)<4.7 and absf(site.z-tollhouse.z)<3.4:continue
+    if greywood_creek:
+     if not GreywoodCrossing.is_dry(creek_span,Vector2(site.x,site.z),1.27):continue
+     site.y=0.0
     sites.append([center+site,i*83,2.6+(i%3)*.25])
    arena_grove(parent,sites,theme)
  parent.set_meta("backdrop_count",backdrop.size())
@@ -1920,6 +1933,7 @@ func battle_landscape(parent,center,context={}):
   if road_canal:depth=minf(depth,ROAD_CANAL_FAR-1.8)
   if theme=="abbey":depth=minf(depth,-13.0)
   if theme=="mountain":depth=maxf(depth,-9.6)
+  if greywood_creek:lateral=GreywoodCrossing.bank_x(creek_span,Vector2(lateral,depth),1.9)
   if harbor_quayside and item.kind=="warehouse":
    depth=HARBOR_QUAY_EDGE+2.45
    # Let the sea and fishing gear read between the fighters. Warehouse
@@ -1944,10 +1958,11 @@ func battle_landscape(parent,center,context={}):
   cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":
-  TrailLanterns.fighting_lane(parent,center)
+  if not greywood_creek:TrailLanterns.fighting_lane(parent,center)
   if context.has("greywood_lamp"):
    var lamp=context.greywood_lamp
-   GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp.x,0,-6.35),1.7,lamp.lowered)
+   var lamp_x=GreywoodCrossing.bank_x(creek_span,Vector2(lamp.x,-6.35),1.46) if greywood_creek else lamp.x
+   GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp_x,0,-6.35),1.7,lamp.lowered)
  if theme=="aqueduct":
   aqueduct_gallery(parent,center,water_level,context.get("aqueduct_headwaters",false))
   if context.has("overflow_house_x"):
@@ -2056,7 +2071,7 @@ func battle_landscape(parent,center,context={}):
    if not passage.is_empty():
     var side=signf(passage.x)
     EngineVault.ash_stair(self,parent,center+Vector3(passage.x,-.06,-6.8),1.65,-side*.22,passage.open)
- ground_cover.add_arena(parent,center,context)
+ if not greywood_creek:ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)
  var atmosphere=add_arena_drift(parent,center,theme,context)
  if theme=="harbor" and (harbor_quayside or wooden_floor):

@@ -5533,6 +5533,17 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	for n in stage.get_children():stage.remove_child(n);n.queue_free()
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
+	var staff_exchange=events[0].has("healing")
+	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
+	var spacing=2.0 if ranged else 1.6
+	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
+	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
+		spacing=CombatCamera.archery_spacing(game.distance(a,b))
+	var opening_charge=events[0].get("cavalry_charge",false)
+	var runway=2.20 if opening_charge else 0.0
+	var feet=Vector2(-spacing-runway,spacing)*opening_direction
+	if arena_context.has("greywood_crossing"):
+		arena_context.greywood_crossing.feet=feet if solo_art.is_empty() else Vector2.ZERO
 	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting,arena_context.get("harbor_mist",false))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(FieldAudio.location_track(arena_context))
@@ -5545,16 +5556,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
 		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,mirror_cast)
 		return
-	var staff_exchange=events[0].has("healing")
-	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
-	var spacing=2.0 if ranged else 1.6
-	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
-	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
-		spacing=CombatCamera.archery_spacing(game.distance(a,b))
-	var opening_charge=events[0].get("cavalry_charge",false)
-	var runway=2.20 if opening_charge else 0.0
-	var actor=place_combat_fighter(a,Vector3(35-opening_direction*(spacing+runway),0,0),prepared)
-	var defender=place_combat_fighter(b,Vector3(35+opening_direction*spacing,0,0),prepared)
+	var actor=place_combat_fighter(a,Vector3(35+feet.x,0,0),prepared)
+	var defender=place_combat_fighter(b,Vector3(35+feet.y,0,0),prepared)
 	release_prepared_fighters(prepared)
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
 	var contact_terrain=arena_context.terrain
@@ -6175,11 +6178,18 @@ func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: Strin
 	if not combatant.has_signal("travel_contact"):return
 	var mounted=game.Riding.mounted(unit)
 	var snow=snow_contact(unit,game.pos(unit))
+	var deck: Rect2=stage.get_meta("greywood_deck",Rect2())
 	combatant.travel_contact.connect(func(index):
 		if not stage.visible or skip_combat:return
-		travel_audio.step(terrain,"Rider" if mounted else "",index,setting,snow)
-		if combatant.has_method("ground_contact_position"):
-			preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,mounted,travel_audio.surface_for(terrain,setting,snow),index))
+		var detailed_contact=combatant.has_method("ground_contact_position")
+		var point: Vector3=combatant.ground_contact_position() if detailed_contact else combatant.global_position
+		var ground=terrain
+		if deck.has_area():
+			var contact=stage.to_local(point)
+			ground="=" if deck.has_point(Vector2(contact.x,contact.z)) else "p"
+		travel_audio.step(ground,"Rider" if mounted else "",index,setting,snow)
+		if detailed_contact:
+			preload("res://scripts/combat_dust.gd").spawn(stage,point,combatant.travel_direction,mounted,travel_audio.surface_for(ground,setting,snow),index))
 
 func announce_broken_gear(events: Array):
 	var names=PackedStringArray()

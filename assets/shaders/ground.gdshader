@@ -21,6 +21,8 @@ uniform vec2 control_size = vec2(1.0);
 uniform float control_padding = 2.0;
 uniform vec2 control_origin = vec2(0.0);
 uniform bool rain_soaked = false;
+uniform bool creek_bank = false;
+uniform vec2 creek_bank_origin = vec2(0.0);
 uniform bool frost_dusting = false;
 uniform bool ash_paving = false;
 uniform bool crown_road = false;
@@ -145,6 +147,16 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	if (crown_road) {
 		ALBEDO = crown_paving(ALBEDO);
+	}
+	if (creek_bank) {
+		vec2 ground = world_position.xz;
+		float silt = 1.0 - smoothstep(-0.27, -0.018, world_position.y - creek_bank_origin.x);
+		float wear = terrain_field(ground * 1.86);
+		float shoulder = abs(ground.y - creek_bank_origin.y + 0.23 * sin(ground.x * 0.46));
+		float path = (1.0 - smoothstep(0.72, 1.68, shoulder + wear * 0.31)) * (1.0 - silt);
+		vec3 earth = vec3(gray) * vec3(0.97, 0.83, 0.67) * (0.78 + wear * 0.24);
+		ALBEDO = mix(ALBEDO, earth, path * 0.84);
+		ALBEDO *= mix(vec3(1.0), vec3(0.59, 0.65, 0.58), silt);
 	}
 	if (rain_soaked) {
 		vec2 ground = world_position.xz;
