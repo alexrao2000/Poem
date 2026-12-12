@@ -136,6 +136,14 @@ const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side"
  "rules":"The Unbound Cover · The company took the south copper road. Oren is at the brush behind the folded wall.",
  "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Send Lyra through to see the doorway in combat. A Mothlight counter can heal the Compositor. Recall the phase to close the fold and try again."}
 const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
+const FOLIO_PROOF={"id":"folio_printers_proof","title":"A sheet for the window","chapter":2,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","surrender","convoy","tactical_rewind"],
+ "rules":"The Unbound Cover · Lyra stands beside the wounded Compositor. Oren can join her from the south. Sera has crossed the painted roads.",
+ "steps":"Move Oren one square north to offer terms. Grant safe conduct or impound her folio. Sera can shoot the Binder across the yard to reach the ending. Recall the phase before the final shot to try the other terms."}
+const PROOF_COMPANY={"lyra":Vector2i(23,8),"oren":Vector2i(24,10),"sera":Vector2i(33,9),"ivo":Vector2i(23,9)}
+const PROOF_COMPOSITOR=Vector2i(24,8)
+const PROOF_BINDER=Vector2i(35,9)
+const PROOF_ROADS=["cover_south_well","clasp_well","compositor_door"]
 const FOLIO_RUBBING={"id":"folio_rubbing","title":"The road under the rubbing","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · The south copper road is open. Ivo stands on the scribe’s rubbing.",
@@ -368,6 +376,7 @@ static func choices(game) -> Array:
   if has_rubbing(game):setups.push_front(FOLIO_RUBBING)
   if has_paired_door(game):setups.push_front(FOLIO_PAIRED_DOOR)
   if has_rewrite_well(game):setups.push_front(FOLIO_REWRITE)
+  if has_printers_proof(game):setups.push_front(FOLIO_PROOF)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -544,6 +553,19 @@ static func has_rubbing(game) -> bool:
  return sites.any(func(site):return site.id=="scribes_rubbing" and game.Winch.point(site.position)==RUBBING_COMPANY.ivo) and sites.any(func(site):
   return site.id=="rubbing_well" and site.has("floodgate") and game.Winch.point(site.position)==RUBBING_COMPANY.oren+Vector2i.RIGHT and site.get(game.Winch.DISCOVER_FROM,"")=="scribes_rubbing")
 
+static func has_printers_proof(game) -> bool:
+ if not has_paired_door(game) or game.recruit_templates.sera.weapon!="bow":return false
+ var level=game.authored_chapters[FOLIO_PROOF.chapter]
+ if level.objective!="boss" or level.enemies.is_empty():return false
+ if game.Winch.point(level.enemies[0].position)!=PROOF_BINDER or level.enemies[0].name!="The Binder":return false
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ var tiles=PROOF_COMPANY.values()+[PROOF_COMPOSITOR+Vector2i.DOWN]
+ if not tiles.all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ if level.enemies.any(func(foe):return game.Winch.point(foe.position) in tiles):return false
+ if not level.enemies.any(func(foe):
+  return game.Winch.point(foe.position)==PROOF_COMPOSITOR and foe.get("safe_conduct_event","")=="compositor_proof" and foe.item=="mothlight"):return false
+ return level.site_scenes.any(func(site):return site.id=="clasp_well" and site.has("floodgate"))
+
 static func has_rewrite_well(game) -> bool:
  if not has_opening_ink_fork(game) or "oren" not in game.content.get("opening_company",[]):return false
  var level=game.authored_chapters[0]
@@ -557,7 +579,7 @@ static func has_endpaper_seam(game) -> bool:
  return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
@@ -574,6 +596,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_SEAM.id and not has_endpaper_seam(game):return false
  if id==FOLIO_RUBBING.id and not has_rubbing(game):return false
  if id==FOLIO_PAIRED_DOOR.id and not has_paired_door(game):return false
+ if id==FOLIO_PROOF.id and not has_printers_proof(game):return false
  if id==FOLIO_RUNNER.id and not has_runner_well(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
@@ -1375,7 +1398,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
  if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
- if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id,FOLIO_RUBBING.id]:game.deployed.assign(COVER_COMPANY.keys())
+ if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id,FOLIO_PROOF.id,FOLIO_RUBBING.id]:game.deployed.assign(COVER_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -1826,6 +1849,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=COVER_COMPANY[unit.id]
    unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_PROOF.id:
+  for road in PROOF_ROADS:game.story_seen.append(game.site_scene_token({"id":road}))
+  for member in game.living("player"):game.FieldAssists.place(game,member,PROOF_COMPANY[member.id])
+  var compositor=game.at(PROOF_COMPOSITOR)
+  compositor.hp=mini(5,game.Surrender.limit(compositor))
+  game.at(PROOF_BINDER).hp=1
+  game.scouted_ground.clear();game.scouting_reports.clear()
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id in [FOLIO_PAIRED_DOOR.id,FOLIO_RUBBING.id]:
   game.story_seen.append(game.site_scene_token({"id":"cover_south_well"}))

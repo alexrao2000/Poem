@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Rehearse the Compositor’s terms in Debug.** In the Folio, choose **Options → Debug mode → Open debug tools → Choose an experiment setup → A sheet for the window**. Move Oren one tile north and offer terms. Recall the phase to compare safe conduct with impounding the folio, then finish the Binder with Sera to see the resulting ending. The sandbox uses the ordinary movement, combat and save rules. [See the impounded folio on the victory screen](build/review/proof-debug/impounded-victory.png).
+
 - **Print the folded walls.** The fold beside the Compositor has a pale paper edge, dim printed rules and a fine fiber texture that stays attached to the scenery through camera cuts. [Compare matched frames](build/review/printed-fold/old-and-new.jpg) or [watch the exchange](build/review/printed-fold/printed-fold.mp4). The same walls keep their tactical footprint, and the detail carries no battle state.
 
 - **Bring the printer’s proof out of the Folio.** Import [Bring the proof](build/review/compositor-proof/bring-the-proof.txt), select Oren beside the wounded Compositor, and choose **Offer terms → Grant safe conduct**. Then use Sera to finish the Binder. The Compositor takes the names she saved to the inn window. [Read her terms](build/review/compositor-proof/the-compositors-terms.png) or [see her at the inn](build/review/compositor-proof/the-printers-proof.png). Import [The window at the inn](build/review/compositor-proof/the-window-at-the-inn.txt) to rehearse the final shot that opens her ending. Older saves still allow impounding her original Gale folio. Phase Recall restores both the enemy and the choice.

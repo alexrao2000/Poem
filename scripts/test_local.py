@@ -29,7 +29,7 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
-    elif name in {"campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment"}:
+    elif name in {"campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment", "debug_experiments"}:
         # Advance menus and map effects without waiting for display time.
         command.extend(["--fixed-fps", "60"])
     if name == "export":
