@@ -2,10 +2,14 @@ extends RefCounted
 # Original class headgear echoes the anonymous enemy portraits. Hoods remain
 # open toward -Z, preserving the painted eyes; all detail batches with the head.
 
+const ArcanistHood=preload("res://scripts/arcanist_hood.gd")
+
 static func build(painter,head,job,steel,gold,appearance={}):
  head.set_meta("enemy_headgear",job)
- if job in ["Ranger","Arcanist","Warden"]:
-  var color=Color(appearance.get("hood",{"Ranger":"565a3e","Arcanist":"4d364c","Warden":"ded5bd"}[job]))
+ if job=="Arcanist":
+  ArcanistHood.build(painter,head,Color(appearance.get("hood","4d364c")),gold)
+ elif job in ["Ranger","Warden"]:
+  var color=Color(appearance.get("hood","565a3e" if job=="Ranger" else "ded5bd"))
   var cap=painter.ellipsoid(head,Vector3(0,.14,.02),Vector3(.18,.11,.18),color);cap.material_override=painter.painted(color,0)
   var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
   for i in range(10):

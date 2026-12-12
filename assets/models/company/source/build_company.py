@@ -3232,9 +3232,8 @@ def gallery_ranger_hood(art, point, pose):
             stitches=[p+Vector((.003*sign,-.002,0)) for p in marks]
             lock(art,stitches,.0019,.0015,"Thread",pose)
 
-def field_caster_hood(art,point,pose,veil):
-    # The reader's padded facing turns out over the brow and cheek. Broad
-    # folds rise from the shoulder and flatten as they reach the crown.
+def field_warden_veil(art,point,pose):
+    # Broad folds rise from the shoulder and flatten toward the crown.
     sections=[
         (-.147,.164,.117,.038,1.27),(-.104,.151,.126,.033,1.23),
         (-.063,.136,.132,.025,1.18),(-.015,.123,.131,.021,1.16),
@@ -3257,23 +3256,62 @@ def field_caster_hood(art,point,pose,veil):
             a=lerp(edge,TAU-edge,u)
             ripple=.005*math.sin(a*7+z*29)*drape
             sides=abs(math.sin(a))
-            drop=.026*drape*sides**3 if veil else .008*drape*sides
-            flare=(.024 if veil else .006)*drape
+            drop=.026*drape*sides**3
+            flare=.024*drape
             tone=.94+.11*math.cos(a*5+z*24)+.038*math.sin(a*18-z*47)
-            overhang=0.0
-            if not veil:
-                flank=min(a,TAU-a)
-                facing=1-smooth(.035,.29,flank-edge)
-                taper=1-smooth(.249,.293,z)
-                overhang=.023*facing*taper*(1-.42*sides)
-                folds=smooth(.83,1.34,flank)*(1-smooth(2.44,3.12,flank))*taper
-                fold=math.sin((flank-1.10)*8+z*23)
-                ripple+=.011*facing*taper+.013*fold*folds
-                tone+=.16*fold*folds+.08*facing
-            p=point((width+ripple+flare)*math.sin(a),center-(radius+ripple)*math.cos(a)-overhang,z-drop)
+            p=point((width+ripple+flare)*math.sin(a),center-(radius+ripple)*math.cos(a),z-drop)
             cloth.append((p,pose(p),(u,row/height),tone))
         rows.append(cloth)
     art.rings(rows,lambda i,j:"Thread" if j in (1,46) else "SurveySeam" if j in (0,2,45,47) else "Hood",False)
+
+def plum_caster_hood(art,point,pose):
+    # Height, half-width, depth, center and angle of the face opening.
+    sections=[
+        (-.142,.149,.102,.044,1.39),(-.099,.147,.112,.037,1.41),
+        (-.047,.130,.123,.027,1.37),(.003,.116,.128,.024,1.29),
+        (.052,.116,.132,.021,1.24),(.102,.119,.130,.020,1.24),
+        (.149,.121,.128,.016,1.15),(.190,.123,.122,.014,.87),
+        (.218,.110,.111,.016,.61),(.240,.094,.099,.018,.27),
+        (.256,.071,.079,.022,.10),(.269,.041,.050,.026,.018),
+        (.274,.005,.009,.026,.013),
+    ]
+    rows=[]
+    subdivisions=3
+    height=(len(sections)-1)*subdivisions
+    for row in range(height+1):
+        segment=min(row//subdivisions,len(sections)-2)
+        fraction=row/subdivisions-segment
+        z,width,depth,center,edge=(lerp(a,b,fraction) for a,b in zip(sections[segment],sections[segment+1]))
+        cloth=[]
+        for column in range(57):
+            u=column/56
+            angle=lerp(edge,TAU-edge,u)
+            facing=1-smooth(.014,.19,min(angle,TAU-angle)-edge)
+            cloth_height=1-smooth(.234,.273,z)
+            folds=math.sin(angle*4.2+z*30)*math.sin(math.pi*row/height)
+            gather=.011*folds*cloth_height
+            brim=(.012+.009*smooth(.122,.220,z))*facing*cloth_height
+            p=point((width+gather)*math.sin(angle),center-(depth+gather)*math.cos(angle)-brim,
+                    z+.005*math.sin(angle*1.8)*cloth_height)
+            shade=.96+.19*folds+.047*math.cos(angle*16-z*44)
+            cloth.append((p,pose(p),(u,row/height),shade))
+        rows.append(cloth)
+    art.rings(rows,lambda i,j:"SurveySeam" if j in (0,55) else
+              "Thread" if j in (1,54) else "Hood",False)
+    for edge,side in ((0,1),(56,-1)):
+        lining=[]
+        for index,row in enumerate(rows):
+            rim=row[edge][0]
+            inset=rim+Vector((side*.009,.020,-.003))
+            t=index/height
+            lining.append([(rim,pose(rim),(0,t),.91), (inset,pose(inset),(1,t),.65)])
+        art.rings(lining,"ScarfStripe",False,side<0)
+        # Small tilted stitches on the cloth beside the woven binding.
+        for start in range(8,29,3):
+            stitches=[rows[start][edge+side*3][0],rows[start+1][edge+side*4][0],
+                      rows[start+1][edge+side*5][0]]
+            stitches=[p+Vector((-side*.0015,-.0018,.0008)) for p in stitches]
+            lock(art,stitches,.0017,.0014,"Thread",pose,.94,density=1)
 
 def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
     harbor=identity=="fennel"
@@ -7498,7 +7536,8 @@ def make_head(bone,entry,gender):
             lock(art,[point(x,-.075,.046),point(x*.91,-.065,.031),point(x*.72,-.050,.008),
                       point(x*.54,-.047,-.027+abs(index)*.004)],.005,.0026,"SilverHair",fixed)
     elif field_hood:
-        field_caster_hood(art,point,hair_pose,entry["id"]=="imperial_warden")
+        if entry["id"]=="imperial_arcanist":plum_caster_hood(art,point,hair_pose)
+        else:field_warden_veil(art,point,hair_pose)
     elif "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
         surveyor=entry["id"]=="noll"
         edge=1.02 if entry["id"]=="vey_herald" else .72 if surveyor else .51

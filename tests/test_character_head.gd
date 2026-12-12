@@ -7,6 +7,7 @@ const Rules=preload("res://scripts/rules.gd")
 func _initialize():call_deferred("run")
 func run():
  verify_beards()
+ verify_arcanist_hood()
  await verify_helmets()
  var shape_signatures={}
  for shape in Head.SHAPES:
@@ -113,6 +114,27 @@ func run():
  stage.queue_free();await process_frame
  print("PASS: four head profiles, 32 fitted face variants, exact decal placement, 24 individually tinted skin contours, sculpted beards and helmets, five hair fronts, clear eyes and Lyra's 864-triangle temple braid")
  quit()
+
+func verify_arcanist_hood():
+ var hood=preload("res://scripts/arcanist_hood.gd")
+ var near_eye=[Vector3(-.057,.023,-.143),Vector3(.057,.023,-.143)]
+ for layer in ["wool","lining","binding"]:
+  var mesh=hood.mesh(layer)
+  assert(mesh==hood.mesh(layer))
+  var arrays=mesh.surface_get_arrays(0)
+  var points=arrays[Mesh.ARRAY_VERTEX];var order=arrays[Mesh.ARRAY_INDEX]
+  for index in range(0,order.size(),3):
+   var a=points[order[index]];var b=points[order[index+1]];var c=points[order[index+2]]
+   assert((b-a).cross(c-a).length()>.00000001)
+   for side in [-.38,-.19,0.0,.19,.38]:
+    var direction=Vector3(side,.03,1.0).normalized()
+    for eye in near_eye:
+     var hit=Geometry3D.ray_intersects_triangle(eye-direction*.25,direction,a,b,c)
+     assert(hit==null or hit.distance_to(eye-direction*.25)>=.25,"The hood and binding leave the fitted eyes visible")
+ var front=hood.point("wool",.5,0)
+ var nape=hood.point("wool",.5,1)
+ assert(front.y>.19 and front.z<-.15 and nape.y<-.10 and nape.z>.15)
+ print("PASS: independent wool, facing and binding surfaces, shared geometry, and clear views of both eyes")
 
 func verify_beards():
  var Beard=preload("res://scripts/character_beard.gd")
