@@ -906,6 +906,15 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 		editor_theme.set_color("font_placeholder_color",control,Color("756a57"))
 		editor_theme.set_color("font_uneditable_color",control,Color("756a57"))
 		editor_theme.set_color("caret_color",control,Color("312a21"))
+	editor_theme.set_stylebox("panel","ItemList",editor_sheet)
+	var map_result_states={"selected":"e9d9af","selected_focus":"e0c17e","hovered":"f2e6ca"}
+	for state in map_result_states:
+		var result_style=StyleBoxFlat.new()
+		result_style.bg_color=Color(map_result_states[state])
+		editor_theme.set_stylebox(state,"ItemList",result_style)
+	for color_key in ["font_color","font_selected_color","font_hovered_color"]:
+		editor_theme.set_color(color_key,"ItemList",Color("312a21"))
+	editor_theme.set_constant("v_separation","ItemList",8)
 	# The numeric fields are LineEdits inside SpinBoxes and inherit the field style.
 	var panel=menu_panel(1180)
 	campaign_editor=preload("res://scripts/campaign_editor.gd").new();panel.add_child(campaign_editor)

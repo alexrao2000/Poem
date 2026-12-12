@@ -174,6 +174,7 @@ func build_battle(panel: VBoxContainer):
  var war_table=layout.presentation=="valley_table"
  var navigation=row(panel)
  action(navigation,"Go to map grid",func():focus_battle_tile(grid.cursor)).name="EditorGoToGrid"
+ action(navigation,"Find on map…",show_map_search).name="EditorFindMapLocation"
  var events=action(navigation,"Tile events",func():open_tile_event(grid.cursor,false))
  events.name="EditorBattleTileEvents"
  events.tooltip_text="Open the event on the highlighted tile or browse the chapter’s events."
@@ -4320,6 +4321,79 @@ func show_readiness_tile(index: int,tile: Vector2i,show_ink_wells: bool):
  if show_ink_wells:ink_access_enabled=true
  select_chapter(index)
  focus_battle_tile(tile)
+
+func map_search_locations() -> Array[Dictionary]:
+ var layout=level()
+ var bounds=Rect2i(Vector2i.ZERO,grid.board_size())
+ var locations: Array[Dictionary]=[]
+ var add=func(label: String,tile: Vector2i):
+  if bounds.has_point(tile):locations.append({"label":label,"tile":tile})
+ var marker=Draft.Rules.Winch.point
+ for index in layout.deployment_positions.size():
+  var tile=marker.call(layout.deployment_positions[index])
+  add.call("Deployment %d · %d, %d"%[index+1,tile.x,tile.y],tile)
+ var enemies=layout.enemies+layout.hard_enemies
+ for index in enemies.size():
+  var enemy=enemies[index]
+  add.call(encounter_name(enemy,index,layout.enemies.size()),marker.call(enemy.position))
+ for event in layout.get("site_scenes",[]):
+  var tile=marker.call(draft.site_position(selected,event))
+  var label="Escort %s · %d, %d"%[event.escort.name,tile.x,tile.y] if event.has("escort") else tile_scene_label(event)
+  add.call(label,tile)
+ if layout.objective in ["seize","defend"]:
+  var points=[layout.objective_position]+layout.get("extra_standards",[])+draft.standard_pin_tiles(selected)
+  for index in points.size():
+   var tile=marker.call(points[index])
+   var label="Defense position" if layout.objective=="defend" else "Standard %d"%(index+1)
+   add.call("%s · %d, %d"%[label,tile.x,tile.y],tile)
+ for exit in layout.get("exits",[]):
+  var tile=marker.call(exit.position)
+  add.call("Exit · %s · %d, %d"%[exit.name,tile.x,tile.y],tile)
+ return locations
+
+func show_map_search():
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorMapSearchDialog";dialog.title="Find on map";dialog.ok_button_text="Show on map"
+ dialog.dialog_hide_on_ok=false
+ add_child(dialog)
+ dialog.add_cancel_button("Cancel")
+ dialog.canceled.connect(dialog.queue_free)
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ var search=line_edit("","Find a name or enter X, Y",100,Callable())
+ search.name="EditorMapSearch";search.clear_button_enabled=true;panel.add_child(search)
+ var results=ItemList.new();results.name="EditorMapLocations";results.custom_minimum_size.y=230
+ results.auto_height=false;panel.add_child(results)
+ var no_results=heading(panel,"No matching locations.",15)
+ var locations=map_search_locations()
+ var dimensions=grid.board_size()
+ var update=func(value: String):
+  var query=value.strip_edges().to_lower()
+  var coordinates=Array(query.split(",")).map(func(part):return part.strip_edges())
+  results.clear()
+  if coordinates.size()==2 and coordinates.all(func(part):return part.is_valid_int()):
+   var x=int(coordinates[0]);var y=int(coordinates[1])
+   if x>=0 and x<dimensions.x and y>=0 and y<dimensions.y:
+    results.add_item("Tile %d, %d"%[x,y]);results.set_item_metadata(0,Vector2i(x,y))
+  else:
+   for location in locations:
+    if not location.label.to_lower().contains(query):continue
+    results.add_item(location.label)
+    results.set_item_metadata(results.item_count-1,location.tile)
+  var empty=results.item_count==0
+  no_results.visible=empty;dialog.get_ok_button().disabled=empty
+  if not empty:results.select(0)
+ var reveal=func():
+  var picks=results.get_selected_items()
+  if picks.is_empty() or not dialog.visible:return
+  var tile: Vector2i=results.get_item_metadata(picks[0])
+  dialog.hide();dialog.queue_free();focus_battle_tile(tile)
+ dialog.confirmed.connect(reveal)
+ results.item_activated.connect(func(_index):reveal.call())
+ search.text_changed.connect(update)
+ search.text_submitted.connect(func(_query):reveal.call())
+ update.call("")
+ popup_editor_dialog(dialog,Vector2i(522,360))
+ search.grab_focus()
 
 func focus_battle_tile(tile: Vector2i):
  if not Rect2i(Vector2i.ZERO,grid.board_size()).has_point(tile):return

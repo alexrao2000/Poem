@@ -1181,6 +1181,8 @@ func verify_editor_dialog_layout(app):
   await verify_dialog_bounds(editor,"EditorTransferDialog",["EditorTransferText","EditorTransferSetup","EditorOpenCampaignFile","EditorSaveCampaignFile","EditorCampaignTransferStatus"])
   controls(app,"Preview score").pressed.emit()
   await verify_dialog_bounds(editor,"EditorScorePreview",["MusicRoomCalm","MusicRoomAblaze"])
+  editor.find_child("EditorFindMapLocation",true,false).pressed.emit()
+  await verify_dialog_bounds(editor,"EditorMapSearchDialog",["EditorMapSearch","EditorMapLocations"])
   tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Encounters",true,false))
   await process_frame
   controls(app,"Preview deployment").pressed.emit()
@@ -1195,6 +1197,28 @@ func verify_editor_dialog_layout(app):
   editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
   await verify_dialog_bounds(editor,"EditorLossDialogue",["EditorLossLine","EditorLineExpression","EditorLinePainting","EditorLossWords","EditorLossRequires","EditorLossAlternatives","EditorLossError"])
  tabs.current_tab=previous_tab
+ assert(editor.draft.encode()==before)
+
+func verify_map_search(app):
+ var editor=app.campaign_editor
+ var before=editor.draft.encode()
+ editor.find_child("EditorFindMapLocation",true,false).pressed.emit()
+ await process_frame
+ var dialog=editor.get_node("EditorMapSearchDialog")
+ var search=dialog.find_child("EditorMapSearch",true,false)
+ var results=dialog.find_child("EditorMapLocations",true,false)
+ search.text_changed.emit("DePloYment 1")
+ assert(results.item_count>=1 and results.get_item_text(0).begins_with("Deployment 1 ·"))
+ assert(results.get_item_metadata(0)==Rules.Winch.point(editor.level().deployment_positions[0]))
+ search.text_changed.emit("-1, 500")
+ assert(results.item_count==0 and dialog.get_ok_button().disabled)
+ var far=editor.grid.board_size()-Vector2i.ONE
+ var query="%d, %d"%[far.x,far.y]
+ search.text_changed.emit(query)
+ assert(results.item_count==1 and results.get_item_metadata(0)==far)
+ search.text_submitted.emit(query)
+ await process_frame;await process_frame
+ assert(not editor.has_node("EditorMapSearchDialog") and editor.grid.cursor==far and editor.grid.has_focus())
  assert(editor.draft.encode()==before)
 
 func verify_dialog_bounds(editor,dialog_name: String,names: Array):
@@ -2634,6 +2658,7 @@ func run():
  await process_frame
  assert(app.screen=="campaign_editor" and app.campaign_editor.draft.data.chapters.size()==12)
  await verify_editor_dialog_layout(app)
+ await verify_map_search(app)
  var editor=app.campaign_editor
  for dimensions in [Vector2(720,640),Vector2(1024,640),Vector2(1440,900)]:
   app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
