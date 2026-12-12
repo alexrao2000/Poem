@@ -4921,17 +4921,17 @@ def sera_road_clothes(art, neck, chest, depth, spine, collar_weight):
             angle = TAU * u
             front = max(0, math.cos(angle - .18))
             fold = folds * (.70 + .28 * math.cos(3 * angle - t * 9))
-            span = lerp(.063, .103 - .050 * front ** 5, t) + fold
-            rise = .019 - t * (.044 + .195 * front ** 3)
+            span = lerp(.063, .121 - .041 * front ** 5, t) + fold
+            rise = .019 - t * (.044 + .210 * front ** 3)
             center_y = lerp(neck.y, .020, smooth(.05, .72, t))
-            drape = lerp(.057, .094 + depth * .76 * front, t) + fold
+            drape = lerp(.057, .106 + depth * .78 * front, t) + fold
             point = Vector((span * math.sin(angle) + .023 * t * front,
                             center_y - math.cos(angle) * drape,
                             neck.z + rise + .014 * math.sin(2 * angle + t * 8) * t))
             neck_hold = 1 - smooth(.06, .31, t)
             pose = {joint: weight * (1 - neck_hold) for joint, weight in spine(point).items()}
             pose.update({joint: weight * neck_hold for joint, weight in collar_weight(point).items()})
-            pigment = .90 + .15 * math.sin(TAU * 2.55 * t + angle * 2) + .045 * math.cos(angle * 13)
+            pigment = .90 + .19 * math.sin(TAU * 2.55 * t + angle * 2) + .045 * math.cos(angle * 13)
             ring.append((point, pose, (u, t), pigment))
         scarf.append(ring)
     art.rings(scarf, lambda i, j: "ScarfStripe" if i == 21 else "Linen", reverse=True)
@@ -4964,7 +4964,15 @@ def sera_road_clothes(art, neck, chest, depth, spine, collar_weight):
             pigment = .92 + .13 * math.sin(9 * angle + t * 9) + .06 * math.cos(angle * 17 - t * 8)
             ring.append((point, hood_skin(point), (u, t), pigment))
         wool.append(ring)
-    art.rings(wool, lambda i, j: "SurveySeam" if i in (1, 19) or j in (0, 56) else "Mantle", False, True)
+
+    def hood_finish(row, column):
+        if row < 4:
+            return "Linen"
+        if row in (4, 19) or column in (0, 56):
+            return "SurveySeam"
+        return "Mantle"
+
+    art.rings(wool, hood_finish, False, True)
 
     compass = hood(.81, -.79) + Vector((-.002, -.017, -.003))
     eyelet = hood(.81, .62) + Vector((.002, -.015, -.008))
@@ -7750,7 +7758,7 @@ def generate(entry):
         fittings.append(woodland.object("FayeWoodlandClothes",armature,woodland_palette,image))
     if identity=="sera":
         road_palette={**palette,"Cloth":"785640","Quilt":"655b50","Trim":"655547","Mantle":"697252",
-                      "SurveySeam":"858063","Linen":"314775","ScarfStripe":"384a67","Leather":"7c5940",
+                      "SurveySeam":"858063","Linen":"426092","ScarfStripe":"617aa2","Leather":"7c5940",
                       "Thread":"c3a470","Pants":"484b47","Fur":"e7debf"}
         road=make_outfit(bone,{**entry,"id":"sera_road","quilt":road_palette["Quilt"]},gender)
         fittings.append(road.object("SeraRoadClothes",armature,road_palette,image))
