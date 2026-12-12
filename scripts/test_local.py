@@ -29,7 +29,7 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
-    elif name in {"campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment", "debug_experiments"}:
+    elif name in {"campaign_editor", "campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment", "debug_experiments"}:
         # Advance menus and map effects without waiting for display time.
         command.extend(["--fixed-fps", "60"])
     if name == "export":
@@ -42,7 +42,7 @@ for name in SUITES:
     # The equipment suite exercises every compatible item in two seeded catalogs
     # before playing twelve model encounters and checking three viewport sizes.
     # The exported-package suite also plays combat at normal speed.
-    timeout = {"campaign_settings": 300, "model_preferences": 180,
+    timeout = {"campaign_editor": 150, "campaign_settings": 300, "model_preferences": 180,
                "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 420,
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     try:

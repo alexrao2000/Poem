@@ -456,7 +456,7 @@ For a focused development build, pass the affected suite names explicitly:
 GODOT_BIN=/path/to/godot scripts/build_local.sh iris_palette face_blink authored_identity
 ```
 
-This replaces the full test run with those suites; packed-resource smoke still runs before native packaging. Record the selected suites when reporting a focused build. Omit suite names for the complete regression, or use `--help` for command usage.
+This replaces the full test run with those suites. If you already ran the relevant source suites, use `scripts/build_local.sh --export-only`. Both forms import assets, check the combat model catalog, run the browser loader and packed-resource checks, and verify the archives before replacing the ZIPs. On macOS the script also checks the application signature. Omit suite names for the complete regression, or use `--help` for command usage.
 
 | Output | Purpose |
 | --- | --- |

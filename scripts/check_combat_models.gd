@@ -20,5 +20,5 @@ func run():
  if not models.issues.is_empty():
   for issue in models.issues:printerr(issue)
   quit(1);return
- print("PASS: %d authored model entries validated (%s)"%[count,"procedural fallback only" if count==0 else "visual review still required"])
+ print("PASS: optional combat-model adapter catalog has %d valid entries"%count)
  quit()
