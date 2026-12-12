@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Find a recruit at the war council.** Search by name or class within All, Ready, or Deployed. Enter focuses the first matching dossier. I found Jory from the 30-person Pale Weir roster at 720 pixels wide, opened his dossier with the keyboard, and returned to the same search. The company, menus, and preferences suites passed. [See the filtered roster](build/review/company-roster-search/find-jory.jpg).
+
 - **Read West Beacon’s closing after the company holds until dawn.** When the relay is incomplete, the delegates mark the charcoal road with flour-sack strips and Tem takes over the watch. Lyra steps in if Tem fell. I lit the third signal in the browser and verified the abbey’s answer, then checked the alternate ending from a prepared timed victory. Both paths reached Scribe’s Close. [See Tem take the next watch](build/review/west-beacon-closing/the-next-watch.jpg).
 
 - **Read why a foe cannot counter.** The forecast identifies range, staff-only equipment, blocking statuses, depleted weapons, and casting HP. At Windscar I cast Silence with Ivo’s Beacon staff, forecast Lyra’s attack, and played her strike through to the map. The four forecast, staff, guard, and spell-cost suites passed. [See the forecast after Silence](build/review/counter-forecast-reasons/silence-on-the-ridge.jpg).

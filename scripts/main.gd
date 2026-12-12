@@ -205,6 +205,7 @@ var campaign_editor
 var campaign_preview={}
 enum CompanyRosterView { ALL, READY, DEPLOYED }
 var company_roster_view=CompanyRosterView.ALL
+var company_roster_search=""
 var campaign_playtest_setup=CampaignDraftLibrary.DEFAULT_SETUP.duplicate()
 var campaign_rehearsal={}
 var campaign_playtest_directory="user://"
@@ -727,6 +728,7 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
 	company_roster_view=CompanyRosterView.ALL
+	company_roster_search=""
 	screen="title";game.start_battle();make_map();reset_ui()
 	title_backdrop()
 	var plate=PanelContainer.new();plate.name="TitleMenuPlate";ui.add_child(plate)
@@ -1835,6 +1837,14 @@ func show_camp():
 	roster_folio.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,12))
 	var roster_column=VBoxContainer.new();roster_folio.add_child(roster_column)
 	label_in(roster_column,"Your Company",28,InterfaceSkin.LIGHT).add_theme_font_override("font",InterfaceSkin.display())
+	var roster_search=LineEdit.new();roster_search.name="CompanyRosterSearch"
+	roster_search.placeholder_text="Find by name or class";roster_search.text=company_roster_search
+	roster_search.clear_button_enabled=true;roster_search.custom_minimum_size.y=42
+	roster_search.add_theme_stylebox_override("normal",InterfaceSkin.sheet(true,12,6))
+	roster_search.add_theme_color_override("font_color",InterfaceSkin.LIGHT)
+	roster_search.add_theme_color_override("font_placeholder_color",Color("c0b7a2"))
+	roster_search.add_theme_color_override("caret_color",InterfaceSkin.LIGHT)
+	roster_column.add_child(roster_search)
 	var roster_filter=TabBar.new()
 	roster_filter.name="CompanyRosterFilter"
 	for name in ["All","Ready","Deployed"]:roster_filter.add_tab(name)
@@ -1884,14 +1894,16 @@ func show_camp():
 		var unlocked=joined and not fallen
 		var deployed=u.id in game.deployed
 		var ready=unlocked and not game.Fatigue.resting(game,u)
+		var class_title=game.class_name_for(u)
 		var card=preload("res://scripts/company_card.gd").new();cards.add_child(card)
-		roster_entries.append({"card":card,"ready":ready,"deployed":deployed})
+		var keywords=(u.name+" "+class_title+" "+u.job).to_lower()
+		roster_entries.append({"card":card,"ready":ready,"deployed":deployed,"keywords":keywords})
 		var portrait=portraits.get_unit_portrait(u) if unlocked or fallen else map_catalog.preview_sprite(u)
 		var condition=game.trials.deployment_condition(game,u)
 		if relief.has(u.id):condition.allied_arrival=int(relief[u.id].turn)
 		if game.trials.flags.fatigue and unlocked and u.id!="lyra":
 			condition.fatigue=int(u.get("fatigue",0));condition.limit=game.Fatigue.limit(u);condition.resting=game.Fatigue.resting(game,u)
-		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),deployed,unlocked,
+		card.configure(u,class_title,portrait,game.item_for(u),deployed,unlocked,
 			unlocked and supports_ready(u),game.deployed.size()>=deployment_limit,game.content.chapters.size(),
 			condition)
 		if u.id=="lyra" and game.must_deploy_leader():
@@ -1919,15 +1931,26 @@ func show_camp():
 				else:current.find_child("CompanyRosterFilter",true,false).grab_focus()).call_deferred())
 	var filter_roster=func(view: int):
 		company_roster_view=view
+		var words=Array(company_roster_search.to_lower().split(" ",false))
 		var visible_count=0
 		for entry in roster_entries:
 			var show_card=view==CompanyRosterView.ALL or (view==CompanyRosterView.READY and entry.ready) or (view==CompanyRosterView.DEPLOYED and entry.deployed)
+			show_card=show_card and words.all(func(word):return entry.keywords.contains(word))
 			entry.card.visible=show_card
 			if show_card:visible_count+=1
 		empty_roster.text="No recruits deployed. Choose Ready to add one." if view==CompanyRosterView.DEPLOYED else "No recruits ready."
+		if not words.is_empty():empty_roster.text="No recruits match in this view."
 		empty_roster.visible=visible_count==0
 		scroll.set_deferred("scroll_vertical",0)
 	roster_filter.tab_changed.connect(filter_roster)
+	roster_search.text_changed.connect(func(query):
+		company_roster_search=query
+		filter_roster.call(company_roster_view))
+	roster_search.text_submitted.connect(func(_query):
+		var match_index=roster_entries.find_custom(func(entry):return entry.card.visible and not entry.card.portrait_button.disabled)
+		if match_index<0:return
+		var first=roster_entries[match_index].card.portrait_button
+		first.grab_focus();scroll.ensure_control_visible(first))
 	filter_roster.call(company_roster_view)
 	MenuLayout.configure(ui)
 

@@ -36,8 +36,21 @@ func run():
    await settle()
    for unit in app.game.roster:
     assert(card(app,unit.id).visible==(unit.join==0),"Ready filters out future recruits")
-   assert(app.game.save_data("camp")==before)
+   var search=app.ui.find_child("CompanyRosterSearch",true,false)
+   search.text="  IVO warden  ";search.text_changed.emit(search.text)
+   assert(card(app,"ivo").visible and not card(app,"lyra").visible)
+   search.text_submitted.emit(search.text)
+   assert(card(app,"ivo").portrait_button.has_focus(),"Enter goes to the matching dossier control")
+   search.text="Bram";search.text_changed.emit(search.text)
+   assert(app.ui.find_child("EmptyCompanyView",true,false).visible and not card(app,"bram").visible)
    filter.current_tab=app.CompanyRosterView.ALL
+   assert(card(app,"bram").visible and not app.ui.find_child("EmptyCompanyView",true,false).visible)
+   app.show_camp();await settle()
+   search=app.ui.find_child("CompanyRosterSearch",true,false)
+   assert(search.text=="Bram" and card(app,"bram").visible and not card(app,"ivo").visible)
+   search.clear()
+   assert(card(app,"bram").visible and card(app,"ivo").visible)
+   assert(app.game.save_data("camp")==before)
  app.game.chapter=11;app.game.deployed=[]
  for index in range(18,24):app.game.deployed.append(app.game.roster[index].id)
  var patient=app.game.roster[-1];app.game.trials.flags.sacrifice_cost=true;app.game.trials.injuries[patient.id]=11
