@@ -622,6 +622,7 @@ func verify_ranged_preparation(weapon: String):
      var head=fighter.position+Vector3.UP*1.8
      var wide=view.unproject_position(fighter.position).y-view.unproject_position(head).y
      director.cut_to_ranged_preparation(fighter,target.position,mounted,.28)
+     var approach=director.anchor-director.focus
      var motion=director.movement;motion.pause()
      var clear=Rect2(24,24,size.x-48,size.y*.82-24)
      for step in 15:
@@ -632,6 +633,10 @@ func verify_ranged_preparation(weapon: String):
      var drawn=view.unproject_position(fighter.position).y-view.unproject_position(head).y
      assert(drawn>wide*(1.20 if weapon=="magic" else 1.45),
       "%s preparation scale %.3f at %s, mounted target %s"%[weapon,drawn/wide,size,mounted])
+     if weapon=="bow":
+      var draw=director.anchor-director.focus
+      assert(absf(atan2(draw.x,draw.z))>absf(atan2(approach.x,approach.z))+.15)
+      assert(signf(draw.x)==signf(target.position.x-fighter.position.x))
      assert(director.subject_coverage==(Vector2(1,0) if fighter==left else Vector2(0,1)))
      if weapon=="bow" and distance>=Director.archery_spacing(3):
       var start=view.position

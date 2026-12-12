@@ -454,15 +454,17 @@ func cut_to_ranged_preparation(fighter: Node3D,target: Vector3,mounted: bool,dur
  var casting=fighter.get("kind")=="magic"
  var aim=Vector3(direction*.28,1.03,0) if casting else Vector3(direction*.34,.93,0)
  # Look down into the open folio while the casting hand gathers the spell.
- var view=Vector3(direction*1.46,.92,3.48) if casting else Vector3(direction*1.66,.44,3.35)
+ var view=Vector3(direction*1.46,.92,3.48) if casting else Vector3(direction*2.28,.44,3.20)
+ # Follow the string back from the archer's flank toward their sight line.
+ var entry=view*1.09 if casting else Vector3(direction*1.46,.55,3.68)
  focus=fighter.position+aim
- anchor=focus+view*1.09
+ anchor=focus+entry
  lens=42.0 if casting else 44.0
  keep_ranged_pair=true;keep_lance_pair=false;mounted_pair=mounted and not casting
  subject_coverage=Vector2.ZERO
  subject_coverage[subjects.find(fighter)]=1.0
  movement=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
- movement.tween_property(self,"anchor",focus+view,duration)
+ movement.tween_method(func(weight):anchor=focus+entry.slerp(view,weight),0.0,1.0,duration)
  apply_frame()
 
 func cut_to_group_staff(caster: Vector3):
