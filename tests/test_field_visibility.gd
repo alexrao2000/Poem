@@ -57,6 +57,7 @@ func run():
  verify_creek_watch(built.content)
  verify_enemy_search(built.content)
  verify_outdoor_fog_paint(built.content)
+ verify_scenery_fog_paint(built.content)
  verify_site_names(built.content)
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
@@ -97,14 +98,15 @@ func verify_needle_nightfall(built: Dictionary):
  assert(lens.keys().all(func(tile):return lit.has(tile)))
  restored.trials.flags.fog=false
  assert(not restored.Fog.nightfall(restored) and restored.Fog.standing_sight(restored,restored.living("player")[0])==day)
- var prior=Draft.new();prior.load_roads_between_template()
- var previous_needle=prior.data.chapters[prior.index_for("needle")].level
- assert(previous_needle.erase("nightfall_turn") and prior.save_signature()=="6a79aedbe863c49eebb68519eaa087b7deda157d50c16bf0e408f911cfa0bad3")
- var older=Rules.new(prior.compile().content)
- assert(Debug.start(older,"needle_catwalk_fog",10741))
+ # This save and its sight were captured from the catalogue before nightfall (4e44beb1).
+ var prior=JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/needle-before-nightfall.json"))
+ assert(prior.save.campaign_id=="6a79aedbe863c49eebb68519eaa087b7deda157d50c16bf0e408f911cfa0bad3")
  var migrated=Rules.new(app.roads_between_campaign().content)
- assert(migrated.import_code(older.export_code("battle"))=="battle" and migrated.layout_signature()==older.layout_signature())
- assert(migrated.Fog.nightfall_turn(migrated)==0 and migrated.Fog.sight(migrated)==older.Fog.sight(older))
+ assert(migrated.restore_save(prior.save)=="battle" and migrated.layout_signature()==prior.save.layout_signature)
+ var expected_sight={}
+ for point in prior.sight:expected_sight[Vector2i(int(point[0]),int(point[1]))]=true
+ assert(migrated.Fog.nightfall_turn(migrated)==0,"Earlier battles keep their original lighting schedule.")
+ assert(migrated.Fog.sight(migrated)==expected_sight,"Sight must match the earlier battle.")
  await Shutdown.dispose(app)
  print("PASS: the Needle Weir sunset preview matches the turn-four fog, dims battlefield light, preserves the shutter beam, and saves both sides of the transition")
 
@@ -257,6 +259,52 @@ func verify_outdoor_fog_paint(content: Dictionary):
  assert(not field.has_node("UnscoutedGround") and not field.has_node("UnscoutedRim"))
  field.queue_free()
  print("PASS: the outdoor fog mask matches tactical sight, rain updates its palette, and fog leaves no overlay when disabled")
+
+func verify_scenery_fog_paint(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"needle_catwalk_fog",10741))
+ var hidden=Vector2i(11,3)
+ game.scouted_ground.erase(hidden)
+ var field=Node3D.new();field.position=Vector3(4,0,7);root.add_child(field)
+ var overlay=Node3D.new();field.add_child(overlay)
+ var scenery=Scenery.new();scenery.landscape(field,game)
+ var scenery_sight=field.get_meta(Scenery.FieldScenerySight.FIELD_META)
+ assert(scenery_sight.origin==Vector2(4,7) and not scenery_sight.paints.is_empty())
+ scenery.conifer(field,Vector3.ZERO,3,"forest")
+ var source=scenery.conifer_crowns.material()
+ var tinted=scenery_sight.paints[source]
+ assert(tinted!=source and not source.get_shader_parameter("field_scenery_fog"))
+ var field_house=scenery.house(field,Vector3(2,0,4))
+ var field_roof=field_house.get_node("TiledRoof").material_override
+ assert(field_roof==scenery_sight.paints[Scenery.Architecture.material()])
+ var room=Node3D.new();root.add_child(room)
+ var arena_house=scenery.house(room,Vector3.ZERO)
+ assert(arena_house.get_node("TiledRoof").material_override==Scenery.Architecture.material())
+ assert(not arena_house.get_node("PlasterWall").material_override.get_shader_parameter("field_scenery_fog"))
+ room.queue_free()
+ for paint in scenery_sight.paints.values():
+  assert(paint.get_shader_parameter("field_scenery_fog") and paint.get_shader_parameter("field_scenery_sight")==scenery_sight.texture)
+ var height_at=func(_tile):return 0.0
+ var scout=game.at(Debug.NEEDLE_SCOUTS.oren)
+ var foe=game.at(hidden)
+ var before=game.save_data("battle").duplicate(true)
+ var visible=game.Fog.sight(game)
+ game.Fog.draw(overlay,game,height_at,field)
+ assert(scenery_sight.sight.get_pixelv(hidden).r==0.0 and foe not in game.Fog.enemies(game))
+ assert(scenery_sight.sight.get_pixelv(game.pos(scout)).r==1.0 and game.save_data("battle")==before)
+ game.scouted_ground[hidden]=game.terrain(hidden)
+ game.Fog.draw(overlay,game,height_at,field,visible)
+ assert(absf(scenery_sight.sight.get_pixelv(hidden).r-.27)<1.0/255.0)
+ var shutter=game.info().site_scenes.filter(func(site):return site.id=="catwalk_shutter")[0]
+ assert(game.wait_unit(scout) and game.complete_site_scene(shutter).lit)
+ game.Fog.draw(overlay,game,height_at,field)
+ assert(scenery_sight.sight.get_pixelv(hidden).r==1.0 and foe in game.Fog.enemies(game))
+ assert(tinted.get_shader_parameter("field_scenery_sight")==scenery_sight.texture)
+ game.trials.flags.fog=false
+ game.Fog.draw(overlay,game,height_at,field)
+ assert(scenery_sight.sight.get_pixelv(Vector2i(0,0)).r==1.0 and not overlay.has_node("UnscoutedGround"))
+ field.queue_free()
+ print("PASS: map trees, houses and masonry share one sight texture through a shutter signal and live fog changes")
 
 func verify_needle_fog(built: Dictionary):
  var game=Rules.new(built.content)

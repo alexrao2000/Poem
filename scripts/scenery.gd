@@ -60,6 +60,7 @@ const StarfallChart=preload("res://scripts/starfall_chart.gd")
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const Workrooms=preload("res://scripts/charter_workrooms.gd")
 const ArchiveCabinetSight=preload("res://scripts/archive_cabinet_sight.gd")
+const FieldScenerySight=preload("res://scripts/field_scenery_sight.gd")
 const StarfallTerrain=preload("res://scripts/starfall_terrain.gd")
 const AqueductWheel=preload("res://scripts/aqueduct_waterwheel.gd")
 const AqueductReservoir=preload("res://scripts/aqueduct_reservoir.gd")
@@ -165,8 +166,14 @@ func detail_material(tile: int) -> ShaderMaterial:
  shader.code="""shader_type spatial;
  uniform sampler2D atlas_texture : source_color, filter_linear_mipmap;
  uniform vec2 quadrant;
+ #include "res://assets/shaders/field-scenery-fog.gdshaderinc"
+ varying vec2 ground;
+ void vertex() {
+  ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+ }
  void fragment() {
-  ALBEDO=texture(atlas_texture,UV*0.496+0.002+quadrant).rgb*vec3(0.91,0.94,0.91);
+  vec3 pigment=texture(atlas_texture,UV*0.496+0.002+quadrant).rgb*vec3(0.91,0.94,0.91);
+  ALBEDO=shade_scenery_for_fog(pigment,ground);
   ROUGHNESS=0.9;
  }
  """
@@ -331,12 +338,17 @@ func tree(parent,p,seed_value=0,theme=""):
   return
  var rng=RandomNumberGenerator.new();rng.seed=seed_value+997
  var h=rng.randf_range(1.45,2.1)
+ var sight=parent.get_meta(FieldScenerySight.FIELD_META,null) if parent.has_meta(FieldScenerySight.FIELD_META) else null
+ var bark=detail_material(2)
+ if sight!=null:bark=sight.paint(bark)
  var trunk=cylinder(parent,p+Vector3(0,h*.32,0),h*.72,.075,Color.WHITE,.035)
- trunk.material_override=detail_material(2)
+ trunk.material_override=bark
  for i in range(8):
   var angle=i*2.399
   var center=p+Vector3(cos(angle)*(.22+rng.randf()*.18),h*.65+float(i%3)*.18,sin(angle)*(.22+rng.randf()*.16))
   var leaf_type=2 if seed_value%5==0 else (seed_value+i)%2
+  var leaves=foliage_material(leaf_type)
+  if sight!=null:leaves=sight.paint(leaves)
   for card in range(3):
    var size=Vector2(1.15+rng.randf()*.18,1.0+rng.randf()*.15)
    var shape=leaf_card
@@ -344,11 +356,11 @@ func tree(parent,p,seed_value=0,theme=""):
    if not batching_enabled:
     # Unbatched wind runs in the card's local units.
     shape=QuadMesh.new();shape.size=size;card_scale=Vector3.ONE
-   var n=mesh(parent,shape,center,card_scale,foliage_material(leaf_type))
+   var n=mesh(parent,shape,center,card_scale,leaves)
    n.rotation=Vector3(-1.05 if card==2 else -.25,angle+card*PI*.5,rng.randf_range(-.15,.15))
   var base=p+Vector3(0,h*.38,0)
   var branch=cylinder(parent,(base+center)*.5,base.distance_to(center),.03,Color.WHITE,.012)
-  branch.quaternion=Quaternion(Vector3.UP,(center-base).normalized());branch.material_override=detail_material(2)
+  branch.quaternion=Quaternion(Vector3.UP,(center-base).normalized());branch.material_override=bark
 
 func conifer(parent,p,seed_value,theme):
  var rng=RandomNumberGenerator.new();rng.seed=seed_value+12043
@@ -356,10 +368,14 @@ func conifer(parent,p,seed_value,theme):
  var variant=seed_value%2+(2 if mountain else 0)
  var height=rng.randf_range(1.26,1.57) if mountain else rng.randf_range(1.44,1.72)
  var stem_height=height*.76
+ var sight=parent.get_meta(FieldScenerySight.FIELD_META,null) if parent.has_meta(FieldScenerySight.FIELD_META) else null
+ var bark=detail_material(2)
+ var needles=conifer_crowns.material()
+ if sight!=null:bark=sight.paint(bark);needles=sight.paint(needles)
  var trunk=cylinder(parent,p+Vector3(0,stem_height*.5,0),stem_height,height*.043,Color.WHITE,height*.009)
  trunk.name="ConiferTrunk"
- trunk.material_override=detail_material(2)
- var crown=mesh(parent,conifer_crowns.shape(variant),p,Vector3.ONE*height,conifer_crowns.material())
+ trunk.material_override=bark
+ var crown=mesh(parent,conifer_crowns.shape(variant),p,Vector3.ONE*height,needles)
  crown.name="ConiferCrown"
  crown.rotation.y=rng.randf()*TAU
  crown.extra_cull_margin=.02
@@ -420,11 +436,17 @@ func house(parent,p,scale_value=1.0,roof_variant=-1,warehouse=false,vented=false
  root.name="House"
  if roof_variant<0:roof_variant=Architecture.variant_at(p)
  root.set_meta("roof_variant",roof_variant)
+ var sight=parent.get_meta(FieldScenerySight.FIELD_META,false)
  var plaster=building_material(BuildingFinish.OCHRE_PLASTER if warehouse else BuildingFinish.LIME_PLASTER)
  var oak=building_material(BuildingFinish.OAK)
+ var stone=detail_material(3)
+ var roof_paint: Material=Architecture.material()
+ if sight:
+  plaster=sight.paint(plaster);oak=sight.paint(oak);stone=sight.paint(stone)
+  roof_paint=sight.roof_paint(roof_paint)
  block(root,Vector3(0,.6,0),Vector3(1.6,1.2,1.25),plaster).name="PlasterWall"
  # Stone foundation, half-timber braces, door and windows.
- var foundation=block(root,Vector3(0,.08,0),Vector3(1.7,.16,1.34),Color("8b8a79"));foundation.material_override=detail_material(3)
+ block(root,Vector3(0,.08,0),Vector3(1.7,.16,1.34),stone).name="StoneFoundation"
  for x in [-.76,0,.76]:block(root,Vector3(x,.6,.64),Vector3(.06,1.2,.06),oak)
  for y in [.2,.95]:block(root,Vector3(0,y,.64),Vector3(1.6,.055,.055),oak)
  block(root,Vector3(-.3,.39,.67),Vector3(.28,.65,.025),oak)
@@ -444,8 +466,8 @@ func house(parent,p,scale_value=1.0,roof_variant=-1,warehouse=false,vented=false
   gable.generate_normals()
   mesh(root,gable.commit(),Vector3.ZERO,Vector3.ONE,plaster).name="PlasterGable"
   block(root,Vector3(0,1.42,z),Vector3(.065,.55,.06),oak)
- var roof=mesh(root,Architecture.roof(roof_variant),Vector3.ZERO,Vector3.ONE,Architecture.material());roof.name="TiledRoof"
- var chimney=block(root,Vector3(.5,1.6,-.3),Vector3(.23,.7,.25),Color("8d8271"));chimney.material_override=detail_material(3)
+ var roof=mesh(root,Architecture.roof(roof_variant),Vector3.ZERO,Vector3.ONE,roof_paint);roof.name="TiledRoof"
+ block(root,Vector3(.5,1.6,-.3),Vector3(.23,.7,.25),stone).name="ChimneyStone"
  var cap=ChimneySmoke.OUTLET-Vector3.UP*.04
  var cap_color=Color("686c68")
  if vented:
@@ -463,6 +485,7 @@ func house(parent,p,scale_value=1.0,roof_variant=-1,warehouse=false,vented=false
 
 func landscape(parent,game,dynamic_objectives=false):
  cylinders.clear();cylinder_environment=""
+ parent.remove_meta(FieldScenerySight.FIELD_META)
  if game.info().get("presentation","")=="valley_table":
   Valley.build(parent,game,self)
   return
@@ -474,6 +497,12 @@ func landscape(parent,game,dynamic_objectives=false):
   return
  # Keep ground under the whole camera envelope, including larger authored maps.
  var board=game.board_size()
+ var wall_stone=detail_material(3)
+ if game.Fog.active(game):
+  var sight=FieldScenerySight.new(board,parent.to_global(Vector3.ZERO))
+  sight.sync(true,game.Fog.sight(game),game.scouted_ground)
+  parent.set_meta(FieldScenerySight.FIELD_META,sight)
+  wall_stone=sight.paint(wall_stone)
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
@@ -656,8 +685,7 @@ func landscape(parent,game,dynamic_objectives=false):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
     for row in range(3):
      for col in range(3):
-      var stone=block(parent,p+Vector3((col-1)*.32+(.04 if row%2 else 0),.17+row*.28,0),Vector3(.3,.26,.7),Color.WHITE)
-      stone.material_override=detail_material(3)
+      block(parent,p+Vector3((col-1)*.32+(.04 if row%2 else 0),.17+row*.28,0),Vector3(.3,.26,.7),wall_stone)
    elif t=="o" and point not in objective_poles:
     if field_setting==CharterSteps.SETTING:
      CharterSteps.standard(self,parent,p+Vector3(.30,0,-.30),point==game.objective_position(),1.0)

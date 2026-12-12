@@ -7,6 +7,8 @@ uniform vec4 base_color : source_color;
 uniform float tile_scale = 0.65;
 uniform float paint_weight = 0.58;
 
+#include "res://assets/shaders/field-scenery-fog.gdshaderinc"
+
 varying vec3 world_position;
 varying vec3 world_normal;
 
@@ -31,6 +33,6 @@ void fragment() {
  // Limit the filter footprint to the inset between this swatch and its neighbors.
  float mip_scale = min(1.0, 0.01 / max(0.0001, max(length(dx), length(dy))));
  vec3 swatch = textureGrad(atlas_texture, atlas_uv, dx * mip_scale, dy * mip_scale).rgb;
- ALBEDO = mix(base_color.rgb, swatch, paint_weight);
+ ALBEDO = shade_scenery_for_fog(mix(base_color.rgb, swatch, paint_weight), world_position.xz);
  ROUGHNESS = 0.92;
 }

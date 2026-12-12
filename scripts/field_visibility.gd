@@ -10,6 +10,7 @@ const QUAY_FOG=preload("res://assets/shaders/quay-fog.gdshader")
 const FIELD_FOG_RIM=preload("res://assets/shaders/field-fog-rim.gdshader")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const ArchiveCabinetSight=preload("res://scripts/archive_cabinet_sight.gd")
+const FieldScenerySight=preload("res://scripts/field_scenery_sight.gd")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
 const DEFAULT_SIGHT=3
@@ -681,13 +682,15 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
  var current=sight(game) if limited else {}
  var visible=presentation_sight if presentation_sight!=null else current
  var palette=outdoor_fog_palette(game) if limited else []
+ var scenery=field.get_meta(FieldScenerySight.FIELD_META,false) if field!=null else false
  var state=[]
  if limited:
   # Story tokens change the elevation of opened bridges as well as illuminating signals.
   state=[game.get_instance_id(),game.chapter,game.trials.flags.high_ground,height_at,
-   visible,game.story_seen.duplicate(),game.staff_lights.duplicate(),game.scouted_ground.size(),presentation_sight!=null,current,palette]
+   visible,game.story_seen.duplicate(),game.staff_lights.duplicate(),hash(game.scouted_ground),presentation_sight!=null,current,palette,scenery]
  if parent.get_meta(MAP_STATE,[])==state:return
  parent.set_meta(MAP_STATE,state)
+ if scenery:scenery.sync(limited,visible,game.scouted_ground)
  if field!=null and game.info().get("field_setting","")=="night_beacon":
   NightSignal.sync_rock_sight(field,game.board_size(),limited,visible)
  if field!=null and game.info().get("field_setting","")=="print_room":
