@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Preview a retreat from the battle menu.** With section restarts or reset pressure enabled, open the rally roster before leaving the field. Compare enemy positions, stats, and tonics when retry pressure is active. From a prepared Glass Harbor position at 720 pixels wide, the preview showed Kingsroad at pressure one, with Oren still lost. Returning kept the battle and save at Glass Harbor. [See the rally and enemy preparations](build/review/preview-field-retreat/what-awaits-at-kingsroad.jpg).
+
 - **See Lyra’s sword follow-through.** The short trail follows the outer blade with a feathered edge. Critical swings keep a wider, warmer mark, and point-first weapons keep their narrow thrust trails. I compared the same sword pose in the browser before and after and played the revised exchange back to the map. [Compare the two frames](build/review/fitted-sword-trail/lyras-cut.jpg).
 
 - **See the snow blow through Windscar.** Gusts accelerate and ease across falling flakes. The close-up projects the same wind into the exchange camera and carries its clock back to the tactical map. Verified with Lyra’s attack on the Black Pennant and the weather, atmosphere, and presentation suites. [See the tactical map and counterattack](build/review/windscar-snow-gusts/the-wind-at-windscar.jpg).

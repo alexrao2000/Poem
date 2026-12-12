@@ -3412,7 +3412,14 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	if debug_session.active:
 		encounter_button=button_in(option_row,"Combat encounters",func():close_battle_menu();show_debug_encounters("battle_menu"));encounter_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var retreat=label_in(commands,restart_summary(),15,GOLD);retreat.name="RestartPreview"
-	button_in(commands,("War council (restart section)" if game.trials.flags.section_restarts and game.permadeath else "War council (restart map)"),func():close_battle_menu();restart_campaign_attempt())
+	var section_restart=game.trials.flags.section_restarts and game.permadeath
+	var retreat_actions=HBoxContainer.new();retreat_actions.add_theme_constant_override("separation",8);commands.add_child(retreat_actions)
+	var rally_preview: Button
+	if section_restart or game.trials.flags.reset_pressure:
+		rally_preview=button_in(retreat_actions,"Preview rally company" if section_restart else "Preview next attempt",show_rally_company)
+		rally_preview.name="PreviewRallyCompany";rally_preview.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var restart=button_in(retreat_actions,"War council (restart section)" if section_restart else "War council (restart map)",func():close_battle_menu();restart_campaign_attempt())
+	restart.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var control_guide="Arrows / Enter: select · Q/E: allies · W: wait\nR: ranges · T: track · Space: end · Esc: undo\nWheel / + −: zoom · Middle drag: pan\nTab: skip animation · M / Esc: close menu"
 	if game.action_saves:control_guide=control_guide.replace("Esc: undo","Esc: deselect")
 	if battle_input_controller:
@@ -3435,6 +3442,9 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	if encounter_button!=null:
 		option_button.focus_neighbor_right=option_button.get_path_to(encounter_button)
 		encounter_button.focus_neighbor_left=encounter_button.get_path_to(option_button)
+	if rally_preview!=null:
+		rally_preview.focus_neighbor_right=rally_preview.get_path_to(restart)
+		restart.focus_neighbor_left=restart.get_path_to(rally_preview)
 
 func recall_player_phase():
 	if not action_save_ready() or not game.rewind.use(game):return
@@ -6826,8 +6836,9 @@ func close_retreat_route():
 	ui.find_child("ViewRallyOnAtlas",true,false).grab_focus()
 
 func show_rally_company():
-	if screen not in ["result","phase_losses"] or busy:return
+	if screen not in ["result","phase_losses","battle_menu"] or busy:return
 	var from_losses=screen=="phase_losses"
+	var from_menu=screen=="battle_menu"
 	var rally=Rules.new(game.content)
 	if rally.restore_save(game.save_data("battle"))!="battle":
 		show_notice("The rally company preview is unavailable for this position.");return
@@ -6836,7 +6847,8 @@ func show_rally_company():
 			var moving=rally.units.filter(func(unit):return unit.id==selected.id)
 			if not moving.is_empty():rally.undo_move(moving[0])
 		rally.begin_enemy_phase()
-	if not rally.retry_battle():
+	var preview_ready=rally.trials.restart(rally) if from_menu else rally.retry_battle()
+	if not preview_ready:
 		show_notice("The rally company preview is unavailable for this position.");return
 	rally_company_return=screen
 	rally_company_state=rally
@@ -6862,20 +6874,35 @@ func draw_rally_company():
 		if formation.is_empty():continue
 		var group=VBoxContainer.new();group.name="RallyStarters" if starting else "RallyReserves";list.add_child(group)
 		label_in(group,"Starting company" if starting else "Reserves",23,GOLD)
+		var cards=GridContainer.new();cards.columns=2;group.add_child(cards)
+		cards.add_theme_constant_override("h_separation",8);cards.add_theme_constant_override("v_separation",8)
 		for unit in formation:
-			label_in(group,"%s · %s · Lv %d"%[unit.name,rally.class_name_for(unit),unit.level],18).name="RallyRoster_"+unit.id
+			var card=PanelContainer.new();card.name="RallyRoster_"+unit.id;cards.add_child(card)
+			card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			card.add_theme_stylebox_override("panel",InterfaceSkin.sheet(false,10,6))
+			var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);card.add_child(row)
+			var portrait=TextureRect.new();portrait.name="Portrait";portrait.texture=portraits.get_unit_portrait(unit)
+			portrait.custom_minimum_size=Vector2(46,46);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
+			var identity=VBoxContainer.new();identity.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			identity.add_theme_constant_override("separation",2);row.add_child(identity)
+			label_in(identity,unit.name,18,GOLD)
+			label_in(identity,"%s · Lv %d"%[rally.class_name_for(unit),unit.level],16)
 	if not reserves.is_empty():label_in(frame,"You can change the company at the war council after regrouping.",16)
 	var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",8);frame.add_child(actions)
 	if rally.trials.flags.reset_pressure:
 		var enemies=button_in(actions,"Compare enemy preparations",show_rally_enemies)
 		enemies.name="PreviewRallyEnemies";enemies.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var back=button_in(actions,"Return to loss review [Esc]" if rally_company_return=="phase_losses" else "Return to result [Esc]",close_rally_company)
+	var back_label={"phase_losses":"Return to loss review [Esc]","battle_menu":"Return to battle menu [Esc]"}.get(rally_company_return,"Return to result [Esc]")
+	var back=button_in(actions,back_label,close_rally_company)
 	back.size_flags_horizontal=Control.SIZE_EXPAND_FILL;back.grab_focus()
 
 func close_rally_company():
 	rally_company_state=null
 	if rally_company_return=="phase_losses":
 		screen="battle";show_phase_losses()
+	elif rally_company_return=="battle_menu":
+		show_battle();show_battle_menu()
 	else:show_battle_result("defeat")
 	rally_company_return=""
 	ui.find_child("PreviewRallyCompany",true,false).grab_focus()
