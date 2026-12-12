@@ -148,6 +148,8 @@ Choose **Tile events** in the Battle map’s tool list and select a square to op
 
 The **Tile events** shortcuts at the top of Battle and Story open the chapter’s existing event list. The Battle shortcut selects the event under the grid cursor when there is one. To create an event from this view, choose **Add tile scene**.
 
+Enter an optional **Site name** to identify a landmark in the event list and on the tactical terrain card. The name appears when the tile is in sight. A concealed well still needs its clue, and a landmark keeps its name after its event is used.
+
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.
 
 Choose **Scribe’s Close** under **Map scenery** for the public scriptorium and its courtyard painting. On defense maps, the writing table marks the defended position. In **Story → Tile events**, set the reading landmark to scales, ferry, or kitchen. The furniture comes into view in a nearby close-up, and the table holds a sealed copy after the scene is read.

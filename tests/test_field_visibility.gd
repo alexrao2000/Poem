@@ -55,9 +55,29 @@ func run():
  verify_enemy_scouting()
  verify_creek_watch(built.content)
  verify_outdoor_fog_paint(built.content)
+ verify_site_names(built.content)
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_site_names(content: Dictionary):
+ var game=Rules.new(content)
+ game.chapter=6;game.trials.flags.fog=true;game.start_battle()
+ var holder=Control.new();root.add_child(holder)
+ var card=TerrainCard.new();card.configure(holder)
+ var lamp=Vector2i(11,21)
+ assert(not game.Fog.known(game,lamp))
+ card.inspect(game,lamp)
+ assert(not card.place.visible and not card.place.text.contains("Ravine waylamp"))
+ assert(Debug.start(game,"windscar_ravine_lamp",40041))
+ card.inspect(game,lamp)
+ assert(card.place.visible and card.place.text.contains("Ravine waylamp"))
+ var visit=game.site_events_at(lamp)[0]
+ assert(game.wait_unit(game.at(lamp)) and game.complete_site_scene(visit).lit)
+ card.inspect(game,lamp)
+ assert(card.place.visible and card.place.text.contains("Ravine waylamp"))
+ holder.free()
+ print("PASS: a named site stays hidden in fog and keeps its name after its event is used")
 
 func verify_enemy_scouting():
  var draft=Draft.new()

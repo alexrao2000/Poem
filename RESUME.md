@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Name landmarks like the Ravine waylamp.** **Site name** follows the tile scene through draft transfer and appears on the tactical terrain card once the site is in sight. A concealed site still needs its clue. [Compare the event editor and the tactical tile](build/review/site-names/ravine-waylamp-name.jpg).
+
 - **Jump to a chapter’s tile events.** Choose **Tile events** at the top of Battle or Story. Battle opens the event under the grid cursor when present. **Show on map** takes you back to its tile. [See the waylamp round trip at compact width](build/review/tile-event-navigation/return-to-the-waylamp.jpg).
 
 - **Try shorter sight in snowfall.** Enable **Snow shortens scouting range** in Battle. **Weather on turn** previews either formation before and during the storm. In the Windscar sample, allied sight falls from 49 to 35 tiles and enemy sight from 257 to 190. [Import the Windscar draft](build/review/snow-scouting/windscar-in-snow.campaign.json), [compare enemy sight](build/review/snow-scouting/windscar-clear-and-snow.jpg), or [see the allied preview at 900 pixels](build/review/snow-scouting/company-sight-compact.jpg).

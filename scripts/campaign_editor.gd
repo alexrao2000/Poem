@@ -2540,6 +2540,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  for stored in scenes:picker.add_item(tile_scene_label(stored))
  picker.select(index);picker.item_selected.connect(func(value):selected_site_scene=value;build_tile_dialogue(panel,layout));panel.add_child(picker)
  if layout.presentation=="valley_table":add_site_route_picker(panel,layout,scene)
+ var site_name=line_edit(scene.get("name",""),"Optional name on the battlefield",Draft.SITE_NAME_LIMIT,func(value):
+  var name=value.strip_edges()
+  if name.is_empty():scene.erase("name")
+  else:scene.name=name
+  picker.set_item_text(index,tile_scene_label(scene));changed())
+ site_name.name="EditorTileSceneName"
+ field_label(panel,"Site name",site_name)
  var trigger=row(panel)
  for axis in 2:
   var title="X tile" if axis==0 else "Y tile"
@@ -3113,6 +3120,8 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
 
 func tile_scene_label(scene: Dictionary) -> String:
  var point=draft.site_position(selected,scene)
+ var name=scene.get("name","").strip_edges()
+ if not name.is_empty():return "%s · %d, %d"%[name,point[0],point[1]]
  var kind="Tile"
  if scene.has("ferry"):kind="Ferry berth"
  elif scene.has("engine_anchor"):kind="Engine anchor"

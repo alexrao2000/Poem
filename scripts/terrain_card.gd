@@ -212,6 +212,11 @@ func inspect(game,point: Vector2i,selected=null):
  if symbol=="=":
   for title in crossing_names.get(point,[]):
    if title not in labels:labels.append(title)
+ if known:
+  for site in game.info().get("site_scenes",[]):
+   var name=site.get("name","").strip_edges()
+   if name.is_empty() or name in labels or game.Winch.point(site.position)!=point:continue
+   if game.Winch.ink_discovered(game,site):labels.append(name)
  place.text=" · ".join(labels)
  if game.Evac.active(game):
   for gate in game.info().exits:

@@ -2332,6 +2332,11 @@ func verify_ink_clue_editor(editor,tome):
  var level=editor.level()
  var clue={"id":"brush_note","position":[11,10],"lines":[{"speaker":"narrator","text":"The old well is hidden in the margin."}]}
  level.site_scenes.append(clue)
+ await editor.open_tile_event(Vector2i(11,10))
+ var name_field=editor.find_child("EditorTileSceneName",true,false)
+ name_field.text="Marginal note"
+ name_field.text_changed.emit(name_field.text)
+ assert(clue.name=="Marginal note" and editor.find_child("EditorTileScene",true,false).text=="Marginal note · 11, 10")
  await editor.open_tile_event(Vector2i(13,8))
  var picker=editor.find_child("EditorInkClue",true,false)
  assert(picker.is_visible_in_tree() and picker.selected==0)
@@ -2341,6 +2346,7 @@ func verify_ink_clue_editor(editor,tome):
  assert(site[Rules.Winch.DISCOVER_FROM]==clue.id and editor.find_child("EditorTileScene",true,false).text.begins_with("Concealed"))
  var share=Draft.new();assert(share.decode(tome.encode()).is_empty())
  assert(share.playtest_problem().is_empty())
+ assert(share.data.chapters[0].level.site_scenes.any(func(event):return event.id==clue.id and event.name==clue.name))
  picker.select(0);picker.item_selected.emit(0)
  level.site_scenes.pop_back()
  assert(tome.encode()==before)

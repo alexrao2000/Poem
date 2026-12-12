@@ -22,6 +22,7 @@ const MAX_GUEST_SPEAKERS=12
 const MAX_PHASE_SCENES=8
 const PHASE_SCENE_WEATHER={"":"Any weather","rain":"Scheduled rain","snow":"Scheduled snow"}
 const MAX_SITE_SCENES=20
+const SITE_NAME_LIMIT=40
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
 const MAX_DEPLOYMENTS=Rules.MAX_DEPLOYMENTS
@@ -976,6 +977,8 @@ func site_scenes_valid(scenes) -> bool:
   if not scene is Dictionary or not valid_text(scene.get("id"),32) or not scene.id.is_valid_identifier() or identities.has(scene.id):
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
+  var site_name=scene.get("name","")
+  if not valid_text(site_name,SITE_NAME_LIMIT) or site_name.contains("\n") or site_name.contains("\r"):return false
   if scene.has("personal_visit"):
    var personal=scene.personal_visit
    if not personal is Dictionary or not valid_text(personal.get("recruit"),40) or not personal.recruit.is_valid_identifier() or not dialogue_valid(personal.get("lines")):return false
