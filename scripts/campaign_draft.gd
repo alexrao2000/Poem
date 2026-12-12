@@ -2388,7 +2388,8 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.get("truce",false):
      level.commander_truce={"token":outcome_token,"seen":beat.seen}
      level.track_commander_fate=true
-    cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})
+    cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true),
+     "origin":index_for(beat.chapter),"event":beat.event})
   scenes.append(cinematic)
  var roster_by_id={}
  content.epilogue_events={}

@@ -179,7 +179,7 @@ func check_document():
   for beat in expected_story[index].get("outcomes",[]):
    var source=draft.index_for(beat.chapter) if beat.has("chapter") else index
    beat.token=Rules.Outcomes.token(source,beat.event)
-   beat.erase("event")
+   beat.origin=source
    beat.erase("chapter")
    beat.erase("bridge")
    beat.erase("approach")

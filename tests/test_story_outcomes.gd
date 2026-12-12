@@ -43,6 +43,7 @@ func run():
  assert(reopened.battle_readiness(15).title=="Needs edits")
  await verify_epilogues(draft,earlier)
  await verify_consequence_search()
+ await verify_field_reports(built)
  print("PASS: actual intercepted reserves and delivered dispatches choose distinct later story scenes, survive resume and chapter advance, and the editor rejects impossible event references")
  quit()
 
@@ -114,6 +115,43 @@ func verify_consequence_search():
  assert(draft.encode()==encoded and editor.dirty==dirty)
  await Shutdown.dispose(app);viewport.queue_free()
  print("PASS: consequence search finds a rule by effect, chapter or dialogue, then can cross chapters from Reddeep’s payroll to the exact hearing rule without editing the draft")
+
+func verify_field_reports(built: Dictionary):
+ var game=Rules.new(built.content)
+ assert(Debug.start(game,"reddeep_wage_ledger",48102))
+ var opening="opening_%d"%game.chapter
+ if opening not in game.story_seen:game.story_seen.append(opening)
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ var viewport=SubViewport.new();viewport.size=Vector2i(720,680);root.add_child(viewport);viewport.add_child(app)
+ await process_frame
+ app.game=game;app.story=built.story;app.show_camp()
+ assert(app.screen=="camp")
+ var before=game.save_data("camp").duplicate(true)
+ app.ui.find_child("OpenFieldReports",true,false).pressed.emit()
+ for frame in range(3):await process_frame
+ assert(app.screen=="field_reports")
+ var title=app.ui.find_child("FieldReportTitle0",true,false)
+ var replay=app.ui.find_child("ReplayFieldReport0",true,false)
+ var back=app.ui.find_child("FieldReportsReturn",true,false)
+ assert(title.text=="Shift’s Pay" and replay.tooltip_text=="Replay the report from Reddeep")
+ assert("Gardeners’ walk" in app.ui.find_child("FieldReportApproach0",true,false).text)
+ assert(not app.ui.find_child("FieldReportTitle1",true,false))
+ var scroll=app.ui.find_child("FieldReportsScroll",true,false)
+ assert(scroll.get_global_rect().encloses(replay.get_global_rect()))
+ assert(back.get_global_rect().end.y<viewport.size.y)
+ replay.pressed.emit()
+ assert(app.screen=="dialogue" and "ash-stained wage sheet" in app.dialogue_lines[0].text)
+ assert(app.dialogue_lines.size()==3)
+ app.finish_dialogue()
+ for frame in range(3):await process_frame
+ assert(app.screen=="field_reports" and app.ui.find_child("ReplayFieldReport0",true,false).has_focus())
+ app.ui.find_child("ReplayChapterBriefing",true,false).pressed.emit()
+ assert(app.screen=="dialogue" and app.dialogue_lines==built.story.chapters[game.chapter].opening)
+ app.finish_dialogue()
+ app.ui.find_child("FieldReportsReturn",true,false).pressed.emit()
+ assert(app.screen=="camp" and game.save_data("camp")==before)
+ await Shutdown.dispose(app);viewport.queue_free()
+ print("PASS: the council replays the earned payroll report and the chapter opening, preserves focus at 720 px, and leaves the campaign intact")
 
 func verify_abbey_testimony(game,story: Dictionary):
  game.chapter=3;game.deployed=["lyra","rook","esme"];game.start_battle()

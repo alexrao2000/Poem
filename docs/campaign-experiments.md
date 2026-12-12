@@ -673,6 +673,8 @@ With revised models and 3D battles enabled, Meret presses one palm down and Linn
 
 ## Battlefield consequences
 
+At the war council, **Field Reports** replays the chapter briefing and earlier battlefield reports that apply to the current campaign. At Crown Approach, the porter’s report appears if the company recovered Reddeep’s shift pay. It names the Gardeners’ walk as a starting approach. Replaying it uses the company’s current survivors and keeps preparations intact.
+
 Finish an action on the **Carters’ Tally Board** at (17, 17) in No Toll on Bread. The carters explain how the potters mark a barrow for entry behind the loading yard. At Kiln Court, open **Positions** and choose **Cooling Sheds** to send slots five and six near the wash channel. The first four slots still approach the granary from the west. If the East bridge bow also received safe conduct, choose either flank from the same menu.
 
 Escort Neri to the lockhouse at Needle Weir to unlock **Carters’ yard** at the Bent Mile. In **Positions**, choose the yard to move slots five and six behind the flour shed. Sable can reach the shed in one move from the yard, and Meret can get beside Kit before the first enemy phase. The first four slots stay on the main road. Try **Neri’s ribbon on the wicket** in Debug to compare the openings.

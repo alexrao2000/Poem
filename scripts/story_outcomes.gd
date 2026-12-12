@@ -192,10 +192,15 @@ static func valid_commander_history(chapters: Array,seen: Array) -> bool:
   if token(index,COMMANDER_SURVIVES) in seen and token(index,COMMANDER_FALLS) in seen:return false
  return true
 
-static func lines(story: Dictionary,index: int,kind: String,seen: Array) -> Array:
- var chapter=story.chapters[index]
- var result=chapter[kind].duplicate()
- for beat in chapter.get("outcomes",[]):
+static func matching_beats(story: Dictionary,index: int,kind: String,seen: Array) -> Array:
+ var matches=[]
+ for beat in story.chapters[index].get("outcomes",[]):
+  if beat.at!=kind:continue
   var trigger=beat.token if beat.has("token") else token(stock_source(beat,index),beat.event)
-  if beat.at==kind and (trigger in seen)==beat.seen:result.append_array(beat.lines)
+  if (trigger in seen)==beat.seen:matches.append(beat)
+ return matches
+
+static func lines(story: Dictionary,index: int,kind: String,seen: Array) -> Array:
+ var result=story.chapters[index][kind].duplicate()
+ for beat in matching_beats(story,index,kind,seen):result.append_array(beat.lines)
  return result

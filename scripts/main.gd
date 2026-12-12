@@ -1855,6 +1855,7 @@ func show_camp():
 	left.add_child(InterfaceSkin.Divider.new())
 	var briefing=scrolling_column(left)
 	label_in(briefing,game.info().intro,21)
+	button_in(briefing,"Field Reports",show_field_reports).name="OpenFieldReports"
 	var approaches=game.forward_approaches(game.info(),game.story_seen)
 	if approaches.size()==1:
 		label_in(briefing,"%s approach available in Positions."%approaches[0].name,17,GOLD).name="AlternateApproachBrief"
@@ -4099,7 +4100,7 @@ func _unhandled_input(event):
 		interface_audio.cue("back");close_rally_enemies();get_viewport().set_input_as_handled();return
 	if screen=="battle_route" and (back or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V)):
 		interface_audio.cue("back");close_battle_route();get_viewport().set_input_as_handled();return
-	if screen in ["dossier","campaign_route","campaign_trials","formation","sparring","sparring_result"] and back:
+	if screen in ["dossier","campaign_route","campaign_trials","field_reports","formation","sparring","sparring_result"] and back:
 		interface_audio.cue("back")
 		if screen=="campaign_trials" and game.completed:show_ending()
 		else:show_camp()
@@ -9358,6 +9359,55 @@ func open_debug_encounter(setup: Dictionary,reason: String):
 func close_debug_encounters():
 	if encounter_return=="battle_menu":show_battle();show_battle_menu()
 	else:show_debug_tools(options_return)
+
+func show_field_reports(focus_report=-1):
+	screen="field_reports";reset_ui()
+	preparation_backdrop("FieldReportsBackdrop")
+	var outcomes=CampaignDraftModel.Outcomes
+	var reports=outcomes.matching_beats(story,game.chapter,"opening",game.story_seen)
+	var height=minf(700.0,300.0+reports.size()*212.0)
+	var frame=menu_panel(740,false,height)
+	campaign_heading(frame,"Field Reports",32)
+	label_in(frame,"%02d · %s"%[game.chapter+1,game.info().title],18,Color("79755f"))
+	var pages=scrolling_column(frame)
+	var scroll=pages.get_parent() as ScrollContainer
+	scroll.name="FieldReportsScroll";scroll.follow_focus=true
+	var opening=story.chapters[game.chapter].opening
+	var briefing=button_in(pages,"Replay Chapter Briefing",func():show_dialogue(opening,show_field_reports),opening.is_empty())
+	briefing.name="ReplayChapterBriefing"
+	var focus=briefing
+	var losses=game.lost_ids(false)
+	for index in reports.size():
+		var report=reports[index]
+		var passage=StorySurvivors.resolve(report.lines,losses)
+		if passage.is_empty():continue
+		var card=PanelContainer.new();pages.add_child(card)
+		card.add_theme_stylebox_override("panel",InterfaceSkin.sheet(false,12,10))
+		var page=VBoxContainer.new();page.add_theme_constant_override("separation",6);card.add_child(page)
+		var origin=int(report.get("origin",outcomes.stock_source(report,game.chapter)))
+		var source=game.content.chapters[origin]
+		var site=outcomes.source_site(source,report.event)
+		var title: String=source.place
+		if site>=0:
+			var scene=source.site_scenes[site]
+			var cache_title: String=scene.get("buried_cache",{}).get("name","")
+			title=scene.get("name",cache_title.capitalize() if not cache_title.is_empty() else title)
+		label_in(page,title,23,GOLD).name="FieldReportTitle%d"%index
+		if title!=source.place:label_in(page,source.place,16,Color("79755f"))
+		var line=passage[0]
+		var speaker=dialogue_speaker_name(line.speaker)
+		label_in(page,line.text if line.speaker=="narrator" else speaker+" · "+line.text,19)
+		var trigger=report.get("token",outcomes.token(origin,report.event))
+		var approach=game.forward_approach(game.info(),game.story_seen,trigger)
+		if not approach.is_empty():label_in(page,"Starting approach · "+approach.name,17,GOLD).name="FieldReportApproach%d"%index
+		var replay=button_in(page,"Replay Report",func():show_dialogue(report.lines,show_field_reports.bind(index)))
+		replay.name="ReplayFieldReport%d"%index
+		replay.tooltip_text="Replay the report from "+source.place
+		if index==focus_report:focus=replay
+	var back=button_in(frame,"Return to War Council",show_camp)
+	back.name="FieldReportsReturn"
+	if focus.disabled:focus=back
+	focus.grab_focus()
 
 func show_campaign_trials():
 	screen="campaign_trials";reset_ui()
