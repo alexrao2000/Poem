@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Jump to a chapter in the campaign editor.** Choose **Find chapter…** and search by number, title, or location. I searched for Drowned Archive at 720 pixels wide and pressed Enter to open chapter 25 in the same Story tab. The editor, menus, and campaign route suites passed, including a 32-chapter draft. [See the chapter finder](build/review/editor-chapter-finder/find-the-archive.jpg).
+
 - **See the shallows at Cinderford.** Pebbles and silt show through along the banks of the stream, including the ferry cut and the reaches beyond the tactical grid. Bridges retain their existing waterline. I played Lyra’s exchange on the upper bridge through the return to the map. Four terrain and presentation suites passed. [See the upper bridge in both views](build/review/cinderford-shallows/shallows-at-the-upper-bridge.jpg).
 
 - **See the woven turn ribbons.** The phase lettering scales to stay between its ornaments, including the longer local ally announcement and the Folio version. I checked an enemy phase at 720 pixels wide and returned to player control on turn two. The phases, presentation, and storybook suites passed. [See the Cinderford ribbon](build/review/phase-ribbon-layout/enemy-phase-at-cinderford.jpg).

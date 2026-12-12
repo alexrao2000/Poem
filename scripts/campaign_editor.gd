@@ -129,6 +129,8 @@ func rebuild():
   var chapter=draft.data.chapters[index]
   source_chapter.add_item("%02d · %s%s"%[index+1,chapter.level.title," · Section start" if chapter.section else ""])
  source_chapter.select(selected);source_chapter.item_selected.connect(select_chapter)
+ var find_chapter=action(chapter_bar,"Find chapter…",show_chapter_search)
+ find_chapter.name="EditorFindChapter";find_chapter.size_flags_horizontal=SIZE_FILL
  action(chapter_bar,"Move up",func():move_chapter(-1),selected==0).size_flags_horizontal=SIZE_FILL
  action(chapter_bar,"Move down",func():move_chapter(1),selected==draft.data.chapters.size()-1).size_flags_horizontal=SIZE_FILL
  var move_to=action(chapter_bar,"Move to…",show_chapter_destination,draft.data.chapters.size()==1)
@@ -4112,6 +4114,28 @@ func add_blank_war_table():
 func move_chapter(direction: int):
  dirty=true;select_chapter(draft.move_chapter(selected,direction))
 
+func show_chapter_search():
+ var chapters=draft.data.chapters
+ var find=func(query: String) -> Array:
+  var matches=[]
+  var words=query.to_lower().split(" ",false)
+  for index in chapters.size():
+   var layout=chapters[index].level
+   var place: String=layout.get("place","")
+   var label="%02d · %s"%[index+1,layout.title]
+   if not place.is_empty() and place!=layout.title:label+=" · "+place
+   var matched=int(query)==index+1 if query.is_valid_int() else Settings.matches_search(label,words)
+   if matched:matches.append({"label":label,"value":index})
+  return matches
+ var jump=func(index: int):
+  select_chapter(index)
+  source_chapter.grab_focus()
+ show_editor_search({
+  "dialog":"EditorChapterSearchDialog","title":"Find chapter","confirm":"Open chapter",
+  "hint":"Chapter number, title, or location","field":"EditorChapterSearch","list":"EditorChapterMatches",
+  "empty":"No matching chapters.",
+ },find,jump)
+
 func show_chapter_destination():
  var origin=selected
  var dialog=AcceptDialog.new()
@@ -4374,41 +4398,53 @@ func map_search_locations() -> Array[Dictionary]:
  return locations
 
 func show_map_search():
+ var locations=map_search_locations()
+ var dimensions=grid.board_size()
+ var find=func(query: String) -> Array:
+  var coordinates=Array(query.split(",")).map(func(part):return part.strip_edges())
+  if coordinates.size()==2 and coordinates.all(func(part):return part.is_valid_int()):
+   var tile=Vector2i(int(coordinates[0]),int(coordinates[1]))
+   if not Rect2i(Vector2i.ZERO,dimensions).has_point(tile):return []
+   return [{"label":"Tile %d, %d"%[tile.x,tile.y],"value":tile}]
+  var term=query.to_lower()
+  var matches=[]
+  for location in locations:
+   if location.label.to_lower().contains(term):
+    matches.append({"label":location.label,"value":location.tile})
+  return matches
+ show_editor_search({
+  "dialog":"EditorMapSearchDialog","title":"Find on map","confirm":"Show on map",
+  "hint":"Find a name or enter X, Y","field":"EditorMapSearch","list":"EditorMapLocations",
+  "empty":"No matching locations.",
+ },find,focus_battle_tile)
+
+func show_editor_search(options: Dictionary,find: Callable,choose_result: Callable):
  var dialog=AcceptDialog.new()
- dialog.name="EditorMapSearchDialog";dialog.title="Find on map";dialog.ok_button_text="Show on map"
+ dialog.name=options.dialog;dialog.title=options.title;dialog.ok_button_text=options.confirm
  dialog.dialog_hide_on_ok=false
  add_child(dialog)
  dialog.add_cancel_button("Cancel")
  dialog.canceled.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
- var search=line_edit("","Find a name or enter X, Y",100,Callable())
- search.name="EditorMapSearch";search.clear_button_enabled=true;panel.add_child(search)
- var results=ItemList.new();results.name="EditorMapLocations";results.custom_minimum_size.y=230
+ var search=line_edit("",options.hint,100,Callable())
+ search.name=options.field;search.clear_button_enabled=true;panel.add_child(search)
+ var results=ItemList.new();results.name=options.list;results.custom_minimum_size.y=230
  results.auto_height=false;panel.add_child(results)
- var no_results=heading(panel,"No matching locations.",15)
- var locations=map_search_locations()
- var dimensions=grid.board_size()
+ var no_results=heading(panel,options.empty,15)
  var update=func(value: String):
-  var query=value.strip_edges().to_lower()
-  var coordinates=Array(query.split(",")).map(func(part):return part.strip_edges())
   results.clear()
-  if coordinates.size()==2 and coordinates.all(func(part):return part.is_valid_int()):
-   var x=int(coordinates[0]);var y=int(coordinates[1])
-   if x>=0 and x<dimensions.x and y>=0 and y<dimensions.y:
-    results.add_item("Tile %d, %d"%[x,y]);results.set_item_metadata(0,Vector2i(x,y))
-  else:
-   for location in locations:
-    if not location.label.to_lower().contains(query):continue
-    results.add_item(location.label)
-    results.set_item_metadata(results.item_count-1,location.tile)
+  for entry in find.call(value.strip_edges()):
+   results.add_item(entry.label)
+   results.set_item_metadata(results.item_count-1,entry.value)
   var empty=results.item_count==0
   no_results.visible=empty;dialog.get_ok_button().disabled=empty
   if not empty:results.select(0)
  var reveal=func():
   var picks=results.get_selected_items()
   if picks.is_empty() or not dialog.visible:return
-  var tile: Vector2i=results.get_item_metadata(picks[0])
-  dialog.hide();dialog.queue_free();focus_battle_tile(tile)
+  var target=results.get_item_metadata(picks[0])
+  dialog.hide();dialog.queue_free()
+  choose_result.call(target)
  dialog.confirmed.connect(reveal)
  results.item_activated.connect(func(_index):reveal.call())
  search.text_changed.connect(update)

@@ -1183,6 +1183,8 @@ func verify_editor_dialog_layout(app):
   await verify_dialog_bounds(editor,"EditorScorePreview",["MusicRoomCalm","MusicRoomAblaze"])
   editor.find_child("EditorFindMapLocation",true,false).pressed.emit()
   await verify_dialog_bounds(editor,"EditorMapSearchDialog",["EditorMapSearch","EditorMapLocations"])
+  editor.find_child("EditorFindChapter",true,false).pressed.emit()
+  await verify_dialog_bounds(editor,"EditorChapterSearchDialog",["EditorChapterSearch","EditorChapterMatches"])
   tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Encounters",true,false))
   await process_frame
   controls(app,"Preview deployment").pressed.emit()
@@ -1220,6 +1222,31 @@ func verify_map_search(app):
  await process_frame;await process_frame
  assert(not editor.has_node("EditorMapSearchDialog") and editor.grid.cursor==far and editor.grid.has_focus())
  assert(editor.draft.encode()==before)
+
+func verify_find_chapter(editor):
+ var before=editor.draft.encode()
+ var dirty=editor.dirty
+ var old_tab=editor.active_tab
+ editor.find_child("EditorFindChapter",true,false).pressed.emit()
+ await process_frame
+ var dialog=editor.get_node("EditorChapterSearchDialog")
+ var search=dialog.find_child("EditorChapterSearch",true,false)
+ var results=dialog.find_child("EditorChapterMatches",true,false)
+ assert(search.has_focus() and results.item_count==32)
+ search.text_changed.emit("2")
+ assert(results.item_count==1 and results.get_item_metadata(0)==1)
+ search.text_changed.emit("32")
+ assert(results.item_count==1 and results.get_item_metadata(0)==31)
+ search.text_changed.emit("99")
+ assert(results.item_count==0 and dialog.get_ok_button().disabled)
+ search.text_changed.emit("  Cinderford ASH  ")
+ assert(results.item_count==1 and results.get_item_metadata(0)==0)
+ search.text_submitted.emit("Cinderford ASH")
+ await process_frame;await process_frame
+ assert(not editor.has_node("EditorChapterSearchDialog") and editor.selected==0)
+ assert(editor.source_chapter.has_focus() and editor.active_tab==old_tab)
+ assert(editor.draft.encode()==before and editor.dirty==dirty)
+ print("PASS: chapter finder handles 32 chapters, exact numbers, combined title and location, Enter navigation and empty results without editing the draft")
 
 func verify_dialog_bounds(editor,dialog_name: String,names: Array):
  await process_frame;await process_frame
@@ -1296,6 +1323,8 @@ func verify_move_to_chapter(app):
  draft.paint(valley.level,Vector2i(0,15),"h")
  var locations=links.map(func(site):return draft.site_position(origin,site))
  var order=draft.data.chapters.map(func(record):return record.key)
+ editor.select_chapter(origin)
+ await verify_find_chapter(editor)
  editor.select_chapter(origin)
  await process_frame
  controls(app,"Move to…").pressed.emit();await process_frame
@@ -2674,7 +2703,7 @@ func run():
  for dimensions in [Vector2(720,640),Vector2(1024,640),Vector2(1440,900)]:
   app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
   await process_frame;await process_frame
-  for name in ["SaveCampaignDraft","EditorCheckCampaign","EditorChapter","AddValleyBattle","CampaignEditorTabs","PlayEditedChapter"]:
+  for name in ["SaveCampaignDraft","EditorCheckCampaign","EditorChapter","EditorFindChapter","AddValleyBattle","CampaignEditorTabs","PlayEditedChapter"]:
    var control=editor.find_child(name,true,false)
    assert(Rect2(Vector2.ZERO,dimensions).grow(1).encloses(control.get_global_rect()),"Editor layout %s, %s, %s"%[dimensions,name,control.get_global_rect()])
  controls(app,"New draft").pressed.emit()

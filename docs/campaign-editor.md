@@ -12,7 +12,9 @@ With **Permadeath** enabled, choose a later chapter and open **Rules → Play af
 
 **Copy Signals in the Valley** opens the version with a defense, three reserve enemies, and the abbey signal scene. Set the **Permadeath** toggle beside the button before copying. Both playtests start in the editor at Chapter 12 with the same seed, Harder enemy forces, retry pressure, and Death’s Door.
 
-Use Move to… above the Battle workspace to move the selected chapter to a specific number. The preview shows where it will land in the current order. Chapter-linked recruits, scenes, and standards follow their chapter. Check campaign flags links that reorder a war table ahead of a required route location.
+Use **Find chapter…** to jump by chapter number, title, or location. For example, enter `Drowned Archive` to open **Beneath the Flood Line**. Press Enter to open the highlighted chapter in your current editor tab.
+
+Use **Move to…** above the Battle workspace to move the selected chapter to a specific number. The preview shows where it will land in the current order. Chapter-linked recruits, scenes, and standards follow their chapter. Check campaign flags links that reorder a war table ahead of a required route location.
 
 In **Story → Linked chapters**, **Events used here** lists the battlefield events this chapter responds to. **Consequences elsewhere** shows which other chapters use events from the selected battle. Each entry shows its condition, when it takes effect, and any dialogue or field changes. **Edit consequence** jumps to the exact opening or closing rule. **Show source** opens the underlying tile event, delivery, conversation, or recruitment encounter. For example, open chapter 25 in **Copy The Roads Between** to follow the Archive’s Counterproof Box to the crossing it opens at the Council.
 
