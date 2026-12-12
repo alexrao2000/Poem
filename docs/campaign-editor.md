@@ -6,6 +6,8 @@ From the title, choose **Begin the chronicle** to play the preselected 26-chapte
 
 Copy Hold the Valley Roads opens a tested Hard campaign at Chapter 12 with a fixed playtest seed. Hold Reed Crossing, Hallow Abbey, and the capital at the same time. The draft includes Merrin’s relief company and Aster’s recruitment after two losses. Change individual switches in Rules to run the experiment with a different setup, or use Play from start to begin at Cinderford.
 
+Under **Rules**, use **Find a campaign rule** to search names, effects, and controls. Searching for `raid phases advanced` shows the retry pressure switch and its settings. Clear the field to return to the full list, playtest setup, and legacy supplies.
+
 With **Permadeath** enabled, choose a later chapter and open **Rules → Play after losses…**. Select the allies who fell at the end of the preceding chapter. The council uses that company’s survivor dialogue and any memorials, replacement recruits, or legacy credits your rules grant. To try Aster’s arrival, copy **Hold the Valley Roads** and select Oren and Sera. **Resume test** opens the save for the same chapter, losses, seed, and starting retry pressure. The original draft and ordinary playtest save are preserved.
 
 **Copy Signals in the Valley** opens the version with a defense, three reserve enemies, and the abbey signal scene. Set the **Permadeath** toggle beside the button before copying. Both playtests start in the editor at Chapter 12 with the same seed, Harder enemy forces, retry pressure, and Death’s Door.

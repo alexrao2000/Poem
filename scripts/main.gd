@@ -8207,11 +8207,10 @@ func show_options(return_to: String):
 	var no_rules=label_in(panel,"No campaign rules match.",18)
 	no_rules.name="NoCampaignRules";no_rules.hide()
 	rule_search.text_changed.connect(func(query):
-		var words=Array(query.to_lower().split(" ",false))
+		var words=query.to_lower().split(" ",false)
 		var found=false
 		for entry in rule_rows:
-			var keywords=entry.keywords.to_lower()
-			var matches=words.all(func(word):return keywords.contains(word))
+			var matches=CampaignSettings.matches_search(entry.keywords,words)
 			for control in entry.controls:control.visible=matches
 			if matches:found=true
 		no_rules.visible=not found)

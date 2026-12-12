@@ -3615,27 +3615,46 @@ func remove_custom_recruit():
 func build_rules(panel: VBoxContainer):
  heading(panel,"Campaign title",17)
  panel.add_child(line_edit(draft.data.title,"Campaign title",120,func(value):draft.data.title=value;changed()))
+ var search=line_edit("","Find a campaign rule",120,Callable())
+ search.name="EditorRuleSearch";search.clear_button_enabled=true;panel.add_child(search)
  var setup_panel=VBoxContainer.new();setup_panel.add_theme_constant_override("separation",8);panel.add_child(setup_panel)
+ var rules=[]
  var pressure_option: CheckButton
  for setting in [{"key":"permadeath","name":"Permadeath","text":"Committed fallen allies stay lost."}]+Settings.SWITCHES:
   var key=setting.key
-  var enabled=CheckButton.new();enabled.text=setting.name;enabled.button_pressed=draft.data.settings.get(key,false);panel.add_child(enabled)
+  var rule=VBoxContainer.new();rule.add_theme_constant_override("separation",4);panel.add_child(rule)
+  var keywords=setting.name+" "+key.replace("_"," ")+" "+setting.text
+  var enabled=CheckButton.new();enabled.text=setting.name;enabled.button_pressed=draft.data.settings.get(key,false);rule.add_child(enabled)
   enabled.name="EditorRule_"+key
   enabled.toggled.connect(func(value):draft.data.settings[key]=value;changed())
   if key=="reset_pressure":pressure_option=enabled
-  if key=="death_door":build_rescue_window(panel,enabled)
+  if key=="death_door":
+   build_rescue_window(rule,enabled)
+   keywords+=" Player phases to rescue bleeding countdown"
   elif key=="sacrifice_cost":
-   build_trial_tuning(panel,enabled,"sacrifice_tuning",Trials.SACRIFICE_PARAMETERS,"EditorSacrifice_",
+   keywords+=build_trial_tuning(rule,enabled,"sacrifice_tuning",Trials.SACRIFICE_PARAMETERS,"EditorSacrifice_",
     "The opening lasts through the next player turn. Recovery applies to deployments through the next chapter. A full allowance is two tonics.")
   elif key=="reset_pressure":
-   build_trial_tuning(panel,enabled,"retry_tuning",Trials.RETRY_PARAMETERS,"EditorRetry_",
+   keywords+=build_trial_tuning(rule,enabled,"retry_tuning",Trials.RETRY_PARAMETERS,"EditorRetry_",
     "Each point of pressure applies these effects before deployment. Each enemy starts with two tonics at zero pressure.")
-  else:heading(panel,setting.text,15)
+  else:heading(rule,setting.text,15)
+  rules.append({"keywords":keywords,"control":rule})
+ var empty=heading(panel,"No campaign rules match.",17)
+ empty.name="EditorNoMatchingRules";empty.hide()
  build_playtest_setup(setup_panel,pressure_option)
  var stock=VBoxContainer.new();stock.add_theme_constant_override("separation",8);panel.add_child(stock)
  build_legacy_stock(stock)
  var arrivals=VBoxContainer.new();arrivals.add_theme_constant_override("separation",8);panel.add_child(arrivals)
  build_legacy_arrivals(arrivals)
+ search.text_changed.connect(func(query):
+  var words=query.to_lower().split(" ",false)
+  setup_panel.visible=words.is_empty();stock.visible=words.is_empty();arrivals.visible=words.is_empty()
+  var matched=false
+  for entry in rules:
+   var matches=Settings.matches_search(entry.keywords,words)
+   entry.control.visible=matches
+   if matches:matched=true
+  empty.visible=not matched)
 
 func build_rescue_window(panel: VBoxContainer,switch: CheckButton):
  var controls=VBoxContainer.new();controls.visible=switch.button_pressed;panel.add_child(controls)
@@ -3649,14 +3668,16 @@ func build_rescue_window(panel: VBoxContainer,switch: CheckButton):
  field_label(row(controls),"Player phases to rescue",value)
  heading(controls,"Carrying pauses bleeding and costs 2 movement. Staff healing revives the ally.",15)
 
-func build_trial_tuning(panel: VBoxContainer,switch: CheckButton,field_name: String,parameters: Dictionary,control_prefix: String,help: String):
+func build_trial_tuning(panel: VBoxContainer,switch: CheckButton,field_name: String,parameters: Dictionary,control_prefix: String,help: String) -> String:
  var controls=VBoxContainer.new();controls.visible=switch.button_pressed;panel.add_child(controls)
  switch.toggled.connect(func(value):controls.visible=value)
  heading(controls,help,15)
  var defaults=Trials.resolved_tuning(parameters,{})
  var tuning=Trials.resolved_tuning(parameters,draft.data.get(field_name,{}))
+ var keywords=" "+help
  for key in parameters:
   var field=parameters[key]
+  keywords+=" "+field.label
   var value=spin(tuning[key],0,field.maximum,func(amount):
    tuning[key]=int(amount)
    if tuning==defaults:draft.data.erase(field_name)
@@ -3664,6 +3685,7 @@ func build_trial_tuning(panel: VBoxContainer,switch: CheckButton,field_name: Str
    changed())
   value.name=control_prefix+key
   field_label(row(controls),field.label,value)
+ return keywords
 
 func build_playtest_setup(panel: VBoxContainer,pressure_option: CheckButton):
  heading(panel,"Playtest setup",21)

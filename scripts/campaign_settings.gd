@@ -154,6 +154,12 @@ const SWITCHES=[
  }
 ]
 
+static func matches_search(keywords: String,words: PackedStringArray) -> bool:
+ var searchable=keywords.to_lower()
+ for word in words:
+  if not searchable.contains(word):return false
+ return true
+
 static func enabled(game,key: String) -> bool:
  return game.trials.flags[key] if game.trials.flags.has(key) else game.get(key)
 

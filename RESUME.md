@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Find a rule in the campaign editor.** In **Rules**, search names, effects, and settings such as `raid phases advanced`. The matching rule keeps its controls. Clearing the field brings back the full list. In a 720-pixel-wide browser, I found retry pressure and changed the raid advance to two phases. The campaign editor, preferences, and menu suites passed. [See the filtered rule and its controls](build/review/editor-rule-search/raid-phases.jpg).
+
 - **Recover fallen allies’ gear.** This optional rule requires Permadeath and Supply convoy. A victory moves specialty gear into the convoy with its remaining uses and forge tier. Defeat and evacuation leave it in the field. In a prepared browser victory, Oren remained permanently lost, and Lyra withdrew his Dueling blade +1 with 11 of 18 uses. The permadeath, convoy, evacuation, settings, and save suites passed. [See the victory record and recovered blade](build/review/fallen-kit-recovery/orens-gear.jpg).
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. The local browser helper keeps its temporary Chrome profile beside a Web build staged under `/private/tmp/poem-*`. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
