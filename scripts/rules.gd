@@ -24,6 +24,7 @@ const BATTLE_RHYTHM=[0,5,10,5,0,-5,-10,-5]
 const ELEMENTAL_EDGE={"ember":"gale","gale":"thunder","thunder":"ember"}
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
+const PROMOTION_WEAPONS={"standard_bearer":"lance","pathfinder":"sword"}
 const ENEMY_STRATEGIES=["pursue","sentry","guard","retake"]
 const MAX_PATROL_STOPS=6
 const Winch=preload("res://scripts/field_winch.gd")
@@ -1094,6 +1095,17 @@ func wait_unit(u: Dictionary) -> bool:
 	if not can_act(u):return false
 	u.acted=true;return true
 
+func primary_weapon(u: Dictionary) -> String:
+	return content.classes[u.job].weapon
+
+func weapon_families(u: Dictionary) -> Array[String]:
+	var families: Array[String]=[primary_weapon(u)]
+	if u.has("secondary_weapon"):families.append(u.secondary_weapon)
+	return families
+
+func can_wield(u: Dictionary,kind: String) -> bool:
+	return kind==primary_weapon(u) or u.get("secondary_weapon")==kind
+
 func item_for(u: Dictionary) -> Dictionary:
 	var id=u.get("item",DEFAULT_ITEMS.get(u.weapon,"iron_sword"))
 	for item in equipment:
@@ -1117,10 +1129,10 @@ func equipment_available(u: Dictionary,item: Dictionary) -> bool:
 
 func ready_equipment(u: Dictionary,id: String) -> bool:
 	for item in equipment:
-		if item.id!=id or item.kind!=u.weapon or not equipment_available(u,item):continue
+		if item.id!=id or not can_wield(u,item.kind) or not equipment_available(u,item):continue
 		if not Workshop.trained(self,u,item) or (trials.flags.durability and Wear.remaining(self,u,item)==0):return false
 		if trials.flags.convoy:u.pack=Supply.pack(self,u)
-		u.item=id;u.reach=int(item.max_range)
+		u.item=id;u.weapon=item.kind;u.reach=int(item.max_range)
 		return true
 	return false
 
@@ -1628,11 +1640,12 @@ func finish_chapter(road: int=-1) -> bool:
 		if u.team!="player": continue
 		for r in roster:
 			if r.id==u.id:
-				for key in ["level","xp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
+				for key in ["level","xp","pow","defense","resistance","speed","weapon","item","reach"]:r[key]=u[key]
 				r.max_hp=u.get("unwithered_hp",u.max_hp)
 				for key in ["weapon_uses","forge_levels","pack"]:
 					if u.has(key):r[key]=u[key].duplicate()
-				if u.has("weapon_exp"):r.weapon_exp=u.weapon_exp
+				for key in ["weapon_exp","secondary_exp"]:
+					if u.has(key):r[key]=u[key]
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
 	advance_chapter()
@@ -2288,6 +2301,7 @@ func valid_current_save(data) -> bool:
 			if data.stage=="battle" and unit.get("used_training_seal",false)!=ids[unit.id].get("used_training_seal",false):return false
 			if data.stage=="battle" and ids[unit.id].get("battalion","")!=unit.get("battalion",""):return false
 			if data.stage=="battle" and (unit.job!=ids[unit.id].job or unit.get("class_transfer",{})!=ids[unit.id].get("class_transfer",{})):return false
+			if data.stage=="battle" and unit.get("secondary_weapon","")!=ids[unit.id].get("secondary_weapon",""):return false
 			if data.stage=="battle" and unit.get("inheritance",{})!=ids[unit.id].get("inheritance",{}):return false
 			if not matches_appearance(unit,ids[unit.id]):return false
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
@@ -2412,18 +2426,22 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false
 	if not content.classes.has(unit.job):return false
-	if unit.weapon!=content.classes[unit.job].weapon or not Supply.valid_pack(self,unit) or not Wear.valid(self,unit) or not Workshop.valid(self,unit):return false
-	if unit.has("item") and (not unit.item is String or not equipment.any(func(item):return item.id==unit.item and item.kind==unit.weapon)):return false
 	if unit.has("promotion"):
 		if not unit.promotion is String:return false
 		if not unit.promotion.is_empty() and not promotions.any(func(path):return path.id==unit.promotion and path.base==unit.job):return false
+	if unit.has("secondary_weapon"):
+		var secondary=unit.secondary_weapon
+		if unit.get("team","player")!="player" or not secondary is String or secondary.is_empty():return false
+		if PROMOTION_WEAPONS.get(unit.get("promotion",""))!=secondary:return false
+	if not can_wield(unit,unit.weapon) or not Supply.valid_pack(self,unit) or not Wear.valid(self,unit) or not Workshop.valid(self,unit):return false
+	if unit.has("item") and (not unit.item is String or not equipment.any(func(item):return item.id==unit.item and item.kind==unit.weapon)):return false
 	if unit.has("used_training_seal"):
 		if unit.get("team","player")!="player" or not unit.used_training_seal is bool or not unit.used_training_seal or unit.get("promotion","").is_empty():return false
 	for key in ["hp","max_hp","pow","defense","speed","move","reach","level","xp"]:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
 	if unit.max_hp<=0 or unit.max_hp>STAT_CAPS.max_hp or unit.hp>unit.max_hp or unit.move<1 or unit.move>STAT_CAPS.move or unit.reach<1 or unit.reach>10:return false
-	if not Retraining.valid(self,unit) or not Families.valid(self,unit) or not Flight.valid(unit,in_battle) or not Skills.valid(unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
+	if not Retraining.valid(self,unit) or not Families.valid(self,unit) or not Flight.valid(unit,in_battle) or not Skills.valid(self,unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
 	if unit.level<1 or unit.level>MAX_LEVEL or unit.xp>=100 or unit.pow>STAT_CAPS.pow or unit.defense>STAT_CAPS.defense or unit.speed>STAT_CAPS.speed:return false
 	if unit.has("resistance") and (not (unit.resistance is int or unit.resistance is float) or not is_finite(float(unit.resistance)) or unit.resistance<0 or unit.resistance>STAT_CAPS.resistance or unit.resistance!=int(unit.resistance)):return false
 	if unit.has("fallen") and not unit.fallen is bool:return false
@@ -2672,9 +2690,18 @@ func promote(unit: Dictionary,id: String) -> bool:
 	if not can_promote(unit,id):return false
 	var gains=promotion_gains(unit,id)
 	unit.promotion=id
+	if can_train_secondary(unit):train_secondary(unit)
 	if trials.flags.limited_promotions:unit.used_training_seal=true
 	for key in STAT_CAPS:raise_stat(unit,key,int(gains.get(key,0)))
 	unit.hp=mini(unit.max_hp,unit.hp+int(gains.get("max_hp",0)))
+	return true
+
+func can_train_secondary(unit: Dictionary) -> bool:
+	return trials.flags.promotion_weapons and not completed and unit in available() and not unit.has("secondary_weapon") and PROMOTION_WEAPONS.has(unit.get("promotion",""))
+
+func train_secondary(unit: Dictionary) -> bool:
+	if not can_train_secondary(unit):return false
+	unit.secondary_weapon=PROMOTION_WEAPONS[unit.promotion]
 	return true
 
 func resistance_for(unit: Dictionary) -> int:

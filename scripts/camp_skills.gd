@@ -41,6 +41,11 @@ static func eligible(unit: Dictionary,key: String) -> bool:
  if entry.has("weapon"):return unit.get("weapon")==entry.weapon
  return unit.get("weapon")!="staff"
 
+static func learnable(game,unit: Dictionary,key: String) -> bool:
+ if eligible(unit,key):return true
+ if not unit.has("secondary_weapon"):return false
+ return eligible(unit.merged({"weapon":game.primary_weapon(unit)},true),key)
+
 static func known(game,unit: Dictionary,key: String) -> bool:
  if game.trials.flags.get(key,false):return true
  if game.trials.flags.family_traditions and unit.get("inheritance",{}).get("skill")==key and eligible(unit,key):return true
@@ -119,7 +124,7 @@ static func far_guard_ready(game,unit: Dictionary) -> bool:
 
 static func toggle(game,unit: Dictionary,key: String) -> bool:
  if not game.trials.flags.skill_assignment or game.completed or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false
- if not eligible(unit,key):return false
+ if not learnable(game,unit,key):return false
  var list: Array=unit.get("assigned_skills",[]).duplicate()
  if key in list:list.erase(key)
  elif list.size()<slots(unit) and not game.trials.flags.get(key,false):list.append(key)
@@ -128,17 +133,17 @@ static func toggle(game,unit: Dictionary,key: String) -> bool:
  else:unit.assigned_skills=list
  return true
 
-static func valid(unit: Dictionary) -> bool:
+static func valid(game,unit: Dictionary) -> bool:
  if not unit.has("assigned_skills"):return true
  var list=unit.assigned_skills
  if not list is Array or list.size()>slots(unit) or unit.get("team","player")!="player":return false
  for key in list:
-  if not key is String or not eligible(unit,key) or list.count(key)!=1:return false
+  if not key is String or not learnable(game,unit,key) or list.count(key)!=1:return false
  return true
 
 static func restore_starting_skills(game,saved: Dictionary):
  for unit in saved.roster+saved.units:
   if unit.get("team","player")!="player" or unit.has("assigned_skills"):continue
   var starting=game.recruit_templates.get(unit.id,{}).get("assigned_skills",[])
-  if not starting.is_empty() and starting.all(func(key):return eligible(unit,key)):
+  if not starting.is_empty() and starting.all(func(key):return learnable(game,unit,key)):
    unit.assigned_skills=starting.duplicate()

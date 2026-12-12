@@ -1,7 +1,7 @@
 extends RefCounted
 ## Read-only totals for the arsenal, including growth, promotions and weight.
 static func preview(game,unit: Dictionary,item: Dictionary) -> Dictionary:
- var candidate=unit.duplicate(true);candidate.item=item.id
+ var candidate=unit.duplicate(true);candidate.item=item.id;candidate.weapon=item.kind
  var staff=unit.weapon=="staff"
  var current_power=game.healing_power(unit) if staff else game.attack_power(unit)
  var power=game.healing_power(candidate) if staff else game.attack_power(candidate)

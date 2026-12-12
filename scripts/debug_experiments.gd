@@ -321,6 +321,7 @@ const SETUPS=[
  {"id":"tether_staff","title":"Clear the ferry steps","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has borrowed a Tether staff. The east cloister guard can throw at the ferry steps. Tem is waiting with the ferry clause.","steps":"Draw the guard onto the square north of Ivo, then send Tem to read at the steps. Try the eastern arrival square to see which tiles the guard can still reach."},
  {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
  {"id":"training_seals","title":"Two seals at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["limited_promotions"],"rules":"Lyra, Oren, Sera and Ivo reach level ten together. The company has two training seals.","steps":"Open each company record and compare Advanced training paths. Spend the two seals on different roles or save one for another recruit. Restart the setup to try another pair."},
+ {"id":"promotion_weapons","title":"Steel for the landing","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["promotion_weapons","proficiency"],"rules":"Lyra and Sera are ready for advanced training. A Standard Bearer learns lances. A Pathfinder learns swords. Practice belongs to each weapon family.","steps":"Choose Pathfinder for Sera and Standard Bearer for Lyra. Open each arsenal to inspect the weapon families. Deploy, select Sera, then choose Change field weapon to draw a sword when a raider closes to one tile."},
  {"id":"growth_study","title":"Practice at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["variable_growth"],"rules":"Lyra, Sera and Ivo are one action from their next level. Each class has its own odds.","steps":"Have Ivo heal Lyra, then take Lyra and Sera across the ford to gain experience. Restart with the same seed to repeat the gains. Turn off Variable stat growths in Options to compare fixed gains."},
  {"id":"camp_experience","title":"Lessons at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["camp_experience"],"rules":"The company has 150 XP set aside. Rook and Sera are close to another level.","steps":"Open a company record and spend camp experience on a recruit. Compare training several fighters near their next level with giving one fighter most of the pool. Restart the setup to try another allocation."},
  {"id":"camp_drills","title":"One afternoon at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["camp_experience","camp_drills"],"rules":"The company has 150 XP to spend at Kingsroad. Rook and Sera only need 30 XP for their next level.","steps":"Open Sera’s company record and choose Camp drills. Trade 75 XP for an exact stat gain, or spend the 30 XP to let her level up."},
@@ -1301,6 +1302,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.enemies.any(func(foe):return game.Winch.point(foe.position) in company.values()):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
+ if id=="promotion_weapons" and (game.recruit_templates.get("lyra",{}).get("job")!="Vanguard" or game.recruit_templates.get("sera",{}).get("job")!="Ranger" or game.recruit_templates.sera.join!=0):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
  if id=="bent_tonic_theft":
@@ -1340,9 +1342,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="second_colors":
   game.story_seen.append("opening_"+str(game.chapter))
   return true
- if id=="training_seals":
+ if id in ["training_seals","promotion_weapons"]:
+  var recruits=["lyra","sera"] if id=="promotion_weapons" else ["lyra","oren","sera","ivo"]
   for member in game.available():
-   if member.id in ["lyra","oren","sera","ivo"] and member.level<10:
+   if member.id in recruits and member.level<10:
     game.award_xp(member,(10-int(member.level))*100-int(member.xp))
   game.story_seen.append("opening_"+str(game.chapter))
   return true

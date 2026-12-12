@@ -54,7 +54,7 @@ func reason(game) -> String:
 	for index in game.units.size():
 		var before=opening.units[index]
 		var now=game.units[index]
-		for field in ["id","x","y","hp","acted","moved","team"]:
+		for field in ["id","x","y","hp","acted","moved","team","item"]:
 			if before.get(field)!=now.get(field):return ""
 	return "Issue an order first."
 

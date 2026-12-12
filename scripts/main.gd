@@ -3098,7 +3098,9 @@ func update_side(presentation_sight=null):
 				spell.tooltip_text="Place a decoy within three tiles. It draws one pursuer’s attack." if game.field_decoy==game.Decoy.EMPTY else "A decoy is already on the field."
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
-			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
+			if game.Supply.field_equipment_enabled(game,selected):
+				var pack_label="Field pack · equip or trade" if game.trials.flags.convoy else "Change field weapon"
+				button_in(side,pack_label,show_field_pack,busy).name="OpenFieldPack"
 			var order=game.Rallies.for_unit(game,selected)
 			if not order.is_empty():
 				var recipients=game.Rallies.targets(game,selected)
@@ -5021,6 +5023,7 @@ func cycle_attack_weapon(direction: int) -> bool:
 	var current=choices.find(selected.item)
 	var index=posmod(current+direction,choices.size())
 	if action_save_ready() and game.Supply.equip_field(game,selected,choices[index]) and checkpoint_action("equip"):
+		attack_with_art=false;attack_with_encircle=false;attack_with_lunge=false
 		update_side();highlight()
 	return true
 
@@ -7286,6 +7289,9 @@ func show_dossier(unit,drill_feedback: Dictionary={}):
 		button_in(info,"Change class",show_class_transfer.bind(unit)).name="ClassTransfer"
 	if unit.has("class_transfer"):
 		label_in(info,"Transferred from "+unit.class_transfer.from+" to "+unit.job,18,GOLD)
+	if game.can_train_secondary(unit):
+		var kind: String=game.PROMOTION_WEAPONS[unit.promotion]
+		button_in(info,"Learn to wield "+weapon_family_name(kind).to_lower(),train_promotion_weapon.bind(unit)).name="TrainPromotionWeapon"
 	if game.trials.flags.family_traditions:
 		var relative=game.Families.elder(game,unit)
 		if not relative.is_empty():
@@ -7303,6 +7309,11 @@ func show_dossier(unit,drill_feedback: Dictionary={}):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func train_promotion_weapon(unit: Dictionary):
+	if not game.train_secondary(unit):return
+	show_equipment(unit,unit.secondary_weapon)
+	if not persist_campaign("camp",false):show_notice("Training could not be saved. Keep this campaign open and retry from the council.")
 
 func add_camp_drills(parent: Control,unit: Dictionary,feedback: Dictionary):
 	var drills=VBoxContainer.new();drills.add_theme_constant_override("separation",6)
@@ -7432,18 +7443,19 @@ func show_family_notebook(unit: Dictionary):
 	label_in(frame,relative.name+"’s notebook",36,GOLD)
 	var pages=scrolling_column(frame)
 	var note=game.recruit_templates[unit.id].get("family_note","")
+	var primary=game.primary_weapon(unit)
 	if not note.is_empty():label_in(pages,note,23)
 	if unit.has("inheritance"):
 		var record=unit.inheritance
 		label_in(pages,unit.name+" inherited "+game.Skills.BOOK[record.skill].name,24,GOLD)
 		label_in(pages,game.Skills.BOOK[record.skill].text,19)
-		if not game.Skills.eligible(unit,record.skill):label_in(pages,"Dormant in this class.",18,GOLD)
-		if record.practice>0:label_in(pages,"%d %s practice recorded."%[int(record.practice),unit.weapon],18)
+		if not game.Skills.learnable(game,unit,record.skill):label_in(pages,"Dormant in this class.",18,GOLD)
+		if record.practice>0:label_in(pages,"%d %s practice recorded."%[int(record.practice),primary],18)
 	elif game.Families.ready(game,unit,relative):
 		if relative.get("fallen",false):label_in(pages,"The company kept the notebook after "+relative.name+" fell.",18,GOLD)
 		label_in(pages,"Choose one technique for "+unit.name+" to keep. It has its own slot.",19)
-		var credit=mini(game.Families.practice(unit,relative),55-game.Workshop.points(unit))
-		if credit>0:label_in(pages,"Either choice also grants %d %s practice."%[credit,unit.weapon],18,GOLD)
+		var credit=mini(game.Families.practice(game,unit,relative),55-game.Workshop.points(unit,primary))
+		if credit>0:label_in(pages,"Either choice also grants %d %s practice."%[credit,primary],18,GOLD)
 		for key in game.Families.options(game,unit,relative):
 			var skill=game.Skills.BOOK[key]
 			label_in(pages,skill.text,18)
@@ -7498,7 +7510,7 @@ func show_skill_book(unit: Dictionary,focus_skill=""):
 	label_in(panel,"%d of %d slots filled"%[prepared.size(),slots]+(" · Second slot at level 10" if slots==1 else ""),20)
 	var book=scrolling_column(panel)
 	for key in game.Skills.BOOK:
-		if not game.Skills.eligible(unit,key):continue
+		if not game.Skills.learnable(game,unit,key):continue
 		var entry=game.Skills.BOOK[key]
 		var assigned=key in prepared
 		var army=game.trials.flags.get(key,false)
@@ -7523,7 +7535,11 @@ func load_campaign():
 	elif saved=="battle":await resume_saved_battle()
 	else:show_camp()
 
-func show_equipment(unit):
+func weapon_family_name(kind: String) -> String:
+	return {"sword":"Swords","lance":"Lances","bow":"Bows"}.get(kind,kind.capitalize())
+
+func show_equipment(unit,kind=""):
+	if kind.is_empty() or not game.can_wield(unit,kind):kind=unit.weapon
 	screen="equipment";reset_ui()
 	var panel=menu_panel()
 	label_in(panel,"COMPANY ARSENAL",17,GOLD)
@@ -7531,6 +7547,11 @@ func show_equipment(unit):
 	if game.trials.flags.convoy:
 		button_in(panel,"Supply convoy · %d/%d carried"%[game.Supply.pack(game,unit).size(),game.Supply.CAPACITY],show_convoy.bind(unit))
 	else:label_in(panel,"Each recruit may repair one item per chapter. Basic gear has unlimited uses." if game.trials.flags.durability else "Equipment is shared freely. New supplies become available as the campaign advances.",19)
+	if unit.has("secondary_weapon"):
+		var tabs=HBoxContainer.new();panel.add_child(tabs)
+		for family in game.weapon_families(unit):
+			var tab=button_in(tabs,weapon_family_name(family),show_equipment.bind(unit,family),family==kind)
+			tab.name="WeaponFamily_"+family
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);row.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(row)
 	var summary=scrolling_column(row,250);summary.get_parent().size_flags_horizontal=Control.SIZE_FILL
 	var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(230,200)
@@ -7539,7 +7560,7 @@ func show_equipment(unit):
 	label_in(summary,"%s %d   Speed %d\nRange %s"%["Healing" if unit.weapon=="staff" else "Attack",game.healing_power(unit) if unit.weapon=="staff" else game.attack_power(unit),game.attack_speed(unit),game.range_text(unit)],21)
 	label_in(summary,"Weight reduces speed. A 4-point speed lead grants a follow-up attack.",17)
 	if game.trials.flags.proficiency:
-		label_in(summary,game.Workshop.progress_label(unit),18,GOLD)
+		label_in(summary,game.Workshop.progress_label(unit,kind),18,GOLD)
 		label_in(summary,"Earn one point with each strike, heal or staff invocation.",16)
 	if game.trials.flags.forging:
 		label_in(summary,"Company ingots · %d"%game.Workshop.ingots(game),18,GOLD).name="ForgeBalance"
@@ -7547,7 +7568,7 @@ func show_equipment(unit):
 	var scroll=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_child(scroll)
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",12);scroll.add_child(list)
 	for stock_item in game.equipment:
-		if stock_item.kind!=unit.weapon:continue
+		if stock_item.kind!=kind:continue
 		var item=game.Workshop.adjusted(game,unit,stock_item)
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
@@ -7570,7 +7591,7 @@ func show_equipment(unit):
 			if game.Wear.can_repair(game,unit,item):
 				button_in(details,"Repair "+item.name,func():
 					if game.Wear.repair(game,unit,item):
-						persist_campaign("camp");show_equipment(unit))
+						persist_campaign("camp");show_equipment(unit,kind))
 		if item.has("effective_against"):label_in(details,"Triple weapon might against "+", ".join(item.effective_against)+" foes.",17,GOLD)
 		var reach=str(int(item.min_range)) if item.min_range==item.max_range else "%d–%d"%[item.min_range,item.max_range]
 		if item.kind=="staff":label_in(details,"Heal %d   Weight %d   Range %s"%[int(item.heal)+game.promotion_bonus(unit,"heal"),item.weight,reach],18)
@@ -7583,7 +7604,7 @@ func show_equipment(unit):
 			var level=game.Workshop.tier(unit,item)
 			if level<game.Workshop.MAX_FORGE:
 				var forge=button_in(details,"Forge +%d · %d ingot%s"%[level+1,level+1,"" if level==0 else "s"],func():
-					if game.Workshop.forge(game,unit,item.id):persist_campaign("camp");show_equipment(unit)
+					if game.Workshop.forge(game,unit,item.id):persist_campaign("camp");show_equipment(unit,kind)
 				,not game.Workshop.can_forge(game,unit,item))
 				forge.name="Forge_"+item.id
 				forge.tooltip_text="+1 healing per tier." if item.kind=="staff" else "+1 might and +2 hit per tier."
@@ -7597,7 +7618,7 @@ func show_equipment(unit):
 		var broken=game.trials.flags.durability and game.Wear.remaining(game,unit,item)==0
 		button_in(details,"Needs repair" if broken else action_label,func():
 			if game.equip(unit,item.id):show_equipment(unit);persist_campaign("camp")
-		,locked or not trained or equipped or broken)
+		,locked or not trained or equipped or broken).name="Equip_"+item.id
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 	button_in(panel,"Return to war council",show_camp)
 
@@ -8079,6 +8100,8 @@ func show_promotions(unit):
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",10)
 		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card_row.add_child(details)
 		label_in(details,path.name,32,GOLD);label_in(details,path.description,19)
+		if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
+			label_in(details,"Also trains with "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+".",18,GOLD)
 		var gains=[];var names={"max_hp":"HP","pow":"Power","defense":"Defense","resistance":"Resistance","speed":"Speed","move":"Move","heal":"Staff healing","hit":"Hit","crit":"Crit"}
 		var actual_gains=game.promotion_gains(unit,path.id)
 		for key in actual_gains:gains.append("%s +%d"%[names[key],actual_gains[key]])
@@ -8096,6 +8119,8 @@ func confirm_promotion(unit,path):
 	label_in(panel,unit.name+" · "+path.name,42,GOLD)
 	label_in(panel,path.description,24)
 	label_in(panel,"This training choice cannot be changed. Your level, experience and equipped weapon remain the same.",21)
+	if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
+		label_in(panel,"You can also equip "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+" after training.",19,GOLD)
 	if game.trials.flags.limited_promotions:label_in(panel,"Spend one of %d training seals."%game.training_seals_remaining(),19,GOLD)
 	button_in(frame,"Confirm training",func():
 		if game.promote(unit,path.id):
@@ -9673,21 +9698,27 @@ func buy_field_armory(site: Dictionary,item: String):
 		busy=false;show_battle();show_notice(notice);finish_action(),"opening",game.chapter)
 
 func show_field_pack():
-	if selected==null or not game.can_act(selected) or not game.trials.flags.convoy:return
+	if selected==null or not game.can_act(selected) or not game.Supply.field_equipment_enabled(game,selected):return
 	screen="field_pack";reset_ui()
-	var frame=menu_panel(720);var list=scrolling_column(frame)
-	label_in(list,selected.name+" · Field pack",32,GOLD)
-	var pack=game.Supply.pack(game,selected)
-	for id in [game.DEFAULT_ITEMS[selected.weapon]]+pack:
+	var convoy=game.trials.flags.convoy
+	var items=game.Supply.field_items(game,selected)
+	var height=INF if convoy else minf(720,145+52*items.size())
+	var frame=menu_panel(720,false,height);var list=scrolling_column(frame)
+	label_in(list,selected.name+(" · Field pack" if convoy else " · Field weapons"),32,GOLD)
+	for id in items:
 		var item=game.equipment[game.equipment.find_custom(func(entry):return entry.id==id)]
-		var wield=item.kind==selected.weapon and game.Workshop.trained(game,selected,item)
+		var compatible=game.can_wield(selected,item.kind)
+		var trained=game.Workshop.trained(game,selected,item)
 		var usable=not game.trials.flags.durability or game.Wear.remaining(game,selected,item)!=0
 		var caption=game.Supply.item_label(game,game.Supply.record(selected,id))
-		var verb="Equipped · " if selected.item==id else "Carrying · " if not wield else "Broken · " if not usable else "Equip "
-		button_in(list,verb+caption,func():
+		var rank=game.Workshop.GRADES[game.Workshop.requirement(item)]
+		var verb="Equipped · " if selected.item==id else "Carrying · " if not compatible else "Rank %s required · "%rank if not trained else "Broken · " if not usable else "Equip "
+		var action=button_in(list,verb+caption,func():
 			if action_save_ready() and game.Supply.equip_field(game,selected,id) and checkpoint_action("equip"):
 				show_battle()
-		,not wield or not usable or selected.item==id)
+		,not compatible or not trained or not usable or selected.item==id)
+		action.name="FieldEquip_"+id
+		action.icon=WeaponIcons.get_item_icon(item.id,item.kind);action.add_theme_constant_override("icon_max_width",24)
 	for ally in game.living("player"):
 		var trades=game.Supply.options(game,selected,ally)
 		if trades.is_empty():continue

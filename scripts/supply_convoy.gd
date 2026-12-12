@@ -18,7 +18,7 @@ static func pack(game,unit: Dictionary) -> Array:
  return ids
 
 static func owns(game,unit: Dictionary,id: String) -> bool:
- return id==game.DEFAULT_ITEMS.get(unit.weapon,"") or id in pack(game,unit)
+ return game.weapon_families(unit).any(func(kind):return game.DEFAULT_ITEMS[kind]==id) or id in pack(game,unit)
 
 static func record(unit: Dictionary,id: String) -> Dictionary:
  var copy={"id":id}
@@ -140,18 +140,26 @@ static func trade(game,actor: Dictionary,ally: Dictionary,give: String,take: Str
  actor.acted=true;game.supports.earn(game,actor)
  return true
 
+static func field_equipment_enabled(game,unit: Dictionary) -> bool:
+ return game.trials.flags.convoy or unit.has("secondary_weapon")
+
+static func field_items(game,unit: Dictionary) -> Array:
+ if game.trials.flags.convoy:
+  return game.weapon_families(unit).map(func(kind):return game.DEFAULT_ITEMS[kind])+pack(game,unit)
+ return game.equipment.filter(func(item):return game.can_wield(unit,item.kind) and game.item_accessible(item)).map(func(item):return item.id)
+
 static func equip_field(game,unit: Dictionary,id: String) -> bool:
- if not game.trials.flags.convoy or unit not in game.units or unit.team!="player" or not game.can_act(unit) or unit.item==id:return false
+ if not field_equipment_enabled(game,unit) or unit not in game.units or unit.team!="player" or not game.can_act(unit) or unit.item==id:return false
  return game.ready_equipment(unit,id)
 
 static func forecast_weapons(game,unit: Dictionary,foe: Dictionary) -> Array[String]:
  var choices: Array[String]=[]
- if not game.trials.flags.convoy or unit.team!="player" or not game.can_act(unit):return choices
- var carried=[game.DEFAULT_ITEMS[unit.weapon]]+pack(game,unit)
+ if not field_equipment_enabled(game,unit) or unit.team!="player" or not game.can_act(unit):return choices
+ var carried=field_items(game,unit)
  var fighter=unit.duplicate()
  for item in game.equipment:
-  if item.id not in carried or item.kind!=unit.weapon or not game.Workshop.trained(game,unit,item):continue
-  fighter.item=item.id
+  if item.id not in carried or not game.can_wield(unit,item.kind) or not game.Workshop.trained(game,unit,item):continue
+  fighter.item=item.id;fighter.weapon=item.kind
   if game.can_attack(fighter,foe):choices.append(item.id)
  return choices
 

@@ -101,7 +101,7 @@ func build(parent,u,p) -> Node3D:
   cloth(torso,[Vector3(side_value*.035,-.405,-.23),Vector3(side_value*.25,-.435,-.20),Vector3(side_value*.25,-.46,-.20),Vector3(side_value*.035,-.43,-.23)],gold)
  if robe:
   Garments.build(self,body,blue,gold)
- if u.weapon=="bow":
+ if u.weapon=="bow" or (u.job=="Ranger" and u.has("secondary_weapon")):
   preload("res://scripts/quiver_visuals.gd").build(self,torso,leather,gold)
  var cape=joint(torso,"Cape",Vector3(0,.35,.12));actor.register_bone("Cape",cape)
  cape_surface(cape,cape_color,company,Color(appearance.get("cape_thread",gold)),Capes.cut_for(u.job,appearance.get("cape_cut","")))

@@ -52,4 +52,4 @@ static func valid(game,unit: Dictionary) -> bool:
 	var record=unit.class_transfer
 	if unit.get("team","player")!="player" or not record is Dictionary:return false
 	var original=game.recruit_templates.get(unit.id,{})
-	return not original.is_empty() and record.get("from")==original.job and unit.job!=original.job and record.get("changed_weapon",false)==(original.weapon!=unit.weapon) and game.trials.integer(record.get("former_practice"),0,55)
+	return not original.is_empty() and record.get("from")==original.job and unit.job!=original.job and record.get("changed_weapon",false)==(original.weapon!=game.primary_weapon(unit)) and game.trials.integer(record.get("former_practice"),0,55)

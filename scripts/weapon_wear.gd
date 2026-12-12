@@ -32,7 +32,7 @@ static func draw_spare(game,unit: Dictionary):
 
 static func can_repair(game,unit: Dictionary,item: Dictionary) -> bool:
  if not game.trials.flags.durability or unit.get("last_repair",-1)==game.chapter:return false
- return game.roster.has(unit) and game.trials.joined(game,unit) and not unit.get("fallen",false) and item.kind==unit.weapon and remaining(game,unit,item)<capacity(game,item)
+ return game.roster.has(unit) and game.trials.joined(game,unit) and not unit.get("fallen",false) and game.can_wield(unit,item.kind) and remaining(game,unit,item)<capacity(game,item)
 
 static func repair(game,unit: Dictionary,item: Dictionary) -> bool:
  if not can_repair(game,unit,item):return false
@@ -50,6 +50,6 @@ static func valid(game,unit: Dictionary) -> bool:
  if not unit.has("weapon_uses"):return true
  if not unit.weapon_uses is Dictionary or unit.weapon_uses.size()>game.equipment.size():return false
  for id in unit.weapon_uses:
-  var index=game.equipment.find_custom(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[])))
+  var index=game.equipment.find_custom(func(item):return item.id==id and (game.can_wield(unit,item.kind) or id in unit.get("pack",[])))
   if index<0 or not game.trials.integer(unit.weapon_uses[id],0,capacity(game,game.equipment[index])):return false
  return true

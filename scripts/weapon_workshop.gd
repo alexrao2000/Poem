@@ -5,15 +5,18 @@ const GRADES=["E","D","C","B","A","S"]
 const THRESHOLDS=[0,4,10,20,35,55]
 const MAX_FORGE=3
 
-static func points(unit: Dictionary) -> int:
+static func points(unit: Dictionary,kind="") -> int:
+ if kind.is_empty():kind=unit.get("weapon","")
+ if unit.get("secondary_weapon")==kind:return int(unit.get("secondary_exp",0))
  var base=mini(20,maxi(0,int(unit.get("join",0)))*2)
  if unit.get("class_transfer",{}).get("changed_weapon",false):base=0
  return mini(55,base+int(unit.get("weapon_exp",0)))
 
-static func rank(unit: Dictionary) -> int:
+static func rank(unit: Dictionary,kind="") -> int:
  var result=0
+ var experience=points(unit,kind)
  for grade in range(1,GRADES.size()):
-  if points(unit)>=THRESHOLDS[grade]:result=grade
+  if experience>=THRESHOLDS[grade]:result=grade
  return result
 
 static func requirement(item: Dictionary) -> int:
@@ -23,19 +26,21 @@ static func requirement(item: Dictionary) -> int:
  return 0
 
 static func trained(game,unit: Dictionary,item: Dictionary) -> bool:
- return not game.trials.flags.proficiency or unit.get("item","")==item.id or rank(unit)>=requirement(item)
+ return not game.trials.flags.proficiency or unit.get("item","")==item.id or rank(unit,item.kind)>=requirement(item)
 
 static func practice(game,unit: Dictionary):
  if not game.trials.flags.proficiency or unit.get("team","player")!="player" or points(unit)>=55:return
- unit.weapon_exp=int(unit.get("weapon_exp",0))+1
+ var field="secondary_exp" if unit.get("secondary_weapon")==unit.weapon else "weapon_exp"
+ unit[field]=int(unit.get(field,0))+1
 
 static func accuracy(game,unit: Dictionary) -> int:
  return 2*rank(unit) if game.trials.flags.proficiency and unit.get("team","player")=="player" else 0
 
-static func progress_label(unit: Dictionary) -> String:
- var grade=rank(unit);var family=str(unit.weapon).capitalize()
- if grade+1>=GRADES.size():return "%s rank S · %s"%[family,"+2 healing" if unit.weapon=="staff" else "+10 hit"]
- return "%s rank %s · %d/%d toward %s"%[family,GRADES[grade],points(unit),THRESHOLDS[grade+1],GRADES[grade+1]]
+static func progress_label(unit: Dictionary,kind="") -> String:
+ if kind.is_empty():kind=unit.weapon
+ var grade=rank(unit,kind);var family=kind.capitalize()
+ if grade+1>=GRADES.size():return "%s rank S · %s"%[family,"+2 healing" if kind=="staff" else "+10 hit"]
+ return "%s rank %s · %d/%d toward %s"%[family,GRADES[grade],points(unit,kind),THRESHOLDS[grade+1],GRADES[grade+1]]
 
 static func ingots(game) -> int:
  var spent=0
@@ -64,7 +69,7 @@ static func adjusted(game,unit: Dictionary,item: Dictionary) -> Dictionary:
 
 static func can_forge(game,unit: Dictionary,item: Dictionary) -> bool:
  if not game.trials.flags.forging or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false
- if unit.weapon!=item.kind or not game.equipment_available(unit,item) or not trained(game,unit,item):return false
+ if not game.can_wield(unit,item.kind) or not game.equipment_available(unit,item) or not trained(game,unit,item):return false
  var level=tier(unit,item)
  return level<MAX_FORGE and ingots(game)>=level+1
 
@@ -79,6 +84,7 @@ static func forge(game,unit: Dictionary,id: String) -> bool:
 
 static func valid(game,unit: Dictionary) -> bool:
  if unit.has("weapon_exp") and not game.trials.integer(unit.weapon_exp,0,55):return false
+ if unit.has("secondary_exp") and (not unit.has("secondary_weapon") or not game.trials.integer(unit.secondary_exp,0,55)):return false
  if not unit.has("forge_levels"):return true
  if not unit.forge_levels is Dictionary or unit.forge_levels.size()>game.equipment.size():return false
  var former_basic=""
@@ -87,5 +93,5 @@ static func valid(game,unit: Dictionary) -> bool:
   former_basic=game.DEFAULT_ITEMS.get(original.get("weapon",""),"")
  for id in unit.forge_levels:
   if not game.trials.integer(unit.forge_levels[id],1,MAX_FORGE):return false
-  if not game.equipment.any(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[]) or id==former_basic)):return false
+  if not game.equipment.any(func(item):return item.id==id and (game.can_wield(unit,item.kind) or id in unit.get("pack",[]) or id==former_basic)):return false
  return true

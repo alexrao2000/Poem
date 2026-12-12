@@ -1148,6 +1148,14 @@ A Knight transferring to Rider keeps their lance, rank and practice. A Ranger tr
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
 
+### Promotion weapons
+
+Enable **Promotion weapons** to give Standard Bearers lances and Pathfinders swords alongside their original weapons. Promotion preserves the equipped item. Recruits who already hold an eligible promotion can learn the second family from their company record. The company keeps completed training if the rule is switched off.
+
+Each family has its own weapon rank when **Weapon proficiency** is active. The second family starts at E. In battle, choose **Change field weapon** or open the **Field pack** with the convoy enabled. A change preserves the recruit’s action and determines their attack, counter and range. Basic weapons are always available in both trained families. A convoy requires recruits to carry any advanced item they want to use. Phase Recall restores the previous equipment and practice.
+
+Try **Debug → Choose an experiment setup → Steel for the landing** to compare Lyra’s Standard Bearer and Sera’s Pathfinder paths at Cinderford. The campaign editor offers the same rule in **Rules**.
+
 ### Variable stat growths
 
 Enable **Variable stat growths** before starting a chronicle or from Options. A recruit's company record lists the odds tied to their current class. Every stat rolls independently. HP above 100% guarantees one point and gives a chance at a second. The same recruit and level use the same rolls after loading, retrying or recalling a phase.
