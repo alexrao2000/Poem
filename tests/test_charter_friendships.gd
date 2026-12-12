@@ -5,6 +5,8 @@ const Finish=preload("res://scripts/combat_finish.gd")
 const ORCHARD="where_the_pears_will_grow"
 const HARBOR="the_harbor_copy"
 const POTTERY="the_other_handle"
+const RESCUE_LINE="leave_the_line_up"
+const PRIOR_RESCUE_LINE_SIGNATURE="af8221b095b155a6f1def0683880d7320e2db623b0487fd730bba58312588362"
 const PRIOR_POTTERY_SIGNATURE="05dcdd7900300e0e9b2e2d7cab7178a6030827c960d90c27163a4e2825f936d6"
 const PRIOR_HARBOR_SIGNATURE="ff2ed526e3dfa292751b895d03db6e7cc01b7ff9dde0ec8de06126f87eb2ce20"
 const PRIOR_ORCHARD_SIGNATURE="cc64f7c3bd4d583d9320166d36434d2a839a8729e7270a49fd8c1a20398ad6cc"
@@ -18,14 +20,16 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==13)
+	assert(friends.size()==14)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD,HARBOR,POTTERY]):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD,HARBOR,POTTERY,RESCUE_LINE]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
 		var relationships=game.supports.for_unit(person)
-		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable","recruit_jory","recruit_arden","recruit_linnet"] else 2))
+		var expected=3 if person in ["recruit_meret","recruit_sable","recruit_jory","recruit_arden","recruit_linnet"] else 2
+		if person in ["recruit_sable","recruit_arden"]:expected+=1
+		assert(relationships.size()==expected)
 		var primary=relationships.filter(func(record):return not record.get("friendship",false))[0]
 		for relation in [bond,primary]:
 			game.supports.state[relation.id]={"points":6,"rank":0,"chapter":25,"earned":0,"turn":0}
@@ -53,6 +57,8 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id==RESCUE_LINE and previous_draft.save_signature()==PRIOR_RESCUE_LINE_SIGNATURE)
+	verify_rescue_line(app,previous_draft.compile().content)
 	assert(previous_draft.data.bonds.pop_back().id==POTTERY)
 	verify_pottery_bond(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_POTTERY_SIGNATURE},true))
 	previous_draft.data.bonds=previous_draft.data.bonds.filter(func(bond):return bond.id!=HARBOR)
@@ -119,7 +125,7 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: thirteen friendship arcs and thirty-nine conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
+	print("PASS: fourteen friendship arcs and forty-two conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
 	quit()
 
 func verify_gate_bond(app):
@@ -240,6 +246,34 @@ func verify_orchard_bond(app):
 	var hale=game.living("player").filter(func(unit):return unit.id=="hale")[0]
 	hale.hp=0;game.commit_casualties()
 	assert("hale" in game.lost_ids() and not game.bond_available(bond) and game.supports.progress(ORCHARD).rank==3)
+
+func verify_rescue_line(app,previous: Dictionary):
+	var content=app.roads_between_campaign().content
+	var older=Rules.new(previous)
+	older.chapter=22;older.deployed=["lyra","recruit_sable","recruit_arden"];older.start_battle()
+	var game=Rules.new(content)
+	assert(game.import_code(older.export_code("battle"))=="battle" and game.layout_signature()==older.layout_signature())
+	var bond=game.supports.entry_for(RESCUE_LINE)
+	assert(bond.members==["recruit_sable","recruit_arden"] and bond.chapters==[22,24,25] and bond.ending.is_empty())
+	assert(game.supports.progress(RESCUE_LINE).points==0)
+	game.trials.flags.field_maneuvers=true
+	for rank in 3:
+		game.chapter=bond.chapters[rank];game.start_battle()
+		var sable=game.living("player").filter(func(unit):return unit.id=="recruit_sable")[0]
+		var arden=game.living("player").filter(func(unit):return unit.id=="recruit_arden")[0]
+		var origin=game.pos(sable)
+		var adjacent=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].map(func(offset):return origin+offset)
+		var near=adjacent.filter(func(tile):return game.at(tile)==null and game.travel_cost(arden,game.terrain(tile))>0)[0]
+		game.FieldAssists.place(game,arden,near)
+		for turn in (1 if rank==0 else 2):
+			if turn>0:game.next_player_turn()
+			assert(game.FieldAssists.apply(game,sable,arden,"swap"))
+		assert(game.supports.progress(RESCUE_LINE).points==bond.points[rank])
+		assert(not game.supports.can_read(RESCUE_LINE,game.chapter-1) and game.supports.complete_scene(RESCUE_LINE,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var resumed=Rules.new(content)
+	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(RESCUE_LINE).rank==3)
 
 func verify_pottery_bond(app,previous: Dictionary):
 	var current=app.roads_between_campaign().content

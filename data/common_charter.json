@@ -4581,6 +4581,46 @@
           ]
         }
       ]
+    },
+    {
+      "id": "leave_the_line_up",
+      "members": ["recruit_sable", "recruit_arden"],
+      "chapters": ["mill", "archive", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Thick Place",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "Take the end with the thick splice. It’ll stick if you feed that bit through the ring."},
+            {"speaker": "recruit_arden", "text": "I know that rope. I cut it at the Lowwater toll. The woman on the ferry was still asking me to wait.", "expression": "somber"},
+            {"speaker": "recruit_sable", "text": "I was on the bank with her son. We ran to the bend before we found her again. He sat there holding the wet end while I spliced it.", "expression": "concerned"},
+            {"speaker": "recruit_arden", "text": "I thought she’d made the landing on her own. Nobody at the post went down to see."},
+            {"speaker": "recruit_sable", "text": "You can come down to the landing with me now. Put the splice in my hand when you’re ready to lower the boat."}
+          ]
+        },
+        {
+          "title": "One Pull on the Line",
+          "lines": [
+            {"speaker": "recruit_arden", "text": "The archive porter said there was one more person below the intake. There’s still air under the stair. I can feel the ledge with my boots.", "expression": "resolute"},
+            {"speaker": "recruit_sable", "text": "Take a spare coil. One pull when you’re ready to come up. Two if you need another hand."},
+            {"speaker": "recruit_arden", "text": "What if I slip while I’m trying to pull?"},
+            {"speaker": "recruit_sable", "text": "Then I’ll feel your weight. The ring won’t take it on its own. I’ve put my foot behind the post. Come back when you need to breathe."},
+            {"speaker": "recruit_arden", "text": "Hold it there a moment. I want the porter to see where you’re standing. If there are two of us coming up, she’ll know where to put her foot."}
+          ]
+        },
+        {
+          "title": "Leave the Line Up",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "The boy from Lowwater came down with the first watch. He wants a line under the council stair before the spring water reaches it.", "expression": "relieved"},
+            {"speaker": "recruit_arden", "text": "He saw me at the signing. I had the whole account ready and all he asked was how many people we could bring up at once."},
+            {"speaker": "recruit_sable", "text": "Tell him who got you up at the archive. The porter’s coming down with her sister. She’ll show him where she braced the post."},
+            {"speaker": "recruit_arden", "text": "Will you come too? I can splice the line. I want you to check it before the first boat comes through."},
+            {"speaker": "recruit_sable", "text": "I’ll bring a second coil. Leave it on the low hook when we’re done. Anyone should be able to reach it from the water."}
+          ]
+        }
+      ]
     }
   ]
 }

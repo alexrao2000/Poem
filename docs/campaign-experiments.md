@@ -1062,6 +1062,8 @@ Galen and Hale’s **Where the Pears Will Grow** starts at Kiln Court, follows t
 
 Sera and Dax’s **The Harbor Copy** follows a chart from the chalk marks on Glass Harbor’s docks to Starfall and the House of Measures. It needs one, three and five bond points. A support scene uses the painting for the chapter where the conversation opens. Afterward, the support list returns to the selected conversation.
 
+Sable and Arden’s **Leave the Line Up** begins when they recognize a mended Lowwater ferry rope at Mill Gate. Their next scenes take them below the Drowned Archive’s intake and to the council stair. The three scenes need one, three and five points.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |

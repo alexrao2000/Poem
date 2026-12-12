@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Read Leave the Line Up.** A mended ferry rope brings Sable and Arden together at Mill Gate, below the Drowned Archive’s intake, and at the council stair. Their conversations unlock in chapters 23, 25, and 26. I earned support through a field Swap in a focused check and read all three ranks in the browser from a prepared council save. Four friendship, migration, support, and editor suites passed. [See the closing conversation](build/review/sable-arden-support/leave-the-line-up.jpg).
+
 - **Bait the printer’s seal in The Last Margin.** Leave Oren one tile west and end the phase to draw the Black nib guard onto the seal. Move Oren onto it first and the ink binds him instead. The seal spends itself after holding one fighter through their next friendly phase. The campaign editor can place seals, and Restore clears the binding. I checked both outcomes and an earlier Folio transfer in the browser. Four related suites and the editor’s placement check passed. [See the guard caught](build/review/folio-ink-seals/the-printers-seal.jpg) or [import before the seal springs](build/review/folio-ink-seals/before-the-seal-springs.txt).
 
 - **Hear release and impact from opposite piers.** Arena weapon sounds follow the release and contact positions on screen. On Sera’s confirmed three-tile harbor hit, the browser recording measured 1.06 dB more release on the left and 2.25 dB more impact on the right. Audio, exchange, and field ambience suites passed. [Measurement notes](build/review/arena-effect-direction/mix-check.txt).
