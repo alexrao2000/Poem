@@ -784,6 +784,7 @@ func landscape(parent,game,dynamic_objectives=false):
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
   if game.info().get("place","")=="Reddeep":
+   ReddeepWorks.spoil_heaps(self,parent,board)
    var loading_post=ReddeepWorks.loading_post_location(game)
    if loading_post!=Vector2.INF:
     ReddeepWorks.loading_post(self,parent,Vector3(loading_post.x,0,loading_post.y),1.0,0.0)

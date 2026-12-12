@@ -1319,6 +1319,19 @@ func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D
  var board=Rect2(Vector2(-.5,-.5),Vector2(size))
  var apron=field.get_node("ReddeepApron") as MeshInstance3D
  assert(apron.material_override is StandardMaterial3D and apron.position.y<0)
+ var spoil=field.get_node("ReddeepSpoilTerraces")
+ var banks=spoil.get_node("SlagBanks")
+ var bank_bounds=banks.global_transform*banks.mesh.get_aabb()
+ assert(bank_bounds.position.z>=board.end.y and bank_bounds.position.y>apron.position.y)
+ assert(bank_bounds.end.z>board.end.y+30 and bank_bounds.size.y>.75)
+ var geometry=banks.mesh.surface_get_arrays(0)
+ assert(geometry[Mesh.ARRAY_VERTEX].size()<3600 and geometry[Mesh.ARRAY_COLOR].size()==geometry[Mesh.ARRAY_VERTEX].size())
+ for normal in geometry[Mesh.ARRAY_NORMAL]:assert(normal.y>0.0)
+ assert(banks.material_override.get_shader_parameter("atlas_texture").resource_path.ends_with("terrain-atlas.png"))
+ assert(banks.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+ for rock in spoil.find_children("ColdSlag*","MeshInstance3D",false,false):
+  assert((rock.global_transform*rock.mesh.get_aabb()).position.z>board.end.y+.8)
+ assert(not arena.has_node("ReddeepSpoilTerraces") and not fallback.has_node("ReddeepSpoilTerraces"))
  for part in field.find_children("ReddeepCoping*","MeshInstance3D",false,false)+field.find_children("ReddeepSlagPile*","MeshInstance3D",false,false):
   var bbox=part.transform*part.mesh.get_aabb()
   assert(not board.intersects(Rect2(Vector2(bbox.position.x,bbox.position.z),Vector2(bbox.size.x,bbox.size.z))))
@@ -1356,6 +1369,7 @@ func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D
   assert(field_batches[index].mesh==arena_batches[index].mesh and field_batches[index].material_override==arena_batches[index].material_override)
  cached_field.free();cached_arena.free()
  print("PASS: shared Reddeep service sheds, eight iron roof slopes and 24 warm vents beyond the board and both gantry layouts")
+ print("PASS: textured slag banks and cinder mounds remain clear of Reddeep’s tactical bounds and arena floor")
 
 func verify_reddeep_quench_trough():
  var scenery=Scenery.new()

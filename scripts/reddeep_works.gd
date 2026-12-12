@@ -15,6 +15,11 @@ const QUENCH_ARENA_SITE = Vector3(5.38,-.06,-5.20)
 const QUENCH_DEPTH = .414
 const LOADING_POST_OFFSET = Vector2(.43,.36)
 const LOADING_POST_REACH = 3.4
+const SPOIL_SIDE = 19.0
+const SPOIL_REACH = 32.0
+const ASH_SOIL = Color("65534b")
+const TRACK_GRAVEL = Color("897561")
+const DRAIN_SILT = Color("484349")
 const BAYS = [
  Vector3(-15.0,3.45,10.6), Vector3(-4.0,4.00,11.4),
  Vector3(7.55,3.25,11.7), Vector3(18.0,3.62,9.2),
@@ -22,6 +27,7 @@ const BAYS = [
 static var glow: StandardMaterial3D
 static var triangle: ArrayMesh
 static var trough_stone: ShaderMaterial
+static var spoil_paint: ShaderMaterial
 var shed_batches: Array[Dictionary] = []
 
 static func ash(scenery) -> StandardMaterial3D:
@@ -160,6 +166,71 @@ func fringe(scenery, parent: Node3D, board: Vector2i):
   scenery.block(parent,Vector3(x,-.045,(board.y-1)*.5),Vector3(.28,.30,board.y+.24),
    scenery.detail_material(3)).name = "ReddeepCoping"
  build(scenery,parent,Vector3((board.x-1)*.5-.35,-.14,-1.35),Vector3(.51,.48,.48))
+
+static func spoil_heaps(scenery,parent: Node3D,board: Vector2i):
+ var south_edge=board.y-.49
+ var apron=Node3D.new();apron.name="ReddeepSpoilTerraces";apron.position.z=south_edge
+ parent.add_child(apron)
+ var span=float(board.x)+SPOIL_SIDE*2.0
+ var divisions=Vector2i(ceili(span/1.33),48)
+ var tool=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for band in range(divisions.y+1):
+  var depth=SPOIL_REACH*float(band)/divisions.y
+  for column in range(divisions.x+1):
+   var x=span*float(column)/divisions.x-SPOIL_SIDE
+   var track=spoil_track(x,depth)
+   var drain=spoil_drain(x,depth,board.x)
+   var berm=spoil_berm(x,depth)
+   var fade=smoothstep(0.0,2.4,depth)
+   var ash_mottle=.50+.29*sin(x*.71+depth*.86)+.18*sin(depth*1.13-x*.29)
+   var tint=ASH_SOIL.lerp(Color("8c7164"),ash_mottle*.47*fade)
+   tint=tint.lerp(Color("8a827a"),berm*.66)
+   tint=tint.lerp(TRACK_GRAVEL,(1.0-smoothstep(.51,1.23,track))*.75*fade)
+   tint=tint.lerp(DRAIN_SILT,(1.0-smoothstep(.34,.80,drain))*.91*fade)
+   tool.set_color(tint)
+   tool.add_vertex(Vector3(x,spoil_height(x,depth,track,drain),depth))
+ var stride=divisions.x+1
+ for band in divisions.y:
+  for column in divisions.x:
+   var near=band*stride+column
+   var far=near+stride
+   for index in [near,near+1,far+1,near,far+1,far]:tool.add_index(index)
+ tool.generate_normals()
+ if spoil_paint==null:
+  spoil_paint=ShaderMaterial.new()
+  spoil_paint.shader=preload("res://assets/shaders/reddeep-spoil.gdshader")
+  spoil_paint.set_shader_parameter("atlas_texture",scenery.atlas)
+ var surface=scenery.mesh(apron,tool.commit(),Vector3.ZERO,Vector3.ONE,spoil_paint)
+ surface.name="SlagBanks";surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ for index in range(19):
+  var x=-3.4+(board.x+7.0)*float(index)/18.0+sin(index*2.2)*.72
+  var depth=1.7+float(index%4)*.58 if index%3==0 else 7.5+2.15*sin(index*1.73)+float(index%4)*1.8
+  var track=spoil_track(x,depth)
+  var drain=spoil_drain(x,depth,board.x)
+  var radius=.37+float((index*3)%7)*.14
+  var point=Vector3(x,spoil_height(x,depth,track,drain),depth)
+  var color=Color("5c514e").lightened(.05*float(index%3))
+  var mound=scenery.mesh(apron,RockForms.mesh(RockForms.variant_at(point)),point,
+   Vector3(1.05,.48,.69)*radius,scenery.material(color))
+  mound.name="ColdSlag";mound.rotation.y=sin(index*.67)
+
+static func spoil_track(x: float,depth: float) -> float:
+ return absf(depth-(3.65+1.22*sin(x*.14)+.43*cos(x*.36)))
+
+static func spoil_drain(x: float,depth: float,width: int) -> float:
+ return absf(x-(width*.67+depth*.52+1.65*sin(depth*.69)))
+
+static func spoil_berm(x: float,depth: float) -> float:
+ var ridge=1.88+.42*sin(x*.41)+.17*sin(x*1.13)
+ var breaks=smoothstep(-.60,.36,sin(x*.63)+.27*cos(x*.21))
+ return (1.0-smoothstep(.14,1.02,absf(depth-ridge)))*breaks
+
+static func spoil_height(x: float,depth: float,track: float,drain: float) -> float:
+ var shelf=.33+.25*sin(x*.25+depth*.92)+.11*sin(x*.56-depth*1.44)
+ var drift=.53+.42*sin(x*.17-depth*.29)*cos(depth*.34+x*.15)
+ var contour=.69*spoil_berm(x,depth)+shelf*smoothstep(.24,2.7,depth)+drift*smoothstep(4.6,15.0,depth)
+ var trough=smoothstep(.52,1.73,track)*smoothstep(.31,1.25,drain)
+ return -.137+maxf(contour,0.0)*trough*(1.0-smoothstep(22.0,SPOIL_REACH,depth))
 
 func build(scenery, parent: Node3D, origin: Vector3, size: Vector3):
  var works = Node3D.new()
