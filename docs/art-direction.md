@@ -88,6 +88,8 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 The ferry channels have a pale bevel above darker waterline masonry. The tactical banks and fighting ground by the ferry annex reuse the same coping stone. Iron rings face the water beside the crossings.
 
+Behind the ferry shelter, a painted panorama adds the old stone bridge, pollarded trees and slate houses on the far bank. Built-in image generation supplied the painting. The game uses a 1680 × 840 WebP with mipmaps for the changing arena angles. [Source asset](../assets/art/scribes-far-bank.webp) · [Generation prompt](scribes-far-bank-prompt.txt) · [Browser comparison](../build/review/scribes-painted-far-bank/over-the-ferry-canal.jpg).
+
 <details>
 <summary>Generation prompt</summary>
 

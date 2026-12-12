@@ -200,6 +200,14 @@ static func ferry_arena(scenery,parent: Node3D,center: Vector3,wooden_floor: boo
 	scenery.house(parent,center+Vector3(7.8,0,-15.1),1.86,2,true)
 	scenery.abbey_grove(parent,center+Vector3(0,-.02,-18.3),1.75,2.0)
 
+static func ferry_horizon(scenery,parent: Node3D,center: Vector3):
+	var paint=ShaderMaterial.new()
+	paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+	paint.set_shader_parameter("skyline",load("res://assets/art/scribes-far-bank.webp"))
+	paint.set_shader_parameter("horizon",.64)
+	paint.set_shader_parameter("vertical_span",.79)
+	scenery.painted_horizon(parent,center,paint,47.0,53.0,-4.0).name="ScribesFarBank"
+
 static func refresh(parent: Node3D,game,site: Dictionary):
 	var station=parent.get_node_or_null("ReadingDesk_"+site.id)
 	if station==null:return

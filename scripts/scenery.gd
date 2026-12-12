@@ -2133,6 +2133,8 @@ func battle_landscape(parent,center,context={}):
   KingsroadLandscape.arena(self,parent,center,road_canal)
  elif mill_race and not context.get("scheduled_rain",false):
   UnlockedMill.painted_far_bank(self,parent,center)
+ elif ferry_annex:
+  ReadingDesks.ferry_horizon(self,parent,center)
  elif context.get("hallow_fanlights",false):
   abbey_horizon(parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):

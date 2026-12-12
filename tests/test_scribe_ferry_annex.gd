@@ -53,6 +53,10 @@ func run():
  var context=scenery.combat_context(game,{"x":19,"y":11},{"x":20,"y":10})
  scenery.battle_landscape(arena,Vector3.ZERO,context)
  assert(context.scribe_ferry_annex and arena.has_node("FerryAnnex/TallyBench") and arena.has_node("FerryWater"))
+ var horizon=arena.get_node("ScribesFarBank") as MeshInstance3D
+ var skyline=horizon.material_override.get_shader_parameter("skyline") as Texture2D
+ assert(skyline.get_size()==Vector2(1680,840) and horizon.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+ assert(horizon.mesh.top_radius>35 and not map.has_node("ScribesFarBank") and not arena.has_node("ArenaRidge0"))
  var map_caps=map.find_children("CopingStone","MeshInstance3D",true,false)
  var arena_caps=arena.find_children("CopingStone","MeshInstance3D",true,false)
  assert(not map_caps.is_empty() and arena_caps.size()==96)
@@ -159,7 +163,7 @@ func verify_compositor(draft,edition: Dictionary):
  assert(saved.distance(tem,foe)==3 and saved.can_attack(tem,foe))
  var context=landscape.combat_context(saved,tem,foe)
  var arena=Node3D.new();root.add_child(arena);landscape.battle_landscape(arena,Vector3.ZERO,context)
- assert(arena.has_node("CompositorYard/PrintingPress") and not context.scribe_ferry_annex)
+ assert(arena.has_node("CompositorYard/PrintingPress") and not context.scribe_ferry_annex and not arena.has_node("ScribesFarBank"))
  map.free();arena.free()
 
  saved.begin_enemy_phase()
