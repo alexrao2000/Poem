@@ -67,6 +67,10 @@ const ReddeepCart=preload("res://scripts/reddeep_slag_cart.gd")
 const HearthFire=preload("res://scripts/hearth_fire.gd")
 const ReddeepWorks=preload("res://scripts/reddeep_works.gd")
 const ARENA_GROVE_CACHE_LIMIT=4
+const ARENA_DECK_WIDTH=21.0
+const ARENA_DECK_DEPTH=4.98
+const HARBOR_PIER_WIDTH=11.0
+const HARBOR_PIER_OFFSET=6.6
 const EngineConduits=preload("res://scripts/sun_engine_conduits.gd")
 const EngineVault=preload("res://scripts/sun_engine_vault.gd")
 const MAX_CACHED_CYLINDERS=256
@@ -1397,13 +1401,13 @@ func arena_grove(parent: Node3D,sites: Array,theme: String):
  if arena_groves.size()>=ARENA_GROVE_CACHE_LIMIT:arena_groves.erase(arena_groves.keys()[0])
  arena_groves[key]=surfaces
 
-func arena_deck(parent: Node3D,center: Vector3,width=21.0,cinderford=false):
+func arena_deck(parent: Node3D,center: Vector3,width=ARENA_DECK_WIDTH,cinderford=false):
  var deck=building_material(BuildingFinish.DECK_WOOD)
  var boards=roundi(width/.5)
  var pitch=width/boards
  for column in range(boards):
   var x=(column+.5)*pitch-width*.5
-  block(parent,center+Vector3(x,-.025,0),Vector3(pitch-.01,.05,4.98),deck).name="ArenaDeck"
+  block(parent,center+Vector3(x,-.025,0),Vector3(pitch-.01,.05,ARENA_DECK_DEPTH),deck).name="ArenaDeck"
  for z in [-1.86,1.86]:
   block(parent,center+Vector3(0,-.095,z),Vector3(width,.14,.2),deck).name="DeckBeam"
  if cinderford:
@@ -1421,12 +1425,18 @@ func arena_split_piers(parent: Node3D,center: Vector3):
  var deck=building_material(BuildingFinish.DECK_WOOD)
  for side in [-1,1]:
   var pier=Node3D.new();pier.name="LeftPier" if side<0 else "RightPier";channel.add_child(pier)
-  arena_deck(pier,Vector3(side*6.6,0,0),11.0)
+  arena_deck(pier,Vector3(side*HARBOR_PIER_OFFSET,0,0),HARBOR_PIER_WIDTH)
   block(pier,Vector3(side*1.2,-.12,0),Vector3(.22,.22,5.02),deck).name="DockEndBeam"
   for depth in [-1.86,1.86]:
    var post=Vector3(side*1.38,-.18,depth)
    block(pier,post,Vector3(.30,.98,.30),detail_material(3)).name="DockEndPile"
    block(pier,post+Vector3.UP*.45,Vector3(.33,.07,.33),Color("454742")).name="DockPileBand"
+
+static func harbor_arrow_deck(point: Vector3,center: Vector3,split: bool) -> bool:
+ var offset=point-center
+ if absf(offset.z)>=ARENA_DECK_DEPTH*.5:return false
+ if split:return absf(absf(offset.x)-HARBOR_PIER_OFFSET)<HARBOR_PIER_WIDTH*.5
+ return absf(offset.x)<ARENA_DECK_WIDTH*.5
 
 func abbey_arcade(parent: Node3D,anchor: Vector3,fanlights=false):
  var arcade=Node3D.new();arcade.name="AbbeyArcade";arcade.position=anchor
@@ -1727,9 +1737,8 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
- if parent.has_meta("greywood_deck"):parent.remove_meta("greywood_deck")
- if parent.has_meta("arrow_landing_y"):parent.remove_meta("arrow_landing_y")
- if parent.has_meta("arena_soft_ground"):parent.remove_meta("arena_soft_ground")
+ for key in ["greywood_deck","arrow_landing_y","arena_soft_ground","arena_arrow_deck"]:
+  if parent.has_meta(key):parent.remove_meta(key)
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
   cylinders.clear();cylinder_environment=theme
@@ -1874,7 +1883,11 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if split_pier:arena_split_piers(parent,center)
- elif wooden_floor and not greywood_creek:arena_deck(parent,center,21.0,cinderford_bridge)
+ elif wooden_floor and not greywood_creek:arena_deck(parent,center,ARENA_DECK_WIDTH,cinderford_bridge)
+ if theme=="harbor" and wooden_floor:
+  var deck_center=parent.to_global(center) if parent.is_inside_tree() else center
+  parent.set_meta("arrow_landing_y",deck_center.y)
+  parent.set_meta("arena_arrow_deck",harbor_arrow_deck.bind(deck_center,split_pier))
  if context.get("pale_feeder_beam",false):
   for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
  if context.has("pale_gauge_x"):

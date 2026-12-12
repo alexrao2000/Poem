@@ -96,6 +96,21 @@ func verify_arrow_grounding(host: Node3D):
   assert(shot.global_position==planted)
   shot.free()
  print("PASS: missed arena arrows retain their flight timing, land beyond the target in either direction, and release their trace")
+ var pier_center=host.global_position
+ var pier=preload("res://scripts/scenery.gd").harbor_arrow_deck.bind(pier_center,true)
+ for depth in [0.0,2.61]:
+  var shot=Projectile.new();host.add_child(shot)
+  shot.miss_floor=pier_center.y;shot.accepts_landing=pier
+  var from=pier_center+Vector3(-4.4,1.30,depth)
+  var to=pier_center+Vector3(4.4,1.04,depth)
+  await shot.launch(from,to,"bow",.13,"",{},true).finished
+  if depth==0:
+   assert(shot.settling)
+   await create_timer(.37).timeout
+   assert(pier.call(shot.global_position) and is_equal_approx(shot.global_position.y,pier_center.y-.025))
+   shot.free()
+  elif is_instance_valid(shot):assert(shot.is_queued_for_deletion() and not shot.settling)
+ print("PASS: a miss embeds beyond the target on the far pier and clears immediately past the planks over water")
 
 func verify_lance_trace():
  for id in ["oren","bram"]:

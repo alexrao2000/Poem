@@ -61,7 +61,7 @@ var axe_tip=Vector3.ZERO
 var axe_release_basis=Basis.IDENTITY
 var axe_has_release_basis=false
 var miss_floor=INF
-var soft_ground_at: Callable
+var accepts_landing: Callable
 var settling=false
 
 func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_flight_trace=true) -> Tween:
@@ -168,7 +168,7 @@ func finish_flight(miss: bool):
  var shoulder=start+step*.64-Vector3.UP*.045
  var landing=start+step
  landing.y=miss_floor-.025
- if soft_ground_at.is_valid() and not soft_ground_at.call(landing):
+ if accepts_landing.is_valid() and not accepts_landing.call(landing):
   queue_free()
   return
  settling=true

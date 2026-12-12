@@ -30,6 +30,12 @@ func check_split_docks(game,scenery):
  var channel=stage.get_node("HarborChannel")
  var water=stage.get_node("ArenaWater")
  assert(is_equal_approx(water.position.y,-.24))
+ var arrow_deck: Callable=stage.get_meta("arena_arrow_deck")
+ assert(stage.get_meta("arrow_landing_y")==center.y and not stage.has_meta("arena_soft_ground"))
+ assert(not arrow_deck.call(center) and not arrow_deck.call(center+Vector3(4,0,2.50)))
+ for side in [-1,1]:
+  assert(arrow_deck.call(center+Vector3(side*5.5,0,0)))
+  assert(not arrow_deck.call(center+Vector3(side*12.2,0,0)))
  var map_water=scenery.water_material("harbor_mist" if scenery.has_harbor_mist(game) else "harbor")
  var arena_center=Vector2(center.x,center.z)
  for line in [[west,east],[{"x":17,"y":7},{"x":17,"y":10}]]:
@@ -57,6 +63,9 @@ func check_split_docks(game,scenery):
   assert(pier.has_node("DockEndBeam") and pier.has_node("DockEndPile"))
  assert(not scenery.combat_context(game,{"x":16,"y":10},west).split_pier)
  assert(game.save_data("battle")==campaign)
+ for child in stage.get_children():child.free()
+ scenery.battle_landscape(stage,center,{"environment":"village","terrain":"p"})
+ assert(not stage.has_meta("arena_arrow_deck"))
  stage.free()
 
 func check_sling_bridge(game,story: Dictionary,scenery):
@@ -77,6 +86,8 @@ func check_sling_bridge(game,story: Dictionary,scenery):
  assert(not closed.split_pier,"The earned sling bridge fills the gap in the combat arena as well")
  var joined=Node3D.new();root.add_child(joined);scenery.battle_landscape(joined,Vector3(35,0,0),closed)
  assert(not joined.has_node("HarborChannel") and joined.find_children("ArenaDeck*","MeshInstance3D",false,false).size()==42)
+ var joined_landing: Callable=joined.get_meta("arena_arrow_deck")
+ assert(joined_landing.call(Vector3(35,0,0)) and not joined_landing.call(Vector3(35,0,2.5)))
  joined.free()
  var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
  assert(world.has_node("HarborPier_20_10") and Surface.height_at(game,gap)==Surface.BRIDGE_HEIGHT)

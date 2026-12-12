@@ -6634,7 +6634,7 @@ func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TI
 func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null,flight_time=PROJECTILE_FLIGHT_TIME) -> bool:
 	var visual=CombatProjectile.new();stage.add_child(visual)
 	visual.miss_floor=stage.get_meta("arrow_landing_y",INF)
-	visual.soft_ground_at=stage.get_meta("arena_soft_ground",Callable())
+	visual.accepts_landing=stage.get_meta("arena_arrow_deck",stage.get_meta("arena_soft_ground",Callable()))
 	var completed=await combat_wait(visual.launch(from,to,kind,flight_time,spell,appearance,miss,source))
 	if is_instance_valid(visual) and (not completed or not visual.settling):visual.queue_free()
 	return completed
