@@ -84,7 +84,7 @@ func run():
     for fitting in ["BreakerCollar","BreakerRivetBack","BreakerRivetFront"]:assert(hand.has_node(fitting))
    if item.kind=="staff":verify_staff(actor,hand,Looks.profiles[item.id])
    if direction==1:
-    if item.id=="longbow":verify_longbow(hand)
+    if item.kind=="bow":verify_bow_stave(hand)
     var signature=visual_signature(hand)
     assert(not signatures.has(signature),"All equipped items differ in actual geometry or visible materials")
     signatures[signature]=item.id
@@ -99,13 +99,11 @@ func run():
       if not mesh.is_visible_in_tree():continue
       for vertex in mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:assert(mesh.to_global(vertex).y>-.01,"Every item stays above ground through ready, attack and finishing poses: "+item.id+" "+pose)
      if item.kind=="bow":
-      var height=hand.get_meta("bow_height")
-      var string_depth=.22
-      if item.id=="longbow":
-       var tension=hand.get_node("WatchtowerStave").get_blend_shape_value(0)
-       assert(is_equal_approx(tension,actor.bow_draw),"The packed bow retains individual tension after batching")
-       height-=Stave.FLEX_INWARD*tension
-       string_depth+=Stave.FLEX_BACK*tension
+      var tension=hand.get_node("BowStave").get_blend_shape_value(0)
+      assert(is_equal_approx(tension,actor.bow_draw),"The packed bow retains individual tension after batching")
+      var flex: Vector2=hand.get_meta("bow_flex")
+      var height=hand.get_meta("bow_height")-flex.x*tension
+      var string_depth=.22+flex.y*tension
       for i in range(2):
        var string=actor.bones["BowStringTop" if i==0 else "BowStringBottom"]
        var endpoint=string.to_global(Vector3(0,.5,0))
@@ -133,19 +131,20 @@ func run():
  print("PASS: all catalogued weapon appearances are distinct, closed cached blade/head geometry, retained reach, %d grounded pose samples, closed ridged breastplates / mirrored capped pauldrons / fitted trim, bowed shields, open quivers/feather clearance, bowstring endpoints, enemy equipment and thrown spear continuity"%samples)
  quit()
 
-func verify_longbow(hand: Node3D):
- var mesh=hand.get_node("WatchtowerStave").mesh
+func verify_bow_stave(hand: Node3D):
+ var mesh=hand.get_node("BowStave").mesh
  closed_mesh(mesh,.70)
  var arrays=mesh.surface_get_arrays(0)
  var vertices=arrays[Mesh.ARRAY_VERTEX]
  var height=hand.get_meta("bow_height")
- var bent=Stave.bent_surface(arrays,height)[Mesh.ARRAY_VERTEX]
+ var flex: Vector2=hand.get_meta("bow_flex")
+ var bent=Stave.bent_surface(arrays,height,flex)[Mesh.ARRAY_VERTEX]
  assert(mesh.get_blend_shape_count()==1)
  for side in [-1,1]:
   var nock=Vector3(0,side*height,.22)
   var index=vertices.find(nock)
   assert(index>=0,"The relaxed stave reaches the original string anchor")
-  assert(bent[index].distance_to(Vector3(0,side*(height-Stave.FLEX_INWARD),.22+Stave.FLEX_BACK))<.00001)
+  assert(bent[index].distance_to(Vector3(0,side*(height-flex.x),.22+flex.y))<.00001)
  for index in vertices.size():
   if absf(vertices[index].y)<=Stave.GRIP_HALF_HEIGHT:
    assert(vertices[index]==bent[index],"The held grip cannot pull away from the fingers")

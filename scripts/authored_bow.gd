@@ -88,8 +88,6 @@ func configure_equipment(kind: String,item: String) -> String:
   equipped=item
  var look=painter.EquipmentVisuals.profiles[item]
  get_node("Weapon/BowGrip").scale=Vector3(handle_radius/(look.thickness*1.4),1,handle_radius/(look.thickness*1.4))
- if equipped!="longbow":
-  for index in [5,6]:get_node("Weapon/BowLimb"+str(index)).scale=Vector3(handle_radius/look.thickness,1,handle_radius/look.thickness)
  var anchor=get_parent() as BoneAttachment3D
  if anchor!=null and arms==null:
   arms=preload("res://scripts/bow_hold.gd").new();arms.name="BowArms";anchor.get_parent().add_child(arms);arms.setup(anchor.get_parent(),self)

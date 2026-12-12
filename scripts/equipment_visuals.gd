@@ -57,13 +57,7 @@ static func build(painter,arm: Node3D,kind: String,item: String) -> Node3D:
   build_staff(painter,hand,look)
  elif kind=="bow":
   hand.rotation.x=-1.5;hand.set_meta("bow_height",float(look.height))
-  if item=="longbow":WatchtowerStave.build(painter,hand,look)
-  else:
-   for i in range(12):
-    var t=float(i)/12*PI;var next_t=float(i+1)/12*PI
-    var start=WatchtowerStave.center(look,t);var end=WatchtowerStave.center(look,next_t)
-    var segment=painter.geo.cylinder(hand,(start+end)*.5,start.distance_to(end)+.008,look.thickness,wood)
-    segment.name="BowLimb"+str(i);segment.quaternion=Quaternion(Vector3.UP,(end-start).normalized())
+  WatchtowerStave.build(painter,hand,look)
   for key in ["BowStringTop","BowStringBottom"]:
    var segment=painter.joint(hand,key,Vector3.ZERO)
    painter.geo.block(segment,Vector3.ZERO,Vector3(.007,1,.007),Color("d6c9a4"))

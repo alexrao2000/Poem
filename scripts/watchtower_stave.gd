@@ -1,12 +1,10 @@
 extends RefCounted
-## Laminated wood with a shared full-draw shape and instance-local tension.
+## Laminated wood with a full-draw mesh per bow and instance-local tension.
 const SIDES=12
 const LENGTH_SAMPLES=64
-const FLEX_BACK=.138
-const FLEX_INWARD=.052
 const GRIP_HALF_HEIGHT=.065
 const FLEX_EXPONENT=2.5
-static var cached_stave: ArrayMesh
+static var cached_staves: Dictionary={}
 static var painted_wood: StandardMaterial3D
 
 static func center(look: Dictionary,angle: float) -> Vector3:
@@ -16,26 +14,30 @@ static func direction(look: Dictionary,angle: float) -> Vector3:
  return Vector3(0,-sin(angle)*look.height,-cos(angle)*.22+cos(angle*4.0)*look.curve*4.0).normalized()
 
 static func build(painter,hand: Node3D,look: Dictionary):
- if cached_stave==null:
-  cached_stave=stave_mesh(look)
+ var item=hand.get_meta("equipment")
+ var flex=Vector2(look.flex_inward,look.flex_back)
+ if not cached_staves.has(item):cached_staves[item]=stave_mesh(look,flex)
+ if painted_wood==null:
   painted_wood=StandardMaterial3D.new()
   painted_wood.vertex_color_use_as_albedo=true
   painted_wood.vertex_color_is_srgb=true
   painted_wood.roughness=.77
- var stave=painter.geo.mesh(hand,cached_stave,Vector3.ZERO,Vector3.ONE,painted_wood)
- stave.name="WatchtowerStave"
+ var stave=painter.geo.mesh(hand,cached_staves[item],Vector3.ZERO,Vector3.ONE,painted_wood)
+ stave.name="BowStave"
  stave.set_meta("dynamic",true)
- stave.extra_cull_margin=FLEX_BACK
+ stave.extra_cull_margin=flex.y
+ hand.set_meta("bow_flex",flex)
 
 static func set_draw(hand: Node3D,draw: float) -> Vector2:
  var height=float(hand.get_meta("bow_height",.45))
- var stave=hand.get_node_or_null("WatchtowerStave") as MeshInstance3D
+ var stave=hand.get_node_or_null("BowStave") as MeshInstance3D
  if stave==null:return Vector2(height,.22)
  var tension=clampf(draw,0.0,1.0)
  stave.set_blend_shape_value(0,tension)
- return Vector2(height-FLEX_INWARD*tension,.22+FLEX_BACK*tension)
+ var flex: Vector2=hand.get_meta("bow_flex")
+ return Vector2(height-flex.x*tension,.22+flex.y*tension)
 
-static func stave_mesh(look: Dictionary) -> ArrayMesh:
+static func stave_mesh(look: Dictionary,flex: Vector2) -> ArrayMesh:
  var surface=SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var rings: Array[PackedVector3Array]=[]
@@ -103,10 +105,10 @@ static func stave_mesh(look: Dictionary) -> ArrayMesh:
  var mesh=ArrayMesh.new()
  mesh.blend_shape_mode=Mesh.BLEND_SHAPE_MODE_NORMALIZED
  mesh.add_blend_shape("FullDraw")
- mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[bent_surface(arrays,look.height)])
+ mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[bent_surface(arrays,look.height,flex)])
  return mesh
 
-static func bent_surface(arrays: Array,height: float) -> Array:
+static func bent_surface(arrays: Array,height: float,flex: Vector2) -> Array:
  var bent=[]
  bent.resize(Mesh.ARRAY_MAX)
  var vertices=PackedVector3Array()
@@ -123,8 +125,8 @@ static func bent_surface(arrays: Array,height: float) -> Array:
   if absf(point.y)>height:slope=0.0
   # The normal follows the derivative of the same bend as the vertex.
   var normal=directions[index]
-  normal.y=(normal.y-side*FLEX_BACK*slope*normal.z)/(1.0-FLEX_INWARD*slope)
-  vertices.append(point+Vector3(0,-side*FLEX_INWARD*lift,FLEX_BACK*lift))
+  normal.y=(normal.y-side*flex.y*slope*normal.z)/(1.0-flex.x*slope)
+  vertices.append(point+Vector3(0,-side*flex.x*lift,flex.y*lift))
   normals.append(normal.normalized())
  bent[Mesh.ARRAY_VERTEX]=vertices
  bent[Mesh.ARRAY_NORMAL]=normals

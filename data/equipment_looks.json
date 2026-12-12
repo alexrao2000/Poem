@@ -140,16 +140,24 @@
     "thickness": 0.018,
     "steel": "cbd2d6",
     "grip": "73533b",
-    "accent": "bca26b"
+    "accent": "bca26b",
+    "lamination": "a7835c",
+    "horn": "5b5241",
+    "flex_inward": 0.028,
+    "flex_back": 0.081
   },
   "recurve": {
     "kind": "bow",
     "height": 0.44,
-    "curve": 0.04,
+    "curve": 0.033,
     "thickness": 0.02,
     "steel": "cbd2d6",
     "grip": "9c8060",
-    "accent": "d0b681"
+    "accent": "d0b681",
+    "lamination": "ddbb7c",
+    "horn": "4d493b",
+    "flex_inward": 0.021,
+    "flex_back": 0.064
   },
   "longbow": {
     "kind": "bow",
@@ -161,7 +169,9 @@
     "lamination": "c29459",
     "horn": "545041",
     "binding": "48352b",
-    "accent": "ad9872"
+    "accent": "ad9872",
+    "flex_inward": 0.052,
+    "flex_back": 0.138
   },
   "ember": {
     "kind": "magic",
@@ -381,6 +391,10 @@
     "thickness": 0.022,
     "steel": "c5c2aa",
     "grip": "384738",
-    "accent": "904392"
+    "accent": "904392",
+    "lamination": "828f65",
+    "horn": "503749",
+    "flex_inward": 0.041,
+    "flex_back": 0.109
   }
 }
