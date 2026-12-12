@@ -14,6 +14,7 @@ const Mount=preload("res://scripts/mount_visuals.gd")
 const Reins=preload("res://scripts/mounted_reins.gd")
 const BowFit=preload("res://tests/test_authored_bow.gd")
 const Capes=preload("res://scripts/character_cape.gd")
+const MaraRecoil=preload("res://scripts/mara_axe_recoil.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const PreviewAction=preload("res://scripts/preview_action.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
@@ -255,6 +256,12 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(("ScarfStripe" in materials)==base and layer.identity.cloak.anchor.visible!=base)
   if base:
    assert("Mantle" in materials and "Leather" in materials and "Linen" in materials)
+  if id=="mara":
+   assert(actor.poses.braced_hit.clip==MaraRecoil.LIGHT and actor.poses.hit_recover.clip==MaraRecoil.LIGHT)
+   assert(actor.poses.critical_stagger.clip==MaraRecoil.HEAVY and actor.poses.critical_hit_recover.clip==MaraRecoil.HEAVY)
+   assert(actor.poses.critical_stagger.camera=="defender_detail")
+   assert(actor.poses.hit_recover.from==actor.poses.braced_hit.to)
+   assert(actor.poses.critical_hit_recover.from==actor.poses.critical_stagger.to)
   if id=="hale":
    var head=rig.get_node("CompanyHead").mesh
    var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))

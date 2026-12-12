@@ -341,7 +341,13 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if not axe_preparation.is_empty():
   var axe=rig.get_node("WeaponHand/Grip")
   var error=axe.install_preparation(player,poses.windup,axe_preparation)
-  if not error.is_empty() or axe.equipped=="casting_axe":return error
+  if not error.is_empty():return error
+  if axe_preparation=="mara":
+   var recoil=preload("res://scripts/mara_axe_recoil.gd")
+   error=recoil.install(player,rig,poses)
+   if not error.is_empty():return error
+   motion.authored_clips.append_array(recoil.CLIPS)
+  if axe.equipped=="casting_axe":return ""
   var finish=axe.finish_arm
   if not finish.PERSONAL_FINISHES.has(axe_preparation):return ""
   error=finish.install_personal_finish(player,poses,axe_preparation)
