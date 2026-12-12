@@ -5543,6 +5543,39 @@ def tem_wayfarer_cowl(art, neck, chest, depth, waist, torso, spine):
     art.rings(strap,lambda i,j:"Thread" if j in (0,5) else "Leather",False,True)
 
 
+def linnet_tally(art, surface, skin, t, u, height, gap):
+    for mark in range(4):
+        column=u+(mark-1.5)*gap
+        line=[surface(t-height,column-gap*.14,.0038),
+              surface(t,column,.0041),
+              surface(t+height,column+gap*.14,.0038)]
+        lock(art,line,.0017,.0013,"ScarfStripe",skin,density=1)
+    slash=[surface(t+height*.71,u-gap*1.95,.0048),
+           surface(t,u,.0050),surface(t-height*.71,u+gap*1.95,.0048)]
+    lock(art,slash,.0018,.0015,"ScarfStripe",skin,density=1)
+
+
+def linnet_shoulder_stole(art, upper, elbow, radius, sleeve, side):
+    def facing(t,u,relief=0.0):
+        angle=lerp(.27,3.52,u)
+        center=upper.lerp(elbow,lerp(-.29,.60-.13*math.cos(angle-.40),t))
+        fall=.007*math.sin(5*angle+t*6)*math.sin(t*math.pi)
+        drape=radius*lerp(.76,1.10,smooth(0,.62,t))+.010+fall+relief
+        return center+Vector((0,drape*math.cos(angle),drape*math.sin(angle)))
+    cloth=[]
+    for index in range(17):
+        t=index/16
+        row=[]
+        for column in range(31):
+            u=column/30
+            point=facing(t,u)
+            row.append((point,sleeve(point),(u,t),.87+.15*math.sin(t*8+u*12)))
+        cloth.append(row)
+    art.rings(cloth,lambda i,j:"DressBinding" if i in (14,15) or j in (0,29) else "Mantle",False,side=="r")
+    for u in (.61,.83):
+        linnet_tally(art,facing,sleeve,.78,u,.086,.019)
+
+
 def linnet_reader_layers(art, neck, chest, depth, waist, spine):
     for side in (-1,1):
         neckline = []
@@ -5583,25 +5616,25 @@ def linnet_reader_layers(art, neck, chest, depth, waist, spine):
     art.rings(cowl,lambda i,j:"Thread" if i==13 else "Trim",False,True)
 
     for side in (-1,1):
-        stole = []
-        for index in range(18):
-            t = index / 17
-            row = []
-            for column in range(9):
-                u = column / 8
-                quilt = .004*math.cos(u*math.pi*2+t*3)
-                x = side*lerp(.102,.065,t)+(u-.5)*lerp(.046,.061,t)
-                y = neck.y-depth*(1.08+.140*math.sin(t*2.33)) + quilt
-                z = lerp(neck.z-.172,waist-.089,t)+(u - .5)*.018*side
-                p = Vector((x,y,z))
-                row.append((p,spine(p),(u,t),.85+.16*math.cos(u*8+t*2)))
+        def front_stole(t,u,relief=0.0):
+            quilt=.004*math.cos(u*math.pi*2+t*3)
+            return Vector((
+                side*lerp(.111,.076,t)+(u-.5)*lerp(.055,.067,t),
+                neck.y-depth*(1.13+.14*math.sin(t*2.33))+quilt-relief,
+                lerp(neck.z-.159,waist-.094,t)+(u-.5)*.018*side,
+            ))
+        stole=[]
+        for index in range(21):
+            t=index/20
+            row=[]
+            for column in range(11):
+                u=column/10
+                point=front_stole(t,u)
+                row.append((point,spine(point),(u,t),.85+.16*math.cos(u*8+t*2)))
             stole.append(row)
-        art.rings(stole,lambda i,j:"Thread" if j in (0,7) or i==15 else "Cloth",False)
-        for embroidered_row in range(3,15,3):
-            center = stole[embroidered_row][4][0]+Vector((0,-.003,0))
-            for offset in [-.008,.008]:
-                lock(art,[center+Vector((-offset,0,-.004)),center+Vector((offset,0,.004))],
-                     .0017,.0013,"ScarfStripe",spine,.97,density=3)
+        art.rings(stole,lambda i,j:"DressBinding" if j in (0,9) or i==19 else "Mantle",False)
+        for position in (.19,.40,.61,.82):
+            linnet_tally(art,front_stole,spine,position,.50,.045,.115)
 
     clasp = fold(.70,.045,.010)
     for radius,shade in [(.023,"Thread"),(.016,"Leather")]:
@@ -5611,6 +5644,17 @@ def linnet_reader_layers(art, neck, chest, depth, waist, spine):
     for offset in [Vector((0,0,1)),Vector((1,0,0)),Vector((0,0,-1)),Vector((-1,0,0))]:
         lock(art,[clasp+Vector((0,-.002,0)),clasp+offset*.013],
              .0034,.0024,"Thread",spine,density=3)
+
+    # A soft leather case holds the pocket register against their belt.
+    case=Vector((.036,-depth*1.31,waist-.051))
+    def belt_skin(_point):
+        return weights("pelvis","pelvis")
+    tube(art,[(case+Vector((0,0,z)),w,d) for z,w,d in
+              [(-.066,.014,.008),(-.060,.046,.019),(-.046,.054,.024),
+               (.018,.054,.021),(.031,.047,.013),(.037,.016,.006)]],
+         lambda i,j:"SashSeam" if i in (0,3) else "Leather",belt_skin,sides=21,fold=.0016)
+    clasp=case+Vector((0,-.022,.005))
+    tube(art,[(clasp+Vector((0,0,z)),.009,.004) for z in (-.006,0,.006)],"Thread",belt_skin,sides=12)
 
 
 def arden_padded_jack(art, neck, waist, torso, spine):
@@ -6949,6 +6993,8 @@ def make_outfit(bone,entry,gender):
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
         if identity=="recruit_tem":
             tem_mantle_shoulders(art,a,b,shoulder_rx,sleeve)
+        if identity=="recruit_linnet":
+            linnet_shoulder_stole(art,a,b,shoulder_rx,sleeve,side)
         if identity=="una_embassy":
             una_embassy_sleeve(art,a,b,shoulder_rx,sleeve)
         if identity=="yuna_palace":
@@ -7816,7 +7862,9 @@ def generate(entry):
         "Linen":"e1d3b9","Hair":"6f4035","SurveySeam":"b2a172","MedicineGlass":"634550"})
     if identity=="recruit_tem":palette.update({"Trim":"7a7d53","Mantle":"7d855d","Cloth":"59644b",
         "Leather":"80583c","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"a7b5a1"})
-    if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4","Linen":"d9cfbb","ScarfStripe":"985858"})
+    if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4",
+        "Linen":"d9cfbb","ScarfStripe":"ad5450","Mantle":"655b7b","DressBinding":"c0ac84",
+        "Leather":"765849","SashSeam":"a47e58"})
     if identity=="recruit_arden":palette.update({"Hair":"594034","Cloth":"865044","Quilt":"586784","Leather":"5d3d35","SashSeam":"ad7f62"})
     if identity=="recruit_jory":palette.update({"Cloth":"354761","Trim":"bd8c37","Leather":"624432"})
     if identity=="imperial_knight":palette["Faceplate"]="a79e8a"

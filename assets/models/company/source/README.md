@@ -107,6 +107,8 @@ Tem’s olive cowl spreads into two short shoulder panels over the linen sleeves
 
 Meret’s surgeon’s sling is skinned through the torso and over her upper arm. The leaf stitches and fitted medicine pocket follow the same surface as the strap. Use the game’s **Close-up** view and a Ward cast to see the shoulder and pocket in motion.
 
+Linnet’s violet shoulder cloth and red tally stitches use the existing sleeve weights. The leather case follows the pelvis, so it stays at the belt during the staff gesture.
+
 Add `-- --on-foot` for the three on-foot Charter Rider atlases and `charter_on_foot.json`. The isolated Web studio uses `?stance=foot` for the same pass. The atlas uses Jory’s dismounted combat rig and his fitted lance preparation in all four facings.
 
 The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for the chronicle commanders, the Binder and the Loose-leaf keeper. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Pass `--only the_binder` or `--only loose_leaf_keeper` to the indexer to update one atlas. The studio also accepts `?officers=the_binder` in a separate web export.

@@ -44,6 +44,8 @@ Meret’s olive surgeon’s sling wraps over her shoulder and follows it as she 
 
 With a Solace staff, Meret presses an upright palm toward the ally for **Ward**. Linnet traces an arch and draws the hand across to close it. The camera cuts to the recipient as the shield seal rises, and Quick Map shows the same blue seal at tile scale. **Ward** in the model viewer plays each gesture on Warden, Luminary and Wayfarer. Try both casts in **Two wards at Scribe’s Close** in Debug.
 
+Linnet’s violet stole falls over both linen shoulders. The red tallies and gold edging bend with the sleeves, and a small leather register case hangs from the belt. Compare the fitted model with their portrait in **Close-up**, then watch the shoulder cloth follow the raised palm during **Ward**.
+
 With a Commons staff, Meret opens **Gather light** from a low palm and sweeps her hand outward. Linnet traces a loop in front of their chest and lifts their open hand. The close-up holds on the caster and staff. The tactical view returns for the seals and health gains at every recipient, including allies behind the caster. **Gather light** in the model viewer replays the gesture on all three Warden outfits.
 
 With a Lantern staff, Meret cups an open hand below the new light. Linnet raises their hand and turns it outward to uncover the lantern. The close-up holds each gesture through the flare at the staff crown. The targeted ground stays under fog until the gold seal opens on the tactical map. Equip a Lantern staff in the model viewer to replay **Kindle light** on Warden, Luminary and Wayfarer. **Two lights in the gallery** in Debug puts both Wardens at the Drowned Archive.
