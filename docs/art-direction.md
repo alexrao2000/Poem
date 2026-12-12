@@ -234,6 +234,10 @@ In the snowy arena, the main ridge uses that same slate finish. Shared lighting 
 
 The pass braziers use staggered stone courses, forged straps, an iron rim, and charred fuel. Animated flame and ember meshes keep their phase from the tactical view into the arena. The cairns sit on the same slope positions in clear weather and snow.
 
+West Beacon’s shutter lamps have translucent glass, a brass wick cup, and a vented iron hood. The wick catches and flickers when a signal opens. Both the tactical post and its combat shelter use the same fixture and the same saved signal state.
+
+A 1,600 × 800 matte painting carries the West Beacon arena past the basalt ridge into dark wooded hills, a winding river and distant village lights. The compressed texture wraps behind both combat directions. The nearby cairns, rock shelves and signal shelter are still built into the arena. [West Beacon valley painting](../assets/art/west-beacon-valley.webp) · [Built-in generation prompt](west-beacon-valley-prompt.txt)
+
 Standard forest and mountain maps carry a moving wash over unscouted ground. Rain cools the forest wash, while snow gives the mountain wash a lighter edge. The board and surrounding scenery share the same pigment and drift. The wash feathers within the adjacent unscouted square using a texture of the current sight mask. Enemy sprites, sites, and targeting still follow the exact tile boundaries. A raised lantern uses the same paint as the wash recedes.
 
 Greywood’s creek runs under the combat bridge. The deck follows whichever sprite occupied the crossing and spans between both if both stood on it. The damp track meets the planks at foot height. Water, reeds and boulders stay below or outside the fighting lane, with a rail behind the fighters. Footfalls and dust use the deck’s measured footprint, while the lamp shelter and trees sit on the banks.

@@ -855,7 +855,17 @@ func verify_station(game,lit: bool):
 
 func verify_lantern(lamp: Node3D,lit: bool):
  assert(lamp.get_meta("signal_open")==lit and lamp.has_node("SignalGlow")==lit)
- var pane=lamp.get_node("LampGlass")
+ var pane=lamp.get_node("LampGlass") as MeshInstance3D
  assert(pane.material_override.emission_enabled==lit)
+ assert(pane.material_override.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA)
+ assert(pane.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and lamp.has_node("WickCup"))
+ assert(lamp.has_node("WickFlame")==lit)
+ if lit:
+  var flame=lamp.get_node("WickFlame")
+  var fire=flame.get_child(0) as MeshInstance3D
+  var glazing=pane.transform*pane.get_aabb()
+  for phase in range(12):
+   flame.seek_phase(TAU*phase/12.0)
+   assert(glazing.encloses(flame.transform*fire.transform*fire.get_aabb()))
  var shutters=lamp.find_children("SignalShutter*","Node3D",false,false)
  assert(shutters.size()==2 and shutters.all(func(hinge):return (absf(hinge.rotation.y)>.8)==lit))

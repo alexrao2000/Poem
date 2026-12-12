@@ -2,6 +2,7 @@ extends RefCounted
 ## The station's saved story token controls its shutters and light in both views.
 
 const MapSurface=preload("res://scripts/map_surface.gd")
+const HearthFire=preload("res://scripts/hearth_fire.gd")
 const IRON=Color("454b53")
 const BRASS=Color("897551")
 const RED=Color("874637")
@@ -10,6 +11,7 @@ const ROCK_PAINT=&"ridge_rock_paint"
 const ROCKS=[Vector3(-13,.83,-6.3),Vector3(-10.8,.57,-7.1),Vector3(-8.2,.97,-4.2),Vector3(-1.9,.52,-7.6),Vector3(1.6,.82,-6.25),Vector3(2.8,.44,-5.9),Vector3(9.4,.69,-4.6),Vector3(11.8,1.03,-6.8)]
 static var lit_glass: StandardMaterial3D
 static var unlit_glass: StandardMaterial3D
+static var station_glass={}
 static var basalt: ShaderMaterial
 
 static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
@@ -48,6 +50,15 @@ static func crags(scenery,parent: Node3D,center: Vector3,shelter_site: Vector3):
   if point.distance_to(shelter_site)<2.45:continue
   var rock=scenery.boulder(parent,point,site.y)
   rock.material_override=paint
+
+static func arena_horizon(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",preload("res://assets/art/west-beacon-valley.webp"))
+ paint.set_shader_parameter("horizon",.61)
+ paint.set_shader_parameter("vertical_span",.77)
+ paint.set_shader_parameter("panorama_offset",.07)
+ scenery.painted_horizon(parent,center,paint,48.0,56.0,-8.0).name="WestBeaconValley"
 
 static func stations(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
@@ -157,7 +168,7 @@ static func signal_post(scenery,parent: Node3D,point: Vector3,extent: float,open
  scenery.block(post,Vector3(-.12,.63,0),Vector3(.10,1.16,.11),oak)
  scenery.block(post,Vector3(.02,1.22,0),Vector3(.37,.066,.096),oak)
  scenery.timber_span(post,Vector3(-.12,1.00,0),Vector3(.12,1.21,0),Vector2(.068,.060),oak)
- lantern(scenery,post,Vector3(.16,.96,.02),open)
+ lantern(scenery,post,Vector3(.16,.96,.02),open,true)
  return post
 
 static func glass(open: bool) -> StandardMaterial3D:
@@ -167,23 +178,45 @@ static func glass(open: bool) -> StandardMaterial3D:
   unlit_glass=StandardMaterial3D.new();unlit_glass.albedo_color=Color("564a41")
  return lit_glass if open else unlit_glass
 
-static func lantern(scenery,parent: Node3D,point: Vector3,open: bool):
+static func lantern(scenery,parent: Node3D,point: Vector3,open: bool,station=false):
  var lamp=mount(parent,"SignalLantern",point,1.0)
  lamp.set_meta("signal_open",open)
  scenery.cylinder(lamp,Vector3(0,.25,0),.19,.026,IRON).name="HangingHook"
  scenery.cylinder(lamp,Vector3(0,.16,0),.045,.085,BRASS,.059)
- scenery.block(lamp,Vector3.ZERO,Vector3(.24,.245,.208),glass(open)).name="LampGlass"
+ if station:fit_station_lens(scenery,lamp,open)
+ else:scenery.block(lamp,Vector3.ZERO,Vector3(.24,.245,.208),glass(open)).name="LampGlass"
  for x in [-.13,.13]:
   for z in [-.111,.111]:scenery.block(lamp,Vector3(x,0,z),Vector3(.029,.28,.029),IRON)
  for y in [-.137,.136]:scenery.block(lamp,Vector3(0,y,0),Vector3(.31,.041,.269),BRASS)
  for side in [-1,1]:
   var hinge=mount(lamp,"SignalShutter",Vector3(side*.145,0,.144),1.0)
-  hinge.rotation.y=side*.99 if open else 0.0
+  hinge.rotation.y=side*(1.95 if station else .99) if open else 0.0
   scenery.block(hinge,Vector3(-side*.07,0,0),Vector3(.14,.245,.025),RED)
   for y in [-.077,.077]:scenery.block(hinge,Vector3(-side*.074,y,.017),Vector3(.145,.022,.024),IRON)
  if open:
   var glow=OmniLight3D.new();glow.name="SignalGlow";glow.position=Vector3(0,.025,.23);lamp.add_child(glow)
   glow.light_color=Color("f7aa60");glow.light_energy=1.45;glow.omni_range=2.45
+
+static func fit_station_lens(scenery,lamp: Node3D,open: bool):
+ if not station_glass.has(open):
+  var paint=glass(open).duplicate() as StandardMaterial3D
+  paint.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  paint.albedo_color=Color("e9b881") if open else Color("77888a")
+  paint.albedo_color.a=.24 if open else .31
+  paint.roughness=.24;paint.emission_energy_multiplier=.30
+  station_glass[open]=paint
+ var pane=scenery.block(lamp,Vector3.ZERO,Vector3(.24,.245,.208),station_glass[open])
+ pane.name="LampGlass";pane.set_meta("dynamic",true)
+ pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ scenery.cylinder(lamp,Vector3(0,.164,0),.066,.146,IRON,.069).name="VentHood"
+ scenery.cylinder(lamp,Vector3(0,-.107,0),.030,.068,BRASS,.056).name="WickCup"
+ scenery.block(lamp,Vector3(0,-.080,0),Vector3(.032,.046,.022),Color("362a23")).name="Wick"
+ if open:
+  var flame=HearthFire.new();flame.name="WickFlame";flame.position=Vector3(0,-.063,0)
+  lamp.add_child(flame)
+  flame.seek_phase(lamp.position.x*5.0+lamp.position.y*3.0)
+  var tongues=scenery.mesh(flame,HearthFire.shape(),Vector3.ZERO,Vector3(.39,.38,.52),HearthFire.paint())
+  tongues.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func fuel_baskets(scenery,parent: Node3D,point: Vector3,scale_value: float):
  var group=mount(parent,"FuelBaskets",point,scale_value)
@@ -223,7 +256,7 @@ static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
    var x=(index-2.5)*.25+(row%2-.5)*.068
    var piece=scenery.block(hut,Vector3(x,1.852-z*.26,z),Vector3(.239,.022,.231),SLATE.lightened(.023*((index+row*3)%5)))
    piece.rotation.x=.26
- lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit)
+ lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit,true)
  if station.get("charcoal",false):fuel_baskets(scenery,hut,Vector3(.76,0,.52),1.14)
 
 static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float,open: bool):
@@ -247,4 +280,4 @@ static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float
  for rung in range(6):
   var t=float(rung+1)/7.0
   scenery.block(station,Vector3(-.13,1.23*t,lerpf(.78,.48,t)),Vector3(.42,.045,.067),oak).name="LadderRung"
- lantern(scenery,station,Vector3(.41,1.63,.27),open)
+ lantern(scenery,station,Vector3(.41,1.63,.27),open,true)

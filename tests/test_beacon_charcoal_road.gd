@@ -60,6 +60,10 @@ func run():
  verify_close_up_terrain(scenery,game,arena,tem,watcher,context.beacon_neighborhood)
  assert(arena.get_node("NightSignalShelter/SignalLantern").has_node("SignalGlow"))
  assert(arena.has_node("NightSignalShelter/FuelBaskets/Basket/CoalBed"))
+ var skyline=arena.get_node("WestBeaconValley") as MeshInstance3D
+ assert(skyline.material_override.get_shader_parameter("skyline")==load("res://assets/art/west-beacon-valley.webp"))
+ assert(skyline.mesh.top_radius>=48.0 and skyline.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+ assert(not field.has_node("WestBeaconValley") and not arena.has_node("ArenaRidge0"))
  field.free();arena.free()
  print("PASS: West Beacon’s larger lower road, independent entrances, fog reveal and three-tile bow forecast, saved lamp and Scribe’s Close testimony")
  verify_ladder(draft,edition)

@@ -2089,6 +2089,7 @@ func battle_landscape(parent,center,context={}):
  elif ArenaRidges.LANDSCAPES.has(theme):
   var painted_pass=context.get("windscar_saddle",false)
   if painted_pass:PassEscarpment.arena_horizon(self,parent,center,windscar_frost)
+  elif setting=="night_beacon":NightSignal.arena_horizon(self,parent,center)
   else:ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain" and context.has("ravine_neighborhood"):
    PassEscarpment.arena_ravine(self,parent,center,windscar_frost)
