@@ -127,11 +127,46 @@ func run():
  assert(not app.ui.has_node("CommanderChallenge") and app.game.phase=="player")
  app.debug_session.end(app.game)
  assert(app.game.story_seen==normal_save.story_seen and FileAccess.get_file_as_string(app.save_path)==normal_disk)
+ await verify_field_challenge(app,viewport,tab)
  await verify_charter_exchanges(app,viewport)
  await Shutdown.dispose(app)
  viewport.queue_free();await process_frame
  print("PASS: 24 commander lines, 288 mode/viewport captions, live resize through 720, genuine player 3D and enemy Quick battles, durable before presentation, skip/restore and Debug isolation")
  quit()
+
+func verify_field_challenge(app,viewport,tab):
+ const LINE="Wait. If the patrol asks, say I never let go of the bridge."
+ var content=Rules.new().content.duplicate(true)
+ content.chapters[0].enemies[1][Commanders.FIELD_LINE]=LINE
+ var token=Commanders.field_challenge_token(0,1)
+ for enemy_turn in [false,true]:
+  app.game=Rules.new(content)
+  app.preferences.values.combat="map" if enemy_turn else "all"
+  viewport.size=Vector2i(720,640) if enemy_turn else Vector2i(1280,720)
+  app.game.action_saves=true;app.game.trials.flags.tactical_rewind=true
+  app.game.start_battle()
+  var ally=app.game.living("player")[0]
+  var opponent=app.game.living("enemy")[1]
+  app.game.units=[ally,app.game.living("enemy")[0],opponent]
+  ally.x=8;ally.y=4;ally.pow=2;ally.defense=20
+  opponent.x=9;opponent.y=4;opponent.pow=2;opponent.defense=20
+  app.game.rewind.begin_phase(app.game)
+  app.make_map();app.show_battle();await process_frame
+  if enemy_turn:app.end_turn()
+  else:
+   app.selected=ally;app.target=opponent;app.player_attack()
+  var caption=await wait_for_caption(app)
+  assert(caption.find_child("ChallengeLine",true,false).text==LINE)
+  assert(caption.find_child("Speaker",true,false).text==opponent.name and app.stage.visible!=enemy_turn)
+  var saved=Rules.new(content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.story_seen.count(token)==1)
+  assert(app.commander_challenge(ally,opponent,[{"actor":ally.id}]).is_empty())
+  if not enemy_turn:assert(saved.rewind.use(saved) and token not in saved.story_seen)
+  app._input(tab)
+  while app.busy:await process_frame
+  app.game.start_battle()
+  assert(token not in app.game.story_seen)
+ print("PASS: authored field challenge, both battle modes, durable first strike, and replay on recall or redeployment")
 
 func verify_charter_exchanges(app,viewport):
  var compiled=app.roads_between_campaign()

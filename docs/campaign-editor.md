@@ -335,3 +335,5 @@ Use **Backdrop** in the same dialog to choose **Riverside inn** for a line. The 
 Open **Story → Guest speakers** to give a civilian or other story character a name and an optional PNG or JPEG portrait. Use the displayed ID in dialogue, such as `guest_01 | I’ve left an empty chair by the door.` The speaker and portrait travel with the exported campaign. **Preview dialogue** shows them before playtest.
 
 In **Encounters**, choose a **Guest portrait** for a commander, regular opponent or reserve. The same image appears in dialogue, enemy inspection, combat forecasts and close-up health panels. Select **Default portrait** to clear the link. A guest can be deleted after removing their dialogue and encounter references.
+
+Add a **First exchange** line to give that opponent something to say when they first fight a company member. It plays before the exchange in close-up and Quick Map. The action save records the line, and Phase Recall or a fresh attempt lets you hear it again. Keep it to one line of up to 144 characters.

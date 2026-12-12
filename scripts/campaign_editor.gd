@@ -850,6 +850,14 @@ func build_encounters():
   for index in guests.size():cast.set_item_text(index+1,guests[index].name)
   cast.tooltip_text="Use a portrait imported in Story → Guest speakers."
   field_label(fields,"Guest portrait",cast)
+ var first_key=Draft.Rules.Commanders.FIELD_LINE
+ var first_line=line_edit(enemy.get(first_key,""),"Optional line before combat",Draft.Rules.Commanders.FIELD_LINE_LIMIT,func(value):
+  if value.strip_edges().is_empty():enemy.erase(first_key)
+  else:enemy[first_key]=value
+  changed())
+ first_line.name="EditorEnemyFirstLine"
+ first_line.tooltip_text="The opponent speaks before their first exchange with an ally on each attempt."
+ field_label(fields,"First exchange",first_line)
  var spares=draft.reward_gear()
  var packed=choice([""]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
   if value.is_empty():enemy.erase("packed_gear")

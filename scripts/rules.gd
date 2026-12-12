@@ -109,6 +109,7 @@ var wall_damage: Dictionary={}
 const Barriers=preload("res://scripts/field_barriers.gd")
 var surrenders: Dictionary={}
 const Surrender=preload("res://scripts/field_surrender.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 const Outcomes=preload("res://scripts/story_outcomes.gd")
 var convoy: Dictionary={}
 const Supply=preload("res://scripts/supply_convoy.gd")
@@ -191,6 +192,7 @@ func _init(campaign: Dictionary={}):
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has(ReserveOrders.BLOCK_DECK)).size()
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=Surrender.named_passes(level).size()
+		story_limit+=Commanders.field_challenge_tokens(index,level).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("refuge")).size()
 		story_limit+=2*Civilians.holding_sites(level).size()
 		if not Ferries.escort_sites(level).is_empty():
@@ -572,6 +574,7 @@ func start_battle():
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS,Surrender.TRUCE]:story_seen.erase(Surrender.story_token(chapter,terms))
 	for key in Surrender.named_passes(info()):story_seen.erase(Surrender.named_pass_token(chapter,key))
+	for token in Commanders.field_challenge_tokens(chapter,info()):story_seen.erase(token)
 	if info().get("track_commander_fate",false):
 		for event in Outcomes.COMMANDER_EVENTS:story_seen.erase(Outcomes.token(chapter,event))
 	civilian_tiles.clear();evacuated.clear()

@@ -5358,6 +5358,11 @@ func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exc
 func commander_challenge(attacker: Dictionary,defender,events: Array) -> Dictionary:
 	if defender==null or events.is_empty() or (events[0].has("healing") or events[0].has("emplacement")):return {}
 	var personal=Commanders.take_exchange(game,"commander",attacker,defender)
+	var first=Commanders.field_challenge(game,attacker,defender)
+	if not first.is_empty():
+		if first.token in game.story_seen:return personal
+		game.story_seen.append(first.token)
+		return {"lines":[{"unit":first.unit,"line":first.line}]+personal.get("lines",[])}
 	if not personal.is_empty():return personal
 	return Commanders.take_challenge(attacker,defender,game.info().boss,game.story_seen)
 

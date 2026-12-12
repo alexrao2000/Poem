@@ -1,6 +1,8 @@
 extends RefCounted
 ## Match the authored enemy name and class. Field characters have a visual
 ## identity of their own while commander mechanics still require the boss flag.
+const FIELD_LINE="first_exchange"
+const FIELD_LINE_LIMIT=144
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
 static var storybook_profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/storybook_commanders.json"))
@@ -45,6 +47,30 @@ static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_bos
  var lines=entry.challenge
  seen.append(key)
  return {"unit":commander,"line":lines.opponents.get(opponent.get("id",""),lines.default)}
+
+static func field_challenge_token(chapter: int,index: int) -> String:
+ return "field_challenge_%d_%d"%[chapter,index]
+
+static func field_challenge_tokens(chapter: int,level: Dictionary) -> Array[String]:
+ var tokens: Array[String]=[]
+ var formation=level.get("enemies",[])+level.get("hard_enemies",[])
+ for index in formation.size():
+  if formation[index].has(FIELD_LINE):tokens.append(field_challenge_token(chapter,index))
+ return tokens
+
+static func field_challenge(game,attacker: Dictionary,defender: Dictionary) -> Dictionary:
+ var enemy=attacker if attacker.team=="enemy" else defender
+ var ally=defender if attacker.team=="enemy" else attacker
+ if enemy.team!="enemy" or ally.team!="player" or not enemy.id.begins_with("enemy_"):return {}
+ var slot=enemy.id.trim_prefix("enemy_")
+ if not slot.is_valid_int():return {}
+ var index=int(slot)
+ var level=game.info()
+ var formation=level.enemies+level.get("hard_enemies",[])
+ if index<0 or index>=formation.size() or enemy.id!="enemy_%d"%index:return {}
+ var line=formation[index].get(FIELD_LINE,"")
+ if line.is_empty():return {}
+ return {"unit":enemy,"line":line,"token":field_challenge_token(game.chapter,index)}
 
 static func exchange_token(chapter: int,kind: String,recruit: String) -> String:
  return "exchange_%d_%s_%s"%[chapter,kind,recruit]

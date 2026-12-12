@@ -1239,6 +1239,10 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.has(Rules.Commanders.FIELD_LINE):
+    var line=enemy[Rules.Commanders.FIELD_LINE]
+    if not valid_text(line,Rules.Commanders.FIELD_LINE_LIMIT) or line.strip_edges().is_empty() or "\n" in line or "\r" in line:
+     return "Use one line of up to %d characters for an enemy’s first exchange."%Rules.Commanders.FIELD_LINE_LIMIT
    var commander=key=="enemies" and (index==0 or enemy.get("co_commander",false))
    if enemy.has("reserve_health") and (not commander or not integer(enemy.reserve_health,1,Rules.STAT_CAPS.max_hp)):
     return "Give reserve HP to a commander in the starting formation."
