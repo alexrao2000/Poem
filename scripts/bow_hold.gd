@@ -69,7 +69,10 @@ func target_pose() -> Transform3D:
    var direction=rig.to_local(aim_point)-(goal+basis*bow.position)
    if direction.length_squared()>.000001 and absf(direction.normalized().dot(Vector3.UP))<.995:forward=Vector3.BACK.slerp(direction.normalized(),smoothstep(0,1,bow.lift))
  basis=Basis(forward,.25*settle+bow.cant)*basis
- return clear_floor(Transform3D(basis,goal))
+ var ready=Transform3D(basis,goal)
+ if bow.recovery_carry<1.0:
+  ready=rig.get_bone_global_pose(right_chain[0]).interpolate_with(ready,bow.recovery_carry)
+ return clear_floor(ready)
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
  if solving_left and bow.nock_progress>=0.0:return Vector3(.94,-.05,-.34)
@@ -81,6 +84,8 @@ func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Ve
  # Keep the resting elbow plane while the finishing wrist rolls the bow.
  # Driving the elbow from that rolled wrist twists the forearm unnecessarily.
  if bow.holding and not solving_left and bow.finish>0:return Vector3.UP
+ if bow.holding and not solving_left and bow.recovery_carry<1.0:
+  return super(desired,upper,elbow).normalized().slerp(desired.basis.z,bow.recovery_carry)
  return desired.basis.z if bow.holding else super(desired,upper,elbow)
 
 func solve() -> Array[Quaternion]:

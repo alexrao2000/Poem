@@ -64,6 +64,7 @@ var follow_through=0.0
 var cant=0.0
 var lift=0.0
 var finish=0.0
+var recovery_carry=1.0
 var draw=0.0:
  set(value):draw=value;update_string()
 var critical_prepared=false
@@ -252,6 +253,7 @@ func install_sera_recoil(player: AnimationPlayer,rig: Skeleton3D,poses: Dictiona
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key
 
 func combat_pose(key: String):
+ recovery_carry=0.0 if key=="revive" else 1.0
  if key=="nock" and next_arrow<stock.size():
   nock_progress=0.0
   get_node("Weapon/NockedArrow").hide()
@@ -268,7 +270,7 @@ func combat_pose(key: String):
  holding=key not in ["down","hit","critical_hit","evade","evade_recover"]
  if key not in ["windup","critical_windup","strike","recover"]:draw=0;lift=0;hand_draw=0;follow_through=0;cant=0
  if key in ["windup","critical_windup"] or (quiver==null and key in ["idle","advance"]):projectile_spent=false
- get_node("Weapon/NockedArrow").visible=holding and not projectile_spent
+ get_node("Weapon/NockedArrow").visible=holding and key!="revive" and not projectile_spent
 
 func aim_at(point: Vector3):
  if arms!=null and point.is_finite():arms.aim_point=point;arms.has_aim=true

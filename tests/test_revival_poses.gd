@@ -63,36 +63,48 @@ func run():
  assert(rules.save_data("camp")==saved)
  await check_warden_recoveries(world)
  await check_sable_recoveries(world)
+ await check_tem_recoveries(world)
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
 
-func check_ranger_recovery(actor):
+func check_ranger_recovery(actor,tem=false):
  var rig=actor.skeletons[0]
  var cache=Vertices.prepare(actor).filter(func(entry):
   var material=entry[0].get_active_material(0)
   return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
  actor.pose("down",.1).custom_step(.11)
  var wounded=pose_snapshot(rig)
+ var weapon=actor.equipment.get_node("Weapon")
+ var nocked_arrow=weapon.get_node("NockedArrow")
+ var lowered=weapon.global_transform
  var mapping=actor.poses.revive
- assert(mapping.clip==Recovery.RANGER_CLIP)
+ assert(mapping.clip==(Recovery.TEM_CLIP if tem else Recovery.RANGER_CLIP))
  var rise=actor.pose("revive",mapping.duration);rise.pause()
  assert(actor.player.get_playing_speed()>0 and actor.portrait_art.motion.authored)
  for bone in wounded.size():assert(wounded[bone].is_equal_approx(rig.get_bone_pose(bone)))
+ assert(weapon.global_transform.is_equal_approx(lowered),"The bow begins exactly where it was held on the ground")
  var foot_l=rig.find_bone("foot_l");var foot_r=rig.find_bone("foot_r");var palm=rig.find_bone("hand_l")
+ var supporting=foot_r if tem else foot_l
  var planted=Vector3.ZERO
+ var stock: Array=actor.equipment.stock.map(func(arrow):return arrow.visible)
  for step in range(21):
   actor.player.seek(step/20.0*mapping.duration,true,true);actor.refresh_skeleton()
-  assert(Vertices.minimum(actor,cache)>=actor.global_position.y-.002)
+  var floor_y=Vertices.minimum(actor,cache)-actor.global_position.y
+  assert(floor_y>=-.002,"The fitted clothing and equipment stay off the ground at %s: %s"%[step,floor_y])
+  assert(not nocked_arrow.visible and actor.equipment.stock.map(func(arrow):return arrow.visible)==stock)
   assert(rig.get_bone_global_pose(foot_l).origin.y<.30 and rig.get_bone_global_pose(foot_r).origin.y<.30)
-  if step==5:assert(rig.get_bone_global_pose(palm).origin.y<.17)
-  if step==8:planted=rig.get_bone_global_pose(foot_l).origin
-  if step>8:assert(planted.distance_to(rig.get_bone_global_pose(foot_l).origin)<.015)
+  if step==5 and not tem:assert(rig.get_bone_global_pose(palm).origin.y<.17)
+  if step==11 and tem:assert(rig.get_bone_global_pose(palm).origin.distance_to(rig.get_bone_global_pose(rig.find_bone("spine_02")).origin)<.35)
+  if step==8:planted=rig.get_bone_global_pose(supporting).origin
+  if step>8:assert(planted.distance_to(rig.get_bone_global_pose(supporting).origin)<.015)
  rise.custom_step(mapping.duration+.01)
  var standing=pose_snapshot(rig)
+ var ready_bow=weapon.global_transform
  actor.pose("idle",.03).pause()
  actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
  for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
+ assert(weapon.global_transform.is_equal_approx(ready_bow),"The bow settles into forward carry at the exact idle endpoint")
 
 func check_warden_recoveries(world: Node3D):
  var draft=Draft.new();draft.load_roads_between_template()
@@ -196,3 +208,18 @@ func check_sable_recoveries(world: Node3D):
   for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
   actor.queue_free();await process_frame
  print("PASS: ",count," fitted Sable rises preserve the shield, right-foot support, floor clearance and both exact endpoints across the Knight and both promotions")
+
+func check_tem_recoveries(world: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var rules=Rules.new(draft.compile().content)
+ var models=SourceModels.new(["ranger_male"])
+ for promotion in ["","sharpshooter","pathfinder"]:
+  var unit=rules.recruit_templates["recruit_tem"].duplicate(true);rules.initialize_recruit(unit)
+  unit.id=Cast.rig_for("recruit_tem");unit.company_identity="recruit_tem";unit.team="player";unit.promotion=promotion
+  unit.item="recurve" if promotion=="sharpshooter" else "longbow" if promotion=="pathfinder" else "scout_bow"
+  var actor=models.build(world,unit,Vector3(28,.65,0),true)
+  assert(actor!=null and actor.equipment.stock.size()==4)
+  await process_frame;actor.set_process(false)
+  check_ranger_recovery(actor,true)
+  actor.queue_free();await process_frame
+ print("PASS: Tem’s Ranger, Sharpshooter, and Pathfinder recoveries plant the right foot, keep the quiver stocked, and carry the empty bow continuously into idle")

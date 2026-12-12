@@ -534,6 +534,8 @@ Sera gets her first boot under her as she braces with her left hand. She draws t
 
 Sable sets her right foot, gathers her left underneath her, and raises her shield as she stands. The shield follows her forearm and the lance stays in her right hand. Knight, Bastion, and Sentinel use the same recovery timing. The camera keeps Sable in view from the moment the staff seal opens until she reaches her ready stance.
 
+Tem tucks his right boot, brings his free hand across his vest, and rises with the bow he held on the ground. Ranger, Sharpshooter, and Pathfinder share a measured fall curve for his fitted hip quiver. Tem and Sera both blend their bows into the ready grip over the rise and keep the bow empty until they stand.
+
 Other [imported actors](../scripts/imported_fighter.gd) play their private fitted `down` interval backward, then return to forward idle. The [current actor](../scripts/fighter_actor.gd) blends to ready while retaining mounted pelvis support. A separate recovery socket lets [staff light](../scripts/combat_heal.gd) follow the moving torso.
 
 The [pose checks](../tests/test_revival_poses.gd) cover the six Charter Warden outfits with 126 authored samples, 78 ordinary revised outfits with 1,014 reverse samples, and all 24 current figures. The [healing checks](../tests/test_revival_feedback.gd) exercise both Wardens in Scribe’s Close as well as ordinary, carried, mounted, and surrounded healing. Skip returns to the committed battle state.

@@ -281,7 +281,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH,FighterRecovery.SABLE_CLIP]
  if tem_motion:
   rig.get_node("WeaponHand/Bow").fit_quiver(rig)
-  motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK]
+  motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK,FighterRecovery.TEM_CLIP]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.CHARGE_APPROACH,JoryMotion.THRUST,JoryMotion.CHARGE,JoryMotion.THROW,JoryMotion.CRITICAL_THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH]
  if arden_motion:
   motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER]
@@ -289,6 +289,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   else:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
   if arden_uses_lamplight:motion.authored_clips.append(ArdenMotion.LAMPLIGHT)
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
+ # The three fitted Tem outfits have the same measured quiver support.
+ if tem_motion and not FallFit.curves.has(fall_key):fall_key=fall_curve_key(id,"")
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
  return true
@@ -310,6 +312,7 @@ func configure_animations(player: AnimationPlayer) -> String:
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if sable_motion:return FighterRecovery.install(player,rig,"recruit_sable",poses)
+ if tem_motion:return FighterRecovery.install(player,rig,"recruit_tem",poses)
  if silas_finish:
   var finish=rig.get_node("SwordFinish")
   motion.authored_clips.append(finish.SILAS_FINISH)

@@ -75,7 +75,8 @@ func fit_company(job: String,identities: PackedStringArray) -> Dictionary:
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path=""
  root.add_child(app);await process_frame
- if job=="Rider":app.game=load("res://scripts/rules.gd").new(app.roads_between_campaign().content)
+ if job=="Rider" or Array(identities).any(func(id):return id.begins_with("recruit_")):
+  app.game=load("res://scripts/rules.gd").new(app.roads_between_campaign().content)
  app.preferences.values.character_models="revised"
  app.prepare_stage_preview({"environment":"village"})
  var roster=app.game.roster.duplicate(true)
