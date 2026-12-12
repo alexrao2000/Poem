@@ -43,7 +43,7 @@ static func forecast(game,unit: Dictionary,facing="") -> Array:
 			for enemy in game.Fog.enemies(game):
 				if game.pos(enemy) not in [front-flank,front,front+flank]:continue
 				var hp=maxi(1,int(enemy.hp)-4)
-				var pin=not enemy.has("press_role") and not enemy.get("boss",false) and not enemy.get("pinned",false)
+				var pin=can_pin(enemy)
 				if hp!=enemy.hp or pin:affected.append({"unit":enemy,"hp":hp,"pin":pin})
 		"cooks","runners":
 			if facing!="":return []
@@ -54,6 +54,9 @@ static func forecast(game,unit: Dictionary,facing="") -> Array:
 				elif unit.battalion=="runners" and ally.id!=unit.id and not ally.moved and not ally.acted and not ally.get("guided",false) and not game.Conditions.has(game,ally,"frozen"):
 					affected.append({"unit":ally,"guide":true})
 	return affected
+
+static func can_pin(target: Dictionary) -> bool:
+	return target.team=="enemy" and not (target.has("press_role") or target.get("boss",false) or target.get("pinned",false))
 
 static func order(game,unit: Dictionary,facing="") -> bool:
 	var rows=forecast(game,unit,facing)

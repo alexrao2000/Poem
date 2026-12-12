@@ -212,6 +212,7 @@
     "max_range": 3,
     "unlock": 4,
     "heal": 0,
+    "combat_art": "pinning_shot",
     "description": "Reaches three tiles, but is slower and less accurate."
   },
   {

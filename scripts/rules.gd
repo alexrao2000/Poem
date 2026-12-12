@@ -1298,6 +1298,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.second_wind=true
 	if art.get("drive_back",false):form.drive_landing=CombatArts.drive_landing(self,a,b)
 	if art.get("disarm",false):form.disarm_on_hit=Conditions.can_disarm(self,b)
+	if art.get("pin",false):
+		form.pin_on_hit=Battalions.can_pin(b) and not b.get("airborne",false) and not Conditions.immobile(self,b)
 	if art.get("spare",false):
 		form.damage=mini(form.damage,int(b.hp)-1)
 		form.crit=0
@@ -1441,12 +1443,19 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 			var counter=strike(b,a)
 			if stand_fast:counter.stand_fast=true
 			result.append(counter)
-	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
-		b.exposed=true
-		result[-1].exposed_name=b.name
-	if f.get("disarm_on_hit",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
-		b.disarmed=true
-		result[-1].disarmed_name=b.name
+	var exposes=f.get("exposes_guard",false)
+	var disarms=f.get("disarm_on_hit",false)
+	var pins=f.get("pin_on_hit",false)
+	if (exposes or disarms or pins) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
+		if exposes:
+			b.exposed=true
+			result[-1].exposed_name=b.name
+		if disarms:
+			b.disarmed=true
+			result[-1].disarmed_name=b.name
+		if pins:
+			b.pinned=true
+			result[-1].pinned_name=b.name
 	a.acted = true
 	if use_lunge:
 		var origins=Lunge.exchange(self,a,b,result)

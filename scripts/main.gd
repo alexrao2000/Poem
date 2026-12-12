@@ -2747,6 +2747,9 @@ func update_side(presentation_sight=null):
 			if f.has("disarm_on_hit"):
 				var disarm_text="Damaging hit · Disarm after the exchange" if f.disarm_on_hit else "Target already disarmed" if game.Conditions.disarmed(game,target) else "Target resists disarm"
 				label_in(side,disarm_text,15,GOLD).name="DisarmForecast"
+			if f.has("pin_on_hit"):
+				var pin_text="Damaging hit · Pin through enemy phase" if f.pin_on_hit else "Target already pinned" if target.get("pinned",false) else "Target resists pinning"
+				label_in(side,pin_text,15,GOLD).name="PinForecast"
 			if f.has("support"):
 				var text="%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit]
 				if f.support.get("venom",false):text+=" · Venom"
@@ -2764,6 +2767,8 @@ func update_side(presentation_sight=null):
 					select_art.tooltip_text+=" A damaging blow pushes the foe one tile after counters if both fighters stand. Forfeits mounted retreat."
 				if form.get("disarm",false):
 					select_art.tooltip_text+=" A damaging hit disarms a surviving fighter after the exchange, through their next phase. Commanders and spell users keep their weapons."
+				if form.get("pin",false):
+					select_art.tooltip_text+=" A damaging hit pins a surviving grounded foe through their next phase. They can still fight from that square. Commanders resist it."
 				if form.get("spare",false):
 					select_art.tooltip_text="One strike with +12 hit. Stops at 1 HP against an enemy who can surrender. A surviving foe can counter."
 					if f.get("spares",false):label_in(side,"The strike leaves the foe alive.",15,GOLD).name="SpareForecast"
@@ -6158,8 +6163,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if not skip_combat:
 			var exposed_name=events[-1].get("exposed_name","")
 			var disarmed_name=events[-1].get("disarmed_name","")
-			if not exposed_name.is_empty() or not disarmed_name.is_empty():
-				var outcome="%s · Disarmed"%disarmed_name if not disarmed_name.is_empty() else "%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE]
+			var pinned_name=events[-1].get("pinned_name","")
+			if not exposed_name.is_empty() or not disarmed_name.is_empty() or not pinned_name.is_empty():
+				var outcome="%s · Pinned"%pinned_name if not pinned_name.is_empty() else "%s · Disarmed"%disarmed_name if not disarmed_name.is_empty() else "%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE]
 				caption.show_line(outcome,"finish")
 				await combat_pause(.65)
 			else:await combat_pause(.18)
@@ -7293,6 +7299,8 @@ func show_equipment(unit):
 			label_in(details,"Drive Back · Spend 4 HP to shove a surviving foe one tile on a damaging hit.",17,GOLD)
 		if item.get("combat_art","")=="disarm" and game.trials.flags.disarming_blows:
 			label_in(details,"Disarming Blow · Spend 4 HP to disable a surviving foe’s physical weapon until their phase ends.",17,GOLD)
+		if item.get("combat_art","")=="pinning_shot" and game.trials.flags.combat_arts:
+			label_in(details,"Pinning Shot · Spend 4 HP to hold a surviving grounded foe in place through enemy phase.",17,GOLD)
 		var invocation=game.StaffArts.item_art(game,item.id)
 		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
 		if game.trials.flags.durability:
@@ -9903,6 +9911,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
 	if not events.is_empty() and events[-1].has("disarmed_name"):
 		show_notice("%s · Disarmed"%events[-1].disarmed_name)
+	if not events.is_empty() and events[-1].has("pinned_name"):
+		show_notice("%s · Pinned"%events[-1].pinned_name)
 
 func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	var label=Label.new();label.text=cue_text

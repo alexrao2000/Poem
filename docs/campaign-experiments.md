@@ -875,6 +875,7 @@ In the attack forecast, select the art to see the fighter’s HP after payment, 
 | Sword | Slip the Guard | 3 | +1 might, +20 hit, +10 critical |
 | Hookguard sword | Disarming Blow | 4 | +15 hit, disables a surviving foe’s physical weapon after the exchange |
 | Practice sabre | Check the Blade | 2 | +12 hit, stops at 1 HP, no critical |
+| Watchtower bow | Pinning Shot | 4 | −1 might, +15 hit, pins a surviving grounded foe on damage |
 | Lance | Set the Point | 4 | +4 might, +15 hit |
 | Kiln pike | Drive Back | 4 | +2 might, +10 hit, pushes a surviving foe |
 | Axe | Split the Beam | 5 | +7 might, −10 hit |
@@ -888,6 +889,8 @@ The Kiln pike is available in camp at Chapter 17. With **Supply convoy and tradi
 Turn on **Disarming blows** to use **Disarming Blow** with the Hookguard sword, available from Chapter 6. It spends four HP on one strike. A damaging hit disables a surviving target’s physical attacks and counters after the exchange, through the end of their next phase. The target keeps their current counter and can still move on their turn. Commanders and spell users are immune. A Mending staff’s **Restore** can clear the condition earlier. Campaign authors can give a commander a Hookguard sword to use with **Commander combat arts**. Choose **Catch the guard’s weapon** in Debug to try Lyra’s attack and restore Oren in the same phase.
 
 The Practice sabre is available from Chapter 2. Equip it with **HP-cost combat arts** and **Field surrender** enabled. **Check the Blade** makes one strike against an eligible enemy with at least 2 HP. The defender can still counter. To grant safe conduct after the exchange, use a second ready ally while both allies are adjacent to the wounded foe.
+
+The Watchtower bow unlocks in Chapter 5. With **HP-cost combat arts** enabled, equip it to use **Pinning Shot** at two or three tiles. A damaging hit holds the surviving foe in place through their next enemy phase. The foe can still retaliate or attack from that square. Commanders, armored command presses, and airborne fighters resist the pin.
 
 ## Spell exertion
 

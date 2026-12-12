@@ -46,6 +46,7 @@ func run():
  await check_lunge()
  await check_drive_back()
  check_disarming_blow()
+ check_pinning_shot()
  check_spare()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
@@ -88,6 +89,44 @@ func check_spare():
  var ordinary=restored.combat(restored.at(point+Vector2i.LEFT),restored.at(point))
  assert(ordinary[0].hit and ordinary[0].remaining==0)
  print("PASS: Check the Blade spends one sword use and 2 HP, stops at 1 HP, allows counters, and leaves safe conduct for the second ally")
+
+func check_pinning_shot():
+ var game=Rules.new()
+ game.start_battle()
+ var archer=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var target=game.living("enemy").filter(func(unit):return unit.weapon=="bow")[0]
+ archer.item="longbow";game.normalize_equipment(archer)
+ target.item="longbow";game.normalize_equipment(target)
+ archer.x=8;archer.y=5;target.x=11;target.y=5
+ assert(not game.CombatArts.ready(game,archer,target))
+ game.trials.flags.combat_arts=true
+ var regular=game.forecast(archer,target)
+ var art=game.forecast(archer,target,true)
+ assert(not regular.has("pin_on_hit") and art.pin_on_hit and art.art_cost==4 and art.hit_count==1 and art.counter)
+ var immune=target.duplicate()
+ immune.boss=true;assert(not game.forecast(archer,immune,true).pin_on_hit)
+ immune.boss=false;immune.airborne=true
+ assert(not game.forecast(archer,immune,true).pin_on_hit)
+ var before=game.save_data("battle").duplicate(true)
+ game.rng.seed=2
+ var shots=game.combat(archer,target,true)
+ assert(shots[0].combat_art=="Pinning Shot" and shots[0].damage>0)
+ assert(target.hp>0 and target.pinned and shots[-1].pinned_name==target.name)
+ var restored=Rules.new()
+ assert(restored.restore_save(game.save_data("battle"))=="battle")
+ var pinned=restored.living("enemy").filter(func(unit):return unit.id==target.id)[0]
+ var ally=restored.living("player").filter(func(unit):return unit.id==archer.id)[0]
+ restored.begin_enemy_phase()
+ assert(restored.reachable(pinned).size()==1 and restored.can_attack(pinned,ally))
+ restored.next_player_turn()
+ assert(not pinned.has("pinned") and restored.reachable(pinned).size()>1)
+ assert(game.restore_save(before)=="battle")
+ archer=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ target=game.living("enemy").filter(func(unit):return unit.weapon=="bow")[0]
+ target.hp=1;game.rng.seed=2
+ shots=game.combat(archer,target,true)
+ assert(target.hp==0 and not target.has("pinned") and not shots[-1].has("pinned_name"))
+ print("PASS: Pinning Shot holds a surviving grounded enemy for one phase, preserves retaliation, restores through saves and clears on the next turn")
 
 func check_disarming_blow():
  var draft=Draft.new();draft.load_roads_between_template()

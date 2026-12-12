@@ -4,6 +4,7 @@ const FieldAssists=preload("res://scripts/field_assists.gd")
 const NO_LANDING=Vector2i(-1,-1)
 const DRIVE_BACK={"name":"Drive Back","cost":4,"might":2,"hit":10,"crit":0,"drive_back":true}
 const DISARM={"name":"Disarming Blow","cost":4,"might":0,"hit":15,"crit":0,"disarm":true}
+const PINNING_SHOT={"name":"Pinning Shot","cost":4,"might":-1,"hit":15,"crit":0,"pin":true}
 const CHECK_BLADE={"name":"Check the Blade","cost":2,"might":0,"hit":12,"crit":0,"spare":true}
 const FORMS={
  "sword":{"name":"Slip the Guard","cost":3,"might":1,"hit":20,"crit":10},
@@ -22,6 +23,7 @@ static func for_unit(game,unit: Dictionary) -> Dictionary:
  if unit.team=="player":
   if not game.trials.flags.combat_arts:return {}
   if weapon_art=="drive_back":return DRIVE_BACK
+  if weapon_art=="pinning_shot":return PINNING_SHOT
   if weapon_art=="check_blade" and game.trials.flags.surrender:return CHECK_BLADE
  return FORMS.get(unit.weapon,{})
 
