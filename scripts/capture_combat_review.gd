@@ -1,13 +1,15 @@
 extends SceneTree
-## Record the normal map-to-arena exchange for each Debug combat starter.
+## Review the normal map-to-arena exchange for each Debug combat starter.
 
 const Encounters=preload("res://scripts/debug_encounters.gd")
 const Fighter=preload("res://scripts/imported_fighter.gd")
 const Shutdown=preload("res://tests/helpers/game_shutdown.gd")
 const SIZE=Vector2i(1152,720)
+const REVIEW_SIZE=Vector2i(960,600)
 const SAMPLE_SECONDS=1.0/24.0
 var app
 var output: String
+var record_frames=false
 var finished=false
 
 func _initialize():call_deferred("run")
@@ -15,10 +17,12 @@ func _initialize():call_deferred("run")
 func run():
  var args=OS.get_cmdline_user_args()
  if args.is_empty() or DisplayServer.get_name()=="headless":
-  push_error("Run with a display and an absolute output directory after --.")
+  push_error("Run with a display and pass -- <absolute output directory> [--frames] [starter ...].")
   quit(2)
   return
  var selection=Array(args.slice(1))
+ record_frames="--frames" in selection
+ selection.erase("--frames")
  var valid=Encounters.SCENES.map(func(scene):return scene.id)
  if not selection.all(func(id):return id in valid):
   push_error("Unknown combat starter. Choose from "+", ".join(valid))
@@ -92,10 +96,13 @@ func record_exchange(scene: Dictionary) -> Dictionary:
   if return_time>=0 and elapsed>return_time+.45:break
   if elapsed>=next_sample:
    var phase=frame_phase(actor.id,started)
-   if not poses.has(phase):poses[phase]=timestamps.size()
-   RenderingServer.force_draw(false)
-   if root.get_texture().get_image().save_jpg(folder.path_join("%05d.jpg"%timestamps.size()),.91)!=OK:return {}
-   timestamps.append(elapsed)
+   var first_pose=not poses.has(phase)
+   if record_frames or first_pose:
+    RenderingServer.force_draw(false)
+    var frame=root.get_texture().get_image()
+    if save_frame(frame,folder,timestamps.size())!=OK:return {}
+    if first_pose:poses[phase]=timestamps.size()
+    timestamps.append(elapsed)
    next_sample=(floorf(elapsed/SAMPLE_SECONDS)+1)*SAMPLE_SECONDS
   await process_frame
  if not actor.acted or not app.world.visible or app.stage.visible or not poses.has("map") or not poses.has("arena"):
@@ -104,6 +111,10 @@ func record_exchange(scene: Dictionary) -> Dictionary:
  print("PASS: ",scene.id," / ",app.game.info().title," / ",poses.keys())
  return {"id":scene.id,"title":scene.title,"chapter":app.game.info().title,"weapon":actor.weapon,
   "hp_before":initial_hp,"hp_after":[actor.hp,target.hp],"frames":timestamps,"poses":poses}
+
+func save_frame(frame: Image,folder: String,index: int) -> Error:
+ if not record_frames:frame.resize(REVIEW_SIZE.x,REVIEW_SIZE.y,Image.INTERPOLATE_LANCZOS)
+ return frame.save_jpg(folder.path_join("%05d.jpg"%index),.91 if record_frames else .82)
 
 func play_exchange(healing: bool,target: Vector2i):
  if healing:await app.click_tile(target)

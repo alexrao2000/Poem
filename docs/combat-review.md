@@ -38,8 +38,12 @@ A partner guard has its own camera angle. The partner steps across the attack la
 
 A successful Lunge finishes with a raised shot of both fighters. The defender starts to give ground, then the attacker passes in a separate lane. Riders use a wider pass and keep their ground-driven gait. The health plates clear after the final strike, and the tactical view returns on the exchanged squares. Quick Map shows the same exchange with sprites.
 
-From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
+From the project root, run the capture script in graphical Godot with a fresh output directory. It saves one compressed JPEG per stage of the exchange and maps each stage to its frame in `review.json`. Optional names after the output directory select individual starters.
 
 ```sh
-godot --path . --script scripts/capture_combat_review.gd -- "$PWD/build/review/combat"
+mkdir -p build/review
+review_dir=$(mktemp -d "$PWD/build/review/combat.XXXXXX")
+godot --path . --script scripts/capture_combat_review.gd -- "$review_dir"
 ```
+
+Add `--frames` after the output directory when you need a 24 fps sequence for motion timing or a video edit. Use a temporary directory for this sequence and keep the finished clip or the stills you want to refer to again.

@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Capture individual combat poses by default.** The native review script saves one 960 × 600 JPEG per distinct phase. `--frames` preserves the 24 fps output for timing and editing. The headless encoding check wrote an 85,446-byte compact frame where the full-size frame used 183,249 bytes. [Review commands](docs/combat-review.md).
+
 - **Follow Windscar’s winter road onto the atlas.** Three copper stakes stand five tiles apart beside the guides’ camp. Leaving a copy of the order there lets Oren recognize the winter road when the chart rises in Chapter 12. The guide adds that road to the charter copies in Chapter 26. I imported pre-change Windscar and Chapter 12 saves, visited the camp, and reached the war council after the callback in the browser. Five Windscar, story, atlas, save, and editor suites passed. [Compare Oren’s two scenes](build/review/windscar-survey-rubbing/the-winter-road.jpg).
 
 - **Look past Hallow Abbey’s garden.** A painted river valley now wraps behind the stone arcade and its trees. I checked Rook’s thrust, the Black pennant’s counter and the return to the tactical court. Architecture, chapter lighting, and batching suites passed. [See the landscape through the arcade](build/review/hallow-abbey-horizon/beyond-the-abbey.jpg) · [Built-in generation prompt](docs/hallow-abbey-horizon-prompt.txt).
