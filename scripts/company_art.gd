@@ -278,7 +278,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,FighterRecovery.CLIP]
   if not equipped_staff_clip.is_empty():motion.authored_clips.append(equipped_staff_clip)
  if ranger_recovery:motion.authored_clips.append(FighterRecovery.RANGER_CLIP)
- if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH]
+ if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH,FighterRecovery.SABLE_CLIP]
  if tem_motion:
   rig.get_node("WeaponHand/Bow").fit_quiver(rig)
   motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK]
@@ -309,6 +309,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  return DuelistEvasion.install(player,rig,duelist_evasion) if not duelist_evasion.is_empty() else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
+ if sable_motion:return FighterRecovery.install(player,rig,"recruit_sable",poses)
  if silas_finish:
   var finish=rig.get_node("SwordFinish")
   motion.authored_clips.append(finish.SILAS_FINISH)

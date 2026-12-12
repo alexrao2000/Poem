@@ -62,6 +62,7 @@ func run():
   actor.queue_free();await process_frame
  assert(rules.save_data("camp")==saved)
  await check_warden_recoveries(world)
+ await check_sable_recoveries(world)
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
@@ -151,3 +152,47 @@ func check_warden_recoveries(world: Node3D):
    for bone in idle.size():assert(standing[bone].is_equal_approx(idle[bone]))
    actor.queue_free();await process_frame
  print("PASS: ",samples," authored Warden recovery samples across six outfits keep fitted endpoints, moving heels, planted support, two free-hand gestures, and rigid outfit clearance")
+
+func check_sable_recoveries(world: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var rules=Rules.new(draft.compile().content)
+ var models=SourceModels.new(["knight_female"])
+ var count=0
+ for promotion in ["","bastion","sentinel"]:
+  var unit=rules.recruit_templates["recruit_sable"].duplicate(true);rules.initialize_recruit(unit)
+  unit.id=Cast.rig_for("recruit_sable");unit.company_identity="recruit_sable";unit.team="player";unit.promotion=promotion
+  unit.item="pike" if promotion=="bastion" else "javelin" if promotion=="sentinel" else "iron_lance"
+  var actor=models.build(world,unit,Vector3(33,.65,0),true)
+  assert(actor!=null and actor.poses.revive.clip==Recovery.SABLE_CLIP)
+  await process_frame;actor.set_process(false)
+  var rig: Skeleton3D=actor.skeletons[0]
+  var shield=rig.get_node("KnightShield/Plate")
+  var shield_fit=shield.transform
+  var cache=Vertices.prepare(actor).filter(func(entry):
+   var material=entry[0].get_active_material(0)
+   return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
+  actor.pose("down",.1).custom_step(.11)
+  var wounded=pose_snapshot(rig)
+  var right=rig.find_bone("foot_r");var left=rig.find_bone("foot_l")
+  var mapping=actor.poses.revive
+  var rise=actor.pose("revive",mapping.duration);rise.pause()
+  assert(actor.player.get_playing_speed()>0 and actor.portrait_art.motion.authored)
+  for bone in wounded.size():assert(wounded[bone].is_equal_approx(rig.get_bone_pose(bone)))
+  var right_support=Vector3.ZERO
+  for step in range(41):
+   var time=step/40.0
+   actor.player.seek(time*mapping.duration,true,true);actor.refresh_skeleton()
+   assert(shield.transform==shield_fit)
+   var lowest=Vertices.minimum(actor,cache)-actor.global_position.y
+   assert(lowest>=-.002,"Sable’s shield, lance and rigid outfit clear the floor: %s %s %s"%[promotion,time,lowest])
+   if step==17:right_support=rig.get_bone_global_pose(right).origin
+   if step>17:assert(right_support.distance_to(rig.get_bone_global_pose(right).origin)<.018)
+   if step>=28:assert(rig.get_bone_global_pose(left).origin.y<.16)
+   count+=1
+  rise.custom_step(mapping.duration+.01)
+  var standing=pose_snapshot(rig)
+  actor.pose("idle",.03).pause()
+  actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+  for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
+  actor.queue_free();await process_frame
+ print("PASS: ",count," fitted Sable rises preserve the shield, right-foot support, floor clearance and both exact endpoints across the Knight and both promotions")

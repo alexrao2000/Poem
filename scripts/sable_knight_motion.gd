@@ -244,7 +244,7 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
    Pose.turn(rig,body[1],Basis.from_euler(weight[1]))
    Pose.turn(rig,body[2],Basis.from_euler(weight[1]*-.42))
-   aim_shield(rig,body[3],body[4],mount,weight)
+   aim_shield(rig,body[3],body[4],mount,weight[2],weight[3],weight[4])
   if not fingers.is_empty():
    var release=smoothstep(release_timing.x-.042,release_timing.x,time)*(1.0-smoothstep(release_timing.y,authored.length,time))
    for finger in fingers:
@@ -266,13 +266,13 @@ static func sample(keys: Array,time: float) -> Array:
   return [a[1].lerp(b[1],blend),a[2].lerp(b[2],blend),a[3].lerp(b[3],blend),a[4].lerp(b[4],blend),lerpf(a[5],b[5],blend)]
  return keys.back().slice(1)
 
-static func aim_shield(rig: Skeleton3D,upper: int,forearm: int,mount: Transform3D,key: Array):
+static func aim_shield(rig: Skeleton3D,upper: int,forearm: int,mount: Transform3D,offset: Vector3,angles: Vector3,weight: float):
  var shoulder=Pose.global_pose(rig,upper).origin
  var elbow=Pose.global_pose(rig,forearm).origin
  var current=Pose.global_pose(rig,forearm)*mount
- var facing=Basis.from_euler(Vector3(0,PI,0)+key[3])
- var shield_basis=current.basis.orthonormalized().slerp(facing,key[4])
- var center=current.origin.lerp(shoulder+key[2],key[4])
+ var facing=Basis.from_euler(Vector3(0,PI,0)+angles)
+ var shield_basis=current.basis.orthonormalized().slerp(facing,weight)
+ var center=current.origin.lerp(shoulder+offset,weight)
  var desired=Transform3D(shield_basis,center)*mount.affine_inverse()
  Pose.turn(rig,upper,Basis(Rotation.rotation_between(elbow-shoulder,desired.origin-shoulder)))
  Pose.align(rig,forearm,desired.basis)

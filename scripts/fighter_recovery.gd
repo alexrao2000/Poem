@@ -4,9 +4,12 @@ extends RefCounted
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Gesture=preload("res://scripts/charter_staff_motion.gd")
+const ShieldMotion=preload("res://scripts/sable_knight_motion.gd")
 const CLIP="CharterWardenRise"
 const RANGER_CLIP="SeraBracedRise"
 const RANGER_DURATION=.93
+const SABLE_CLIP="SableGathersHerShield"
+const SABLE_DURATION=1.06
 const DURATIONS={"recruit_meret":.98,"recruit_linnet":1.04}
 const RANGER_WEIGHT=[
  [0.0,Vector3.ZERO],[.20,Vector3(.018,-.041,.016)],[.42,Vector3(.054,-.10,.005)],
@@ -21,6 +24,11 @@ const LINNET_WEIGHT=[
  [0.0,Vector3.ZERO],[.25,Vector3(.061,.028,-.020)],
  [.43,Vector3(.018,.048,.045)],[.63,Vector3(-.043,-.057,.095)],
  [.79,Vector3(-.037,-.025,.055)],[1.0,Vector3.ZERO],
+]
+const SABLE_WEIGHT=[
+ [0.0,Vector3.ZERO],[.19,Vector3(-.022,-.014,.027)],
+ [.37,Vector3(-.063,-.029,.066)],[.60,Vector3(-.055,-.067,.082)],
+ [.76,Vector3(-.025,-.048,.083)],[1.0,Vector3.ZERO],
 ]
 const LEFT=["thigh_l","calf_l","foot_l","ball_l"]
 const RIGHT=["thigh_r","calf_r","foot_r","ball_r"]
@@ -39,8 +47,15 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
  if (left+right+arm+[hips,chest,neck]).has(-1):return "Recovery needs a complete infantry armature."
  var meret=id=="recruit_meret"
  var ranger=id=="sera"
- var clip_name=RANGER_CLIP if ranger else CLIP
- var duration: float=RANGER_DURATION if ranger else DURATIONS[id]
+ var knight=id=="recruit_sable"
+ var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D if knight else null
+ if knight and shield==null:return "Sable’s recovery needs her fitted shield."
+ var clip_name=RANGER_CLIP if ranger else SABLE_CLIP if knight else CLIP
+ var duration: float=RANGER_DURATION if ranger else SABLE_DURATION if knight else DURATIONS[id]
+ var weight_keys=RANGER_WEIGHT if ranger else SABLE_WEIGHT if knight else MERET_WEIGHT if meret else LINNET_WEIGHT
+ var seated_at=.35 if knight else .37 if meret else .43
+ var crouch_at=.69 if knight else .66 if meret else .64
+ var rise_at=.72 if knight else .76 if meret else .71
  var clip=Animation.new();clip.length=duration
  var tracks=make_tracks(rig,clip,fall,ready)
  var original=local_poses(rig)
@@ -69,18 +84,20 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
     if progress<.61:blend(rig,floor_pose,crouched,smoothstep(.02,.61,progress))
     else:blend(rig,crouched,stance,smoothstep(.61,.99,progress))
    else:
-    var seated_at=.37 if meret else .43
-    var crouch_at=.66 if meret else .64
     if progress<seated_at:blend(rig,floor_pose,seated,smoothstep(.025,seated_at,progress))
     elif progress<crouch_at:blend(rig,seated,crouched,smoothstep(seated_at,crouch_at,progress))
-    else:blend(rig,crouched,stance,smoothstep(.76 if meret else .71,1.0,progress))
-   var shift=curve(RANGER_WEIGHT if ranger else MERET_WEIGHT if meret else LINNET_WEIGHT,progress)
+    else:blend(rig,crouched,stance,smoothstep(rise_at,1.0,progress))
+   var shift=curve(weight_keys,progress)
    var parent=Pose.global_pose(rig,rig.get_bone_parent(hips)).basis
    rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent.inverse()*shift)
    if ranger:
     place_boot(rig,left,floor_feet[0],ready_feet[0],progress,.042,.326,.034)
     place_boot(rig,right,floor_feet[1],ready_feet[1],progress,.26,.64,.112)
     brace_with_bow(rig,arm,left,chest,neck,progress)
+   elif knight:
+    place_boot(rig,right,floor_feet[1],ready_feet[1],progress,.076,.408,.087)
+    place_boot(rig,left,floor_feet[0],ready_feet[0],progress,.33,.668,.092)
+    gather_shield(rig,arm,shield.transform,chest,neck,progress)
    else:
     place_heel(rig,right,floor_feet[1],ready_feet[1],progress,.073,.358 if meret else .397,.128)
     place_heel(rig,left,floor_feet[0],ready_feet[0],progress,.392 if meret else .418,.60,.066)
@@ -211,3 +228,10 @@ static func place_boot(rig: Skeleton3D,leg: Array,down: Dictionary,ready: Dictio
  var folded=Vector3(signf(ready.ankle.origin.x)*.29,.87,.84)
  var pole: Vector3=down.pole.lerp(ready.pole,travel).lerp(folded,tuck)
  Pose.place_foot(rig,leg,ankle,down.toe.slerp(ready.toe,travel),pole)
+
+static func gather_shield(rig: Skeleton3D,arm: Array,mount: Transform3D,chest: int,neck: int,progress: float):
+ var lean=smoothstep(.14,.42,progress)*(1.0-smoothstep(.72,1.0,progress))
+ Pose.turn(rig,chest,Basis.from_euler(Vector3(.19,-.04,-.12)*lean))
+ Pose.turn(rig,neck,Basis.from_euler(Vector3(-.13,.11,.06)*lean))
+ var raised=smoothstep(.31,.69,progress)*(1.0-smoothstep(.80,1.0,progress))
+ ShieldMotion.aim_shield(rig,arm[0],arm[1],mount,Vector3(-.025,-.155,.294),Vector3(.17,.27,.18),raised*.80)
