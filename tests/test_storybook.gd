@@ -1557,6 +1557,7 @@ func check_last_margin_title(app):
  var migrated=Rules.new(folio.content)
  assert(migrated.restore_save(ongoing)=="battle" and migrated.Civilians.active(migrated).is_empty())
  check_cover_migration(folio)
+ check_compositor_proof(folio)
  app.start_campaign_preview(folio,0,false,"title")
  assert(app.game.content.chapters.size()==3 and app.campaign_save_path()==app.save_path+".binders-folio")
  assert(app.persist_campaign("camp"))
@@ -1586,6 +1587,38 @@ func check_cover_migration(folio: Dictionary):
  assert(game.import_code(old_game.export_code("ending"))=="camp")
  assert(game.chapter==2 and not game.completed and game.available().size()==4)
  print("PASS: previous Folio saves retain their battle and recall, or continue from the old ending into the Cover")
+
+func check_compositor_proof(folio: Dictionary):
+ const COVER=2
+ const ORIGIN=Vector2i(24,8)
+ const ADJACENT=Vector2i(24,9)
+ const PRIOR="5cd58d554490d53c1c423645e1d06d5cd86860a84c3297377698c6c4a80a39e1"
+ var token=Rules.Surrender.named_pass_token(COVER,"compositor_proof")
+ for terms in [Rules.Surrender.PASS,Rules.Surrender.ARMS]:
+  var content=folio.content.duplicate(true)
+  var legacy_arms=terms==Rules.Surrender.ARMS
+  if legacy_arms:
+   content.authoring_signature=PRIOR
+   content.chapters[COVER].enemies.filter(func(foe):return foe.name=="Compositor")[0].item="gale"
+  var setup=Rules.new(content)
+  var settings=folio.settings.merged({"surrender":true,"convoy":true,"tactical_rewind":true},true)
+  Draft.prepare_playtest(setup,settings,COVER,103,0);setup.start_battle()
+  var foe=setup.at(ORIGIN)
+  var lyra=setup.living("player")[0];setup.FieldAssists.place(setup,lyra,Vector2i(23,8))
+  var oren=setup.living("player")[1];setup.FieldAssists.place(setup,oren,ADJACENT)
+  foe.hp=Rules.Surrender.limit(foe)
+  setup.Fog.record_scouting(setup);setup.rewind.begin_phase(setup)
+  var current=Rules.new(folio.content)
+  assert(current.import_code(setup.export_code("battle"))=="battle")
+  foe=current.at(ORIGIN)
+  assert(foe.item==("gale" if legacy_arms else "mothlight"))
+  assert(current.Surrender.accept(current,current.at(ADJACENT),foe,terms))
+  if legacy_arms:assert(current.surrenders[foe.id].kit.id=="gale")
+  assert(current.import_code(current.export_code("battle"))=="battle" and current.at(ORIGIN)==null)
+  var ending=Rules.Outcomes.lines(folio.story,COVER,"closing",current.story_seen)
+  assert(ending.any(func(line):return line.speaker=="compositor" and line.painting=="folio_inn")==not legacy_arms)
+  assert(current.rewind.use(current) and current.at(ORIGIN).id==foe.id and token not in current.story_seen)
+ print("PASS: the printer’s proof follows safe conduct, and an older Gale impound still restores and recalls")
 
 func check_brush_skip(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

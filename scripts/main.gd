@@ -1594,11 +1594,15 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("98f1814e03d1ad658f29d3c2c54faaf5e311761c8cf41c45221fe3f4bb6fa331")
 		binders_folio_template.content.prior_charter_signatures.push_front("656374fd72e09a18f6c3d0314094213ae322492b5e0354c3176d1661be7ed6eb")
 		binders_folio_template.content.prior_charter_signatures.push_front("a59b9d76c6bd46c4665579959f7eea00e9225cbe80edd44440613823a2fe9b35")
+		binders_folio_template.content.prior_charter_signatures.push_front("5cd58d554490d53c1c423645e1d06d5cd86860a84c3297377698c6c4a80a39e1")
+		var cover=folio.index_for("chapter_03")
+		var compositor=binders_folio_template.content.chapters[cover].enemies.find_custom(func(foe):return foe.get("safe_conduct_event")=="compositor_proof")
+		binders_folio_template.content.previous_enemy_items={cover:{"enemy_%d"%compositor:["gale"]}}
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
-		binders_folio_template.featured_rules.surrender={"text":"Two adjacent allies can offer a wounded enemy safe conduct. Listen for the loose-leaf keeper in the final battle."}
+		binders_folio_template.featured_rules.surrender={"text":"Two adjacent allies can offer a wounded enemy safe conduct. The keeper and the Compositor have something to tell you."}
 		binders_folio_template.featured_rules.commander_reserves={"name":"The Binder’s spare leaf","text":"The Binder restores 22 HP when first reduced to zero on the final page."}
 	var roads=roads_between_campaign()
 	roads.settings.fog=true

@@ -303,7 +303,9 @@
         ],
         "job": "Arcanist",
         "item": "mothlight",
-        "ai": "sentry"
+        "ai": "sentry",
+        "safe_conduct_event": "compositor_proof",
+        "surrender_line": "I kept a proof of the names he took out. It’s in my apron. Let me carry it out before he takes this page too."
       },
       {
         "name": "Clasp guard",
@@ -502,6 +504,17 @@
         {"speaker": "loose_leaf_keeper", "painting": "folio_inn", "text": "The Binder had me rule a line after every name so nobody could add a word. I kept nudging the ruler to the right."},
         {"speaker": "lyra", "painting": "folio_inn", "text": "How much room did you save?"},
         {"speaker": "loose_leaf_keeper", "painting": "folio_inn", "text": "A finger’s width, most days. This time I’ll pass the sheet round. They can take up as much room as they like."}
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_03",
+      "event": "@safe_conduct_compositor_proof",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "painting": "folio_inn", "text": "The Compositor takes a folded proof from her apron. The names are printed backwards. She hangs it in the inn window with the ink facing in."},
+        {"speaker": "compositor", "painting": "folio_inn", "text": "He had me lift the names out a line at a time. I pulled a second print off the first one, while the ink was wet. That’s why you can read it from the road."},
+        {"speaker": "lyra", "painting": "folio_inn", "text": "Leave it there. All the lamps in this room won’t matter if nobody knows we’re waiting for them."}
       ]
     },
     {
