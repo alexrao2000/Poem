@@ -1041,7 +1041,9 @@ func build_encounters():
      if reserve.get("summon_caster","")==old_name:reserve.summon_caster=value
      if reserve.get(Draft.Rules.Pair.ENEMY_ESCORT,"")==old_name:reserve[Draft.Rules.Pair.ENEMY_ESCORT]=value
     for site in layout.get("site_scenes",[]):
-     if site.get("floodgate",{}).get("eraser","")==old_name:site.floodgate.eraser=value
+     var gate=site.get("floodgate",{})
+     for operator_key in ["eraser",Draft.Rules.Winch.ENEMY_OPERATOR]:
+      if gate.get(operator_key,"")==old_name:gate[operator_key]=value
    last_name[0]=value
   enemy.name=value
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
@@ -3281,7 +3283,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
      else:gate.erase("sheltered")
      changed())
     panel.add_child(shelter)
-    var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
+    var erasers=[""]+Draft.Rules.Winch.mobile_operators(layout)
     var assigned=gate.get("eraser","")
     if assigned not in erasers:erasers.append(assigned)
     var eraser=choice(erasers,assigned,func(value):
@@ -3308,6 +3310,18 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
       coordinate.name="EditorLiftDeck"+str(axis)
       coordinate.tooltip_text="First bridge tile to lift. It uses the same direction and length as the new deck."
       field_label(origin,"Lift from X" if axis==0 else "Lift from Y",coordinate)
+    var crew_key=Draft.Rules.Winch.ENEMY_OPERATOR
+    var crews=[""]+Draft.Rules.Winch.mobile_operators(layout)
+    var assigned=gate.get(crew_key,"")
+    if assigned not in crews:crews.append(assigned)
+    var crew=choice(crews,assigned,func(value):
+     if value.is_empty():gate.erase(crew_key)
+     else:gate[crew_key]=value
+     changed())
+    crew.name="EditorEnemyWinch"
+    crew.set_item_text(0,"None")
+    crew.tooltip_text="With Enemy drawbridge crews enabled, this enemy can spend an action at the far bank to operate the winch."
+    field_label(panel,"Far winch crew",crew)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)

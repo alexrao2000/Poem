@@ -277,6 +277,9 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var ink_road=game.Winch.enemy_ink_road(game,unit,options,free)
  if not ink_road.is_empty():
   return {"position":game.Winch.far_bank(ink_road),"action":"erase_ink","target":"","alert":true,"ink_site":ink_road}
+ var gate=game.Winch.enemy_gate(game,unit,options,free)
+ if not gate.is_empty():
+  return {"position":game.Winch.far_bank(gate),"action":"lower_drawbridge","target":"","alert":true,"gate":gate}
  var foes=game.opponents(unit)
  if sight!=null:foes=foes.filter(func(foe):return sight.has(game.pos(foe)))
  var patrolling=unit.get("ai")=="sentry" and unit.has("patrol_route")
@@ -623,6 +626,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
    if game.Fog.snuff(game,unit):choice.signal_snuffed=true;return []
   "erase_ink":
    if game.Winch.enemy_blot(game,unit,choice.ink_site):choice.ink_erased=true;return []
+  "lower_drawbridge":
+   if game.Winch.enemy_lower(game,unit,choice.gate):choice.lowered_drawbridge=true;return []
   "strike_decoy":
    var tile: Vector2i=game.Decoy.strike(game,unit)
    if tile!=game.Decoy.EMPTY:choice.hit_decoy=tile;return []

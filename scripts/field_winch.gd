@@ -18,6 +18,7 @@ const SCOUT_LANDING="scout_landing"
 const PRESS="press_ink"
 const PRESSED_PREFIX="ink_pressed_"
 const DISCOVER_FROM="discover_from"
+const ENEMY_OPERATOR="enemy_operator"
 const LANDING_IN_FOG="Scout the landing with a Ranger or lantern before painting."
 
 static func point(coords: Array) -> Vector2i:
@@ -315,7 +316,7 @@ static func close_ink_road(game,site: Dictionary):
  game.ink_deadlines.erase(site.id)
  game.bank_light_deadlines.erase(site.id)
 
-static func eraser_names(level: Dictionary) -> Array:
+static func mobile_operators(level: Dictionary) -> Array:
  var roster=level.enemies+level.get("hard_enemies",[])
  var unique={}
  for foe in roster:unique[foe.get("name","")]=unique.get(foe.get("name",""),0)+1
@@ -334,17 +335,54 @@ static func eraser_warning(game,site: Dictionary) -> String:
  if not game.living("enemy").any(func(foe):return foe.name==name) and not game.enemy_waves.any(func(wave):return wave.unit.name==name):return ""
  return "%s can erase this road from the far bank."%name
 
+static func enemy_winches_active(game) -> bool:
+ return game.trials.flags.enemy_winches and game.trials.flags.engineering and game.info().get("field_setting","")!="storybook"
+
+static func enemy_winch_warning(game,site: Dictionary) -> String:
+ if not enemy_winches_active(game) or deck_open(game.chapter,site,game.story_seen):return ""
+ var name=site.get("floodgate",{}).get(ENEMY_OPERATOR,"")
+ if name.is_empty():return ""
+ if not game.living("enemy").any(func(foe):return foe.name==name) and not game.enemy_waves.any(func(wave):return wave.unit.name==name):return ""
+ return "%s can work the winch from the far bank."%name
+
 static func enemy_order(game) -> Array:
  var enemies=game.living("enemy")
- if not enemy_erasers_active(game):return enemies
- var erasers={}
+ var ink=enemy_erasers_active(game)
+ if not ink and not enemy_winches_active(game):return enemies
+ var assignment="eraser" if ink else ENEMY_OPERATOR
+ var operators={}
  for site in game.info().get("site_scenes",[]):
-  var name=site.get("floodgate",{}).get("eraser","")
-  if not name.is_empty() and deck_open(game.chapter,site,game.story_seen):erasers[name]=true
- if erasers.is_empty():return enemies
- var ordered=enemies.filter(func(foe):return erasers.has(foe.name))
- ordered.append_array(enemies.filter(func(foe):return not erasers.has(foe.name)))
+  if not site.get("floodgate",{}).has(assignment):continue
+  if deck_open(game.chapter,site,game.story_seen)==ink:
+   operators[site.floodgate[assignment]]=true
+ if operators.is_empty():return enemies
+ var ordered=enemies.filter(func(foe):return operators.has(foe.name))
+ ordered.append_array(enemies.filter(func(foe):return not operators.has(foe.name)))
  return ordered
+
+static func enemy_gate(game,unit: Dictionary,options: Dictionary,free: Array) -> Dictionary:
+ if not enemy_winches_active(game) or game.phase!="enemy" or unit.team!="enemy" or not game.can_act(unit):return {}
+ if unit.get("boss",false) or unit.get("airborne",false) or game.Conditions.has(game,unit,"disoriented"):return {}
+ var best={}
+ var cost=INF
+ for site in game.info().get("site_scenes",[]):
+  if site.get("floodgate",{}).get(ENEMY_OPERATOR,"")!=unit.name or not game.unread_site_scene(site):continue
+  var bank=far_bank(site)
+  if bank not in free or options[bank]>=cost:continue
+  if not crossing_clearance(game,lifted_span(site),false,false).is_empty():continue
+  best=site;cost=options[bank]
+ return best
+
+static func enemy_lower(game,unit: Dictionary,site: Dictionary) -> bool:
+ var tile=game.pos(unit)
+ if game.at(tile)!=unit or enemy_gate(game,unit,{tile:0},[tile])!=site or not game.wait_unit(unit):return false
+ open_deck(game,site)
+ game.Fog.record_scouting(game)
+ return true
+
+static func open_deck(game,site: Dictionary):
+ game.story_seen.append(game.site_scene_token(site))
+ if site.floodgate.has("raises"):game.story_seen.append(raised_token(game.chapter,site.id))
 
 static func enemy_ink_road(game,unit: Dictionary,options: Dictionary,free: Array) -> Dictionary:
  if not enemy_erasers_active(game):return {}
@@ -427,8 +465,7 @@ static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
  var blotted=blot_token(game.chapter,site)
  if blotted in game.story_seen:game.story_seen.erase(blotted)
  else:
-  game.story_seen.append(game.site_scene_token(site))
-  if site.floodgate.has("raises"):game.story_seen.append(raised_token(game.chapter,site.id))
+  open_deck(game,site)
   game.supports.earn(game,unit)
  if site.floodgate.has("ink_turns"):game.ink_deadlines[site.id]=game.turn+int(site.floodgate.ink_turns)
  if site.floodgate.has("light_turns"):game.bank_light_deadlines[site.id]=game.turn+int(site.floodgate.light_turns)
@@ -446,20 +483,24 @@ static func fixtures(scenery,parent,game) -> Dictionary:
   else:
    var tile=point(scene.opens_tile)
    if game.terrain(tile) in ["#","~"]:gates[tile]=true
-  var winch=Node3D.new();winch.name="FloodgateCrank" if floodgate else "FieldWinch";parent.add_child(winch)
-  var latch=Vector2i(scene.position[0],scene.position[1])
-  winch.position=Vector3(latch.x-.32,MapSurface.height_at(game,latch),latch.y-.27)
-  winch.scale=Vector3.ONE*.65
-  for x in [-.22,.22]:
-   scenery.block(winch,Vector3(x,.27,0),Vector3(.08,.54,.25),WOOD)
-  scenery.cylinder(winch,Vector3(0,.36,0),.48,.125,BRASS).rotation.z=PI/2
-  scenery.block(winch,Vector3(.29,.47,0),Vector3(.047,.26,.055),IRON)
-  scenery.block(winch,Vector3(.35,.59,0),Vector3(.16,.05,.06),BRASS)
+  crank(scenery,parent,game,point(scene.position),"FloodgateCrank" if floodgate else "FieldWinch")
+  if floodgate and enemy_winches_active(game) and scene.floodgate.has(ENEMY_OPERATOR):
+   crank(scenery,parent,game,far_bank(scene),"EnemyWinch_"+scene.id)
   if floodgate and scene.floodgate.has("raises") and raised_token(game.chapter,scene.id) in game.story_seen:
    hinged_deck(scenery,parent,scene,true)
    hinged_deck(scenery,parent,scene,false)
    for square in water_span(scene):linked_tiles[square]=true
  return {"gates":gates,"linked_tiles":linked_tiles}
+
+static func crank(scenery,parent,game,tile: Vector2i,fixture_name: String):
+ var winch=Node3D.new();winch.name=fixture_name;parent.add_child(winch)
+ winch.position=Vector3(tile.x-.32,MapSurface.height_at(game,tile),tile.y-.27)
+ winch.scale=Vector3.ONE*.65
+ for x in [-.22,.22]:
+  scenery.block(winch,Vector3(x,.27,0),Vector3(.08,.54,.25),WOOD)
+ scenery.cylinder(winch,Vector3(0,.36,0),.48,.125,BRASS).rotation.z=PI/2
+ scenery.block(winch,Vector3(.29,.47,0),Vector3(.047,.26,.055),IRON)
+ scenery.block(winch,Vector3(.35,.59,0),Vector3(.16,.05,.06),BRASS)
 
 static func hinged_deck(scenery,parent,site: Dictionary,raised: bool):
  var origin=point(site.floodgate.raises) if raised else water_span(site)[0]

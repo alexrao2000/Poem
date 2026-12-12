@@ -70,6 +70,7 @@ func run():
  verify_lower_patrol(draft,edition)
  verify_guard_line(edition)
  verify_hidden_guard_line(edition)
+ verify_enemy_winch(draft,edition)
  quit()
 
 func verify_lower_patrol(draft,edition: Dictionary):
@@ -457,3 +458,57 @@ func verify_gauge_escort(draft,edition: Dictionary):
  resumed.trials.flags.fog=true;resumed.start_battle()
  assert(resumed.Fog.signal_lit(resumed,lamp))
  print("PASS: Marta’s safe arrival at Pale Weir lights one relay and reveals the watcher at West Beacon. Detention leaves it dark. Transfer and redeployment preserve the correct light.")
+
+
+func verify_enemy_winch(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_enemy_winch",Rules.DEFAULT_COMBAT_SEED))
+ var surveyor=game.at(Vector2i(11,13))
+ var gate=game.site_events_at(Vector2i(8,12))[0]
+ var bank=Vector2i(11,12)
+ var towpath=Vector2i(9,15)
+ var settling=Vector2i(9,12)
+ var tactics=Tactics.new()
+ assert(gate.id=="settling_gate" and game.Winch.far_bank(gate)==bank)
+ assert(game.Winch.enemy_winch_warning(game,gate).begins_with(surveyor.name))
+ var before=game.export_code("battle")
+ var preview=tactics.preview_enemy_order(game,surveyor)
+ assert(preview.action=="lower_drawbridge" and preview.position==bank)
+ assert(game.export_code("battle")==before)
+
+ var held=Rules.new(edition.content)
+ assert(held.import_code(before)=="battle")
+ assert(held.move_unit(held.at(Vector2i(8,15)),towpath))
+ held.begin_enemy_phase()
+ assert(tactics.plan(held,held.at(Vector2i(11,13))).action!="lower_drawbridge")
+ assert(held.terrain(towpath)=="=" and held.terrain(settling)=="~")
+
+ game.trials.flags.enemy_winches=false
+ assert(tactics.preview_enemy_order(game,surveyor).action!="lower_drawbridge")
+ game.trials.flags.enemy_winches=true
+ game.begin_enemy_phase()
+ assert(game.Winch.enemy_order(game)[0]==surveyor)
+ var order=tactics.plan(game,surveyor)
+ assert(order.action=="lower_drawbridge" and order.position==bank)
+ assert(tactics.apply_plan(game,surveyor,order).is_empty() and order.lowered_drawbridge)
+ assert(game.pos(surveyor)==bank and surveyor.acted)
+ assert(game.terrain(towpath)=="~" and game.terrain(settling)=="=")
+ assert(game.site_scene_token(gate) in game.story_seen and game.Winch.raised_token(game.chapter,gate.id) in game.story_seen)
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.phase=="enemy")
+ assert(restored.at(bank).acted and restored.terrain(towpath)=="~" and restored.terrain(settling)=="=")
+ assert(restored.Winch.enemy_winch_warning(restored,gate).is_empty())
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,restored)
+ assert(map.find_child("EnemyWinch_settling_gate",true,false)!=null)
+ assert(is_equal_approx(map.get_node("RaisedDeck_settling_gate/DeckLeaf").rotation.z,game.Winch.RAISED_ANGLE))
+ map.free()
+
+ var reopened=Draft.new()
+ assert(reopened.decode(draft.encode()).is_empty() and reopened.playtest_problem().is_empty())
+ var pale=reopened.data.chapters[draft.index_for("pale_weir")].level
+ var operator_gate=pale.site_scenes.filter(func(site):return site.id=="settling_gate")[0]
+ assert(operator_gate.floodgate[Rules.Winch.ENEMY_OPERATOR]==surveyor.name)
+ operator_gate.floodgate[Rules.Winch.ENEMY_OPERATOR]="Surveyor Noll"
+ assert("uniquely named mobile enemy" in reopened.playtest_problem())
+ print("PASS: the far winch is forecast without changing the save, an occupied span protects both decks, the enemy action and terrain survive a mid-phase reload, and the editor validates the crew")

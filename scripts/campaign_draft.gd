@@ -1135,7 +1135,8 @@ func site_scenes_valid(scenes) -> bool:
    if not gate.get(Rules.Winch.PRESS,false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
-   if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
+   for operator_key in ["eraser",Rules.Winch.ENEMY_OPERATOR]:
+    if gate.has(operator_key) and (not valid_text(gate[operator_key],80) or gate[operator_key].strip_edges().is_empty()):return false
    if gate.has("raises") and not point_valid(gate.raises):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
@@ -1637,8 +1638,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     var supply=site.floodgate.ink_supply
     if not ink_supplies.has(supply):ink_supplies[supply]=[]
     ink_supplies[supply].append(site)
-   if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.eraser_names(level)):
+   if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.mobile_operators(level)):
     return "Assign the ink eraser to a uniquely named mobile enemy in the opening or reserve roster."
+   if site.floodgate.has(Rules.Winch.ENEMY_OPERATOR):
+    if folio or site.floodgate[Rules.Winch.ENEMY_OPERATOR] not in Rules.Winch.mobile_operators(level):
+     return "Assign the far winch to a uniquely named mobile enemy on a land battlefield."
    var existing=flood_controls.get(control,[])
    if not existing.is_empty():
     var siblings=Rules.Winch.branches_at(level,site) if folio else []

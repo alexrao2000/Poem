@@ -1596,6 +1596,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("6374ed3b350da1b65613b4d000635ee450db7fe8b157f02109aeade05d1abe27")
 		roads_between_template.content.prior_charter_signatures.push_front("b09e3a75ac898c8394c50deb20fe84814560ec6787f13aab23a2dba02536c257")
 		roads_between_template.content.prior_charter_signatures.push_front("b89e6ef04076ab052a55f7c542db83be33203834c3b930be55ecb05bac616238")
+		roads_between_template.content.prior_charter_signatures.push_front("f2622b83fe0007f6612193c60b944f7cd9ebf4ce08bf0a973bddcc79f97ed952")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -3848,7 +3849,7 @@ func add_enemy_order_preview(enemy: Dictionary):
 			ink.render_priority=2
 			for overlay in marker.get_children():overlay.material_override=ink
 		var verbs={"attack":"Attack","breach":"Strike a barrier","chest_raid":"Raid the chest","commander_withdrawal":"Withdraw",
-			"erase_ink":"Erase the ink road","heal":"Heal","invoke":"Invoke a staff","siege":"Fire a siege bell","snuff_signal":"Darken a signal",
+			"erase_ink":"Erase the ink road","lower_drawbridge":"Work the drawbridge winch","heal":"Heal","invoke":"Invoke a staff","siege":"Fire a siege bell","snuff_signal":"Darken a signal",
 			"steal_tonic":"Steal a tonic","strike_decoy":"Strike the decoy","supply_raid":"Raid the supply post","tonic":"Use a tonic"}
 		if order.action=="wait":
 			summary.text="Hold position." if order.path.is_empty() else "Move to (%d, %d)."%[order.position.x,order.position.y]
@@ -5238,7 +5239,7 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not choice.get("escaped_commander",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
+			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not choice.get("lowered_drawbridge",false) and not choice.get("escaped_commander",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
 				if chosen!=null and chosen.team!="enemy" and seen.has(game.pos(chosen)) and choice.has("invocation"):
 					var invocation=choice.invocation
 					var art=invocation.art if invocation.landed else CombatHeal.RESISTED
@@ -5262,6 +5263,16 @@ func end_turn(resuming=false):
 			highlight();update_side()
 			show_notice("The ink road has been erased. The well can redraw it.")
 			await get_tree().create_timer(.45).timeout
+			continue
+		if choice.get("lowered_drawbridge",false):
+			var site: Dictionary=choice.gate
+			var span=game.Winch.water_span(site)+game.Winch.lifted_span(site)
+			var witnessed=not night or span.any(func(tile):return seen.has(tile))
+			rebuild_terrain_map(true)
+			if witnessed:
+				if site.floodgate.has("raises"):await present_linked_decks(site)
+				show_notice("The far winch switched the decks." if site.floodgate.has("raises") else "The far winch lowered the drawbridge.")
+			highlight();update_side()
 			continue
 		if not choice.get("raid_notice","").is_empty():show_notice(choice.raid_notice)
 		if choice.get("stolen_tonic",false):show_notice("%s stole a field tonic from %s."%[e.name,chosen.name]).name="EnemyTonicTheft"

@@ -265,6 +265,7 @@ const SETUPS=[
  {"id":"beacon_pinning_shot","title":"Hold the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","durability","tactical_rewind"],"rules":"Tem has a Watchtower bow. Pinning Shot spends 4 HP to hold a surviving grounded foe through the enemy phase.","steps":"Select Tem on the east road and target the Ladder lookout three tiles east. Choose Pinning Shot. Use Phase Recall to compare an ordinary draw from the same square."},
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
  {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"Marta reached shelter at Pale Weir. Her runner lit the charcoal signal. A wounded Torchrush raider can reach it this phase, and Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. To keep the lamp lit, move Sable onto its tile before the raider acts."},
+ {"id":"pale_enemy_winch","title":"The winch across the water","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","enemy_winches","enemy_order_preview","tactical_rewind"],"rules":"The lower surveyor can reach the far winch at Pale Weir. When it turns, the settling deck comes down and the old towpath rises.","steps":"End the phase with the old bridge empty to watch the surveyor switch the decks. In a fresh copy, move Sable one tile east onto the old deck to prevent the swing."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"pale_counterdeck","title":"Two decks, one chain","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Pale Weir · Sable is on the towpath deck. The settling winch is linked to both crossings.","steps":"Select Lyra at the winch to see the two spans. Move Sable one square west and wait. Switch the decks with Lyra, then send Bram across the new route. Recall the phase to restore the towpath."},
  {"id":"pale_shutter_alarm","title":"An open shutter","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign","tactical_rewind"],"rules":"The Middle lock lamp shows the sluice mage, but the Ward recognizes the signal. The Stone road escort assembles early if the shutter opens.","steps":"Have Lyra wait on the Middle lock lamp. End the phase to see the escort muster near Sable. Replay and leave the shutter closed to keep the regular arrival on enemy phase three."},
@@ -1064,10 +1065,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="West Beacon" or level.deployment<4 or level.map.size()!=25 or level.map[0].length()!=37:return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(foe):return foe.name=="Ladder lookout" and foe.item=="longbow" and game.Winch.point(foe.position)==Vector2i(34,13)):return false
- if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper","pale_shutter_alarm","pale_lower_patrol","pale_hold_line","pale_shield_escort","pale_infirmarian"]:
+ if id in ["pale_settling_basin","pale_counterdeck","pale_enemy_winch","pale_tailrace_brake","pale_gauge_keeper","pale_shutter_alarm","pale_lower_patrol","pale_hold_line","pale_shield_escort","pale_infirmarian"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Pale Weir" or level.deployment<4:return false
-  var company=["lyra","bram","tarin","recruit_sable"] if id=="pale_hold_line" else ["lyra","bram","sera","recruit_sable" if id in ["pale_settling_basin","pale_counterdeck"] else "recruit_meret"]
+  var company=["lyra","bram","tarin","recruit_sable"] if id=="pale_hold_line" else ["lyra","bram","sera","recruit_sable" if id in ["pale_settling_basin","pale_counterdeck","pale_enemy_winch"] else "recruit_meret"]
   if id=="pale_shield_escort":company=["lyra","bram","sera","tarin"]
   if not company.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="pale_settling_basin" and not level.get("site_scenes",[]).any(func(site):return site.id=="settling_gate" and site.has("floodgate")):return false
@@ -1080,7 +1081,9 @@ static func start(game,id: String,seed_value: int) -> bool:
    return enemy.get("name")=="Winch guard" and enemy.job=="Knight" and game.Winch.point(enemy.position)==Vector2i(12,6)):return false
   if id=="pale_shield_escort" and not level.enemies.any(func(enemy):
    return enemy.get("name")=="Sluice spark" and game.Winch.point(enemy.position)==Vector2i(12,5) and enemy.get(game.Pair.ENEMY_ESCORT)=="Winch guard"):return false
-  if id=="pale_counterdeck" and not level.get("site_scenes",[]).any(func(site):
+  if id=="pale_enemy_winch" and not level.get("site_scenes",[]).any(func(site):
+   return site.id=="settling_gate" and site.get("floodgate",{}).get(game.Winch.ENEMY_OPERATOR,"")=="Lower lock surveyor"):return false
+  if id in ["pale_counterdeck","pale_enemy_winch"] and not level.get("site_scenes",[]).any(func(site):
    return site.id=="settling_gate" and site.get("floodgate",{}).has("raises") and game.Winch.point(site.floodgate.raises)==Vector2i(9,15)):return false
   if id=="pale_gauge_keeper":
    if not ["recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -1721,7 +1724,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not game.promote(ranger,"sharpshooter"):return false
   if not game.equip(ranger,"longbow"):return false
  if id=="beacon_contested_signal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"))
- if id in ["pale_settling_basin","pale_counterdeck"]:game.deployed=["lyra","bram","sera","recruit_sable"]
+ if id in ["pale_settling_basin","pale_counterdeck","pale_enemy_winch"]:game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_tow_ring":game.deployed.assign(TOW_RING_COMPANY.keys())
  if id=="pale_gauge_keeper":
   game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
@@ -2953,11 +2956,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id=="pale_tow_ring":
   for member in game.living("player"):game.FieldAssists.place(game,member,TOW_RING_COMPANY[member.id])
   game.rewind.begin_phase(game)
- elif id in ["pale_settling_basin","pale_counterdeck"]:
-  var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(9,15) if id=="pale_counterdeck" else Vector2i(6,13)}
+ elif id in ["pale_settling_basin","pale_counterdeck","pale_enemy_winch"]:
+  var sable_tile=Vector2i(9,15) if id=="pale_counterdeck" else Vector2i(8,15) if id=="pale_enemy_winch" else Vector2i(6,13)
+  var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":sable_tile}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
-  if id=="pale_counterdeck":game.rewind.begin_phase(game)
+  if id in ["pale_counterdeck","pale_enemy_winch"]:game.rewind.begin_phase(game)
  elif id=="pale_gauge_keeper":
   var placements={"lyra":Vector2i(7,7),"recruit_meret":Vector2i(8,11),"recruit_tem":Vector2i(11,8),"recruit_sable":Vector2i(11,11)}
   game.turn=2

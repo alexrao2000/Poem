@@ -942,6 +942,10 @@ Enable **Combat art training** in the campaign rules or the editor to earn arts 
 
 In Debug, choose **One stroke from ready**. Lyra faces the Ropewalk bow at Cinderford with three Sword practice points. Forecast **Slip the Guard** to see the missing point, then attack normally. On the next player phase, forecast the same art and check its 3 HP cost. Recall the first phase before ending it to undo the practice as well as the attack.
 
+## Enemy drawbridge crews
+
+With **Gates and drawbridges** and **Enemy drawbridge crews** enabled, the Lower lock surveyor can spend an enemy action to work the far winch at Pale Weir. It lowers the settling deck and lifts the old towpath. Anyone standing on the span that would rise holds the winch in place. Taking the near winch first leaves both armies using the resulting route. With **Enemy order preview** on and fog off, inspect the surveyor to see the order. Try **The winch across the water** from Debug, then replay with Sable on the old deck.
+
 ## Heavy weapon recovery
 
 With **Heavy weapon recovery** enabled, a fighter who starts an exchange and swings a Tempered sword, Gatekeeper pike, Kiln pike or Breaker axe loses 2 Defense and Resistance when the exchange ends. The original counter uses their defenses at the start of combat. A swing that misses still leaves the fighter overextended. The penalty lasts until the start of their next phase and applies to both sides.

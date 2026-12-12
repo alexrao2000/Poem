@@ -1462,7 +1462,7 @@
           ]}
         ],
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place. With Battlefield conversations on, send Meret to speak with the infirmarian on the lower towpath.",
+        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Enemy drawbridge crews on, the lower surveyor can work the far winch. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place. With Battlefield conversations on, send Meret to speak with the infirmarian on the lower towpath.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1574,7 +1574,7 @@
           {
             "id": "settling_gate",
             "position": [8, 12],
-            "floodgate": {"direction": "east", "length": 2, "raises": [9, 15]},
+            "floodgate": {"direction": "east", "length": 2, "raises": [9, 15], "enemy_operator": "Lower lock surveyor"},
             "lines": [
               {"speaker": "narrator", "text": "The chain runs through both winches. As the settling deck comes down, the old towpath rises out of the water. A porter on the far bank puts down his crate and looks for the shorter crossing."},
               {"speaker": "lyra", "text": "Walk the bank and bring him over. Leave someone there to show the next crew where the bridge went."}
