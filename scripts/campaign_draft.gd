@@ -42,6 +42,15 @@ const OBJECTIVES=["rout","boss","seize","survive","defend"]
 const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
+const EQUIPMENT_TUNING={
+ "might":{"label":"Might","minimum":0,"maximum":40},
+ "hit":{"label":"Hit bonus","minimum":-100,"maximum":100},
+ "crit":{"label":"Critical bonus","minimum":0,"maximum":100},
+ "heal":{"label":"Healing","minimum":0,"maximum":60},
+ "weight":{"label":"Weight","minimum":0,"maximum":30},
+ "uses":{"label":"Durability","minimum":1,"maximum":60},
+ "required_rank":{"label":"Required rank","minimum":0,"maximum":5},
+}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
  "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","hold_enemy_phases","reveal_position","dispatch","field_setting","exits","flood","rain","snow","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
@@ -647,6 +656,8 @@ func remove_chapter(index: int) -> int:
  for bond in data.get("bonds",[]):
   for rank in bond.chapters.size():
    if bond.chapters[rank]==removed.key:bond.chapters[rank]=data.chapters[next].key
+ for edit in data.get("equipment_tuning",{}).values():
+  if edit.get("stock_chapter","")==removed.key:edit.stock_chapter=data.chapters[next].key
  data.chapters[0].section=true
  sync_opening_company()
  return next
@@ -863,6 +874,8 @@ func structural_problem(document) -> String:
    if not SECTION_SCENES.has(kind) or not section[kind] is Dictionary or not valid_text(section[kind].get("title"),100) or not dialogue_valid(section[kind].get("lines")):
     return "A chapter has invalid section dialogue."
   keys[chapter.key]=true
+ var equipment_issue=equipment_tuning_problem(document.get("equipment_tuning",{}),keys)
+ if not equipment_issue.is_empty():return equipment_issue
  for chapter in document.chapters:
   for scene in chapter.level.get("site_scenes",[]):
    if scene.has("route_key") and (chapter.level.presentation!="valley_table" or not keys.has(scene.route_key)):
@@ -2193,10 +2206,69 @@ func company_problem() -> String:
  if not data.opening_company.all(func(id):return id in starting):return "The opening company can only use recruits who have arrived."
  return ""
 
+func catalogue_equipment(id: String) -> Dictionary:
+ for item in equipment:
+  if item.id==id:return item
+ return {}
+
+static func equipment_fields(item: Dictionary) -> Array:
+ var fields=["heal","weight"] if item.kind=="staff" else ["might","hit","crit","weight"]
+ if item.id!=Rules.DEFAULT_ITEMS[item.kind]:fields.append_array(["uses","required_rank","stock_chapter"])
+ return fields
+
+static func stock_equipment_value(item: Dictionary,field: String):
+ match field:
+  "uses":return Rules.Wear.capacity(Rules,item)
+  "required_rank":return Rules.Workshop.requirement(item)
+  "stock_chapter":return ""
+ return item[field]
+
+func equipment_value(item: Dictionary,field: String):
+ return data.get("equipment_tuning",{}).get(item.id,{}).get(field,stock_equipment_value(item,field))
+
+func tune_equipment(item: Dictionary,field: String,value):
+ var records=data.get("equipment_tuning",{})
+ var record=records.get(item.id,{})
+ if value==stock_equipment_value(item,field):record.erase(field)
+ else:record[field]=value
+ if record.is_empty():records.erase(item.id)
+ else:records[item.id]=record
+ if records.is_empty():data.erase("equipment_tuning")
+ else:data.equipment_tuning=records
+
+func equipment_tuning_problem(records,chapter_keys: Dictionary) -> String:
+ if not records is Dictionary or records.size()>equipment.size():return "Use a catalogue item for each equipment edit."
+ for id in records:
+  if not id is String:return "Use a catalogue item for each equipment edit."
+  var item=catalogue_equipment(id)
+  var record=records[id]
+  if item.is_empty() or not record is Dictionary or record.is_empty():return "Use a catalogue item for each equipment edit."
+  var fields=equipment_fields(item)
+  for field in record:
+   if field not in fields:return "This item cannot change that equipment property."
+   var value=record[field]
+   if field=="stock_chapter":
+    if not value is String or not chapter_keys.has(value):return "Choose a campaign chapter to open the equipment stock."
+   else:
+    var bounds=EQUIPMENT_TUNING[field]
+    if not integer(value,bounds.minimum,bounds.maximum):return "%s must be from %d to %d."%[bounds.label,bounds.minimum,bounds.maximum]
+ return ""
+
+func compile_equipment_tuning() -> Dictionary:
+ var records=data.get("equipment_tuning",{}).duplicate(true)
+ for id in records:
+  var record=records[id]
+  if record.has("stock_chapter"):
+   record.unlock=index_for(record.stock_chapter)
+   record.erase("stock_chapter")
+   if not record.has("required_rank"):record.required_rank=stock_equipment_value(catalogue_equipment(id),"required_rank")
+ return records
+
 func save_signature() -> String:
  var canonical=JSON.parse_string(encode())
  for key in Settings.OPTIONAL:
   if not canonical.settings.get(key,false):canonical.settings.erase(key)
+ if canonical.get("equipment_tuning",{}).is_empty():canonical.erase("equipment_tuning")
  return JSON.stringify(canonical,"",true,true).sha256_text()
 
 func compiled_outcome_token(content: Dictionary,chapter_key: String,event: String) -> String:
@@ -2208,6 +2280,7 @@ func compiled_outcome_token(content: Dictionary,chapter_key: String,event: Strin
 func compile(include_save_signature=true) -> Dictionary:
  var content=templates.duplicate(true)
  content.title=data.title
+ if data.has("equipment_tuning"):content.equipment_tuning=compile_equipment_tuning()
  if data.has("guest_speakers"):
   content.guest_speakers={}
   for guest in data.guest_speakers:content.guest_speakers[guest.id]=guest.duplicate(true)

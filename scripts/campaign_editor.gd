@@ -3849,6 +3849,7 @@ func remove_custom_recruit():
 func build_rules(panel: VBoxContainer):
  heading(panel,"Campaign title",17)
  panel.add_child(line_edit(draft.data.title,"Campaign title",120,func(value):draft.data.title=value;changed()))
+ action(panel,"Equipment balance…",show_equipment_balance).name="EditorEquipmentBalance"
  var search=line_edit("","Find a campaign rule",120,Callable())
  search.name="EditorRuleSearch";search.clear_button_enabled=true;panel.add_child(search)
  var setup_panel=VBoxContainer.new();setup_panel.add_theme_constant_override("separation",8);panel.add_child(setup_panel)
@@ -3889,6 +3890,70 @@ func build_rules(panel: VBoxContainer):
    entry.control.visible=matches
    if matches:matched=true
   empty.visible=not matched)
+
+func show_equipment_balance():
+ var find=func(query: String):
+  var words=query.to_lower().split(" ",false)
+  var results=[]
+  var edited=draft.data.get("equipment_tuning",{})
+  for item in draft.equipment:
+   if not Settings.matches_search(item.name+" "+item.kind+" "+item.id.replace("_"," "),words):continue
+   var label=item.name+(" · Edited" if edited.has(item.id) else "")
+   results.append({"label":label,"value":item.id})
+  return results
+ show_editor_search({"dialog":"EditorEquipmentSearchDialog","title":"Equipment balance","confirm":"Edit item",
+  "hint":"Find an item or weapon family","field":"EditorEquipmentSearch","list":"EditorEquipmentResults",
+  "empty":"No matching equipment."},find,show_equipment_details)
+
+func show_equipment_details(id: String):
+ var item=draft.catalogue_equipment(id)
+ if item.is_empty():return
+ var dialog=AcceptDialog.new();dialog.name="EditorEquipmentDetails";dialog.title=item.name
+ dialog.ok_button_text="Done";add_child(dialog)
+ dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
+ dialog.add_button("Edit another item",true,"choose")
+ dialog.custom_action.connect(func(command):
+  if command=="choose":dialog.hide();dialog.queue_free();show_equipment_balance())
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ heading(panel,"These values apply to every copy in this campaign.",17)
+ var fields=draft.equipment_fields(item)
+ var reset=action(panel,"Restore catalogue values",func():
+  for field in fields:draft.tune_equipment(item,field,draft.stock_equipment_value(item,field))
+  changed();dialog.hide();remove_child(dialog);dialog.queue_free();show_equipment_details(id),not draft.data.get("equipment_tuning",{}).has(id))
+ reset.name="EditorResetEquipmentBalance"
+ var tune=func(field,value):
+  draft.tune_equipment(item,field,value);changed()
+  reset.disabled=not draft.data.get("equipment_tuning",{}).has(id)
+ for field in fields:
+  var value=draft.equipment_value(item,field)
+  var control: Control
+  var title: String
+  if field=="stock_chapter":
+   title="Stock opens"
+   var chapters=[""]+draft.data.chapters.map(func(chapter):return chapter.key)
+   var chapter=tuning_chapter_choice(chapters,value,item,func(key):tune.call(field,key))
+   control=chapter
+  else:
+   var bounds=Draft.EQUIPMENT_TUNING[field];title=bounds.label
+   if field=="required_rank":
+    var grades=Draft.Rules.Workshop.GRADES
+    control=choice(grades,grades[int(value)],func(grade):tune.call(field,grades.find(grade)))
+    control.tooltip_text="Catalogue rank · "+grades[draft.stock_equipment_value(item,field)]
+   else:
+    control=spin(int(value),bounds.minimum,bounds.maximum,func(amount):tune.call(field,int(amount)))
+    control.tooltip_text="Catalogue value · %d"%draft.stock_equipment_value(item,field)
+  control.name="EditorEquipment_"+field
+  field_label(row(panel),title,control).custom_minimum_size.x=155
+ panel.move_child(reset,panel.get_child_count()-1)
+ popup_editor_dialog(dialog,Vector2i(544,maxi(410,152+fields.size()*52)))
+
+func tuning_chapter_choice(keys: Array,selected_key: String,item: Dictionary,assign: Callable) -> OptionButton:
+ var control=choice(keys,selected_key,assign)
+ control.fit_to_longest_item=false;control.clip_text=true
+ control.set_item_text(0,"Catalogue chapter %d"%(int(item.unlock)+1))
+ for index in draft.data.chapters.size():
+  control.set_item_text(index+1,"%02d · %s"%[index+1,draft.data.chapters[index].level.title])
+ return control
 
 func build_rescue_window(panel: VBoxContainer,switch: CheckButton):
  var controls=VBoxContainer.new();controls.visible=switch.button_pressed;panel.add_child(controls)

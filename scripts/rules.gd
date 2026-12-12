@@ -219,6 +219,10 @@ func _init(campaign: Dictionary={}):
 	if content.has("sacrifice_tuning"):trials.sacrifice_tuning=trials.resolved_sacrifice_tuning(content.sacrifice_tuning)
 	if content.has("retry_tuning"):trials.retry_tuning=trials.resolved_retry_tuning(content.retry_tuning)
 	equipment = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
+	var balance=content.get("equipment_tuning",{})
+	for index in equipment.size():
+		var item=equipment[index]
+		if balance.has(item.id):equipment[index]=item.merged(balance[item.id],true)
 	promotions = JSON.parse_string(FileAccess.get_file_as_string("res://data/promotions.json"))
 	authored_chapters=content.chapters
 	new_campaign()

@@ -20,6 +20,7 @@ static func rank(unit: Dictionary,kind="") -> int:
  return result
 
 static func requirement(item: Dictionary) -> int:
+ if item.has("required_rank"):return int(item.required_rank)
  if item.unlock>=7:return 3
  if item.unlock>=4:return 2
  if item.unlock>=2:return 1
