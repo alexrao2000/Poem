@@ -1,6 +1,7 @@
 extends SceneTree
 const Audio=preload("res://scripts/travel_audio.gd")
 const Dust=preload("res://scripts/combat_dust.gd")
+const SnowPrint=preload("res://scripts/snow_contact_print.gd")
 const Ground=preload("res://scripts/map_ground.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Drills=preload("res://scripts/debug_experiments.gd")
@@ -62,6 +63,23 @@ func verify_dust():
  var hidden=Dust.spawn(stage,point,Vector3.RIGHT,false,"soft",0);var reference=weakref(hidden)
  stage.hide();hidden._process(0);await process_frame
  assert(reference.get_ref()==null,"Hidden cinematic effects release immediately")
+ stage.queue_free();await process_frame
+
+func verify_snow_prints():
+ var stage=Node3D.new();root.add_child(stage)
+ stage.position=Vector3(35,.4,2);stage.rotation.y=.4
+ var point=Vector3(37,.4,4)
+ var boot=SnowPrint.new();boot.stamp(stage,point,Vector3.RIGHT,false,0)
+ var hoof=SnowPrint.new();hoof.stamp(stage,point+Vector3.BACK,Vector3.LEFT,true,1)
+ assert(boot.mesh==hoof.mesh and boot.material_override!=hoof.material_override)
+ assert(not boot.material_override.get_shader_parameter("hoof") and hoof.material_override.get_shader_parameter("hoof"))
+ assert(boot.global_position.is_equal_approx(point+Vector3.UP*.025))
+ assert(boot.global_basis.z.normalized().dot(Vector3.RIGHT)>.98 and hoof.global_basis.z.normalized().is_equal_approx(Vector3.LEFT))
+ boot._process(lerpf(SnowPrint.HOLD,SnowPrint.LIFETIME,.5))
+ assert(is_equal_approx(boot.material_override.get_shader_parameter("coverage"),.5))
+ assert(hoof.material_override.get_shader_parameter("coverage")==1.0)
+ boot._process(SnowPrint.LIFETIME);assert(boot.is_queued_for_deletion())
+ stage.hide();hoof._process(0.0);assert(hoof.is_queued_for_deletion())
  stage.queue_free();await process_frame
 
 func _initialize():call_deferred("run")
@@ -249,6 +267,7 @@ func verify_table_contacts(app):
  print("PASS: tabletop regiments make wooden contacts at real arrival tiles, without hoof cues or ground dust")
 
 func verify_snow_contacts(app):
+ await verify_snow_prints()
  var edition=app.roads_between_campaign()
  var game=Draft.Rules.new(edition.content);app.game=game;app.story=edition.story
  assert(Drills.start(game,"windscar_snow",40041))
@@ -266,13 +285,21 @@ func verify_snow_contacts(app):
  var flying=rider.duplicate(true);flying.airborne=true
  assert(not app.snow_contact(flying,drifts[1]))
  var lyra=game.at(Vector2i(8,2));var enemy=game.at(Vector2i(9,2))
+ var impressions=[]
+ var watch_impressions=func(node):
+  if node is SnowPrint:impressions.append(weakref(node))
+ app.stage.child_entered_tree.connect(watch_impressions)
  affected.clear()
  await app.cinematic(lyra,enemy,[{"actor":lyra.id,"target":enemy.id,"damage":5,"remaining":29,"hit":true,"crit":false}],{lyra.id:27,enemy.id:34})
  assert(not affected.is_empty() and affected.all(func(family):return family=="foot_snow"))
+ assert(impressions.size()==affected.size(),"Each arena step in snow stamps the grounded contact")
+ await process_frame
+ assert(impressions.all(func(mark):return mark.get_ref()==null),"Arena teardown releases the snow prints")
+ app.stage.child_entered_tree.disconnect(watch_impressions)
  assert(game.save_data("battle")==saved and not app.stage.visible)
  affected.clear();game.turn=5
  app.map_step_feedback(rider,drifts[1],Vector2i.UP,0)
  assert(affected==["hoof_"+Audio.surface_for(game.terrain(drifts[1]),"mountain")])
  assert(Audio.surface_for("=","mountain",true)=="wood")
  app.travel_audio.step_played.disconnect(listener)
- print("PASS: snow contacts use the occupied tile in battle and on the map, then return to ordinary contacts after thaw")
+ print("PASS: snow contacts use the occupied tile, leave correctly oriented boot and hoof impressions during arena combat, clean up on return, and thaw back to ordinary contacts")

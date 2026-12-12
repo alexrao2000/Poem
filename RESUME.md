@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **See Lyra and Bram leave tracks at Windscar.** Snowy arena steps leave shallow boot or hoof impressions under the existing powder. I checked Lyra’s sword approach and Bram’s lance exchange in the browser. The contact checks cover both footprints, their fade, and cleanup when the camera returns to the map. [See both approaches](build/review/snow-contact-prints/tracks-at-windscar.jpg) or [import Lyra’s position before the strike](build/review/snow-contact-prints/lyra-in-the-snow.txt).
+
 - **Speak with Linnet on the lower towpath.** In Debug, try **A book by the gauge**, then have Meret talk to Linnet at Pale Weir. Linnet joins on the spot and brings the patient register to Scribe’s Close. I checked the conversation and change of allegiance in the browser. Four recruitment, map, healing, and story suites passed. Earlier Standard and Hard battle saves retain the same unit IDs and waves. [See the conversation and new ally](build/review/pale-infirmarian/a-book-by-the-gauge.jpg) or [import before the conversation](build/review/pale-infirmarian/linnet-at-the-gauge.txt).
 
 - **See the new contact shadows on grass and planks.** Meret and Jory’s mare have soft shadows at their feet at Mill Gate. At Glass Harbor, I checked Sera’s longbow shot from one pier to the other and the return to the map. The shadow follows a fighter’s stance and fades with them on defeat. [Compare the harbor and mill shots](build/review/arena-contact-shadows/under-their-feet.jpg).

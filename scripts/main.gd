@@ -64,6 +64,7 @@ const CombatHUD=preload("res://scripts/combat_hud.gd")
 const CombatCaption=preload("res://scripts/combat_caption.gd")
 const CombatDefeat=preload("res://scripts/combat_defeat.gd")
 const ArenaContactShadow=preload("res://scripts/arena_contact_shadow.gd")
+const SnowContactPrint=preload("res://scripts/snow_contact_print.gd")
 const CombatSupportMotion=preload("res://scripts/combat_support_motion.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const CombatTransition=preload("res://scripts/combat_transition.gd")
@@ -6428,7 +6429,9 @@ func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: Strin
 			ground="." if soft_ground.call(point) else "p"
 		travel_audio.step(ground,"Rider" if mounted else "",index,setting,snow)
 		if detailed_contact:
-			preload("res://scripts/combat_dust.gd").spawn(stage,point,combatant.travel_direction,mounted,travel_audio.surface_for(ground,setting,snow),index))
+			var surface=travel_audio.surface_for(ground,setting,snow)
+			preload("res://scripts/combat_dust.gd").spawn(stage,point,combatant.travel_direction,mounted,surface,index)
+			if surface=="snow":SnowContactPrint.new().stamp(stage,point,combatant.travel_direction,mounted,index))
 
 func announce_broken_gear(events: Array):
 	var names=PackedStringArray()
