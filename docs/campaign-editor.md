@@ -116,6 +116,8 @@ For an independent defender, assign a local company to a secondary standard in a
 
 On a land battlefield, choose **Far winch crew** under **Story → Tile events** on a floodgate. Assign a uniquely named pursuer or sentry from the opening or reserve roster. With **Enemy drawbridge crews** and **Gates and drawbridges** on, the crew can lower the new deck from the other bank. A linked deck only lifts when it is empty. The field draws a second winch on the far bank.
 
+Select a crossing in **Battle → Drawbridge Preview**. The gold route ends at the far winch, crossed tiles show the deck that will lift, and a ring marks the assigned enemy’s placement. A ground route warning checks the authored terrain before the deck moves. Units on the map can still block a route during play. **Pale Weir → Tile 8, 12** shows both decks and the Lower lock surveyor.
+
 An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. With **Gates and drawbridges** enabled, **Check campaign** also includes ink roads when checking access to seize and defense objectives.
 
 To make a forked inkwell, give two ink-road events the same tile and **Shared ink supply**, then assign a different direction to each. Connect their far banks by land so either route can serve the same approach. The player chooses one stroke from the well. **Copy The Binder’s Folio** includes a permanent crossing into cover and a temporary crossing that lights the Outer margin.

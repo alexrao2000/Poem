@@ -1951,6 +1951,7 @@ func verify_recruit_arrival_search(editor):
 func verify_earlier_events_playtest(app):
  var editor=app.campaign_editor
  editor.draft.load_roads_between_template()
+ verify_drawbridge_preview(editor)
  var index=editor.draft.index_for("chapter_12")
  editor.select_chapter(index)
  await verify_recruit_arrival_search(editor)
@@ -2463,6 +2464,34 @@ func verify_starting_sight(app):
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_drawbridge_preview(editor):
+ editor.select_chapter(editor.draft.index_for("pale_weir"))
+ var picker=editor.find_child("EditorInkRoadPreview",true,false)
+ var summary=editor.find_child("EditorInkRoadSummary",true,false)
+ var before=editor.draft.encode()
+ var dirty=editor.dirty
+ assert(picker.visible and editor.crossing_preview_label.text=="Drawbridge Preview")
+ var option=Array(range(picker.item_count)).filter(func(index):return picker.get_item_metadata(index)=="settling_gate")[0]
+ picker.select(option);picker.item_selected.emit(option)
+ assert(editor.grid.cursor==Vector2i(11,12) and editor.grid.ink_road_valid)
+ assert(editor.grid.ink_road==[Vector2i(8,12),Vector2i(9,12),Vector2i(10,12),Vector2i(11,12)])
+ assert(editor.grid.drawbridge.lifted==[Vector2i(9,15),Vector2i(10,15)])
+ assert(editor.grid.drawbridge.crew==Vector2i(11,13) and editor.grid.ink_road_light.is_empty())
+ assert(summary.visible and "Lower lock surveyor" in summary.text and "Crossed deck lifts" in summary.text)
+ assert(editor.draft.encode()==before and editor.dirty==dirty)
+ var surveyor=editor.level().enemies.filter(func(foe):return foe.get("name","")=="Lower lock surveyor")[0]
+ var original_position=surveyor.position
+ surveyor.position=[12,13]
+ editor.changed()
+ assert(editor.grid.drawbridge.crew==Vector2i(12,13) and "(12, 13)" in summary.text)
+ surveyor.position=original_position
+ editor.dirty=dirty
+ editor.validation()
+ picker.select(0);picker.item_selected.emit(0)
+ assert(editor.grid.drawbridge.is_empty() and editor.grid.ink_road.is_empty() and not summary.visible)
+ assert(editor.draft.encode()==before and editor.dirty==dirty)
+ print("PASS: the drawbridge preview follows the crew placement, shows both decks and the far winch, and leaves the draft unchanged")
 
 func verify_ink_road_preview(editor,tome):
  var picker=editor.find_child("EditorInkRoadPreview",true,false)

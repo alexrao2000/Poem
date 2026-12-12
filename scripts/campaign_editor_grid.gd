@@ -42,6 +42,7 @@ var ink_access: Dictionary
 var ink_road: Array[Vector2i]
 var ink_road_light: Dictionary
 var ink_road_valid=false
+var drawbridge: Dictionary
 var deployment_costs: Dictionary
 var deployment_allowance=0
 var deployment_preview_slots: Array
@@ -137,6 +138,11 @@ func show_ink_access(access: Dictionary):
 func show_ink_road(route: Array[Vector2i],light: Dictionary,valid: bool):
  if ink_road==route and ink_road_light==light and ink_road_valid==valid:return
  ink_road=route;ink_road_light=light;ink_road_valid=valid
+ queue_redraw()
+
+func show_drawbridge(preview: Dictionary):
+ if drawbridge==preview:return
+ drawbridge=preview
  queue_redraw()
 
 func show_deployment_routes(costs: Dictionary,allowance: int,positions: Array) -> bool:
@@ -252,6 +258,13 @@ func _draw():
    draw_rect(square,Color("c26f51"),false,2)
    draw_line(square.position,square.end,Color("c26f51"),2,true)
  draw_ink_road(rect,cell)
+ for tile in drawbridge.get("lifted",[]):
+  if not bounds.has_point(tile):continue
+  var square=Rect2(rect.position+Vector2(tile)*cell,Vector2.ONE*cell).grow(-cell*.15)
+  draw_rect(square,Color(.35,.13,.15,.52))
+  draw_rect(square,Color("ffb7a0"),false,2)
+  draw_line(square.position,square.end,Color("ffb7a0"),2,true)
+  draw_line(Vector2(square.end.x,square.position.y),Vector2(square.position.x,square.end.y),Color("ffb7a0"),2,true)
  var starts=level.deployment_positions if deployment_preview_slots.is_empty() else deployment_preview_slots
  for index in starts.size():
   var moved=Rules.Winch.point(starts[index])!=Rules.Winch.point(level.deployment_positions[index])
@@ -260,6 +273,11 @@ func _draw():
   var symbol="C" if index==0 or level.enemies[index].get("co_commander",false) else str(level.enemies[index].job).left(1)
   draw_token(level.enemies[index].position,symbol,Color("803c40"))
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
+ var crew=drawbridge.get("crew",Vector2i(-1,-1))
+ if bounds.has_point(crew):
+  var center=rect.position+(Vector2(crew)+Vector2.ONE*.5)*cell
+  draw_arc(center,cell*.46,0,TAU,24,Color("332f3b"),3,true)
+  draw_arc(center,cell*.46,0,TAU,24,Color("b6eedb"),1.5,true)
  for order in level.get("ally_reserves",[]):draw_token(order.position,"+",Color("2c6768"))
  if level.has("commander_withdrawal"):draw_token(level.commander_withdrawal.exit,"↗",Color("8f5942"))
  for talk in level.get("ally_talks",[]):

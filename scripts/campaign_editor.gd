@@ -80,6 +80,7 @@ var ink_access_button: CheckButton
 var ink_access_count: Label
 var ink_access_enabled=false
 var ink_road_picker: OptionButton
+var crossing_preview_label: Label
 var ink_road_summary: Label
 var ink_road_id=""
 var ink_road_options=[]
@@ -405,20 +406,6 @@ func build_battle(panel: VBoxContainer):
  ink_access_count.size_flags_vertical=SIZE_SHRINK_CENTER
  ink_access_count.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  ink_access_button.toggled.connect(func(value):ink_access_enabled=value;refresh_ink_access())
- var ink_road_row=row(panel)
- ink_road_picker=OptionButton.new();ink_road_picker.name="EditorInkRoadPreview"
- ink_road_picker.custom_minimum_size.y=42
- ink_road_picker.clip_text=true;ink_road_picker.fit_to_longest_item=false
- ink_road_options=[]
- field_label(ink_road_row,"Ink Road Preview",ink_road_picker)
- ink_road_summary=heading(panel,"",15);ink_road_summary.name="EditorInkRoadSummary"
- ink_road_picker.item_selected.connect(func(index):
-  ink_road_id=ink_road_picker.get_item_metadata(index)
-  refresh_ink_road()
-  if grid.ink_road.is_empty():return
-  grid.cursor=grid.ink_road.back().clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
-  grid.keep_cursor_visible()
-  grid.tile_inspected.emit(grid.cursor))
  var route_row=row(panel)
  var route_profiles=["Off"]+draft.templates.classes.keys()+["Reedwing"]
  deployment_route_picker=choice(route_profiles,deployment_route_profile,func(profile):
@@ -442,6 +429,20 @@ func build_battle(panel: VBoxContainer):
  deployment_route_legend=heading(panel,"",15)
  deployment_route_legend.name="EditorDeploymentRouteLegend"
  deployment_route_legend.visible=false
+ var ink_road_row=row(panel)
+ ink_road_picker=OptionButton.new();ink_road_picker.name="EditorInkRoadPreview"
+ ink_road_picker.custom_minimum_size.y=42
+ ink_road_picker.clip_text=true;ink_road_picker.fit_to_longest_item=false
+ ink_road_options=[]
+ crossing_preview_label=field_label(ink_road_row,"Ink Road Preview",ink_road_picker)
+ ink_road_summary=heading(panel,"",15);ink_road_summary.name="EditorInkRoadSummary"
+ ink_road_picker.item_selected.connect(func(index):
+  ink_road_id=ink_road_picker.get_item_metadata(index)
+  refresh_ink_road()
+  if grid.ink_road.is_empty():return
+  grid.cursor=grid.ink_road.back().clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
+  grid.keep_cursor_visible()
+  grid.tile_inspected.emit(grid.cursor))
  panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
@@ -5134,9 +5135,10 @@ func refresh_ink_access():
 func refresh_ink_road():
  var sites={}
  var layout=level()
- if layout.get("field_setting","")=="storybook":
-  for site in layout.get("site_scenes",[]):
-   if site.has("floodgate"):sites[site.id]=site
+ var ink=layout.get("field_setting","")=="storybook"
+ crossing_preview_label.text="Ink Road Preview" if ink else "Drawbridge Preview"
+ for site in layout.get("site_scenes",[]):
+  if site.has("floodgate"):sites[site.id]=site
  var options=[["","Off"]]
  for id in sites:options.append([id,tile_scene_label(sites[id])])
  if options!=ink_road_options:
@@ -5155,6 +5157,7 @@ func refresh_ink_road():
  var route: Array[Vector2i]=[]
  var light={}
  var valid=false
+ var drawbridge={}
  if not site.is_empty():
   var winch=Draft.Rules.Winch
   var origin=winch.point(site.position)
@@ -5162,10 +5165,14 @@ func refresh_ink_road():
   var span=winch.water_span(site)
   route.append(origin);route.append_array(span);route.append(bank)
   var problem=draft.floodgate_crossing(layout,site).problem
-  if not draft.walkable(layout,site.position):problem="Place the well on passable ground."
+  if not draft.walkable(layout,site.position):
+   problem="Place the well on passable ground." if ink else "Place the winch on passable ground."
   valid=problem.is_empty()
   ink_road_summary.text=problem
-  if valid:
+  if not ink:
+   drawbridge=describe_drawbridge(layout,site,bank)
+   if valid:ink_road_summary.text=drawbridge.summary
+  elif valid:
    var ink_turns=int(site.floodgate.get("ink_turns",0))
    var light_turns=int(site.floodgate.get("light_turns",0))
    var duration="Ink lasts %d turns"%ink_turns if ink_turns>0 else "Permanent ink"
@@ -5177,6 +5184,26 @@ func refresh_ink_road():
     if light_turns>0:details.append("Bank light lasts %d turns"%light_turns)
    ink_road_summary.text=" · ".join(details)
  grid.show_ink_road(route,light,valid)
+ grid.show_drawbridge(drawbridge)
+
+func describe_drawbridge(layout: Dictionary,site: Dictionary,bank: Vector2i) -> Dictionary:
+ var winch=Draft.Rules.Winch
+ var lifted=winch.lifted_span(site)
+ var details=["Gold deck lowers"]
+ if not lifted.is_empty():details.append("Crossed deck lifts")
+ var name=site.floodgate.get(winch.ENEMY_OPERATOR,"")
+ var crew=Vector2i(-1,-1)
+ if name in winch.mobile_operators(layout):
+  var roster=layout.enemies+layout.get("hard_enemies",[])
+  var operator=roster.filter(func(foe):return foe.get("name","")==name)[0]
+  crew=winch.point(operator.position)
+  details.append("Far winch %d, %d"%[bank.x,bank.y])
+  details.append("Ring marks %s (%d, %d)"%[name,crew.x,crew.y])
+  if draft.walkable(layout,[bank.x,bank.y]) and not draft.route_between(layout,bank,[crew]):
+   details.append("No ground route from the crew’s placement")
+ else:
+  details.append("Far bank %d, %d"%[bank.x,bank.y])
+ return {"lifted":lifted,"crew":crew,"summary":" · ".join(details)}
 
 func refresh_deployment_routes(selected_ready: bool):
  deployment_route_picker.disabled=not selected_ready
