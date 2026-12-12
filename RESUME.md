@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Carry Windscar’s shale into the snowy arena.** The close-up ridge uses the tactical cliffs’ slate finish, with exposed seams and lighter snow on the high faces. The beacons and trees still sit on the same ridge geometry. [Compare the ridge during the counterattack](build/review/windscar-arena-slate/slate-in-the-arena.jpg) or [watch Lyra close in](build/review/windscar-arena-slate/rock-under-snow.mp4).
+
 - **Preview enemy sight while authoring a map.** In **Battle → Go to map grid**, choose **Enemy sight** to mark the opening enemy formation’s coverage. Change **Weather on turn** to compare the clear and rainy positions without changing the draft. [Open the Greywood draft](build/review/enemy-sight-preview/greywood-sight.campaign.json), [compare turns one and two](build/review/enemy-sight-preview/greywood-clear-and-rain.jpg), or [see the compact editor](build/review/enemy-sight-preview/compact-sight.png).
 
 - **Try Enemy scouting at Greywood.** With the rule on, the Creek watch stays on the far bank when the rain hides the company. With it off in the same position, he crosses onto the bridge and shoots at Ivo. Try **Beyond the watch’s sight** in Debug, or import [the enemy scouting position](build/review/enemy-scouting/beyond-the-watch.txt) and [the comparison](build/review/enemy-scouting/the-watch-knows.txt). [Watch him hold](build/review/enemy-scouting/the-watch-holds.mp4) or [watch him cross](build/review/enemy-scouting/the-watch-crosses.mp4). Enemy Rangers share longer sight, and fog walls and heavy rain affect both sides.

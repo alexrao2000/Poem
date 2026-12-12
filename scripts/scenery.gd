@@ -2010,7 +2010,10 @@ func battle_landscape(parent,center,context={}):
     var basalt=NightSignal.basalt_paint()
     slope.material_override=basalt
     PassEscarpment.add_talus(parent,slope_origin+Vector3(.82,0,-.78),basalt)
-   elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas,windscar_frost)
+   elif windscar_frost:
+    slope.mesh=PassEscarpment.weathered_courses()
+    slope.material_override=PassEscarpment.cliff_finish(atlas,true)
+   elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas)
    pass_beacons(parent,slope,true)
    var station=context.get("night_signal",{})
    var shelter=Vector3.INF

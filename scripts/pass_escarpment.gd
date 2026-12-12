@@ -39,6 +39,7 @@ const TALUS_STONES=[
  Vector4(7.71,1.82,.58,.27),Vector4(7.75,2.74,.72,.28),Vector4(8.46,2.72,.43,.18),
 ]
 static var shared_mesh: ArrayMesh
+static var weathered_mesh: ArrayMesh
 static var beacon_mesh: ArrayMesh
 static var talus_mesh: ArrayMesh
 static var ravine_mesh: ArrayMesh
@@ -78,6 +79,24 @@ static func mesh(beacon=false) -> ArrayMesh:
  if beacon:beacon_mesh=cached
  else:shared_mesh=cached
  return cached
+
+static func weathered_courses() -> ArrayMesh:
+ if weathered_mesh!=null:return weathered_mesh
+ var arrays=mesh().surface_get_arrays(0)
+ var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+ var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+ var shared_normals={}
+ for index in vertices.size():
+  var site=vertices[index]
+  shared_normals[site]=shared_normals.get(site,Vector3.ZERO)+normals[index]
+ # Share the light across triangles while retaining the angles of the stone layers.
+ for index in vertices.size():
+  var normal: Vector3=shared_normals[vertices[index]].normalized()
+  normals[index]=normals[index].lerp(normal,.68).normalized()
+ arrays[Mesh.ARRAY_NORMAL]=normals
+ weathered_mesh=ArrayMesh.new()
+ weathered_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+ return weathered_mesh
 
 static func face(tool: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,paint: Color):
  var normal=(b-a).cross(c-a).normalized()
@@ -164,16 +183,19 @@ static func add_board_cliffs(parent: Node3D,cliffs: Dictionary,board: Vector2i,a
  if not cliff_meshes.has(key):
   if cliff_meshes.size()>=6:cliff_meshes.clear()
   cliff_meshes[key]=board_cliff_mesh(continue_cliffs(cliffs,board))
+ var bank=MeshInstance3D.new();bank.name="WindscarCliffs"
+ bank.mesh=cliff_meshes[key];bank.material_override=cliff_finish(atlas,frost)
+ bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ bank.set_meta("static_batch",true)
+ parent.add_child(bank)
+
+static func cliff_finish(atlas: Texture2D,frost: bool) -> ShaderMaterial:
  if not cliff_finishes.has(frost):
   var finish=slate_finish(atlas,frost).duplicate() as ShaderMaterial
   finish.set_shader_parameter("ravine_weathering",true)
   finish.set_shader_parameter("frost_cover",.56)
   cliff_finishes[frost]=finish
- var bank=MeshInstance3D.new();bank.name="WindscarCliffs"
- bank.mesh=cliff_meshes[key];bank.material_override=cliff_finishes[frost]
- bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- bank.set_meta("static_batch",true)
- parent.add_child(bank)
+ return cliff_finishes[frost]
 
 static func continue_cliffs(cliffs: Dictionary,board: Vector2i) -> Dictionary:
  var crest=cliffs.duplicate()
