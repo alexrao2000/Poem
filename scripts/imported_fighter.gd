@@ -215,7 +215,7 @@ func has_ward_motion() -> bool:
 func has_gather_motion() -> bool:
  return player.has_animation(CharterStaff.GATHER)
 
-func pose(key: String,duration=.18) -> Tween:
+func pose(key: String,duration=.18,variation="") -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()
  pose_name=key
  var advancing=is_advancing()
@@ -236,7 +236,7 @@ func pose(key: String,duration=.18) -> Tween:
   if listener.has_method("animation_pose"):
    var candidate=listener.animation_pose(source_pose)
    if candidate is String and candidate!=source_pose and poses.has(candidate):animation_key=candidate
- var mapping=poses.get(animation_key,poses[fallback])
+ var mapping=poses.get(variation if not variation.is_empty() else animation_key,poses[fallback])
  var animation=player.get_animation(mapping.clip)
  var looping=key=="idle" or advancing
  animation.loop_mode=Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE

@@ -65,6 +65,7 @@ var face: ShaderMaterial
 var closed=false
 var passing_cut=false
 var sword_preparation=Cut.Preparation.STANDARD
+var slip_guard=false
 var staff_motion_id=""
 var ranger_recovery=false
 var bow_preparation=""
@@ -245,6 +246,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  arden_uses_estoc=arden_motion and not cut
  arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
+ slip_guard=passing_cut and id in ["lyra","lyra_promotion"]
  if sword and unit.get("job","")=="Duelist" and DuelistEvasion.STYLES.has(id):duelist_evasion=id
  if passing_cut and duelist_evasion=="yuna":sword_preparation=Cut.Preparation.CROSS_STEP
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
@@ -278,6 +280,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
+ if slip_guard:motion.authored_clips.append(Cut.SLIP_CLIP)
  if not duelist_evasion.is_empty():motion.authored_clips.append(DuelistEvasion.STYLES[duelist_evasion].clip)
  motion.authored_clips.append_array(field_cast_gestures.keys())
  if not staff_motion_id.is_empty():
@@ -314,6 +317,9 @@ func configure_animations(player: AnimationPlayer) -> String:
  if passing_cut:
   var sword_error=Cut.configure(player,rig,sword_preparation)
   if not sword_error.is_empty():return sword_error
+  if slip_guard:
+   sword_error=Cut.configure(player,rig,Cut.Preparation.SLIP_GUARD)
+   if not sword_error.is_empty():return sword_error
  return DuelistEvasion.install(player,rig,duelist_evasion) if not duelist_evasion.is_empty() else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
@@ -398,6 +404,7 @@ func pose_overrides() -> Dictionary:
  if not passing_cut:return evasion
  var poses=Cut.poses()
  poses.merge(evasion)
+ if slip_guard:poses.merge(Cut.slip_poses())
  if sword_preparation==Cut.Preparation.CROSS_STEP:poses.windup.duration=.43
  if sword_preparation==Cut.Preparation.HIGH_GUARD:poses.windup.duration=.42
  if sword_preparation==Cut.Preparation.CLOSE_GUARD:poses.windup.duration=.46

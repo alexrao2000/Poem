@@ -6120,11 +6120,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var critical_edge=edge_pose and event.crit and who.poses.has("critical_edge_release")
 		var edge_close_up=critical_edge and not shot_mounted and not director.guard_active and not director.support_active
 		var lance_guard=not event.crit and not is_ranged and not shot_mounted and who is ImportedFighter and who.poses.windup.get("camera","")=="lance_guard"
+		var slip_guard=not event.crit and who is ImportedFighter and who.poses.has("slip_windup") and event.get("combat_art","")==game.CombatArts.FORMS.sword.name
 		var windup_shot="lance_guard" if lance_guard else "bow_long_sight" if sighted_draw else "charge_windup" if charge and not event.crit else "windup"
+		if slip_guard and not shot_mounted:windup_shot="slip_guard"
 		var preparation="charge_windup" if charge_motion else "edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
+		if slip_guard:windup_duration=who.poses.slip_windup.duration
 		var windup_pose=who.poses.get("windup",{}) if who is ImportedFighter else {}
 		var enemy_preparation=not event.crit and windup_pose.get("camera","")=="ranged_preparation" and (attacking_side or windup_pose.get("camera_on_counter",false))
 		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
@@ -6140,7 +6143,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			bow_strain=create_tween()
 			bow_strain.tween_interval(windup_duration*.46)
 			bow_strain.tween_callback(play_sfx.bind("draw_watchtower"))
-		await combat_wait(who.pose(preparation,windup_duration))
+		var windup_motion=who.pose(preparation,windup_duration,"slip_windup") if slip_guard else who.pose(preparation,windup_duration)
+		await combat_wait(windup_motion)
 		if bow_strain and bow_strain.is_running():bow_strain.kill()
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -6194,18 +6198,20 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var release_pose="charge_strike" if charge_motion else "critical_edge_release" if critical_edge else "edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
 		if edge_pose or charge_motion:strike_duration=who.poses[release_pose].duration
 		if overhand_drive:strike_duration=who.poses.critical_throw.duration
+		if slip_guard:strike_duration=who.poses.slip_strike.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:
 			var defender_shot=whom.poses.evade.get("camera","defender_detail") if close_dodge else "defender_detail"
 			director.shot(who.position,whom.position,defender_shot,false,false,strike_duration,unit.weapon)
 		elif charge and not event.crit:director.shot(who.position,whom.position,"charge_impact",false,true,strike_duration,unit.weapon)
-		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
+		elif passing_cut or descending_cut or estoc_thrust or slip_guard:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		elif mounted_lance:director.shot(who.position,whom.position,"release",false,true,strike_duration,camera_weapon)
 		elif open_longbow_lane:
 			director.shot(who.position,whom.position,"wide",true,shot_mounted,strike_duration,camera_weapon)
-		if not await combat_wait(who.pose(release_pose,strike_duration)):
+		var release_motion=who.pose(release_pose,strike_duration,"slip_strike") if slip_guard else who.pose(release_pose,strike_duration)
+		if not await combat_wait(release_motion):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break

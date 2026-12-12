@@ -11,11 +11,11 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
  var equipment=model.get_node(NodePath(spec.equipment))
  mount.fit_reins(equipment.rein_pad);stride_length=Stride.LENGTH;stride_contacts=[.25,.75]
  set_meta("mount_appearance",mount.get_meta("mount_appearance"));return ""
-func pose(key: String,duration=.18) -> Tween:
+func pose(key: String,duration=.18,variation="") -> Tween:
  # Start the support blend first so it settles before the public pose
  # completion signal advances combat to the next action.
  if is_instance_valid(mount):mount.begin_pose("advance" if key=="charge_advance" else key,duration)
- return super(key,duration)
+ return super(key,duration,variation)
 func advance_stride(travelled: float):
  if not is_advancing() or not is_finite(travelled):return
  var length=stride_length*model.global_basis.z.length()

@@ -12,6 +12,8 @@ Poem’s eight Debug starters were recorded through the actual tactical selectio
 
 The roster pass keeps the fitted contact poses and adds separate class movement for preparation, release, recovery and reactions. Individual fighters and promotions vary their stance and commitment. The motion follows animation progress while stepping and pauses with the fighters during hit-stop.
 
+When Lyra uses **Slip the Guard**, she plants her rear boot, slips the front foot out, and brings the sword below the line of the guard. The camera looks along her flank before returning to the fitted contact. Criticals retain their dedicated anticipation. [Watch the complete Cinderford exchange](../build/review/lyra-slip-the-guard/slip-the-guard.mp4).
+
 As the tactical camera pushes in, the first striker moves into a ready pose on the map. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. The pose holds through the aperture before the cut. The weapon release and damage play in the arena.
 
 The opening follows the distance between the two 3D fighters. A longbow exchange opens across both piers early enough to see both stances while the tactical map still surrounds them. Close exchanges open across the shorter space between their fighters.

@@ -160,6 +160,11 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   return charge_frame(attacker,defender,phase)
  if phase in ["lance_guard","lance_contact"]:
   return studied_frame(attacker,defender,"windup" if phase=="lance_guard" else "impact",true)
+ if phase=="slip_guard":
+  var direction=1.0 if defender.x>=attacker.x else -1.0
+  var aim=attacker.lerp(defender,.34)+Vector3.UP*.92
+  var distance=maxf(4.85,attacker.distance_to(defender)*1.34)
+  return {"anchor":aim+Vector3(-direction*1.56,.64,distance),"focus":aim,"lens":44.0}
  if phase=="lunge":
   var aim=(attacker+defender)*.5+Vector3.UP*(1.18 if mounted else .90)
   var radius=maxf(6.10 if mounted else 4.65,attacker.distance_to(defender)*1.35)
