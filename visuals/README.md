@@ -58,6 +58,6 @@ From the source project, run `GODOT_BIN=/path/to/godot python3 scripts/test_loca
 
 In the exported starter, run `godot --headless --path . --script res://visuals/verify.gd` for a self-contained import and renderer smoke test.
 
-For native visual captures, run Godot with `--path . --script scripts/capture_visuals.gd`, adding `-- --visual-3d` for the 3D view. Captures are written to `build/visual-2d.png` and `build/visual-3d.png`. The harness explicitly renders a frame so macOS window occlusion does not stall capture.
+For native visual captures, run Godot with `--path . --script scripts/capture_visuals.gd`, adding `-- --visual-3d` for the 3D view. The default files are `build/visual-2d.jpg` and `build/visual-3d.jpg`, up to 1152 × 720. Add `--capture-small` after the argument separator for a 960 × 600 limit, or `--capture-png` for a lossless capture at the current viewport size. The harness explicitly renders a frame so macOS window occlusion does not stall capture.
 
 The in-game frame-time display is a rolling diagnostic, not a completed minimum-hardware benchmark. Compare the two maps on the same machine and viewport before selecting the production direction.

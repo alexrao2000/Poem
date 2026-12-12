@@ -2,6 +2,7 @@ extends SceneTree
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Catalog=preload("res://visuals/catalog.gd")
 const Player=preload("res://visuals/sprite_player.gd")
+const VisualCapture=preload("res://scripts/capture_visuals.gd")
 var captures=false
 func _initialize():call_deferred("run")
 
@@ -11,10 +12,11 @@ func idle(lab):
 		assert(Time.get_ticks_msec()<deadline,"Presentation must finish without an animation deadlock")
 		await process_frame
 
-func capture(lab,path: String):
+func capture(path: String):
 	if not captures:return
 	await process_frame;await process_frame;RenderingServer.force_draw(false)
-	root.get_texture().get_image().save_png(path)
+	assert(DirAccess.make_dir_recursive_absolute(path.get_base_dir())==OK)
+	assert(VisualCapture.save_frame(root.get_texture().get_image(),path)==OK)
 
 func run():
 	captures="--capture-visuals" in OS.get_cmdline_user_args()
@@ -69,7 +71,7 @@ func run():
 		else:assert(lab.renderer.screen_to_cell(lab.renderer.cell_to_world(Vector2i(6,3)))==Vector2i(6,3))
 		lab.threat_visible=true;lab.grid_visible=true;lab.refresh();assert(not lab.renderer.danger.is_empty())
 		lab.threat_visible=false;lab.grid_visible=false;lab.refresh()
-		await capture(lab,"res://build/visual-"+mode+".png")
+		await capture("res://build/visual-"+mode+".jpg")
 		var unit=lab.selected();var start=lab.game.pos(unit)
 		lab.click_cell(Vector2i(4,3));await process_frame
 		assert(lab.busy,"Movement locks input")
