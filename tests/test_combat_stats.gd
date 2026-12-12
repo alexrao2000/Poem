@@ -8,6 +8,7 @@ func _initialize():call_deferred("run")
 func run():
  verify_weapon_accuracy()
  verify_battle_rhythm()
+ verify_elemental_matchups()
  var g=Rules.new();g.chapter=5;g.start_battle()
  var knight=g.units[1];var mage=g.living("enemy").filter(func(u):return u.weapon=="magic")[0]
  mage.x=knight.x+1;mage.y=knight.y;knight.defense=50;knight.resistance=2
@@ -119,6 +120,45 @@ func verify_battle_rhythm():
  saved.trials.flags.battle_rhythm="true"
  assert(not restored.valid_save(saved))
  print("PASS: eight battle-rhythm turns affect both armies, save without rerolling, and default off for older saves")
+
+func verify_elemental_matchups():
+ var game=Rules.new()
+ game.start_battle()
+ var caster=game.living("player")[0].duplicate(true)
+ var foe=game.living("enemy")[0].duplicate(true)
+ for unit in [caster,foe]:
+  unit.weapon="magic";unit.job="Arcanist";unit.pow=20;unit.resistance=2;unit.speed=7
+  unit.x=8 if unit==caster else 9;unit.y=4
+ var rng=game.rng.state
+ game.trials.flags.weapon_break=true
+ for pair in [["ember","gale"],["gale","thunder"],["thunder","ember"]]:
+  caster.item=pair[0];foe.item=pair[1]
+  game.trials.flags.elemental_triangle=false
+  var baseline=game.forecast(caster,foe)
+  var reply=game.counter_forecast(caster,foe,baseline)
+  game.trials.flags.elemental_triangle=true
+  var attack=game.forecast(caster,foe)
+  var counter=game.counter_forecast(caster,foe,attack)
+  assert(attack.elemental_matchup and attack.triangle==1 and attack.damage==baseline.damage+1)
+  assert(counter.elemental_matchup and counter.triangle==-1 and counter.damage==reply.damage-1)
+  assert(attack.hit==mini(100,baseline.hit+15) and counter.hit==reply.hit-15)
+  assert(attack.counter and not attack.break_on_hit)
+ caster.item="ember";foe.item="ember"
+ assert(game.forecast(caster,foe).triangle==0)
+ foe.item="mothlight"
+ assert(game.forecast(caster,foe).triangle==0)
+ foe.item="gale";foe.silenced=true;game.trials.flags.status_staves=true
+ assert(game.forecast(caster,foe).triangle==0 and not game.forecast(caster,foe).counter)
+ caster=game.living("player")[0].duplicate(true);caster.weapon="sword";caster.item="iron_sword"
+ foe.weapon="axe";foe.item="iron_axe"
+ assert(game.forecast(caster,foe).triangle==1 and game.forecast(caster,foe).break_on_hit)
+ assert(game.rng.state==rng)
+ var saved=game.save_data("battle").duplicate(true)
+ var restored=Rules.new()
+ assert(restored.restore_save(saved)=="battle" and restored.trials.flags.elemental_triangle)
+ saved.trials.flags.erase("elemental_triangle")
+ assert(restored.restore_save(saved)=="battle" and not restored.trials.flags.elemental_triangle)
+ print("PASS: all three elemental edges apply to attacks and counters, neutral and silenced folios stay neutral, weapon break stays separate, and legacy saves default off")
 
 func verify_exchange_snapshot(app):
  var a=app.game.units[0];var b=app.game.living("enemy")[0]

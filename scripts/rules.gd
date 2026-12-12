@@ -20,6 +20,7 @@ const CAMP_EXPERIENCE_AWARD=75
 const MAX_CAMP_EXPERIENCE=300
 const DEFAULT_COMBAT_SEED=472019
 const BATTLE_RHYTHM=[0,5,10,5,0,-5,-10,-5]
+const ELEMENTAL_EDGE={"ember":"gale","gale":"thunder","thunder":"ember"}
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const ENEMY_STRATEGIES=["pursue","sentry","guard","retake"]
@@ -1219,6 +1220,12 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if magic_edge:advantage=0
 	var triangle_reversed=advantage!=0 and item.get("reverses_triangle",false)!=item_for(b).get("reverses_triangle",false)
 	if triangle_reversed:advantage=-advantage
+	var elemental_matchup=false
+	if trials.flags.elemental_triangle and ELEMENTAL_EDGE.has(item.id) and b.weapon=="magic":
+		var opposing_folio=item_for(b)
+		if opposing_folio.id!=item.id and ELEMENTAL_EDGE.has(opposing_folio.id) and weapon_ready(a,item) and weapon_ready(b,opposing_folio):
+			elemental_matchup=true
+			advantage=1 if ELEMENTAL_EDGE[item.id]==opposing_folio.id else -1
 	var terrain_stats=defensive_terrain(b,pos(b));var cover=terrain_stats.cover
 	var defense = combat_defense(b,magical)
 	var elevation=elevation_advantage(a,b)
@@ -1267,7 +1274,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var rhythm_hit=battle_rhythm(a)-battle_rhythm(b)
 	skill_hit+=rhythm_hit
-	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
+	var breaks=trials.flags.weapon_break and not elemental_matchup and advantage>0 and (not guard_ready or opening>1)
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":breaks,"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
+	if elemental_matchup:form.elemental_matchup=true
 	if cast_cost>0:form.cast_cost=cast_cost
 	if item.has("backfire"):
 		form.backfire=int(item.backfire)

@@ -506,6 +506,8 @@ With Sera at 12 of 24 HP in Cinderford, the sanctuary restores 4 HP under this r
 
 From Chapter 6 the arsenal offers the Hookguard sword, Forkhead lance, and Bearded axe. Each reverses advantage, disadvantage, and weapon break against the other melee weapon families. If both sides use a reversal weapon, the usual triangle applies. Try them early in **Debug → Stage a combat encounter**, or assign them to a recruit or enemy in the campaign editor.
 
+With **Elemental spell matchups** enabled, Ember has the edge over Gale, Gale over Thunder, and Thunder over Ember. If both fighters can cast from their equipped folios, the favored spell gains 15 Hit and 1 damage. The opposing spell loses the same amount. The forecast marks the elemental advantage on each side. Spell matchups only modify hit and damage.
+
 Enable **Pair up** and **Partner guard** to give a paired lead the **Brace together** command. The supporting recruit physically steps in during 3D combat. The next hit deals zero damage, including a critical. A miss preserves the guard. The brace expires at the start of the next player phase. The guard also appears in forecasts and quick map battles.
 
 Enable **Enemy guard formations** before deployment to let appointed Knights start on their leader’s tile. The leader gains two defense and starts with a full guard. The first landed hit uses the guard, and every subsequent exchange that leaves it unused earns one of the three marks needed to refill it. Defeat the leader and the escort takes an open square to fight alone. Try **A shield beside the sluice** in Debug at Pale Weir. Sera can spend the guard from two tiles away before Lyra attacks the mage. Phase Recall restores their opening positions and the ready shield.

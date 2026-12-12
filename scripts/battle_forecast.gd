@@ -171,7 +171,8 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   var weapon=label(card,rules.Encircle.NAME if result.has("encircle") else art.get("name",rules.item_for(unit).name),16)
   var icon=TextureRect.new();icon.name="WeaponIcon";icon.texture=Icons.get_item_icon(rules.item_for(unit).id,unit.weapon);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(icon)
   var matchup=MatchupMarker.new();matchup.advantage=result.triangle;matchup.visible=available and result.triangle!=0
-  matchup.tooltip_text="Weapon advantage" if result.triangle>0 else "Weapon disadvantage"
+  var matchup_kind="Elemental" if result.get("elemental_matchup",false) else "Weapon"
+  matchup.tooltip_text=matchup_kind+(" advantage" if result.triangle>0 else " disadvantage")
   if result.get("triangle_reversed",false):matchup.tooltip_text+=" · Reversed weapon triangle"
   card.add_child(matchup)
   var portrait=TextureRect.new();portrait.texture=faces[index];portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(portrait);move_child(portrait,0)
