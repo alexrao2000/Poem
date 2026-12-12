@@ -79,7 +79,7 @@ func verify_consequence_search():
  var controls=editor.book.get_current_tab_control() as ScrollContainer
  var footer=dialog.get_ok_button()
  await process_frame;await process_frame
- assert(details.get_global_rect().end.y<footer.get_global_rect().position.y)
+ assert(details.get_visible_line_count()>=2 and details.get_global_rect().end.y<footer.get_global_rect().position.y)
  search.text_submitted.emit("Infirmary Ledger Opening")
  for frame in 5:await process_frame
  assert(not editor.has_node("EditorOutcomeSearchDialog") and editor.selected==index)

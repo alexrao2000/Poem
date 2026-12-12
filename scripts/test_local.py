@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run Godot suites with a deadline; script assertions can leave SceneTree alive."""
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import subprocess
@@ -45,8 +46,12 @@ for name in SUITES:
     timeout = {"campaign_editor": 150, "campaign_settings": 300, "model_preferences": 180,
                "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 420,
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
+    scratch_context = (tempfile.TemporaryDirectory(prefix="poem-editor-test-")
+                       if name == "campaign_editor" else nullcontext())
     try:
-        result = run_engine(command, cwd=ROOT, timeout=timeout)
+        with scratch_context as scratch:
+            environment = {**os.environ, "POEM_EDITOR_TEST_WORKSPACE": scratch} if scratch else None
+            result = run_engine(command, cwd=ROOT, timeout=timeout, env=environment)
     except subprocess.TimeoutExpired as error:
         output = error.stdout or b""
         if isinstance(output, bytes):

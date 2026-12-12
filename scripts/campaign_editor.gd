@@ -4907,12 +4907,25 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  var search=line_edit("",options.hint,100,Callable())
  search.name=options.field;search.clear_button_enabled=true;panel.add_child(search)
  var results=ItemList.new();results.name=options.list
- results.custom_minimum_size.y=162 if options.has("details") else 230
+ results.custom_minimum_size.y=152
  results.size_flags_vertical=SIZE_EXPAND_FILL
  results.auto_height=false;panel.add_child(results)
  var details: Label
  if options.has("details"):
   details=heading(panel,"",15);details.name=options.details
+  details.max_lines_visible=3
+  details.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+  details.custom_minimum_size.y=details.get_line_height()*3+details.get_theme_constant("line_spacing")*2
+ var dialog_ref=weakref(dialog)
+ var panel_ref=weakref(panel)
+ var fit_content=func():
+  var window=dialog_ref.get_ref()
+  var content=panel_ref.get_ref()
+  if window==null or content==null or not window.visible:return
+  # The embedded dialog may finish sizing the footer after it first lays out its content.
+  var footer_y=window.get_ok_button().get_global_rect().position.y
+  var gap=content.get_theme_constant("separation")
+  content.size.y=footer_y-content.get_global_rect().position.y-gap
  var show_details=func(index: int):
   if details==null:return
   details.text=results.get_item_tooltip(index) if index>=0 else ""
@@ -4929,6 +4942,7 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
   no_results.visible=empty;dialog.get_ok_button().disabled=empty
   if not empty:results.select(0)
   show_details.call(-1 if empty else 0)
+  fit_content.call_deferred()
  var reveal=func():
   var picks=results.get_selected_items()
   if picks.is_empty() or not dialog.visible:return
@@ -4941,6 +4955,7 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  search.text_submitted.connect(func(_query):reveal.call())
  update.call("")
  popup_editor_dialog(dialog,Vector2i(522,400 if options.has("details") else 360))
+ dialog.size_changed.connect(func():fit_content.call_deferred())
  var viewport=get_viewport()
  var recenter=func():
   if dialog.visible:dialog.position=Vector2i((viewport.get_visible_rect().size-Vector2(dialog.size))*.5)

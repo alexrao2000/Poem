@@ -7,9 +7,9 @@ import sys
 import time
 
 
-def run_engine(command, *, cwd, timeout=90):
+def run_engine(command, *, cwd, timeout=90, env=None):
     deadline = time.monotonic() + timeout
-    with subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE,
+    with subprocess.Popen(command, cwd=cwd, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, encoding="utf-8",
                           errors="replace") as process:
         try:
