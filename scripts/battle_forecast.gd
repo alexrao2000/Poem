@@ -158,6 +158,25 @@ class Card extends Control:
   draw_colored_polygon(band,Color(1,.9,.7,.13),uv,ORNAMENT)
   draw_line(Vector2(14,size.y-56),Vector2(size.x-14,size.y-56),Color("baa779"),1)
 
+static func counter_limit(rules,defender: Dictionary,attacker: Dictionary) -> Dictionary:
+ if rules.Press.part(defender):return {"label":"Armor section","detail":"Armor sections cannot counter."}
+ if defender.get("press_role","")==rules.Press.CORE and rules.Press.remaining(rules.units)==0:
+  return {"label":"Armor broken","detail":"Breaking the last armor section stops the counter."}
+ if defender.weapon=="staff":return {"label":"Staff only","detail":"The foe’s staff cannot counter a weapon."}
+ if rules.Conditions.has(rules,defender,"asleep"):return {"label":"Asleep","detail":"The sleeping foe cannot counter."}
+ if rules.Conditions.muted(rules,defender):return {"label":"Silenced","detail":"Silence prevents the foe from casting a counter."}
+ if rules.Conditions.disarmed(rules,defender):return {"label":"Disarmed","detail":"The disarmed foe cannot counter."}
+ var item=rules.item_for(defender)
+ var cost=rules.casting_cost(item)
+ if cost>0 and defender.hp<=cost:
+  return {"label":"Too weak to cast","detail":"The foe needs %d HP to cast a counter."%(cost+1)}
+ if not rules.Wear.usable(rules,defender):return {"label":"No uses left","detail":"The foe’s equipped weapon has no uses left."}
+ var distance=rules.distance(attacker,defender)
+ if distance<int(item.min_range):return {"label":"Too close","detail":"The foe’s weapon needs at least %d tiles of distance."%int(item.min_range)}
+ if distance>int(item.max_range) and distance!=rules.long_sight_range(defender):
+  return {"label":"Out of reach","detail":"The foe’s weapon cannot reach %d tiles."%distance}
+ return {"label":"No counter","detail":"The foe cannot counter."}
+
 func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,use_art=false,use_encircle=false):
  name="BattleForecast";mouse_filter=Control.MOUSE_FILTER_IGNORE
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -282,6 +301,10 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    if note_text==rules.class_name_for(unit):
     note_text="Rhythm · %+d HIT"%result.rhythm_hit
     note_color=Color("375f4b") if result.rhythm_hit>0 else Color("8d4942")
+  if not available:
+   var limitation=counter_limit(rules,unit,opponent)
+   if note_text=="No counter":note_text=limitation.label
+   card.tooltip_text=limitation.detail if card.tooltip_text.is_empty() else limitation.detail+"\n"+card.tooltip_text
   var note=label(card,note_text,14,note_color)
   var stats=[]
   var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]

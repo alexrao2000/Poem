@@ -12,6 +12,7 @@ func watch_cinematic(app):
 
 func _initialize():call_deferred("run")
 func run():
+ await verify_counter_limits()
  await verify_strike_order()
  await verify_fall_warning()
  await verify_experiment_fall_results()
@@ -116,6 +117,34 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: all 36 triangle pairings, 24 paired forecasts at three viewport sizes, real damage/hit/counter values, large cutout bounds/open center, live target cue/occlusion, follow-up badges, isolated matchup arrows, health bounds, retargeting and screen cleanup")
  quit()
+
+func verify_counter_limits():
+ var game=Rules.new();game.start_battle()
+ game.trials.flags.merge({"status_staves":true,"disarming_blows":true,"spell_exertion":true,"durability":true},true)
+ var lead=game.living("player")[0]
+ lead.merge({"x":4,"y":4,"weapon":"magic","item":"ember"},true)
+ var foe=game.living("enemy")[0]
+ var fixtures=[
+  ["Too close",{"weapon":"bow","item":"iron_bow"},"at least 2 tiles"],
+  ["Out of reach",{"weapon":"sword","item":"iron_sword","x":6},"cannot reach 2 tiles"],
+  ["Staff only",{"weapon":"staff","item":"field_staff"},"staff cannot counter"],
+  ["Asleep",{"weapon":"sword","item":"iron_sword","asleep":true},"sleeping foe"],
+  ["Silenced",{"weapon":"magic","item":"gale","silenced":true},"Silence prevents"],
+  ["Disarmed",{"weapon":"lance","item":"javelin","disarmed":true},"disarmed foe"],
+  ["Too weak to cast",{"weapon":"magic","item":"thunder","hp":3},"needs 4 HP"],
+  ["No uses left",{"weapon":"lance","item":"javelin","weapon_uses":{"javelin":0}},"no uses left"],
+ ]
+ var host=Control.new();host.size=Vector2(720,640);root.add_child(host)
+ for fixture in fixtures:
+  var defender=foe.duplicate(true)
+  defender.merge({"x":5,"y":4},true);defender.merge(fixture[1],true)
+  assert(game.can_attack(lead,defender) and not game.can_attack(defender,lead))
+  var forecast=Forecast.new();forecast.configure(host,game,lead,defender,[null,null]);await process_frame
+  var response=forecast.records[1]
+  assert(response.note.text==fixture[0] and fixture[2] in response.card.tooltip_text)
+  assert(response.stats.all(func(entry):return entry.value.text=="—"))
+  forecast.queue_free();await process_frame
+ host.queue_free()
 
 func verify_strike_order():
  var game=Rules.new();var host=Control.new();root.add_child(host)

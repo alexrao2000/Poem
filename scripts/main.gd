@@ -2774,7 +2774,7 @@ func update_side(presentation_sight=null):
 				if camera.is_position_behind(figure.global_position):return Vector2(-1000,-1000)
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
-			var counter_note="Foe cannot counter at this range."
+			var counter_note="" if f.counter else BattleForecast.counter_limit(game,target,selected).detail
 			var response_cost=int(counter.get("cast_cost",0))
 			if f.get("first_draw",false):
 				counter_note="First draw · Foe counters before your attack."
@@ -2787,8 +2787,6 @@ func update_side(presentation_sight=null):
 					else:counter_note="Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses."
 				elif response_cost>0:counter_note="Foe needs %d HP to counter."%[response_cost+1]
 				elif counter.effective:counter_note="Foe has an effective counter!"
-			elif response_cost>0 and target.hp<=response_cost:
-				counter_note="Foe is too weak to cast a counter."
 			if f.counter and counter.has("drain") and counter.damage>0:
 				counter_note+=" Mothlight can heal the foe."
 			label_in(side,counter_note,14,GOLD)

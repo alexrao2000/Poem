@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Read why a foe cannot counter.** The forecast identifies range, staff-only equipment, blocking statuses, depleted weapons, and casting HP. At Windscar I cast Silence with Ivo’s Beacon staff, forecast Lyra’s attack, and played her strike through to the map. The four forecast, staff, guard, and spell-cost suites passed. [See the forecast after Silence](build/review/counter-forecast-reasons/silence-on-the-ridge.jpg).
+
 - **See the Black Pennant’s pleated cloak.** The fitted enemy Arcanists use a curved hem and a finer, shared cloth mesh. The folds begin below the original shoulder seam. I checked the Black Pennant’s Gale counter and return to the Windscar map. Four suites passed, including combat framing and 2,052 Arcanist fall poses. [See the cloak during the counter](build/review/arcanist-pleated-cloak/the-pennants-cloak.jpg).
 
 - **Preview a retreat from the battle menu.** With section restarts or reset pressure enabled, open the rally roster before leaving the field. Compare enemy positions, stats, and tonics when retry pressure is active. From a prepared Glass Harbor position at 720 pixels wide, the preview showed Kingsroad at pressure one, with Oren still lost. Returning kept the battle and save at Glass Harbor. [See the rally and enemy preparations](build/review/preview-field-retreat/what-awaits-at-kingsroad.jpg).
