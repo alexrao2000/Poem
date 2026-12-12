@@ -632,16 +632,21 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  command.mouse_exited.emit();command.mouse_entered.emit()
  var original=app.unit_nodes[guide.id]
  assert(app.busy and guide.acted and guide.lantern_raised and original.hand_lift<0)
+ assert(original.hand_light.light_energy==0.0 and original.hand_glass.emission_energy_multiplier==0.0)
+ assert(original.hand_shutters.all(func(shutter):return is_zero_approx(shutter.rotation.y)))
  assert(not app.unit_nodes[foe.id].visible and not app.ui.has_node("ScoutingReport"))
  assert(not app.markers.has_node("HandLanternPreview"))
  var raised=false
  var washed=false
+ var opened=false
  while app.busy:
   if is_instance_valid(original) and original.hand_lift>.12:raised=true
+  if raised and is_instance_valid(original) and original.hand_light.light_energy>.75:
+   opened=opened or (is_equal_approx(original.hand_shutters[0].rotation.y,-.99) and is_equal_approx(original.hand_shutters[1].rotation.y,.99))
   var fog=app.markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
   if fog!=null:
    washed=true
-   assert(raised and fog.material_override.shader==game.Fog.FOLIO_WASH)
+   assert(opened and fog.material_override.shader==game.Fog.FOLIO_WASH)
    assert(not app.unit_nodes[foe.id].visible and not app.ui.has_node("ScoutingReport"))
   await process_frame
  assert(raised and washed and app.unit_nodes[foe.id].visible and game.rng.state==rng)
@@ -651,6 +656,8 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  var lamp=bearer.get_node(lamp_path)
  assert(lamp.is_visible_in_tree())
  assert(lamp.get_node("LampGlass").material_override.emission_enabled)
+ assert(lamp.get_node("LampGlass").material_override!=bearer.Lantern.glass(true))
+ assert(lamp.get_node("FlameHalo").material_override.albedo_color.a>.5)
  assert(is_equal_approx(lamp.get_node("SignalGlow").omni_range,1.65))
  bearer.sprite.position.y+=.3
  bearer.update_hand_lamp()

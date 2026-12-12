@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Watch Ivo raise a hand lantern.** On the Folio’s first page, the shutters open during the lift and their light reaches across the binding before the fog clears. [Watch the lantern uncover the landing](build/review/hand-lantern-shutters/light-at-the-binding.mp4) or [import the position](build/review/binding-light/light-across-the-binding.txt).
+
 - **Browse a full company at the war council.** **All** includes past and future recruits, **Ready** lists those available to deploy, and **Deployed** shows the current group. Open the deployed view in chapter 25 and remove Arden to see the remaining five. [See the deployed company](build/review/council-roster-filters/deployed-at-the-archive.jpg).
 
 - **Pin an enemy with the Watchtower bow.** With **HP-cost combat arts** enabled, Sera can spend 4 HP on **Pinning Shot**. A damaging hit holds a surviving grounded foe through the enemy phase. The foe can fight from their square. [See the result at Cinderford](build/review/pinning-shot/cinderford-pin.jpg) or [import the three-tile shot](build/review/pinning-shot/pinning-shot.txt).

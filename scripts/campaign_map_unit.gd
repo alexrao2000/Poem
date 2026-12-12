@@ -6,6 +6,7 @@ extends "res://visuals/unit_3d.gd"
 const TACTICAL_PIXEL_SIZE=1.0/48.0
 const Paper=preload("res://scripts/paper_runner.gd")
 const Lantern=preload("res://scripts/night_signal.gd")
+const Drift=preload("res://scripts/ambient_drift.gd")
 const CONTACT_SIZE=Vector2(.58,.40)
 const HEALTH_COLORS=[Color("e87c63"),Color("f2c45e"),Color("acd86b")]
 const RESCUE_BADGES=[
@@ -31,7 +32,13 @@ var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
 var hand_lamp: Node3D
+var hand_lantern: Node3D
+var hand_light: OmniLight3D
+var hand_shutters: Array[Node]
+var hand_glass: StandardMaterial3D
+var hand_halo: StandardMaterial3D
 var hand_lift=0.0
+var hand_flame=1.0
 var reaction_motion: Tween
 var reaction_origin=Vector3.ZERO
 var departing=false
@@ -115,20 +122,33 @@ func show_hand_lamp(scenery: RefCounted) -> void:
  hand_lamp.scale=Vector3.ONE*.82
  add_child(hand_lamp)
  Lantern.lantern(scenery,hand_lamp,Vector3.ZERO,true)
- var glow=hand_lamp.get_node("SignalLantern/SignalGlow") as OmniLight3D
- glow.light_energy=.92
- glow.omni_range=1.65
+ hand_lantern=hand_lamp.get_node("SignalLantern")
+ hand_light=hand_lantern.get_node("SignalGlow")
+ hand_light.omni_range=1.65
+ hand_shutters=hand_lantern.find_children("SignalShutter*","Node3D",false,false)
+ var glass_mesh=hand_lantern.get_node("LampGlass") as MeshInstance3D
+ hand_glass=glass_mesh.material_override.duplicate()
+ glass_mesh.material_override=hand_glass
+ var appearance=Drift.appearance_for("embers")
+ var halo=MeshInstance3D.new()
+ halo.name="FlameHalo"
+ halo.mesh=appearance.mesh
+ halo.position=Vector3(0,0,.23)
+ halo.scale=Vector3.ONE*.71
+ halo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ hand_halo=appearance.material.duplicate()
+ halo.material_override=hand_halo
+ hand_lantern.add_child(halo)
  update_hand_lamp()
 
 func lift_hand_lamp(scenery: RefCounted) -> Tween:
  if hand_lamp==null:show_hand_lamp(scenery)
- var glow=hand_lamp.get_node("SignalLantern/SignalGlow") as OmniLight3D
- hand_lift=-.24;glow.light_energy=.12;update_hand_lamp()
+ hand_lift=-.24;hand_flame=0.0;update_hand_lamp()
  var lift=create_tween()
- lift.tween_property(self,"hand_lift",.26,.21).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
- lift.parallel().tween_property(glow,"light_energy",1.22,.21)
- lift.tween_property(self,"hand_lift",0.0,.15).set_trans(Tween.TRANS_SINE)
- lift.parallel().tween_property(glow,"light_energy",.92,.15)
+ lift.tween_property(self,"hand_lift",.26,.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ lift.parallel().tween_property(self,"hand_flame",1.25,.17).set_delay(.08).set_trans(Tween.TRANS_SINE)
+ lift.tween_property(self,"hand_lift",0.0,.16).set_trans(Tween.TRANS_SINE)
+ lift.parallel().tween_property(self,"hand_flame",1.0,.16)
  return lift
 
 func update_hand_lamp() -> void:
@@ -138,7 +158,18 @@ func update_hand_lamp() -> void:
   right=camera.global_basis.x
   right.y=0.0
   right=right.normalized()
- hand_lamp.position=right*(.43+hand_lift*.22)+right.cross(Vector3.UP)*.09+Vector3.UP*(sprite.position.y+.50+hand_lift)
+ var front=right.cross(Vector3.UP)
+ hand_lamp.position=right*(.43+hand_lift*.22)+front*.09+Vector3.UP*(sprite.position.y+.50+hand_lift)
+ hand_lamp.rotation.y=atan2(front.x,front.z)
+ hand_lantern.rotation.z=hand_lift*.95
+ var opening=.99*minf(1.0,hand_flame)
+ hand_shutters[0].rotation.y=-opening
+ hand_shutters[1].rotation.y=opening
+ var flicker=.96+.045*sin(clock*9.0)+.025*sin(clock*17.0)
+ var strength=hand_flame*flicker
+ hand_glass.emission_energy_multiplier=strength*1.6
+ hand_light.light_energy=.92*strength
+ hand_halo.albedo_color=Color(1.0,.64,.30,strength*.68)
  hand_lamp.visible=not downed and not departing and not transferring
 
 func show_rescue_countdown(turns: int):
