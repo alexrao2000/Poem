@@ -1616,7 +1616,7 @@ func check_compositor_proof(folio: Dictionary):
   if legacy_arms:assert(current.surrenders[foe.id].kit.id=="gale")
   assert(current.import_code(current.export_code("battle"))=="battle" and current.at(ORIGIN)==null)
   var ending=Rules.Outcomes.lines(folio.story,COVER,"closing",current.story_seen)
-  assert(ending.any(func(line):return line.speaker=="compositor" and line.painting=="folio_inn")==not legacy_arms)
+  assert(ending.any(func(line):return line.speaker=="compositor" and line.painting=="folio_printers_window")==not legacy_arms)
   assert(current.rewind.use(current) and current.at(ORIGIN).id==foe.id and token not in current.story_seen)
  print("PASS: the printer’s proof follows safe conduct, and an older Gale impound still restores and recalls")
 

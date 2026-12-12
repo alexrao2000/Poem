@@ -57,6 +57,22 @@ func check_line_painting(app):
   assert(backdrop.blend==1.0 and backdrop.previous_artwork==null)
   app.finish_dialogue();await process_frame
   assert(app.world.visible and app.game.save_data("battle")==saved)
+ var proof=load("res://assets/art/folio-printers-window.webp")
+ assert(proof is Texture2D and proof.get_size()==Vector2(1672,941))
+ var events=[Rules.Surrender.named_pass_token(2,"compositor_proof")]
+ var lines=Rules.Outcomes.lines(compiled.story,2,"closing",events)
+ app.show_dialogue(lines,app.show_battle,"closing")
+ var backdrop=app.ui.get_node("DialogueBackdrop")
+ var first=lines.find_custom(func(line):return line.get("painting")=="folio_printers_window")
+ assert(first>0 and lines[first-1].painting=="folio_inn" and lines[first+1].speaker=="compositor")
+ app.dialogue_index=first-1;app.refresh_dialogue()
+ assert(backdrop.artwork==inn)
+ app.dialogue_index=first;app.refresh_dialogue()
+ assert(backdrop.artwork==proof and backdrop.previous_artwork==inn)
+ await create_timer(.29).timeout
+ assert(backdrop.blend==1.0 and backdrop.previous_artwork==null)
+ app.finish_dialogue();await process_frame
+ assert(app.world.visible and app.game.save_data("battle")==saved)
  var alternative={"speaker":"oren","text":"Leave the door open.","painting":"folio_inn","when_absent":[{"speaker":"lyra","text":"Pull up another chair."}]}
  assert(Draft.dialogue_valid([alternative]))
  var resolved=app.StorySurvivors.resolve([alternative],["oren"])

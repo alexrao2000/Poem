@@ -1595,6 +1595,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("656374fd72e09a18f6c3d0314094213ae322492b5e0354c3176d1661be7ed6eb")
 		binders_folio_template.content.prior_charter_signatures.push_front("a59b9d76c6bd46c4665579959f7eea00e9225cbe80edd44440613823a2fe9b35")
 		binders_folio_template.content.prior_charter_signatures.push_front("5cd58d554490d53c1c423645e1d06d5cd86860a84c3297377698c6c4a80a39e1")
+		binders_folio_template.content.prior_charter_signatures.push_front("1917feb1ef908810007263fa1e6717c191d6911e7faf4c9b0c48f44f07ebbcd1")
 		var cover=folio.index_for("chapter_03")
 		var compositor=binders_folio_template.content.chapters[cover].enemies.find_custom(func(foe):return foe.get("safe_conduct_event")=="compositor_proof")
 		binders_folio_template.content.previous_enemy_items={cover:{"enemy_%d"%compositor:["gale"]}}

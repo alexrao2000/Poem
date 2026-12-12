@@ -512,9 +512,9 @@
       "event": "@safe_conduct_compositor_proof",
       "seen": true,
       "lines": [
-        {"speaker": "narrator", "painting": "folio_inn", "text": "The Compositor takes a folded proof from her apron. The names are printed backwards. She hangs it in the inn window with the ink facing in."},
-        {"speaker": "compositor", "painting": "folio_inn", "text": "He had me lift the names out a line at a time. I pulled a second print off the first one, while the ink was wet. That’s why you can read it from the road."},
-        {"speaker": "lyra", "painting": "folio_inn", "text": "Leave it there. All the lamps in this room won’t matter if nobody knows we’re waiting for them."}
+        {"speaker": "narrator", "painting": "folio_printers_window", "text": "The Compositor takes a folded proof from her apron. The names are printed backwards. She hangs it in the inn window with the ink facing in."},
+        {"speaker": "compositor", "painting": "folio_printers_window", "text": "He had me lift the names out a line at a time. I pulled a second print off the first one, while the ink was wet. That’s why you can read it from the road."},
+        {"speaker": "lyra", "painting": "folio_printers_window", "text": "Leave it there. All the lamps in this room won’t matter if nobody knows we’re waiting for them."}
       ]
     },
     {

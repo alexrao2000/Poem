@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Hang the proof in the inn window.** The safe-conduct ending cuts from the hearth to a new painted view of the paper and riverside lane. [See the scene](build/review/proof-window/the-printers-window.png), [see the compact layout](build/review/proof-window/the-printers-window-compact.png), or import [The window at the inn](build/review/proof-window/the-window-at-the-inn.txt) and finish the Binder with Sera. [Painting prompt](build/review/proof-window/painting-prompt.txt). The earlier transfer still opens at the same battle position.
+
 - **Rehearse the Compositor’s terms in Debug.** In the Folio, choose **Options → Debug mode → Open debug tools → Choose an experiment setup → A sheet for the window**. Move Oren one tile north and offer terms. Recall the phase to compare safe conduct with impounding the folio, then finish the Binder with Sera to see the resulting ending. The sandbox uses the ordinary movement, combat and save rules. [See the impounded folio on the victory screen](build/review/proof-debug/impounded-victory.png).
 
 - **Print the folded walls.** The fold beside the Compositor has a pale paper edge, dim printed rules and a fine fiber texture that stays attached to the scenery through camera cuts. [Compare matched frames](build/review/printed-fold/old-and-new.jpg) or [watch the exchange](build/review/printed-fold/printed-fold.mp4). The same walls keep their tactical footprint, and the detail carries no battle state.

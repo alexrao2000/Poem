@@ -8,6 +8,7 @@ const LOCATION_INDEX={
 }
 const LINE_PAINTINGS={
  "folio_inn":{"name":"Riverside inn","asset":"res://assets/art/folio-riverside-inn.webp"},
+ "folio_printers_window":{"name":"Printer’s window","asset":"res://assets/art/folio-printers-window.webp"},
 }
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue_scenery.json"))
 static var textures={}
