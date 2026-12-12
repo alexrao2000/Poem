@@ -19,14 +19,19 @@ func list_drafts() -> Array:
    return data
  return []
 
-func save(key: String,document: Dictionary,setup: Dictionary,chapter: String) -> String:
+func save(key: String,document: Dictionary,setup: Dictionary,chapter: String,rehearsal: Dictionary={}) -> String:
  var records=list_drafts()
  if key.is_empty():key=str(Time.get_unix_time_from_system()).sha256_text()
  var index=records.find_custom(func(item):return item.key==key)
  if index>=0:records.remove_at(index)
  elif records.size()>=LIMIT:return ""
- records.push_front({"key":key,"document":document,"editor":{"setup":setup.duplicate(),"chapter":chapter}})
+ records.push_front({"key":key,"document":document,"editor":playtest_state(setup,chapter,rehearsal)})
  return key if write_records(records) else ""
+
+static func playtest_state(setup: Dictionary,chapter: String,rehearsal: Dictionary) -> Dictionary:
+ var state={"setup":setup.duplicate(),"chapter":chapter}
+ if not rehearsal.is_empty():state.rehearsal=rehearsal.duplicate(true)
+ return state
 
 static func editor_state(record: Dictionary) -> Dictionary:
  var state=record.get("editor",{})
@@ -41,14 +46,20 @@ static func editor_state(record: Dictionary) -> Dictionary:
    if (value is int or value is float) and is_finite(float(value)) and value>=0 and value<=limit and value==int(value):
     setup[key]=int(value)
  var chapter=state.get("chapter","")
- return {"setup":setup,"chapter":chapter if chapter is String else ""}
+ var rehearsal=state.get("rehearsal",{})
+ if not rehearsal is Dictionary or not rehearsal.get("chapter") is String \
+  or not rehearsal.get("events") is Array or not rehearsal.get("losses") is Array:
+  rehearsal={}
+ return {"setup":setup,"chapter":chapter if chapter is String else "","rehearsal":rehearsal}
 
-func remember_playtest(key: String,setup: Dictionary,chapter: String):
+func remember_playtest(key: String,setup: Dictionary,chapter: String,rehearsal: Dictionary={}):
  var records=list_drafts()
  var index=records.find_custom(func(item):return item.key==key)
  if index<0:return
- var state={"setup":setup.duplicate(),"chapter":chapter}
- if index==0 and state==editor_state(records[0]):return
+ var state=playtest_state(setup,chapter,rehearsal)
+ if index==0:
+  var current=editor_state(records[0])
+  if state==playtest_state(current.setup,current.chapter,current.rehearsal):return
  var entry=records.pop_at(index)
  entry.editor=state
  records.push_front(entry)

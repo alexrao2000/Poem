@@ -1729,7 +1729,10 @@ func verify_earlier_events_playtest(app):
  for frame in 4:await process_frame
  assert(app.campaign_editor.find_child("EditorStoryLinks",true,false).has_focus())
  chooser=await earlier_event_dialog(app)
- chooser.find_child("EditorEarlierEvent%d"%slots[0],true,false).button_pressed=true
+ for slot in slots:
+  var check=chooser.find_child("EditorEarlierEvent%d"%slot,true,false)
+  assert(check.button_pressed,"The editor restores all three completed events on return")
+  check.button_pressed=slot==slots[0]
  chooser.confirmed.emit();await process_frame;await finish_presentation(app)
  assert(app.screen=="camp" and app.campaign_preview.path!=combined_path)
  approaches=app.game.forward_approaches(app.game.info(),app.game.story_seen)
@@ -1770,7 +1773,8 @@ func verify_earlier_events_with_losses(app):
  var chooser=await earlier_event_dialog(app)
  var tabs=chooser.find_child("EditorRehearsalHistoryTabs",true,false)
  assert(tabs.get_tab_count()==2 and chooser.find_child("EditorHistoryFallen_lyra",true,false)==null)
- chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ for check in chooser.find_children("EditorEarlierEvent*","CheckButton",true,false):
+  check.button_pressed=check.name=="EditorEarlierEvent%d"%slot
  assert(tabs.get_tab_title(0)=="Earlier events (1)")
  assert(tabs.get_global_rect().end.y<=chooser.get_ok_button().get_global_rect().position.y)
  tabs.current_tab=1
@@ -1795,7 +1799,16 @@ func verify_earlier_events_with_losses(app):
  chooser=await earlier_event_dialog(app)
  tabs=chooser.find_child("EditorRehearsalHistoryTabs",true,false)
  assert(tabs.get_global_rect().end.y<=chooser.get_ok_button().get_global_rect().position.y)
- chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ assert(chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed)
+ assert(tabs.get_tab_title(1)=="Fallen allies (2)")
+ chooser.find_child("EditorHistoryFallen_rhea",true,false).button_pressed=false
+ chooser.canceled.emit();await process_frame
+ app.campaign_editor.get_node("EditorLinkedChapters").canceled.emit();await process_frame
+ chooser=await earlier_event_dialog(app)
+ for id in ["rhea","elian"]:
+  var check=chooser.find_child("EditorHistoryFallen_"+id,true,false)
+  assert(check.button_pressed,"Going back keeps the last launched test choices")
+  check.button_pressed=false
  chooser.confirmed.emit();await process_frame;await finish_presentation(app)
  assert(app.screen=="camp" and app.campaign_preview.path!=history_path and app.game.lost_ids().is_empty())
  controls(app,"Return to editor").pressed.emit()
@@ -1811,6 +1824,21 @@ func verify_earlier_events_with_losses(app):
  root.size=size_before;root.content_scale_size=scale_before
  assert(app.screen=="campaign_editor" and app.game==original and app.campaign_editor.draft.encode()==authored)
  assert(FileAccess.get_file_as_string(app.save_path)==disk)
+ editor=app.campaign_editor
+ var edition=editor.library.playtest_state(editor.playtest_setup,editor.chapter().key,editor.rehearsal_state)
+ var shared=editor.draft.encode(edition)
+ var incoming=Draft.new()
+ var decode_issue=incoming.decode(shared)
+ assert(decode_issue.is_empty(),decode_issue)
+ assert(canonical(incoming.data)==canonical(editor.draft.data))
+ var from_file=editor.library.editor_state({"editor":incoming.transferred_editor_state})
+ assert(from_file.rehearsal.losses.has("rhea") and from_file.rehearsal.losses.has("elian"))
+ assert(from_file.rehearsal.events.size()==1 and from_file.rehearsal.events[0][1]=="@ally_talk_ash_stair")
+ var local=editor.library.get_script().new()
+ local.path=app.campaign_playtest_directory.path_join("earlier-event-drafts.json")
+ var key=local.save("",editor.draft.data,editor.playtest_setup,editor.chapter().key,editor.rehearsal_state)
+ assert(not key.is_empty() and local.editor_state(local.list_drafts()[0]).rehearsal==from_file.rehearsal)
+ assert(local.remove(key))
  print("PASS: the same Sun Engine rehearsal carries an earlier event and both casualties, uses survivor dialogue, and restores the exact independent save")
 
 func verify_arena_previews(app):

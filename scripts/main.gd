@@ -199,6 +199,7 @@ var campaign_editor_return="title"
 var campaign_editor
 var campaign_preview={}
 var campaign_playtest_setup=CampaignDraftLibrary.DEFAULT_SETUP.duplicate()
+var campaign_rehearsal={}
 var campaign_playtest_directory="user://"
 var debug_duelists=preload("res://scripts/debug_duelist_models.gd").new()
 var revised_enemies=preload("res://scripts/revised_enemy_models.gd").new()
@@ -864,6 +865,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 			campaign_editor_key=drafts[0].key
 			var editor_state=CampaignDraftLibrary.editor_state(drafts[0])
 			campaign_playtest_setup=editor_state.setup
+			campaign_rehearsal=editor_state.rehearsal
 			campaign_editor_chapter=maxi(0,campaign_draft.index_for(editor_state.chapter))
 	screen="campaign_editor";reset_ui();title_backdrop()
 	var editor_theme=ui.theme.duplicate() as Theme
@@ -895,7 +897,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.selected_person=view_state.get("person",0)
 	campaign_editor.survey_chapter=view_state.get("survey","")
 	campaign_editor.sight_preview_enabled=view_state.get("sight",false)
-	campaign_editor.configure(campaign_draft,campaign_draft_library,campaign_editor_key,campaign_editor_chapter,campaign_playtest_setup,portraits,map_catalog)
+	campaign_editor.configure(campaign_draft,campaign_draft_library,campaign_editor_key,campaign_editor_chapter,campaign_playtest_setup,portraits,map_catalog,campaign_rehearsal)
 	if view_state.has("cursor"):campaign_editor.grid.cursor=view_state.cursor
 	campaign_editor.closed.connect(close_campaign_editor)
 	campaign_editor.score_preview_requested.connect(open_editor_score_preview)

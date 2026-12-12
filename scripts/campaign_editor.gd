@@ -41,6 +41,7 @@ var library: RefCounted
 var portrait_library: RefCounted
 var sprite_catalog: RefCounted
 var playtest_setup: Dictionary
+var rehearsal_state: Dictionary
 var browser_campaign_file_callback
 var draft_key=""
 var selected=0
@@ -88,8 +89,9 @@ var dirty: bool:
  get:return draft.dirty
  set(value):draft.dirty=value
 
-func configure(model,storage,key: String,index: int,setup: Dictionary,faces: RefCounted,sprites: RefCounted):
+func configure(model,storage,key: String,index: int,setup: Dictionary,faces: RefCounted,sprites: RefCounted,rehearsal: Dictionary):
  draft=model;library=storage;draft_key=key;playtest_setup=setup
+ rehearsal_state=rehearsal
  portrait_library=faces;sprite_catalog=sprites
  selected=clampi(index,0,draft.data.chapters.size()-1)
  size_flags_vertical=SIZE_EXPAND_FILL
@@ -1536,6 +1538,8 @@ func show_linked_playtest(links: AcceptDialog,link: Dictionary):
 func show_earlier_events_playtest(links: AcceptDialog,events: Array):
  links.hide()
  var chapter_index=selected
+ var chapter_key: String=chapter().key
+ var previous=rehearsal_state if rehearsal_state.get("chapter")==chapter_key else {}
  var dialog=ConfirmationDialog.new();dialog.name="EditorEarlierEventsPlaytest";dialog.title="Play with earlier events"
  dialog.dialog_hide_on_ok=false;dialog.ok_button_text="Start test";dialog.get_cancel_button().text="Back"
  add_child(dialog)
@@ -1556,10 +1560,19 @@ func show_earlier_events_playtest(links: AcceptDialog,events: Array):
   heading(losses_panel,"Choose who fell in the previous chapter.",16)
   loss_choices=fallen_checkboxes(losses_panel,candidates,"EditorHistoryFallen_")
   loss_choices.get_parent().follow_focus=true
+  var label_losses=func():
+   var count=checked_fallen(loss_choices).size()
+   tabs.set_tab_title(1,"Fallen allies (%d)"%count if count>0 else "Fallen allies")
   for toggle in loss_choices.get_children():
-   toggle.toggled.connect(func(_pressed):
-    var count=checked_fallen(loss_choices).size()
-    tabs.set_tab_title(1,"Fallen allies (%d)"%count if count>0 else "Fallen allies"))
+   toggle.button_pressed=toggle.get_meta("recruit") in previous.get("losses",[])
+   toggle.toggled.connect(func(_pressed):label_losses.call())
+  label_losses.call()
+  var marked=loss_choices.get_children().filter(func(toggle):return toggle.button_pressed)
+  if not marked.is_empty():
+   tabs.tab_changed.connect(func(_tab):
+    await get_tree().process_frame
+    if is_instance_valid(loss_choices) and loss_choices.is_visible_in_tree():
+     loss_choices.get_parent().ensure_control_visible(marked[0]),CONNECT_ONE_SHOT)
  var scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  scroll.follow_focus=true;scroll.custom_minimum_size.y=216
  events_panel.add_child(scroll)
@@ -1571,25 +1584,40 @@ func show_earlier_events_playtest(links: AcceptDialog,events: Array):
   heading(choices,"%02d · %s"%[source+1,draft.data.chapters[source].level.title],17)
   for link in events:
    if link.source!=source:continue
+   var identity=[draft.data.chapters[source].key,link.event]
    var event=CheckButton.new();event.name="EditorEarlierEvent%d"%link.slot
    event.text=link.name;event.clip_text=true;event.tooltip_text=link.name
-   choices.add_child(event);boxes.append({"check":event,"slot":link.slot})
+   event.button_pressed=identity in previous.get("events",[])
+   choices.add_child(event);boxes.append({"check":event,"slot":link.slot,"identity":identity})
  if is_instance_valid(tabs):
+  var label_events=func():
+   var count=boxes.filter(func(choice):return choice.check.button_pressed).size()
+   tabs.set_tab_title(0,"Earlier events (%d)"%count if count>0 else "Earlier events")
   for entry in boxes:
-   entry.check.toggled.connect(func(_pressed):
-    var count=boxes.filter(func(choice):return choice.check.button_pressed).size()
-    tabs.set_tab_title(0,"Earlier events (%d)"%count if count>0 else "Earlier events"))
+   entry.check.toggled.connect(func(_pressed):label_events.call())
+  label_events.call()
  var submit=func(resume: bool):
-  var selected_slots=boxes.filter(func(entry):return entry.check.button_pressed).map(func(entry):return entry.slot)
+  var checked=boxes.filter(func(entry):return entry.check.button_pressed)
+  var selected_slots=checked.map(func(entry):return entry.slot)
   var fallen=checked_fallen(loss_choices) if is_instance_valid(loss_choices) else []
+  rehearsal_state.clear()
+  rehearsal_state.merge({"chapter":chapter_key,"events":checked.map(func(entry):return entry.identity),"losses":fallen})
+  remember_playtest()
   dialog.hide();dialog.queue_free();links.queue_free()
   earlier_events_playtest_requested.emit.call_deferred(chapter_index,selected_slots,fallen,resume)
  dialog.confirmed.connect(func():submit.call(false))
  dialog.custom_action.connect(func(key):
   if key=="resume":submit.call(true))
- dialog.canceled.connect(func():dialog.queue_free();links.popup())
+ dialog.canceled.connect(func():
+  dialog.hide();dialog.queue_free()
+  links.popup())
  popup_editor_dialog(dialog,Vector2i(544,432))
- boxes[0].check.grab_focus()
+ var first_checked=boxes.find_custom(func(entry):return entry.check.button_pressed)
+ var focus: Control=boxes[maxi(0,first_checked)].check
+ await get_tree().process_frame
+ if is_instance_valid(focus):
+  scroll.ensure_control_visible(focus)
+  focus.grab_focus()
 
 func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,event: String=""):
  dialog.hide();dialog.queue_free()
@@ -3744,7 +3772,7 @@ func new_draft():
 func save_draft() -> bool:
  var issue=draft.structural_problem(draft.data)
  if not issue.is_empty():status.text=issue;return false
- var saved=library.save(draft_key,draft.data,playtest_setup,chapter().key)
+ var saved=library.save(draft_key,draft.data,playtest_setup,chapter().key,rehearsal_state)
  if saved.is_empty():status.text="Could not save the draft. Copy the JSON to keep it.";return false
  draft_key=saved;dirty=false;draft_selection_changed.emit(draft_key,selected);status.text="Draft saved."
  return true
@@ -3838,6 +3866,7 @@ func open_saved_draft(record: Dictionary,make_copy: bool,dialog: AcceptDialog,fe
 func restore_editor_state(record: Dictionary) -> int:
  var saved=library.editor_state(record)
  playtest_setup.clear();playtest_setup.merge(saved.setup)
+ rehearsal_state.clear();rehearsal_state.merge(saved.rehearsal)
  return maxi(0,draft.index_for(saved.chapter))
 
 func confirm_remove_draft(record: Dictionary,dialog: AcceptDialog,feedback: Label):
@@ -3876,7 +3905,7 @@ func show_transfer():
  var buttons=row(panel)
  action(buttons,"Copy JSON",func():DisplayServer.clipboard_set(source.text))
  var with_setup=CheckBox.new();with_setup.text="Include playtest setup in saved file";with_setup.name="EditorTransferSetup"
- with_setup.tooltip_text="Include the selected chapter, combat seed setting, and starting retry pressure."
+ with_setup.tooltip_text="Include the selected chapter, combat seed, starting retry pressure, and its last earlier-event choices."
  panel.add_child(with_setup)
  var files=row(panel)
  var feedback=heading(panel,"",15);feedback.name="EditorCampaignTransferStatus"
@@ -3978,7 +4007,8 @@ func save_campaign_file(parent: Window,feedback: Label,include_setup: bool):
  var title=draft.data.title.validate_filename().strip_edges()
  if title.is_empty():title="campaign"
  var filename=title.left(80)+".campaign.json"
- var editor_state={"setup":playtest_setup,"chapter":chapter().key} if include_setup else {}
+ var history=rehearsal_state if rehearsal_state.get("chapter")==chapter().key else {}
+ var editor_state=library.playtest_state(playtest_setup,chapter().key,history) if include_setup else {}
  var payload=draft.encode(editor_state)
  if OS.has_feature("web"):
   JavaScriptBridge.download_buffer(payload.to_utf8_buffer(),filename,"application/json")
@@ -4002,9 +4032,12 @@ func launch(index: int,resume: bool,allow_single=false):
  var issues=draft.playtest_readiness(index)
  var single_battle=not issues[0].is_empty()
  if single_battle and (not allow_single or not issues[1].is_empty()):return
- if not draft_key.is_empty() and not dirty:library.remember_playtest(draft_key,playtest_setup,chapter().key)
+ remember_playtest()
  draft_selection_changed.emit(draft_key,selected)
  playtest_requested.emit(index,resume,single_battle)
+
+func remember_playtest():
+ if not draft_key.is_empty() and not dirty:library.remember_playtest(draft_key,playtest_setup,chapter().key,rehearsal_state)
 
 func changed():
  dirty=true
