@@ -401,9 +401,15 @@ Run selected suites by passing their names:
 GODOT_BIN=/path/to/godot python3 scripts/test_local.py rules saves controls
 ```
 
-The [runner](scripts/test_local.py) writes logs to `build/logs/`, stops promptly on script errors, and gives each suite a 90-second deadline. Default suites cover rules, movement, persistence, campaign progression, controls, menus, audio, and presentation. The [campaign suite](tests/test_campaign.gd) checks 72 chapter victories across three seeds, both promotion branches, and a complete permadeath campaign with saved casualties.
+The [runner](scripts/test_local.py) writes logs to `build/logs/`, stops promptly on script errors, and uses a 90-second deadline by default. Suites that play many encounters get longer deadlines. Default suites cover rules, movement, persistence, campaign progression, controls, menus, audio, and presentation. The [campaign suite](tests/test_campaign.gd) checks 72 chapter victories across three seeds, both promotion branches, and a complete permadeath campaign with saved casualties.
 
 After exporting and packing the Web build, `node tests/test_web_loading.cjs` checks its actual startup script with DOM/engine doubles: progress, successful dismissal, retained canvas and safe failure notices. The full build command runs this automatically. It does not open a browser or verify rendered appearance.
+
+For a one-off headless check against a staged save, use the same deadline and script-error handling as the suite runner.
+
+```sh
+python3 scripts/test_process.py --timeout 30 -- godot --headless --path . --log-file "$PWD/build/rehearsal.log" --script build/rehearsal.gd
+```
 
 The Python score-render check is separate from the default runner. It requires NumPy and the cached instrument bank:
 

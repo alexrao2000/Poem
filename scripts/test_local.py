@@ -29,7 +29,7 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
-    elif name in {"campaign_settings", "staff_arts", "commander_challenge"}:
+    elif name in {"campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment"}:
         # Advance menus and map effects without waiting for display time.
         command.extend(["--fixed-fps", "60"])
     if name == "export":
@@ -39,10 +39,12 @@ for name in SUITES:
     # Campaign settings opens a fresh deployment for each switch with permadeath on and off.
     # The Charter suite plays full exchanges for ordinary and critical reactions per promotion.
     # Revival adds dense outfit samples and plays thirteen recovery flows plus both Charter recipients.
+    # The equipment suite exercises every compatible item in two seeded catalogs
+    # before playing twelve model encounters and checking three viewport sizes.
     # The exported-package suite also plays combat at normal speed.
     timeout = {"campaign_settings": 300, "model_preferences": 180,
                "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 420,
-               "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
+               "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     try:
         result = run_engine(command, cwd=ROOT, timeout=timeout)
     except subprocess.TimeoutExpired as error:
