@@ -4526,6 +4526,48 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the_other_handle",
+      "members": ["recruit_linnet", "oren"],
+      "chapters": ["witness", "steps", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "Tea on the Left",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "You moved the whole tray to your left side. What happened to your right hand?"},
+            {"speaker": "oren", "text": "The same thing that happens every winter. I can hold a cup once it’s up. Getting it off the table is what takes me a while."},
+            {"speaker": "recruit_linnet", "text": "You held the abbey door all afternoon."},
+            {"speaker": "oren", "text": "A door will wait while I get both hands on it. Tea has opinions about how long it’ll stay warm.", "expression": "reassuring"},
+            {"speaker": "recruit_linnet", "text": "The potter brought a cup with two handles for the ward. One’s too small to put a finger through. Will you come tell her what you’d change?"},
+            {"speaker": "oren", "text": "All right. Bring the pot. I’d rather try it full."}
+          ]
+        },
+        {
+          "title": "The Potter’s Chalk",
+          "lines": [
+            {"speaker": "oren", "text": "The potter moved the handles down. A boy from the ward lifted it before I could sit. He poured half of it on my boot and asked if I’d come again tomorrow."},
+            {"speaker": "recruit_linnet", "text": "Is he the one who brought the tally stick to the clay table? He marks everything he owes on it. Someone told him he had to pay for broken dishes.", "expression": "somber"},
+            {"speaker": "oren", "text": "I told him to fetch a cloth because that’s what I’d tell a recruit. He brought it so quickly I scarcely had time to take the boot off.", "expression": "somber"},
+            {"speaker": "recruit_linnet", "text": "We can go back together. Let him see what you do when it’s your hand that spills."},
+            {"speaker": "oren", "text": "He can have a turn with the chalk. The potter drew round my hand last time. I never asked her to draw round his."}
+          ]
+        },
+        {
+          "title": "The Other Handle",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "He made one handle low enough to fit his palm. The potter left the other at the height you asked for.", "expression": "delighted"},
+            {"speaker": "oren", "text": "He told me the little one was for passing it back. I had to set mine down halfway across the table before that."},
+            {"speaker": "recruit_linnet", "text": "The clinic could keep a shelf of them. Tell me where your workshop is going to be and I’ll send people over with what they can’t mend."},
+            {"speaker": "oren", "text": "At the old gate, if the lintel holds. There’ll be two chairs out front. One’s for the person waiting for their turn."},
+            {"speaker": "recruit_linnet", "text": "And the other?"},
+            {"speaker": "oren", "text": "For whoever brings tea. If they’re early, they can help me hold the pot.", "expression": "reassuring"}
+          ]
+        }
+      ]
     }
   ]
 }

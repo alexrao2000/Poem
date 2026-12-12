@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Read The Other Handle.** Linnet and Oren help an abbey patient and a potter make a cup each of them can lift. Their three friendship scenes unlock in chapters 22, 24, and 26. I verified the bond through field healing, an earlier campaign import, and the rank A result in the browser. Four support, campaign, and editor suites passed. [See the final conversation](build/review/linnet-oren-support/the-other-handle.jpg).
+
 - **Watch the smaller axe stroke.** The amber trail follows the end of the swing and fades ahead of the recoil. Ordinary and critical swings use different widths. I checked the Crown scout’s counter and return to the Cinderford map. Four equipment and motion suites passed. [See the trail on the counter](build/review/fitted-axe-trail/along-the-edge.jpg).
 
 - **Look along Cinderford’s bridge rails.** The tactical crossings and combat deck share cut oak posts, grained handrails, and iron pins. I checked Lyra’s strike, the scout’s reply, and the return to the map. The Cinderford, terrain, batching, and architecture suites passed. [See the rails behind the exchange](build/review/cinderford-timberwork/upper-bridge-timber.jpg).
