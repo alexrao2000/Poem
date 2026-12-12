@@ -118,19 +118,30 @@ static func settle(game):
  for site in game.info().get("site_scenes",[]):
   if site.has("escort"):game.story_seen.erase(ferry_passage(game.chapter,site.id))
 
-static func near(game,team: String,tile: Vector2i) -> bool:
+static func near(game,team: String,tile: Vector2i,visible=null) -> bool:
  for unit in game.living(team):
   if team=="enemy" and unit.weapon=="staff":continue
-  var delta=game.pos(unit)-tile
+  var position=game.pos(unit)
+  if visible!=null and not visible.has(position):continue
+  var delta=position-tile
   if absi(delta.x)+absi(delta.y)<=1:return true
  return false
 
-static func next_tile(game,site: Dictionary) -> Vector2i:
+static func step_preview(game,site: Dictionary) -> Array[Vector2i]:
+ var here=position(game,site)
+ var visible=game.Fog.sight(game) if game.Fog.active(game) else null
+ if visible!=null and not visible.has(here):return []
+ if near(game,"enemy",here,visible) and not near(game,"player",here):return []
+ var next=next_tile(game,site,visible)
+ if next==here:return []
+ return [here,next]
+
+static func next_tile(game,site: Dictionary,visible=null) -> Vector2i:
  var here=position(game,site);var goal=destination(game,site)
- if here==goal:return here
+ if here==goal or (visible!=null and not visible.has(goal)):return here
  var occupant=game.at(goal)
  if occupant!=null and occupant.team=="enemy" and occupant.hp>0:return here
- var costs=Tactics.new().distance_field(game,WALKER,[goal])
+ var costs=Tactics.new().distance_field(game,WALKER,[goal],visible)
  var least=INF;var next=here
  for step in STEPS:
   var candidate=here+step

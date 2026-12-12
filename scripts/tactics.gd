@@ -101,14 +101,14 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
     choices[patient.id].append({"ally":ally.id,"name":ally.name,"action":action,"tile":tile,"cost":steps[tile]})
  return choices
 
-func distance_field(game,unit: Dictionary,goals: Array) -> Dictionary:
- return _reverse_field(game,unit,goals,game.occupied_tiles())
+func distance_field(game,unit: Dictionary,goals: Array,visible=null) -> Dictionary:
+ return _reverse_field(game,unit,goals,game.occupied_tiles(),{},1,Vector2i(-10,-10),visible)
 
-func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goal_costs: Dictionary={},cost_scale: int=1,opening=Vector2i(-10,-10)) -> Dictionary:
+func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goal_costs: Dictionary={},cost_scale: int=1,opening=Vector2i(-10,-10),visible=null) -> Dictionary:
  # Reverse weighted flood: cost at q is the cost of moving from q to a goal.
  var costs={};var queue=[]
  for p in goals:
-  if game.travel_cost(unit,game.terrain(p))>0:
+  if (visible==null or visible.has(p)) and game.travel_cost(unit,game.terrain(p))>0:
    costs[p]=goal_costs.get(p,0);queue.append(p)
  var next=0
  var slipping=game.Skills.can_slip_through(game,unit)
@@ -117,6 +117,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
   var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p),p)*cost_scale
   for direction in DIRECTIONS:
    var q=p+direction
+   if visible!=null and not visible.has(q):continue
    if q!=opening and game.travel_cost(unit,game.terrain(q))==0:continue
    var occupant=occupants.get(q)
    if occupant!=null and occupant.team!=unit.team and not (slipping and game.Skills.passable_guard(unit,occupant)):continue

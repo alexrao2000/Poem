@@ -3202,7 +3202,9 @@ func update_side(presentation_sight=null):
 			var point=game.Civilians.position(game,site)
 			if game.Fog.known(game,point):
 				var find_civilian=button_in(side,"Escort "+site.escort.name,func():focus_next_map_point([point,game.Civilians.destination(game,site)]),busy)
-				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
+				find_civilian.name="Escort_"+site.id
+				find_civilian.tooltip_text="Find the civilian or shelter.\nThe arrow shows their next step along a visible route."
+				bind_map_command_preview(find_civilian,show_civilian_step_preview.bind(site))
 		for site in game.Civilians.detained(game):
 			var pen=game.Civilians.position(game,site)
 			if game.Fog.known(game,pen):
@@ -4701,6 +4703,17 @@ func bind_map_command_preview(button: Button,draw: Callable):
 	button.focus_entered.connect(refresh.bind("focus",true))
 	button.focus_exited.connect(refresh.bind("focus",false))
 	button.tree_exiting.connect(func():draw.call(false))
+
+func show_civilian_step_preview(visible: bool,site: Dictionary):
+	if not is_instance_valid(markers):return
+	var marker_name="CivilianStep_"+site.id
+	var previous=markers.get_node_or_null(marker_name)
+	if previous!=null:
+		markers.remove_child(previous);previous.queue_free()
+	if not visible:return
+	var step=game.Civilians.step_preview(game,site)
+	if step.is_empty():return
+	MapOverlay.route(markers,step,map_height,Color("97f1bb")).name=marker_name
 
 func show_action_light_preview(tiles: Array,marker_name: String,color=Color(.98,.71,.24,.44)):
 	if not is_instance_valid(markers):return

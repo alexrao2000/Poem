@@ -20,8 +20,12 @@ func run():
   var friend=game.living("player")[0];var foe=game.living("enemy")[1]
   var initial=game.save_data("battle").duplicate(true)
   friend.x=start.x;friend.y=start.y;foe.x=start.x+1 if index==16 else start.x;foe.y=start.y if index==16 else start.y-1
+  var before_preview=game.save_data("battle").duplicate(true)
+  var preview=game.Civilians.step_preview(game,site)
+  assert(preview.size()==2 and preview[0]==start)
+  assert(game.save_data("battle")==before_preview)
   game.begin_enemy_phase();var first=game.next_player_turn()[0]
-  assert(first.status=="moving" and first.from==start and first.to!=start)
+  assert(first.status=="moving" and first.from==start and first.to==preview[1])
   var checkpoint=game.save_data("battle").duplicate(true);var resumed=Rules.new(built.content)
   assert(resumed.restore_save(checkpoint)=="battle" and resumed.Civilians.position(resumed,site)==first.to)
   var bad=checkpoint.duplicate(true);bad.civilian_tiles[site.id]=[999,999];assert(not resumed.valid_save(bad))
@@ -37,6 +41,7 @@ func run():
    check_council_letter(built.story,resumed.story_seen,"Draw in the gate you use")
   assert(game.restore_save(initial)=="battle")
   foe=game.living("enemy")[1];foe.x=start.x;foe.y=start.y
+  assert(game.Civilians.step_preview(game,site).is_empty())
   game.begin_enemy_phase();assert(game.next_player_turn()[0].status==("held" if site.escort.has("holding") else "taken"))
   assert(game.Civilians.taken(index,site.id) in game.story_seen and game.site_scene_token(site) not in game.story_seen)
   var detention=Draft.Outcomes.lines(built.story,later,kind,game.story_seen)
@@ -104,6 +109,11 @@ func check_refuge(built: Dictionary,campaign: Dictionary):
  assert(game.import_code(game.export_code("battle"))=="battle" and game.Civilians.destination(game,scene)==refuge)
  assert(game.rewind.use(game) and game.Civilians.destination(game,scene)==bindery and not game.at(guide).acted)
  assert(game.Civilians.guide(game,game.at(guide),scene))
+ assert(game.Fog.active(game) and game.Fog.known(game,refuge))
+ assert(game.Civilians.step_preview(game,scene)==[start,refuge])
+ var sight=game.Fog.sight(game)
+ sight.erase(refuge)
+ assert(game.Civilians.next_tile(game,scene,sight)==start)
  game.begin_enemy_phase()
  var reached=game.next_player_turn()[0]
  var mark=game.Outcomes.token(24,"@refuge_kes");var order=game.Civilians.guided(24,"kes")
