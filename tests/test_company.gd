@@ -29,6 +29,15 @@ func run():
    assert(entry.deploy_button.disabled==(not available or (app.game.deployed.size()>=6 and unit.id not in app.game.deployed)))
    if unit.id in app.game.deployed:assert(entry.state_label.text=="IN COMPANY")
    elif available:assert(entry.state_label.text=="RESERVE")
+  if chapter==0:
+   var filter=app.ui.find_child("CompanyRosterFilter",true,false)
+   var before=app.game.save_data("camp").duplicate(true)
+   filter.current_tab=app.CompanyRosterView.READY
+   await settle()
+   for unit in app.game.roster:
+    assert(card(app,unit.id).visible==(unit.join==0),"Ready filters out future recruits")
+   assert(app.game.save_data("camp")==before)
+   filter.current_tab=app.CompanyRosterView.ALL
  app.game.chapter=11;app.game.deployed=[]
  for index in range(18,24):app.game.deployed.append(app.game.roster[index].id)
  var patient=app.game.roster[-1];app.game.trials.flags.sacrifice_cost=true;app.game.trials.injuries[patient.id]=11
@@ -85,6 +94,24 @@ func run():
  assert(not card(app,app.game.roster[0].id).deploy_button.disabled,"Freeing a place re-enables reserve choices")
  card(app,last.id).deploy_button.pressed.emit();await settle()
  assert(app.game.deployed.size()==6 and last.id in app.game.deployed)
+ var filter=app.ui.find_child("CompanyRosterFilter",true,false)
+ filter.current_tab=app.CompanyRosterView.DEPLOYED
+ await settle()
+ for unit in app.game.roster:
+  assert(card(app,unit.id).visible==(unit.id in app.game.deployed))
+ var chosen=app.game.deployed.duplicate()
+ card(app,last.id).deploy_button.pressed.emit()
+ await settle()
+ filter=app.ui.find_child("CompanyRosterFilter",true,false)
+ assert(filter.current_tab==app.CompanyRosterView.DEPLOYED and filter.has_focus())
+ assert(not card(app,last.id).visible and app.game.deployed.size()==5)
+ filter.current_tab=app.CompanyRosterView.READY
+ assert(card(app,last.id).visible)
+ app.game.deployed=chosen
+ app.show_camp();await settle()
+ filter=app.ui.find_child("CompanyRosterFilter",true,false)
+ assert(filter.current_tab==app.CompanyRosterView.READY)
+ filter.current_tab=app.CompanyRosterView.ALL
  card(app,last.id).portrait_button.pressed.emit();await settle()
  assert(app.screen=="dossier","Portrait activation opens the existing dossier route")
  assert(app.world.visible and app.pieces.visible and app.pieces.process_mode==Node.PROCESS_MODE_INHERIT,"Leaving council restores the previous map state")

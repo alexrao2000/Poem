@@ -203,6 +203,8 @@ var campaign_editor_chapter=0
 var campaign_editor_return="title"
 var campaign_editor
 var campaign_preview={}
+enum CompanyRosterView { ALL, READY, DEPLOYED }
+var company_roster_view=CompanyRosterView.ALL
 var campaign_playtest_setup=CampaignDraftLibrary.DEFAULT_SETUP.duplicate()
 var campaign_rehearsal={}
 var campaign_playtest_directory="user://"
@@ -718,6 +720,7 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 
 func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
+	company_roster_view=CompanyRosterView.ALL
 	screen="title";game.start_battle();make_map();reset_ui()
 	title_backdrop()
 	var plate=PanelContainer.new();plate.name="TitleMenuPlate";ui.add_child(plate)
@@ -1815,6 +1818,21 @@ func show_camp():
 	roster_folio.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,12))
 	var roster_column=VBoxContainer.new();roster_folio.add_child(roster_column)
 	label_in(roster_column,"Your Company",28,InterfaceSkin.LIGHT).add_theme_font_override("font",InterfaceSkin.display())
+	var roster_filter=TabBar.new()
+	roster_filter.name="CompanyRosterFilter"
+	for name in ["All","Ready","Deployed"]:roster_filter.add_tab(name)
+	roster_filter.set_tab_tooltip(CompanyRosterView.READY,"Recruits ready for deployment, including the current company.")
+	roster_filter.set_tab_tooltip(CompanyRosterView.DEPLOYED,"Recruits taking a starting position in this chapter.")
+	roster_column.add_child(roster_filter)
+	roster_filter.add_theme_stylebox_override("tab_unselected",roster_filter.get_theme_stylebox("normal","TitleAction"))
+	roster_filter.add_theme_stylebox_override("tab_hovered",roster_filter.get_theme_stylebox("hover","TitleAction"))
+	roster_filter.add_theme_stylebox_override("tab_selected",roster_filter.get_theme_stylebox("normal","CommandButton"))
+	roster_filter.add_theme_color_override("font_unselected_color",InterfaceSkin.LIGHT)
+	roster_filter.add_theme_color_override("font_hovered_color",InterfaceSkin.LIGHT)
+	roster_filter.add_theme_color_override("font_selected_color",InterfaceSkin.INK)
+	roster_filter.current_tab=company_roster_view
+	var empty_roster=label_in(roster_column,"",17,InterfaceSkin.LIGHT)
+	empty_roster.name="EmptyCompanyView"
 	var scroll=ScrollContainer.new();scroll.name="CompanyScroll";scroll.custom_minimum_size.x=460;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;roster_column.add_child(scroll)
 	var cards=GridContainer.new();cards.name="CompanyCards";cards.columns=2
@@ -1840,19 +1858,23 @@ func show_camp():
 	ui.resized.connect(fit_company);fit_company.call()
 	var standalone_folio=game.content.chapters.size()==1 and game.info().get("field_setting","")=="storybook"
 	var relief={}
+	var roster_entries=[]
 	for entry in game.AllyReserves.pending(game):relief[entry.recruit.id]=entry.order
 	for u in game.roster:
 		var joined=game.trials.joined(game,u)
 		var fallen=u.get("fallen",false)
 		if standalone_folio and not joined and not fallen:continue
 		var unlocked=joined and not fallen
+		var deployed=u.id in game.deployed
+		var ready=unlocked and not game.Fatigue.resting(game,u)
 		var card=preload("res://scripts/company_card.gd").new();cards.add_child(card)
+		roster_entries.append({"card":card,"ready":ready,"deployed":deployed})
 		var portrait=portraits.get_unit_portrait(u) if unlocked or fallen else map_catalog.preview_sprite(u)
 		var condition=game.trials.deployment_condition(game,u)
 		if relief.has(u.id):condition.allied_arrival=int(relief[u.id].turn)
 		if game.trials.flags.fatigue and unlocked and u.id!="lyra":
 			condition.fatigue=int(u.get("fatigue",0));condition.limit=game.Fatigue.limit(u);condition.resting=game.Fatigue.resting(game,u)
-		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),u.id in game.deployed,unlocked,
+		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),deployed,unlocked,
 			unlocked and supports_ready(u),game.deployed.size()>=deployment_limit,game.content.chapters.size(),
 			condition)
 		if u.id=="lyra" and game.must_deploy_leader():
@@ -1862,8 +1884,9 @@ func show_camp():
 		card.inspect_requested.connect(func():show_dossier(u))
 		card.deployment_requested.connect(func():
 			if u.id in game.deployed:game.deployed.erase(u.id)
-			elif unlocked and not game.Fatigue.resting(game,u) and game.deployed.size()<deployment_limit:game.deployed.append(u.id)
+			elif ready and game.deployed.size()<deployment_limit:game.deployed.append(u.id)
 			var previous_scroll=scroll.scroll_vertical
+			var previous_view=company_roster_view
 			show_camp()
 			# The new grid must finish layout before restoring its reading position.
 			var host=weakref(ui)
@@ -1871,11 +1894,24 @@ func show_camp():
 				await get_tree().process_frame
 				await get_tree().process_frame
 				var current=host.get_ref()
-				if current==null or current.is_queued_for_deletion():return
+				if current==null or current.is_queued_for_deletion() or company_roster_view!=previous_view:return
 				var replacement=current.find_child("CompanyScroll",true,false)
 				if replacement!=null:replacement.scroll_vertical=previous_scroll
 				var next_card=current.find_child("Company_"+u.id,true,false)
-				if next_card!=null:next_card.deploy_button.grab_focus()).call_deferred())
+				if next_card!=null and next_card.is_visible_in_tree():next_card.deploy_button.grab_focus()
+				else:current.find_child("CompanyRosterFilter",true,false).grab_focus()).call_deferred())
+	var filter_roster=func(view: int):
+		company_roster_view=view
+		var visible_count=0
+		for entry in roster_entries:
+			var show_card=view==CompanyRosterView.ALL or (view==CompanyRosterView.READY and entry.ready) or (view==CompanyRosterView.DEPLOYED and entry.deployed)
+			entry.card.visible=show_card
+			if show_card:visible_count+=1
+		empty_roster.text="No recruits deployed. Choose Ready to add one." if view==CompanyRosterView.DEPLOYED else "No recruits ready."
+		empty_roster.visible=visible_count==0
+		scroll.set_deferred("scroll_vertical",0)
+	roster_filter.tab_changed.connect(filter_roster)
+	filter_roster.call(company_roster_view)
 	MenuLayout.configure(ui)
 
 func show_formation():
