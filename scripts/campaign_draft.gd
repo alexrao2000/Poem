@@ -217,8 +217,14 @@ func import_recruit_art(recruit: Dictionary,source: PackedByteArray,field: Strin
  return import_character_art(recruit,source,field,codec,label)
 
 func import_guest_portrait(guest: Dictionary,source: PackedByteArray) -> String:
+ return import_guest_art(guest,source,"portrait_image",PortraitImage,"portrait")
+
+func import_guest_sprite(guest: Dictionary,source: PackedByteArray) -> String:
+ return import_guest_art(guest,source,"sprite_image",MapSprite,"sprite sheet")
+
+func import_guest_art(guest: Dictionary,source: PackedByteArray,field: String,codec: Script,label: String) -> String:
  if not data.get("guest_speakers",[]).any(func(person):return is_same(person,guest)):return "The selected speaker is no longer in this draft."
- return import_character_art(guest,source,"portrait_image",PortraitImage,"portrait")
+ return import_character_art(guest,source,field,codec,label)
 
 func import_character_art(person: Dictionary,source: PackedByteArray,field: String,codec: Script,label: String) -> String:
  var packed=codec.pack(source)
@@ -732,6 +738,8 @@ func structural_problem(document) -> String:
   if not valid_text(guest.get("name"),80) or guest.name.strip_edges().is_empty():return "Give every guest speaker a name."
   if guest.has("portrait_image") and (not guest.portrait_image is String or PortraitImage.unpack(guest.portrait_image)==null):
    return "A guest speaker has an invalid imported portrait."
+  if guest.has("sprite_image") and (not guest.sprite_image is String or MapSprite.unpack(guest.sprite_image)==null):
+   return "A guest speaker has an invalid imported sprite sheet."
   guest_ids[guest.id]=true
  if document.has("route_atlas") and not cache_route_atlas(document.route_atlas):return "The campaign contains an invalid route atlas."
  if document.chapters.is_empty() or document.chapters.size()>MAX_CHAPTERS:return "A campaign needs 1–32 chapters."

@@ -334,8 +334,10 @@ Use **Backdrop** in the same dialog to choose **Riverside inn** for a line. The 
 
 Open **Story → Guest speakers** to give a civilian or other story character a name and an optional PNG or JPEG portrait. Use the displayed ID in dialogue, such as `guest_01 | I’ve left an empty chair by the door.` The speaker and portrait travel with the exported campaign. **Preview dialogue** shows them before playtest.
 
-In **Encounters**, choose a **Guest portrait** for a commander, regular opponent or reserve. The same image appears in dialogue, enemy inspection, combat forecasts and close-up health panels. Select **Default portrait** to clear the link. A guest can be deleted after removing their dialogue and encounter references.
+In **Encounters**, choose **Guest art** for a commander, regular opponent or reserve. The guest’s portrait appears in dialogue, enemy inspection, combat forecasts and close-up health panels. Select **No guest art** to clear the link. A guest can be deleted after removing their dialogue and encounter references.
+
+In **Story → Guest speakers → Map sprite…**, save a PNG template and draw over its poses. Import the finished transparent 512 × 256 PNG to use all 32 frames for the linked opponent. The sheet travels with the exported campaign and plays on the tactical map and in Quick Map. Choose **Use catalogue** to restore the linked outfit’s map sprite.
 
 Add a **First exchange** line to give that opponent something to say when they first fight a company member. It plays before the exchange in close-up and Quick Map. The action save records the line, and Phase Recall or a fresh attempt lets you hear it again. Keep it to one line of up to 144 characters.
 
-Choose an **Appearance** from the fitted looks available for the enemy’s class. It sets their portrait, directional map sprites and 3D outfit. Use **Guest portrait** to give that outfit a different portrait in dialogue and the battle interface.
+Choose an **Appearance** from the fitted looks available for the enemy’s class. It sets their portrait, directional map sprites and 3D outfit. Guest art can supply a portrait and map sprite for the outfit.

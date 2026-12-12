@@ -94,6 +94,8 @@ func remove_imported_sprite(id: String):
 
 func register_imported_sprite(unit: Dictionary) -> String:
  var recruit=str(unit.get("parley_id",unit.get("id","")))
+ if unit.get("team","")=="enemy" and not unit.has("parley_id"):
+  recruit=str(unit.get("portrait_guest",recruit))
  var preview=unit.has("sprite_image")
  var code=unit.sprite_image if preview else campaign_sprites.get(recruit,"")
  if not code is String or code.is_empty():return ""
@@ -129,6 +131,9 @@ func asset_id_for(unit: Dictionary) -> String:
   if not promotion.is_empty() and assets.has(individual+"."+promotion):return individual+"."+promotion
   if assets.has(individual):return individual
  if team=="enemy":
+  if unit.has("portrait_guest") and not unit.has("parley_id"):
+   var authored=register_imported_sprite(unit)
+   if not authored.is_empty():return authored
   var commander=Commanders.portrait_profile(unit)
   if not commander.is_empty():
    var named="commander."+commander.id

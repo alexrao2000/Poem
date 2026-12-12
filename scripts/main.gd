@@ -94,10 +94,12 @@ var game = Rules.new():
 	set(value):
 		game=value
 		var artwork: Dictionary=game.content.get("recruit_portraits",{}).duplicate()
+		var sprites: Dictionary=game.content.get("recruit_map_sprites",{}).duplicate()
 		for guest in game.content.get("guest_speakers",{}).values():
 			if guest.has("portrait_image"):artwork[guest.id]=guest.portrait_image
+			if guest.has("sprite_image"):sprites[guest.id]=guest.sprite_image
 		portraits.set_campaign_portraits(artwork)
-		map_catalog.set_campaign_sprites(game.content.get("recruit_map_sprites",{}))
+		map_catalog.set_campaign_sprites(sprites)
 var preferences=preload("res://scripts/preferences.gd").new()
 var settings_path="user://preferences.json"
 var options_return="title"

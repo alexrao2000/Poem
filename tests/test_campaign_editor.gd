@@ -1335,18 +1335,18 @@ func verify_site_recruitment(app):
   for column in 8:
    sheet.fill_rect(Rect2i(column*64+6,row*64+12,3,3),author_color)
  var edited=sheet.save_png_to_buffer()
- editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,edited)
+ editor.apply_sprite_sheet(sheet_dialog,recruit,sheet_status,edited)
  assert(sheet_status.text=="Custom sprite is stored in the draft.",sheet_status.text)
  assert(editor.find_child("EditorRecruitSprite",true,false).texture.get_image().get_pixel(6,12).is_equal_approx(author_color))
  var sprite_code: String=recruit.sprite_image
  sheet.fill_rect(Rect2i(0,0,64,64),Color.TRANSPARENT)
- editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,sheet.save_png_to_buffer())
+ editor.apply_sprite_sheet(sheet_dialog,recruit,sheet_status,sheet.save_png_to_buffer())
  assert(sheet_status.text.contains("all 32 frames") and recruit.sprite_image==sprite_code)
  var sprite_copy=Draft.new()
  assert(sprite_copy.decode(draft.encode()).is_empty() and sprite_copy.compile().content.recruit_map_sprites[recruit.id]==sprite_code)
  sheet_dialog.find_child("EditorResetSpriteSheet",true,false).pressed.emit()
  assert(not recruit.has("sprite_image") and editor.find_child("EditorRecruitSprite",true,false).texture==app.map_catalog.preview_sprite(draft.build_recruit(recruit)))
- editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,edited)
+ editor.apply_sprite_sheet(sheet_dialog,recruit,sheet_status,edited)
  sheet_dialog.confirmed.emit()
  await process_frame
  var company=editor.find_child("Company",true,false)
@@ -2428,6 +2428,27 @@ func verify_guest_speakers():
  var appearance=editor.find_child("EditorEnemyAppearance",true,false)
  var vale=range(appearance.item_count).filter(func(index):return appearance.get_item_metadata(index)=="vale")[0]
  appearance.item_selected.emit(vale)
+ editor.find_child("EditorGuestSpeakers",true,false).pressed.emit()
+ dialog=editor.find_child("EditorGuestCast",true,false)
+ dialog.find_child("EditorGuestSpriteSheet",true,false).pressed.emit()
+ await process_frame
+ var sprite_dialog=editor.find_child("EditorSpriteSheet",true,false)
+ var sprite_preview=sprite_dialog.find_child("EditorSpriteSheetPreview",true,false)
+ var template=Draft.MapSprite.template(app.map_catalog,"commander.vale")
+ assert(sprite_preview.texture.get_image().get_data()==template.get_data())
+ var sprite_feedback=sprite_dialog.find_child("EditorSpriteSheetStatus",true,false)
+ var png=template.save_png_to_buffer()
+ editor.apply_sprite_sheet(sprite_dialog,guest,sprite_feedback,png,true)
+ var sprite_code=guest.sprite_image
+ assert(sprite_feedback.text.contains("stored") and sprite_preview.texture.get_image().get_data()==template.get_data())
+ editor.apply_sprite_sheet(sprite_dialog,guest,sprite_feedback,PackedByteArray([1,2,3]),true)
+ assert(sprite_feedback.text.contains("32 frames") and guest.sprite_image==sprite_code)
+ sprite_dialog.find_child("EditorResetSpriteSheet",true,false).pressed.emit()
+ assert(not guest.has("sprite_image") and sprite_feedback.text.contains("catalogue"))
+ editor.apply_sprite_sheet(sprite_dialog,guest,sprite_feedback,png,true)
+ sprite_dialog.confirmed.emit()
+ dialog.confirmed.emit()
+ await process_frame
  var opening=editor.find_child("EditorChapterDialogue_opening",true,false)
  opening.text="lyra | I can show you where I left the lamp.";opening.text_changed.emit()
  editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
@@ -2440,6 +2461,7 @@ func verify_guest_speakers():
  var transfer=Draft.new();assert(transfer.decode(draft.encode()).is_empty())
  var edition=transfer.compile()
  assert(edition.content.guest_speakers.guest_01.portrait_image==portrait_code)
+ assert(edition.content.guest_speakers.guest_01.sprite_image==sprite_code)
  assert(edition.content.chapters[0].enemies[0].first_exchange=="Mind the river stones.")
  assert(edition.content.chapters[0].enemies[0].appearance_preset=="vale")
  var malformed=transfer.data.duplicate(true)
@@ -2447,6 +2469,8 @@ func verify_guest_speakers():
  assert(transfer.structural_problem(malformed).contains("unique ID"))
  malformed=transfer.data.duplicate(true);malformed.guest_speakers[0].portrait_image="plain text"
  assert(transfer.structural_problem(malformed).contains("invalid imported portrait"))
+ malformed=transfer.data.duplicate(true);malformed.guest_speakers[0].sprite_image="plain text"
+ assert(transfer.structural_problem(malformed).contains("invalid imported sprite sheet"))
  malformed=transfer.data.duplicate(true);malformed.chapters[0].level.enemies[0].portrait_guest="guest_missing"
  assert(transfer.structural_problem(malformed).contains("outside this draft"))
  malformed=transfer.data.duplicate(true);malformed.chapters[0].level.enemies[0].first_exchange="First line\nSecond line"
@@ -2465,7 +2489,9 @@ func verify_guest_speakers():
  assert(commander.id=="enemy_0" and commander.portrait_guest==guest.id)
  assert(app.portraits.get_unit_portrait(commander)==portrait and app.portraits.get_forecast_portrait(commander)==portrait)
  assert(app.portraits.get_critical_portrait(commander).atlas==portrait)
- assert(app.map_catalog.asset_id_for(commander)=="commander.vale")
+ var sprite=app.map_catalog.asset_id_for(commander)
+ assert(sprite=="imported.guest_01" and app.map_catalog.assets[sprite].frames.size()==32)
+ assert(app.map_catalog.assets[sprite].clips.act.north.cues[0].name=="contact")
  assert(Draft.Rules.Commanders.profile(commander).id=="voss")
  var model=app.make_fighter(commander,Vector3.ZERO)
  assert(model.model.get_meta("company_art","")=="vale")
@@ -2473,9 +2499,12 @@ func verify_guest_speakers():
  var resumed=Rules.new(edition.content)
  assert(resumed.import_code(app.game.export_code("battle"))=="battle")
  assert(app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
+ assert(app.map_catalog.asset_id_for(resumed.living("enemy")[0])==sprite)
  assert(not app.game.recruit_templates.has("guest_01"))
+ app.game=Rules.new()
+ assert(app.map_catalog.asset_id_for(commander)=="commander.vale" and not app.map_catalog.assets.has(sprite))
  await Shutdown.dispose(app)
- print("PASS: portable guest portraits in dialogue and combat, exact encounter restore, safe removal and invalid imports")
+ print("PASS: portable guest portraits and sprites, exact encounter restore, safe removal and invalid imports")
 
 func run():
  check_document()

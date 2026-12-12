@@ -847,10 +847,10 @@ func build_encounters():
    changed())
   cast.name="EditorEnemyPortrait"
   cast.fit_to_longest_item=false;cast.clip_text=true
-  cast.set_item_text(0,"Default portrait")
+  cast.set_item_text(0,"No guest art")
   for index in guests.size():cast.set_item_text(index+1,guests[index].name)
-  cast.tooltip_text="Use a portrait imported in Story → Guest speakers."
-  field_label(fields,"Guest portrait",cast)
+  cast.tooltip_text="Use the portrait and map sprite imported in Story → Guest speakers."
+  field_label(fields,"Guest art",cast)
  var first_key=Draft.Rules.Commanders.FIELD_LINE
  var first_line=line_edit(enemy.get(first_key,""),"Optional line before combat",Draft.Rules.Commanders.FIELD_LINE_LIMIT,func(value):
   if value.strip_edges().is_empty():enemy.erase(first_key)
@@ -1523,6 +1523,7 @@ func show_guest_details(dialog: AcceptDialog,details: VBoxContainer,cast: Option
    changed();refresh_portrait.call();import_button.grab_focus()))
  clear_portrait.pressed.connect(func():
   guest.erase("portrait_image");changed();refresh_portrait.call();import_button.grab_focus())
+ action(tools,"Map sprite…",open_sprite_sheet.bind(guest,true,dialog)).name="EditorGuestSpriteSheet"
  var in_use=draft.recruit_in_use(guest.id)
  var remove=action(tools,"Remove speaker",func():
   var index=cast.selected
@@ -1532,7 +1533,7 @@ func show_guest_details(dialog: AcceptDialog,details: VBoxContainer,cast: Option
   add.disabled=false;changed()
   show_guest_details(dialog,details,cast,add);add.grab_focus(),in_use)
  remove.name="EditorGuestRemove"
- if in_use:remove.tooltip_text="Remove this speaker from dialogue and encounter portraits before deleting them."
+ if in_use:remove.tooltip_text="Remove this speaker from dialogue and encounter art before deleting them."
 
 func show_story_links():
  var chapters=draft.data.chapters
@@ -3092,7 +3093,7 @@ func build_company(panel: VBoxContainer):
   refresh_recruit_portrait(person))
  reset_portrait.name="EditorResetPortrait"
  reset_portrait.visible=person.has("portrait_image")
- action(portrait_actions,"Map sprite…",open_recruit_sprite.bind(person)).name="EditorRecruitSpriteSheet"
+ action(portrait_actions,"Map sprite…",open_sprite_sheet.bind(person)).name="EditorRecruitSpriteSheet"
  heading(panel,"Introduction",17)
  panel.add_child(multiline(person.bio,96,func(value):person.bio=value;changed()))
  heading(panel,"Epilogue",17)
@@ -3254,8 +3255,10 @@ func recruit_preview_unit(person: Dictionary) -> Dictionary:
  unit.sprite_image=person.get("sprite_image","")
  return unit
 
-func open_recruit_sprite(person: Dictionary):
- var dialog=AcceptDialog.new();dialog.name="EditorSpriteSheet";dialog.title=person.name+"’s map sprite";add_child(dialog)
+func open_sprite_sheet(person: Dictionary,guest=false,parent: Window=null):
+ var dialog=AcceptDialog.new();dialog.name="EditorSpriteSheet";dialog.title=person.name+"’s map sprite"
+ if parent==null:add_child(dialog)
+ else:parent.add_child(dialog)
  dialog.ok_button_text="Close"
  dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
  var body=VBoxContainer.new();dialog.add_child(body)
@@ -3269,34 +3272,45 @@ func open_recruit_sprite(person: Dictionary):
  preview.texture_filter=TEXTURE_FILTER_NEAREST;preview.mouse_filter=MOUSE_FILTER_IGNORE
  var feedback=heading(body,"",15,false);feedback.name="EditorSpriteSheetStatus"
  var actions=row(body)
- var load_image=action(actions,"Import PNG",func():open_recruit_sprite_file(dialog,person,feedback))
+ var load_image=action(actions,"Import PNG",func():open_sprite_sheet_file(dialog,person,feedback,guest))
  load_image.name="EditorImportSpriteSheet"
- action(actions,"Save PNG template",func():save_recruit_sprite_file(dialog,person,feedback)).name="EditorSaveSpriteTemplate"
+ action(actions,"Save PNG template",func():save_sprite_sheet_file(dialog,person,feedback,guest)).name="EditorSaveSpriteTemplate"
  action(actions,"Use catalogue",func():
   person.erase("sprite_image")
-  refresh_recruit_sprite(person)
+  refresh_sprite_owner(dialog,person,guest)
   load_image.grab_focus()
   feedback.text="Using the catalogue sprite.").name="EditorResetSpriteSheet"
- refresh_sprite_sheet(dialog,person)
+ refresh_sprite_sheet(dialog,person,guest)
  popup_editor_dialog(dialog,Vector2i(560,480))
  load_image.grab_focus()
 
-func refresh_sprite_sheet(dialog: AcceptDialog,person: Dictionary):
+func refresh_sprite_sheet(dialog: AcceptDialog,person: Dictionary,guest=false):
  var imported=person.has("sprite_image")
- dialog.find_child("EditorSpriteSheetPreview",true,false).texture=ImageTexture.create_from_image(recruit_sprite_sheet(person))
+ dialog.find_child("EditorSpriteSheetPreview",true,false).texture=ImageTexture.create_from_image(character_sprite_sheet(person,guest))
  dialog.find_child("EditorResetSpriteSheet",true,false).visible=imported
- dialog.find_child("EditorSpriteSheetStatus",true,false).text="Custom sprite is stored in the draft." if imported else "Save the template to start with this recruit’s poses."
+ dialog.find_child("EditorSpriteSheetStatus",true,false).text="Custom sprite is stored in the draft." if imported else "Save the template to start with existing poses."
 
-func recruit_sprite_sheet(person: Dictionary) -> Image:
+func character_sprite_sheet(person: Dictionary,guest: bool) -> Image:
  if person.has("sprite_image"):return Draft.MapSprite.unpack(person.sprite_image)
- var visual=sprite_catalog.asset_id_for(recruit_preview_unit(person))
+ var visual=guest_sprite_template(person.id) if guest else sprite_catalog.asset_id_for(recruit_preview_unit(person))
  return Draft.MapSprite.template(sprite_catalog,visual)
 
-func open_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: Label):
+func guest_sprite_template(guest_id: String) -> String:
+ for chapter in draft.data.chapters:
+  var placements=chapter.level.enemies+chapter.level.get("hard_enemies",[])
+  for index in placements.size():
+   var placement=placements[index]
+   if placement.get("portrait_guest","")!=guest_id:continue
+   var unit=placement.merged({"id":"enemy_%d"%index,"team":"enemy","boss":index==0 or placement.get("co_commander",false)})
+   unit.erase("portrait_guest")
+   return sprite_catalog.asset_id_for(unit)
+ return "enemy.vanguard"
+
+func open_sprite_sheet_file(dialog: AcceptDialog,person: Dictionary,feedback: Label,guest: bool):
  var limit=Draft.Atlas.MAX_FILE_BYTES
  if OS.has_feature("web"):
   open_browser_file(dialog,feedback,limit,".png,image/png",true,func(encoded):
-   apply_recruit_sprite(dialog,person,feedback,Marshalls.base64_to_raw(encoded)),"sprite sheet")
+   apply_sprite_sheet(dialog,person,feedback,Marshalls.base64_to_raw(encoded),guest),"sprite sheet")
   return
  var picker=campaign_file_picker(dialog,false,"*.png","Sprite sheet")
  picker.file_selected.connect(func(path):
@@ -3304,17 +3318,17 @@ func open_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: 
   if file==null:feedback.text="Could not open the sprite sheet.";return
   if file.get_length()>limit:feedback.text="The sprite sheet exceeds 6 MB.";file.close();return
   var bytes=file.get_buffer(file.get_length());file.close()
-  apply_recruit_sprite(dialog,person,feedback,bytes))
+  apply_sprite_sheet(dialog,person,feedback,bytes,guest))
  picker.popup_centered_ratio(.72)
 
-func apply_recruit_sprite(dialog: AcceptDialog,person: Dictionary,feedback: Label,bytes: PackedByteArray):
- var problem=draft.import_recruit_sprite(person,bytes)
+func apply_sprite_sheet(dialog: AcceptDialog,person: Dictionary,feedback: Label,bytes: PackedByteArray,guest=false):
+ var problem=draft.import_guest_sprite(person,bytes) if guest else draft.import_recruit_sprite(person,bytes)
  if not problem.is_empty():feedback.text=problem;return
- refresh_recruit_sprite(person)
+ refresh_sprite_owner(dialog,person,guest)
  dialog.find_child("EditorImportSpriteSheet",true,false).grab_focus()
 
-func save_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: Label):
- var sheet=recruit_sprite_sheet(person)
+func save_sprite_sheet_file(dialog: AcceptDialog,person: Dictionary,feedback: Label,guest: bool):
+ var sheet=character_sprite_sheet(person,guest)
  var name=person.id+"-map-sprites.png"
  if OS.has_feature("web"):
   JavaScriptBridge.download_buffer(sheet.save_png_to_buffer(),name,"image/png")
@@ -3325,12 +3339,11 @@ func save_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: 
   feedback.text="Saved "+path.get_file()+"." if sheet.save_png(path)==OK else "Could not save the sprite sheet.")
  picker.popup_centered_ratio(.72)
 
-func refresh_recruit_sprite(person: Dictionary):
+func refresh_sprite_owner(dialog: AcceptDialog,person: Dictionary,guest: bool):
  changed()
- if is_same(draft.data.recruits[selected_person],person):
+ if not guest and is_same(draft.data.recruits[selected_person],person):
   find_child("EditorRecruitSprite",true,false).texture=sprite_catalog.preview_sprite(recruit_preview_unit(person))
- var dialog=find_child("EditorSpriteSheet",true,false)
- if is_instance_valid(dialog):refresh_sprite_sheet(dialog,person)
+ refresh_sprite_sheet(dialog,person,guest)
 
 func open_recruit_portrait(parent: Node,person: Dictionary):
  open_portrait_file(parent,status,func(bytes):apply_recruit_portrait(person,bytes))
