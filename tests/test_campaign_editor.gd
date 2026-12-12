@@ -2454,6 +2454,7 @@ func verify_starting_sight(app):
  assert(editor.grid.ink_access.size()==4 and editor.grid.ink_access.values().count("opening")==4)
  ink_access.button_pressed=false
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
+ verify_ink_road_preview(editor,tome)
  verify_crossing_reserve_editor(editor,tome)
  await verify_tile_event_brush(editor,tome)
  await verify_ink_clue_editor(editor,tome)
@@ -2462,6 +2463,38 @@ func verify_starting_sight(app):
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_ink_road_preview(editor,tome):
+ var picker=editor.find_child("EditorInkRoadPreview",true,false)
+ var summary=editor.find_child("EditorInkRoadSummary",true,false)
+ var clean=tome.encode()
+ assert(picker.visible and picker.selected==0 and editor.grid.ink_road.is_empty())
+ var option=Array(range(picker.item_count)).filter(func(index):return picker.get_item_metadata(index)=="upper_ink")[0]
+ picker.select(option);picker.item_selected.emit(option)
+ var layout=editor.level()
+ var site=layout.site_scenes.filter(func(road):return road.id=="upper_ink")[0]
+ var winch=Draft.Rules.Winch
+ var expected=[winch.point(site.position)]+winch.water_span(site)+[winch.far_bank(site)]
+ assert(editor.grid.ink_road==expected and editor.grid.ink_road_valid)
+ assert(editor.grid.cursor==winch.far_bank(site))
+ var edition=tome.compile(false)
+ var game=Draft.Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,20,0);game.start_battle()
+ assert(game.Fog.active(game))
+ var lit=game.Fog.ink_road_preview(game,site,game.board_size(),{})
+ assert(editor.grid.ink_road_light.size()==lit.size() and lit.all(func(tile):return editor.grid.ink_road_light.has(tile)))
+ assert(summary.visible and summary.text.contains("%d lit tiles"%lit.size()) and tome.encode()==clean)
+ var blocked: Vector2i=expected[1]
+ var row: String=layout.map[blocked.y]
+ layout.map[blocked.y]=row.left(blocked.x)+"#"+row.substr(blocked.x+1)
+ editor.changed()
+ assert(not editor.grid.ink_road_valid and editor.grid.ink_road_light.is_empty() and summary.text.contains("continuous stretch of water"))
+ layout.map[blocked.y]=row
+ editor.changed()
+ assert(picker.get_selected_metadata()=="upper_ink" and editor.grid.ink_road_light.size()==lit.size())
+ picker.select(0);picker.item_selected.emit(0)
+ assert(editor.grid.ink_road.is_empty() and editor.grid.ink_road_light.is_empty() and not summary.visible and tome.encode()==clean)
+ print("PASS: the ink road preview uses the tactical span and light, reports invalid ground, and keeps authoring data unchanged.")
 
 func verify_crossing_reserve_editor(editor,tome):
  var before=tome.encode()

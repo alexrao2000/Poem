@@ -39,6 +39,9 @@ var starting_sight: Dictionary
 var enemy_sight: Dictionary
 var signal_coverage: Dictionary
 var ink_access: Dictionary
+var ink_road: Array[Vector2i]
+var ink_road_light: Dictionary
+var ink_road_valid=false
 var deployment_costs: Dictionary
 var deployment_allowance=0
 var zoom_level=1
@@ -130,6 +133,11 @@ func show_ink_access(access: Dictionary):
  ink_access=access
  queue_redraw()
 
+func show_ink_road(route: Array[Vector2i],light: Dictionary,valid: bool):
+ if ink_road==route and ink_road_light==light and ink_road_valid==valid:return
+ ink_road=route;ink_road_light=light;ink_road_valid=valid
+ queue_redraw()
+
 func show_deployment_routes(costs: Dictionary,allowance: int) -> bool:
  if deployment_costs==costs and deployment_allowance==allowance:return false
  deployment_costs=costs
@@ -167,7 +175,7 @@ func _draw():
    if enemy_sight.has(point):
     draw_rect(square,Color(.90,.31,.24,.34))
     draw_rect(square.grow(-1),Color(1.0,.50,.39,.65),false,1)
-   if signal_coverage.has(point):
+   if signal_coverage.has(point) or ink_road_light.has(point):
     draw_rect(square,Color(.95,.69,.28,.34))
     draw_rect(square.grow(-1),Color(.99,.79,.42,.58),false,1)
    if not terrain_stamp.is_empty() and terrain_region.has_point(point) and not marks.has(point):
@@ -241,6 +249,7 @@ func _draw():
    var square=Rect2(rect.position+Vector2(point)*cell,Vector2.ONE*cell).grow(-3)
    draw_rect(square,Color("c26f51"),false,2)
    draw_line(square.position,square.end,Color("c26f51"),2,true)
+ draw_ink_road(rect,cell)
  for index in level.deployment_positions.size():
   draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
  for index in level.enemies.size():
@@ -287,6 +296,25 @@ func _draw():
   draw_rect(selection,Color("ffdea0"),false,2)
  if has_focus() and cursor!=marked_placement:
   draw_rect(Rect2(rect.position+Vector2(cursor)*cell,Vector2.ONE*cell).grow(-1),Color("fcf5d8"),false,2)
+
+func draw_ink_road(board: Rect2,cell: float):
+ if ink_road.is_empty():return
+ var route=PackedVector2Array()
+ for tile in ink_road:route.append(board.position+(Vector2(tile)+Vector2.ONE*.5)*cell)
+ var stroke=Color("fff1be") if ink_road_valid else Color("ffafae")
+ var outline=Color("45323f")
+ var width=maxf(2,cell*.15)
+ draw_polyline(route,outline,width+3,true)
+ draw_polyline(route,stroke,width,true)
+ draw_circle(route[0],maxf(3,cell*.23),outline)
+ draw_circle(route[0],maxf(1.5,cell*.13),stroke)
+ var bank=route[-1]
+ var radius=maxf(4,cell*.34)
+ var diamond=PackedVector2Array([bank+Vector2.UP*radius,bank+Vector2.RIGHT*radius,
+  bank+Vector2.DOWN*radius,bank+Vector2.LEFT*radius])
+ draw_colored_polygon(diamond,outline)
+ diamond.append(diamond[0])
+ draw_polyline(diamond,stroke,width,true)
 
 func draw_token(position: Array,text: String,color: Color):
  var point=Vector2i(position[0],position[1])

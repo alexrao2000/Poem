@@ -79,6 +79,10 @@ var signal_coverage_options=[]
 var ink_access_button: CheckButton
 var ink_access_count: Label
 var ink_access_enabled=false
+var ink_road_picker: OptionButton
+var ink_road_summary: Label
+var ink_road_id=""
+var ink_road_options=[]
 var deployment_route_profile="Off"
 var deployment_route_picker: OptionButton
 var deployment_route_legend: Label
@@ -398,6 +402,20 @@ func build_battle(panel: VBoxContainer):
  ink_access_count.size_flags_vertical=SIZE_SHRINK_CENTER
  ink_access_count.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  ink_access_button.toggled.connect(func(value):ink_access_enabled=value;refresh_ink_access())
+ var ink_road_row=row(panel)
+ ink_road_picker=OptionButton.new();ink_road_picker.name="EditorInkRoadPreview"
+ ink_road_picker.custom_minimum_size.y=42
+ ink_road_picker.clip_text=true;ink_road_picker.fit_to_longest_item=false
+ ink_road_options=[]
+ field_label(ink_road_row,"Ink Road Preview",ink_road_picker)
+ ink_road_summary=heading(panel,"",15);ink_road_summary.name="EditorInkRoadSummary"
+ ink_road_picker.item_selected.connect(func(index):
+  ink_road_id=ink_road_picker.get_item_metadata(index)
+  refresh_ink_road()
+  if grid.ink_road.is_empty():return
+  grid.cursor=grid.ink_road.back().clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
+  grid.keep_cursor_visible()
+  grid.tile_inspected.emit(grid.cursor))
  var route_row=row(panel)
  var route_profiles=["Off"]+draft.templates.classes.keys()+["Reedwing"]
  deployment_route_picker=choice(route_profiles,deployment_route_profile,func(profile):
@@ -4398,6 +4416,7 @@ func select_chapter(index: int):
  selected_enemy=0
  selected_scene=0
  selected_site_scene=0
+ ink_road_id=""
  draft_selection_changed.emit(draft_key,selected)
  rebuild()
 
@@ -4911,6 +4930,7 @@ func validation():
  refresh_starting_sight(selected_ready)
  refresh_signal_coverage()
  refresh_ink_access()
+ refresh_ink_road()
  refresh_deployment_routes(selected_ready)
 
 func refresh_starting_sight(selected_ready: bool):
@@ -4987,6 +5007,53 @@ func refresh_ink_access():
  var states=access.values()
  ink_access_count.text="%d reachable now · %d after crossing · %d cut off or invalid"%[states.count("opening"),states.count("linked"),states.count("blocked")]
  grid.show_ink_access(access)
+
+func refresh_ink_road():
+ var sites={}
+ var layout=level()
+ if layout.get("field_setting","")=="storybook":
+  for site in layout.get("site_scenes",[]):
+   if site.has("floodgate"):sites[site.id]=site
+ var options=[["","Off"]]
+ for id in sites:options.append([id,tile_scene_label(sites[id])])
+ if options!=ink_road_options:
+  ink_road_options=options
+  ink_road_picker.clear()
+  var current=0
+  for index in options.size():
+   var option=options[index]
+   ink_road_picker.add_item(option[1]);ink_road_picker.set_item_metadata(index,option[0])
+   if option[0]==ink_road_id:current=index
+  ink_road_picker.select(current)
+  ink_road_id=options[current][0]
+ ink_road_picker.get_parent().visible=not sites.is_empty()
+ var site=sites.get(ink_road_id,{})
+ ink_road_summary.visible=not site.is_empty()
+ var route: Array[Vector2i]=[]
+ var light={}
+ var valid=false
+ if not site.is_empty():
+  var winch=Draft.Rules.Winch
+  var origin=winch.point(site.position)
+  var bank=winch.far_bank(site)
+  var span=winch.water_span(site)
+  route.append(origin);route.append_array(span);route.append(bank)
+  var problem=draft.floodgate_crossing(layout,site).problem
+  if not draft.walkable(layout,site.position):problem="Place the well on passable ground."
+  valid=problem.is_empty()
+  ink_road_summary.text=problem
+  if valid:
+   var ink_turns=int(site.floodgate.get("ink_turns",0))
+   var light_turns=int(site.floodgate.get("light_turns",0))
+   var duration="Ink lasts %d turns"%ink_turns if ink_turns>0 else "Permanent ink"
+   var details=["%d span tiles"%span.size(),duration,"Landing %d, %d"%[bank.x,bank.y]]
+   var fog=Draft.Rules.Fog
+   if fog.supports_fog(layout) and draft.data.settings.get("fog",false):
+    fog.light_ink_road(light,site,grid.board_size())
+    details.append("%d lit tiles"%light.size())
+    if light_turns>0:details.append("Bank light lasts %d turns"%light_turns)
+   ink_road_summary.text=" · ".join(details)
+ grid.show_ink_road(route,light,valid)
 
 func refresh_deployment_routes(selected_ready: bool):
  deployment_route_picker.disabled=not selected_ready

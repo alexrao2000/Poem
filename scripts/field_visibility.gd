@@ -4,6 +4,7 @@ extends RefCounted
 ## Ground sight traces tile centers. A diagonal seam is opaque when both
 ## neighboring squares are walls. The face of the first wall stays visible.
 const Overlay=preload("res://scripts/map_overlay.gd")
+const Winch=preload("res://scripts/field_winch.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
 const QUAY_FOG=preload("res://assets/shaders/quay-fog.gdshader")
@@ -300,23 +301,23 @@ static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds:
    if wall_at.is_valid() and (result.has(tile) or not clear_sight(center,tile,wall_at)):continue
    result[tile]=true
 
-static func light_ink_road(result: Dictionary,game,site: Dictionary,bounds: Vector2i,bank_light=true):
- var bank=game.Winch.far_bank(site)
- for tile in game.Winch.water_span(site):result[tile]=true
+static func light_ink_road(result: Dictionary,site: Dictionary,bounds: Vector2i,bank_light=true):
+ var bank=Winch.far_bank(site)
+ for tile in Winch.water_span(site):result[tile]=true
  var radius=int(site.floodgate.get("light_radius",0)) if bank_light else 0
  light_radius(result,bank,radius,bounds)
- if game.Winch.has_return_well(site):light_radius(result,game.Winch.point(site.position),radius,bounds)
+ if Winch.has_return_well(site):light_radius(result,Winch.point(site.position),radius,bounds)
 
-static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictionary) -> Array:
+static func ink_road_preview(_game,site: Dictionary,bounds: Vector2i,seen: Dictionary) -> Array:
  var area={}
- light_ink_road(area,game,site,bounds)
+ light_ink_road(area,site,bounds)
  return area.keys().filter(func(tile):return not seen.has(tile))
 
 static func ink_rewrite_preview(game,site: Dictionary,source: Dictionary) -> Dictionary:
  if not active(game):return {"lit":[],"shadow":[]}
  var before=sight(game)
  var after=sight(game,null,true,[source])
- light_ink_road(after,game,site,game.board_size())
+ light_ink_road(after,site,game.board_size())
  return {"lit":after.keys().filter(func(tile):return not before.has(tile)),
   "shadow":before.keys().filter(func(tile):return not after.has(tile))}
 
@@ -324,7 +325,7 @@ static func press_shadow(game,site: Dictionary) -> Array:
  if not active(game):return []
  var before=sight(game)
  var after=sight(game,null,true,[site])
- light_ink_road(after,game,site,game.board_size(),false)
+ light_ink_road(after,site,game.board_size(),false)
  return before.keys().filter(func(tile):return not after.has(tile))
 
 static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={},scout_positions: Dictionary={}) -> Dictionary:
@@ -349,7 +350,7 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
    var deadline=int(game.bank_light_deadlines.get(site.id,0))
    var sight_turn=game.turn+(0 if include_temporary else 1)
    var bank_lit=not game.Winch.ink_pressed(game.chapter,site,game.story_seen) and (deadline==0 or sight_turn<deadline)
-   light_ink_road(result,game,site,bounds,bank_lit)
+   light_ink_road(result,site,bounds,bank_lit)
  if include_temporary:
   for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
