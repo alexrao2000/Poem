@@ -4690,6 +4690,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "six_on_the_page",
+      "members": ["recruit_linnet", "recruit_tem"],
+      "chapters": ["witness", "archive", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "One More Blanket",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "The landing roll says six. There are seven people in the ward. Who got off after you?"},
+            {"speaker": "recruit_tem", "text": "The rope-maker’s apprentice. I said six passengers and one hand when the clerk asked me to count."},
+            {"speaker": "recruit_linnet", "text": "He put her under the rope on the cargo list. The stores sent six blankets.", "expression": "somber"},
+            {"speaker": "recruit_tem", "text": "There’s a spare in my pack. I can bring it down. What do I call her?"},
+            {"speaker": "recruit_linnet", "text": "Ask her when you bring it. I’ll change the ward count now so the stores send her supper as well."}
+          ]
+        },
+        {
+          "title": "Two Sheets Together",
+          "lines": [
+            {"speaker": "recruit_tem", "text": "I found the landing roll in the dry cabinet. That’s my mark under six passengers and one bonded hand."},
+            {"speaker": "recruit_linnet", "text": "Set it beside my ward sheet. Seven blankets, seven bowls. I kept your name next to the spare."},
+            {"speaker": "recruit_tem", "text": "I ought to cross out what I said at the landing."},
+            {"speaker": "recruit_linnet", "text": "Leave it for the hearing. Write where you stood and whom you saw step off the boat."},
+            {"speaker": "recruit_tem", "text": "Will they take my word twice?", "expression": "resolute"},
+            {"speaker": "recruit_linnet", "text": "She can tell them what we missed. I’ll ask whether she wants the chair beside me or the one by the door."}
+          ]
+        },
+        {
+          "title": "Six on the Page",
+          "lines": [
+            {"speaker": "recruit_tem", "text": "She came early and took the chair by the door. The clerk still had his finger on the cargo column when she said her name."},
+            {"speaker": "recruit_linnet", "text": "Mina. He made a space for her on the crossing roll. She stayed until he wrote the fare and supper beside it.", "expression": "delighted"},
+            {"speaker": "recruit_tem", "text": "The ferryman asked how many to expect tomorrow. Mina said she’d count them herself. She wants to stand where I stood."},
+            {"speaker": "recruit_linnet", "text": "Bring a chair for her anyway. I can have the stores send it with the blankets."},
+            {"speaker": "recruit_tem", "text": "I’ll carry it down with her. She can show me where she wants it.", "expression": "delighted"}
+          ]
+        }
+      ]
     }
   ]
 }

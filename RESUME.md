@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares identical browser and macOS resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Read Six on the Page.** A passenger recorded as cargo brings Linnet and Tem together at Scribe’s Close, the Drowned Archive and the final council. The conversations use one, three and five bond points. I completed all three in the browser and reached Rank A. Three focused suites checked field healing, expressions, editor data and migration from the previous campaign. [See the council conversation](build/review/six-on-the-page/six-on-the-page.jpg).
+
 - **Defend Cinderford’s flag in close-up.** In **The Second Watch**, put Lyra on the landing, let the raider reach the bridge, and attack from the flag. The raised cloth follows the camera into the fight and keeps its wind phase on the way back. I checked Lyra’s attack, the raider’s return blow and the map return in the browser. The presentation suite checked both normal playback and Skip. [Watch the full exchange](build/review/cinderford-standard-cutaway/under-the-company-flag.mp4).
 
 - **Raise the river flags in The Second Watch.** In the browser I moved Lyra to the landing and Oren to the ford. Both lowered flags rose and took the company’s blue as the units arrived. The same cloth mesh serves both poles. Checks cover a stronghold without a duplicate flag, enemy claims in fog, the war table, and the regular combat transition. [See both flags raised](build/review/field-standard-flags/flags-at-the-ford.jpg).

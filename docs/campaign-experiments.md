@@ -1078,6 +1078,8 @@ Sable and Arden’s **Leave the Line Up** begins when they recognize a mended Lo
 
 Tem and Rhea’s **Three Short Lights** begins at West Beacon with an old Crown order. They make a distress signal any boat can use and test it as far as the Drowned Archive and the Council War Table. The scenes open at one, three and five bond points in chapters 21, 25 and 26.
 
+Linnet and Tem’s **Six on the Page** follows a missing passenger from the ward at Scribe’s Close to the Drowned Archive and the final council. Healing Tem can build the bond. The scenes need one, three and five points and open in chapters 22, 25 and 26.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |
