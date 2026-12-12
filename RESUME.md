@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. The local browser helper keeps its temporary Chrome profile beside a Web build staged under `/private/tmp/poem-*`. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **See the lighting on faces and hands.** The fitted models use the same directional diffuse shading on face paint and exposed skin. Tested Sera in Cinderford daylight and Yuna during a sword cut at the Reddeep washhouse. [See both arena close-ups](build/review/combat-skin-shading/cinderford-and-reddeep.jpg).
+
 - **Watch the bow camera follow a draw.** The close-up moves from Sera’s flank toward the direction she is aiming, then opens the three-tile lane for the arrow. [Watch the draw and release at Cinderford](build/review/bow-draw-camera/draw-and-release.mp4) or [import the shot](build/review/pinning-shot/pinning-shot.txt).
 
 - **Watch an ink road dry in the Folio.** The bristles leave wet streaks as Oren paints across the upper pool. The light fades when the brush lifts. [Watch the stroke](build/review/folio-ink-sheen/wet-ink.mp4) or [import Oren’s position at the well](build/review/folio-brush/the-brush-crosses-first.txt).

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled, shadows_disabled;
+render_mode diffuse_burley, specular_disabled, shadows_disabled;
 
 uniform vec4 skin_tint : source_color;
 
