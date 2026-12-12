@@ -121,7 +121,7 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 4. Use **Wait** to commit movement without attacking. Right-click or press **Escape** to undo an uncommitted move.
 5. End the player phase when ready. Complete the displayed objective to advance to the next chapter.
 
-Large battlefields open on the deployed company. Press **Shift+F** to frame the company again. **F** focuses the selected unit or the company leader and fits both fighters when a forecast is open. **Home** shows the whole battlefield. The camera commands are available from **Menu [M]**.
+Large battlefields open on the deployed company by default. Set **Opening map view** in Options to always frame the company or open on the overview when starting or continuing a battle. Press **Shift+F** to frame the company again. **F** focuses the selected unit or the company leader and fits both fighters when a forecast is open. **Home** shows the whole battlefield. The camera commands are available from **Menu [M]**.
 
 Press **I** for the field map. It outlines the camera’s view and marks the allies and enemies in sight. Click a square on the chart to pan there at the current zoom.
 

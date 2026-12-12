@@ -521,6 +521,12 @@ func verify_company_framing():
  viewport.size=Vector2i(1180,780)
  await process_frame
  assert(app.camera.position==manual and not navigation.at_company())
+
+ await app.resume_saved_battle()
+ assert(navigation.at_company(),"Automatic uses the same company framing when resuming a large battle")
+ app.preferences.values.opening_map="overview"
+ await app.resume_saved_battle()
+ assert(navigation.at_home(),"Overview opens a resumed battle on the whole map")
  assert(app.game.save_data("battle")==snapshot and app.game.rng.state==rng)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: large deployments frame the company, resize within the tactical plates, and switch cleanly between company, Home and manual views")

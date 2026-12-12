@@ -579,6 +579,12 @@ func focus_map_company(duration=.22):
 	if duration>0:
 		map_navigation.motion.finished.connect(refit_home_after_resize,CONNECT_ONE_SHOT)
 
+func frame_opening_map():
+	var choice: String=preferences.values.opening_map
+	var dimensions=game.board_size()
+	var large_battle=dimensions.x*dimensions.y>=600 and game.info().get("presentation","")!="valley_table"
+	if choice=="company" or (choice=="auto" and large_battle):focus_map_company(0.0)
+
 func add_field_map():
 	var panel=PanelContainer.new();panel.name="FieldMap";ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -2368,7 +2374,7 @@ func battle_objective_text(presentation_sight=null) -> String:
 func deploy_company():
 	game.start_battle();make_map();show_battle();busy=true;update_side();persist_campaign("battle")
 	if game.info().get("presentation","")=="valley_table":await reveal_valley_battle()
-	elif game.board_size().x*game.board_size().y>=600:focus_map_company(0.0)
+	frame_opening_map()
 	await announce_chapter()
 	await announce_phase("player")
 	await present_phase_scenes()
@@ -8165,6 +8171,12 @@ func show_options(return_to: String):
 	combat_speed.add_item("Normal");combat_speed.add_item("Fast ×2")
 	combat_speed.selected=1 if preferences.values.combat_speed=="fast" else 0;panel.add_child(combat_speed)
 	combat_speed.item_selected.connect(func(index):preferences.values.combat_speed="fast" if index==1 else "normal")
+	label_in(panel,"Opening map view",21,GOLD)
+	var opening_map=OptionButton.new();opening_map.name="OpeningMapView";opening_map.custom_minimum_size.y=42
+	for title in ["Automatic","Company","Overview"]:opening_map.add_item(title)
+	opening_map.selected=preferences.OPENING_MAP_VIEWS.find(preferences.values.opening_map);panel.add_child(opening_map)
+	opening_map.tooltip_text="Automatic frames the company on large battlefields. The opening view applies when starting or continuing a battle."
+	opening_map.item_selected.connect(func(index):preferences.values.opening_map=preferences.OPENING_MAP_VIEWS[index])
 	label_in(panel,"Character models",21,GOLD)
 	var model_mode=OptionButton.new();model_mode.name="CharacterModels";model_mode.custom_minimum_size.y=42
 	for title in ["Original models","Revised models"]:model_mode.add_item(title)
@@ -8548,8 +8560,11 @@ func resume_saved_battle():
 	make_map();show_battle()
 	if not await present_site_scenes():return
 	if await check_result(false):return
-	if game.phase!="player":await end_turn(true)
-	elif not game.pending_phase_scenes().is_empty():
+	if game.phase!="player":
+		await end_turn(true)
+		return
+	frame_opening_map()
+	if not game.pending_phase_scenes().is_empty():
 		busy=true;await present_phase_scenes();busy=false;update_side()
 
 func restart_summary() -> String:
