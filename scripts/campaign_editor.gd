@@ -1,6 +1,7 @@
 extends VBoxContainer
 signal closed
 signal playtest_requested(start: int, resume: bool, single_battle: bool)
+signal loss_playtest_requested(chapter_index: int, losses: Array, resume: bool)
 signal draft_selection_changed(key: String, chapter: int)
 signal score_preview_requested(theme_id: String)
 signal recruit_preview_requested(recruit: Dictionary)
@@ -81,6 +82,7 @@ var job_choice: OptionButton
 var ai_choice: OptionButton
 var enemy_name: LineEdit
 var play_buttons=[]
+var play_after_losses: Button
 var dirty: bool:
  get:return draft.dirty
  set(value):draft.dirty=value
@@ -3126,6 +3128,7 @@ func remove_custom_recruit():
 func build_rules(panel: VBoxContainer):
  heading(panel,"Campaign title",17)
  panel.add_child(line_edit(draft.data.title,"Campaign title",120,func(value):draft.data.title=value;changed()))
+ var setup_panel=VBoxContainer.new();setup_panel.add_theme_constant_override("separation",8);panel.add_child(setup_panel)
  var pressure_option: CheckButton
  for setting in [{"key":"permadeath","name":"Permadeath","text":"Committed fallen allies stay lost."}]+Settings.SWITCHES:
   var key=setting.key
@@ -3141,7 +3144,7 @@ func build_rules(panel: VBoxContainer):
    build_trial_tuning(panel,enabled,"retry_tuning",Trials.RETRY_PARAMETERS,"EditorRetry_",
     "Each point of pressure applies these effects before deployment. Each enemy starts with two tonics at zero pressure.")
   else:heading(panel,setting.text,15)
- build_playtest_setup(panel,pressure_option)
+ build_playtest_setup(setup_panel,pressure_option)
  var stock=VBoxContainer.new();stock.add_theme_constant_override("separation",8);panel.add_child(stock)
  build_legacy_stock(stock)
  var arrivals=VBoxContainer.new();arrivals.add_theme_constant_override("separation",8);panel.add_child(arrivals)
@@ -3188,6 +3191,29 @@ func build_playtest_setup(panel: VBoxContainer,pressure_option: CheckButton):
  var pressure=spin(playtest_setup.pressure,0,10,func(value):playtest_setup.pressure=int(value))
  pressure.name="EditorPlaytestPressure";field_label(pressure_row,"Starting retry pressure",pressure)
  pressure_option.toggled.connect(func(value):pressure_row.visible=value)
+ play_after_losses=action(panel,"Play after losses…",open_loss_playtest)
+ play_after_losses.name="EditorPlayAfterLosses"
+ play_after_losses.tooltip_text="Choose which allies fell in the previous chapter. This test uses its own save."
+
+func open_loss_playtest():
+ var dialog=ConfirmationDialog.new();dialog.name="EditorLossPlaytest";dialog.title="Play after losses"
+ dialog.dialog_hide_on_ok=false;dialog.ok_button_text="Start test"
+ add_child(dialog);dialog.canceled.connect(dialog.queue_free)
+ var resume=dialog.add_button("Resume test",false,"resume")
+ resume.name="EditorResumeAfterLosses"
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ heading(panel,"Choose who fell in the previous chapter.",16)
+ var choices=fallen_checkboxes(panel,draft.recruits_before_chapter(selected),"EditorTestFallen_")
+ var feedback=heading(panel,"",15);feedback.name="EditorLossPlaytestStatus"
+ var submit=func(restore: bool):
+  var fallen=checked_fallen(choices)
+  if fallen.is_empty():feedback.text="Choose at least one recruit.";return
+  dialog.hide();dialog.queue_free()
+  loss_playtest_requested.emit(selected,fallen,restore)
+ dialog.confirmed.connect(func():submit.call(false))
+ dialog.custom_action.connect(func(key):
+  if key=="resume":submit.call(true))
+ popup_editor_dialog(dialog,Vector2i(448,318))
 
 func build_legacy_stock(panel: VBoxContainer):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
@@ -3419,23 +3445,29 @@ func show_dialogue_loss_preview(lines: Array,kind: String,opener: Button,revisit
  dialog.canceled.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  heading(panel,"Choose who has fallen in this preview.",16,false)
- var scroll=ScrollContainer.new();scroll.custom_minimum_size.y=152
- scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
- scroll.size_flags_vertical=SIZE_EXPAND_FILL;panel.add_child(scroll)
- var choices=VBoxContainer.new();choices.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(choices)
- var candidates=dialogue_loss_candidates(lines)
- for person in candidates:
-  var toggle=CheckBox.new();toggle.name="EditorDialogueFallen_"+person.id
-  toggle.text=person.name;toggle.set_meta("recruit",person.id)
-  toggle.custom_minimum_size.y=36;choices.add_child(toggle)
+ var choices=fallen_checkboxes(panel,dialogue_loss_candidates(lines),"EditorDialogueFallen_")
  var feedback=heading(panel,"",15);feedback.name="EditorDialogueLossStatus"
  dialog.confirmed.connect(func():
-  var fallen=choices.get_children().filter(func(toggle):return toggle.button_pressed).map(func(toggle):return toggle.get_meta("recruit"))
+  var fallen=checked_fallen(choices)
   if fallen.is_empty():feedback.text="Choose at least one recruit.";return
   if StorySurvivors.resolve(lines,fallen).is_empty():feedback.text="This scene has no surviving dialogue.";return
   dialog.hide();dialog.queue_free()
   dialogue_preview_requested.emit(lines,kind,opener,fallen,revisit))
  popup_editor_dialog(dialog,Vector2i(448,296))
+
+func fallen_checkboxes(panel: VBoxContainer,candidates: Array,prefix: String) -> VBoxContainer:
+ var scroll=ScrollContainer.new();scroll.custom_minimum_size.y=152
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.size_flags_vertical=SIZE_EXPAND_FILL;panel.add_child(scroll)
+ var choices=VBoxContainer.new();choices.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(choices)
+ for person in candidates:
+  var toggle=CheckBox.new();toggle.name=prefix+person.id
+  toggle.text=person.name;toggle.set_meta("recruit",person.id)
+  toggle.custom_minimum_size.y=36;choices.add_child(toggle)
+ return choices
+
+func checked_fallen(choices: VBoxContainer) -> Array:
+ return choices.get_children().filter(func(toggle):return toggle.button_pressed).map(func(toggle):return toggle.get_meta("recruit"))
 
 func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
  var lines=source.duplicate(true)
@@ -3876,6 +3908,7 @@ func validation():
  play_buttons[2].disabled=not selected_ready
  play_buttons[1].text="Test this battle" if not issue.is_empty() and selected_ready else "Play chapter"
  play_buttons[2].text="Resume battle test" if not issue.is_empty() and selected_ready else "Resume playtest"
+ play_after_losses.disabled=not selected_ready or not draft.data.settings.permadeath or draft.recruits_before_chapter(selected).is_empty()
  refresh_starting_sight(selected_ready)
  refresh_signal_coverage()
  refresh_ink_access()

@@ -1610,8 +1610,13 @@ func verify_valley_roads_template(app):
  controls(app,"Play chapter").pressed.emit();await finish_presentation(app)
  assert(app.screen=="camp" and app.game.chapter==11 and app.game.rng.seed==472019)
  assert(app.game.capture_tiles()==[Vector2i(21,2),Vector2i(6,9),Vector2i(9,5)])
+ var ordinary_path: String=app.campaign_preview.path
+ var ordinary_save=FileAccess.get_file_as_string(ordinary_path)
  controls(app,"Return to editor").pressed.emit();await process_frame
  assert(app.screen=="campaign_editor" and app.game==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+ await verify_loss_playtest(app,ordinary_path)
+ assert(app.game==saved and draft.encode()==baseline_code and FileAccess.get_file_as_string(app.save_path)==disk)
+ assert(FileAccess.get_file_as_string(ordinary_path)==ordinary_save)
  controls(app,"Open drafts").pressed.emit();await process_frame
  controls(app,"Copy Signals in the Valley").pressed.emit();await process_frame
  editor=app.campaign_editor
@@ -1641,6 +1646,55 @@ func verify_valley_roads_template(app):
  assert(app.screen=="camp" and app.game.chapter==11 and not app.game.permadeath)
  controls(app,"Return to editor").pressed.emit();await process_frame
  assert(app.screen=="campaign_editor" and app.game==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+
+func verify_loss_playtest(app,ordinary_path: String):
+ var editor=app.campaign_editor
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ var rules=editor.find_child("Rules",true,false)
+ var rules_tab=tabs.get_tab_idx_from_control(rules)
+ tabs.current_tab=rules_tab
+ var play=editor.find_child("EditorPlayAfterLosses",true,false)
+ var permanent=editor.find_child("EditorRule_permadeath",true,false)
+ permanent.button_pressed=false;assert(play.disabled)
+ permanent.button_pressed=true;assert(not play.disabled)
+ await process_frame
+ rules.ensure_control_visible(play)
+ await process_frame
+ play.pressed.emit();await process_frame
+ var dialog=editor.get_node("EditorLossPlaytest")
+ dialog.confirmed.emit()
+ assert(dialog.visible and not dialog.find_child("EditorLossPlaytestStatus",true,false).text.is_empty())
+ assert(dialog.find_child("EditorTestFallen_lyra",true,false)==null)
+ var relief=editor.draft.data.recruits[-2].id
+ var replacement=editor.draft.data.recruits[-1].id
+ assert(dialog.find_child("EditorTestFallen_"+relief,true,false)==null)
+ assert(dialog.find_child("EditorTestFallen_"+replacement,true,false)==null)
+ for id in ["oren","sera"]:dialog.find_child("EditorTestFallen_"+id,true,false).button_pressed=true
+ var selected_scroll=rules.scroll_vertical
+ dialog.confirmed.emit();await finish_presentation(app)
+ assert(app.screen=="camp" and app.game.chapter==11 and app.game.rng.seed==472019)
+ assert(app.game.lost_ids()==["oren","sera"] and app.game.trials.losses=={"oren":10,"sera":10})
+ assert(app.game.trials.credits==2 and replacement in app.game.trials.volunteers)
+ assert(app.game.available().any(func(unit):return unit.id==replacement) and "oren" not in app.game.deployed and "sera" not in app.game.deployed)
+ var loss_path: String=app.campaign_preview.path
+ assert(loss_path!=ordinary_path and FileAccess.file_exists(loss_path))
+ app.game.rng.randi();app.persist_campaign("camp")
+ var recorded_rng=app.game.rng.state
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ editor=app.campaign_editor
+ assert(editor.active_tab==rules_tab)
+ assert(editor.find_child("Rules",true,false).scroll_vertical==selected_scroll)
+ play=editor.find_child("EditorPlayAfterLosses",true,false)
+ assert(play.has_focus())
+ play.pressed.emit();await process_frame
+ dialog=editor.get_node("EditorLossPlaytest")
+ for id in ["sera","oren"]:dialog.find_child("EditorTestFallen_"+id,true,false).button_pressed=true
+ dialog.custom_action.emit("resume");await finish_presentation(app)
+ assert(app.screen=="camp" and app.game.rng.state==recorded_rng and app.campaign_preview.path==loss_path)
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ print("PASS: editor casualty setup records prior permanent losses and Aster’s arrival, resumes its own save, and restores focus and scroll")
 
 func verify_arena_previews(app):
  var draft=app.campaign_editor.draft

@@ -905,6 +905,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.linked_playtest_requested.connect(open_editor_linked_playtest)
 	campaign_editor.reveal_preview_requested.connect(open_editor_reveal_preview)
 	campaign_editor.dialogue_preview_requested.connect(open_editor_dialogue_preview)
+	campaign_editor.loss_playtest_requested.connect(open_editor_loss_playtest)
 	campaign_editor.draft_selection_changed.connect(func(key,index):
 		campaign_editor_key=key;campaign_editor_chapter=index)
 	campaign_editor.playtest_requested.connect(func(index,resume,single_battle):
@@ -1023,6 +1024,16 @@ func test_editor_outcome(chapter_index: int,token: String,completed: bool,view_s
 	preview_return=Callable()
 	start_campaign_preview(campaign_draft.compile(),chapter_index,false,"chapter",campaign_playtest_setup,
 		{"token":token,"completed":completed,"editor_view":view_state,"kind":kind})
+
+func open_editor_loss_playtest(chapter_index: int,losses: Array,resume: bool):
+	if screen!="campaign_editor" or not campaign_draft.data.settings.permadeath:return
+	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
+	if not issue.is_empty():show_notice(issue);return
+	var roster=campaign_draft.recruits_before_chapter(chapter_index).map(func(recruit):return recruit.id)
+	var fallen=roster.filter(func(id):return id in losses)
+	if fallen.is_empty() or fallen.size()!=losses.size():return
+	start_campaign_preview(campaign_draft.compile(),chapter_index,resume,"chapter",campaign_playtest_setup,
+		{"kind":"losses","losses":fallen,"editor_view":editor_preview_state("Rules","EditorPlayAfterLosses")})
 
 func open_editor_reveal_preview():
 	if screen!="campaign_editor" or campaign_editor.level().presentation!="valley_table":return
@@ -1557,16 +1568,19 @@ func title_chronicles() -> Dictionary:
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
-func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={},opening_event: Dictionary={}):
+func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={},scenario: Dictionary={}):
 	var prefix="valley-front-" if return_to=="route" else "campaign-playtest-"
 	if return_to=="chapter":
 		prefix="battle-test-%d-"%start
 		var signature: String=compiled.content.authoring_signature
-		if not opening_event.is_empty():
-			prefix="%s-test-%d-"%[opening_event.kind,start]
-			signature="%s|%s|%s"%[signature,opening_event.token,opening_event.completed]
+		if not scenario.is_empty():
+			prefix="%s-test-%d-"%[scenario.kind,start]
+			if scenario.has("losses"):signature+="|"+JSON.stringify(scenario.losses)
+			else:signature="%s|%s|%s"%[signature,scenario.token,scenario.completed]
 		compiled.content.authoring_signature=(prefix+signature).sha256_text()
-		compiled.content.section_starts=[0,start] if start>0 else [0]
+		if scenario.has("losses"):
+			compiled.content.section_starts=compiled.content.section_starts.filter(func(section):return section<start)+[start]
+		else:compiled.content.section_starts=[0,start] if start>0 else [0]
 	var preview=Rules.new(compiled.content)
 	var seed_value=int(setup.seed) if setup.get("fixed_seed",false) else -1
 	var pressure=int(setup.get("pressure",0)) if compiled.settings.reset_pressure else 0
@@ -1578,10 +1592,10 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 	if resume and existing.is_empty():
 		show_notice("No playtest has been saved for this version.");return
 	enter_campaign_preview(preview,compiled.story,path,return_to)
-	if not opening_event.is_empty():campaign_preview.editor_view=opening_event.editor_view
+	if not scenario.is_empty():campaign_preview.editor_view=scenario.editor_view
 	if resume:await load_campaign();return
-	CampaignDraftModel.prepare_playtest(game,compiled.settings,start,seed_value,pressure,return_to!="route")
-	if opening_event.get("completed",false):game.story_seen.append(opening_event.token)
+	CampaignDraftModel.prepare_playtest(game,compiled.settings,start,seed_value,pressure,return_to!="route",scenario.get("losses",[]))
+	if scenario.get("completed",false):game.story_seen.append(scenario.token)
 	if return_to=="route":carry_valley_company(campaign_preview.game)
 	if return_to=="title":
 		assign_run_id();select_score_theme();score_director.play()

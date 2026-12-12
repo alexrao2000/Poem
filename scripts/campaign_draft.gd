@@ -229,6 +229,11 @@ func valid_playtest_setup(editor_state: Dictionary) -> bool:
 func index_for(key: String) -> int:
  return data.chapters.find_custom(func(chapter):return chapter.key==key)
 
+func recruits_before_chapter(index: int) -> Array:
+ return data.recruits.filter(func(person):
+  var arrival=index_for(person.chapter)
+  return person.id!="lyra" and arrival>=0 and arrival<index)
+
 func route_note(index: int) -> String:
  var chapter=data.chapters[index]
  var level=chapter.level
@@ -2128,16 +2133,27 @@ func compile(include_save_signature=true) -> Dictionary:
  if not relief.is_empty():content.section_relief=relief
  return {"content":content,"story":{"chapters":scenes},"settings":data.settings.duplicate(true)}
 
-static func prepare_playtest(game,settings: Dictionary,start: int,seed_value: int,pressure: int,deploy_company=true):
+static func prepare_playtest(game,settings: Dictionary,start: int,seed_value: int,pressure: int,deploy_company=true,prior_losses: Array=[]):
  game.new_campaign(settings.permadeath);game.chapter=start
  for setting in Settings.SWITCHES:Settings.set_enabled(game,setting.key,settings.get(setting.key,false))
  if seed_value>=0:
   game.rng.seed=seed_value
   if game.trials.flags.variable_growth:game.run_id=Rules.Growth.identity_for_seed(seed_value)
  game.trials.pressure=pressure
+ if game.permadeath and start>0 and not prior_losses.is_empty():record_playtest_losses(game,prior_losses)
  if deploy_company and start>0:
   if game.content.get("section_relief",{}).has(start):game.trials.arrive(game)
   game.deployed=game.available().slice(0,int(game.info().deployment)).map(func(unit):return unit.id)
+
+static func record_playtest_losses(game,prior_losses: Array):
+ game.chapter-=1
+ var fallen=game.available().filter(func(unit):return unit.id!="lyra" and unit.id in prior_losses)
+ for recruit in fallen:
+  recruit.fallen=true;recruit.fallen_chapter=game.chapter;recruit.hp=0
+  game.units.append(recruit.merged({"team":"player"},true))
+ game.trials.record_losses(game)
+ game.units.clear()
+ game.chapter+=1
 
 func compile_section_scenes(content: Dictionary):
  content.trial_scenes={}
