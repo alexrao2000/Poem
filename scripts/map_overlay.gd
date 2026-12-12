@@ -281,6 +281,12 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    rectangle(surface,center,Vector2(.084,.060),height+.004,face)
    rectangle(surface,center+Vector2.UP*.010,Vector2(.084,.014),height+.005,badge_color)
    rectangle(surface,center,Vector2(.016,.022),height+.006,face)
+  elif effect=="cache_clue":
+   var mark=Vector3(center.x,height+.004,center.y)
+   var diagonal=Vector3(.063,0,.063)
+   ribbon(surface,mark-diagonal,mark+diagonal,.025,0,face)
+   diagonal.z=-diagonal.z
+   ribbon(surface,mark-diagonal,mark+diagonal,.025,0,face)
   elif effect=="supply_post":
    rectangle(surface,center+Vector2.DOWN*.015,Vector2(.085,.055),height+.004,face)
    rectangle(surface,center+Vector2.UP*.021,Vector2(.061,.017),height+.004,face)

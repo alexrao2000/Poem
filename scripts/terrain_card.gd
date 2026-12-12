@@ -222,6 +222,7 @@ func inspect(game,point: Vector2i,selected=null):
    if title not in labels:labels.append(title)
  if known:
   for site in game.info().get("site_scenes",[]):
+   if site.has(game.Treasure.BURIED_CACHE):continue
    var name=site.get("name","").strip_edges()
    if name.is_empty() or name in labels or game.Winch.point(site.position)!=point:continue
    if game.Winch.site_discovered(game,site):labels.append(name)
@@ -375,7 +376,9 @@ func inspect(game,point: Vector2i,selected=null):
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing,point)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
- dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty() or not paper_passage.is_empty()
+ var read_cache_clue=known and point in game.Treasure.visible_search_clues(game,seen)
+ if read_cache_clue:dialogue.text="Clue read · Search nearby ground"
+ dialogue.visible=read_cache_clue or not events.is_empty() or not gates.is_empty() or not reflector.is_empty() or not paper_passage.is_empty()
  if known:
   if folio and symbol=="~" and game.Winch.blotted_ink_at(game,point):
    detail.text+="\nThe painted road washed away"

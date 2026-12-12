@@ -15,20 +15,59 @@ static func buried_caches(level: Dictionary) -> Array:
 static func can_bury_at(site: Dictionary) -> bool:
  return site.keys().all(func(field):return field in ["id","name","position","lines",BURIED_CACHE])
 
-static func searchable_caches(game,actor: Dictionary) -> Array:
- if not game.trials.flags.treasure or game.phase!="player" or actor.team!="player" or not game.can_act(actor):return []
- if actor.get("airborne",false) or game.Paper.is_runner(actor):return []
+static func known_searches(game) -> Array[Dictionary]:
+ var searches: Array[Dictionary]=[]
+ if not game.trials.flags.treasure:return searches
  var layout=game.info()
+ var caches=buried_caches(layout)
+ if caches.is_empty():return searches
+ var clues={}
+ for site in layout.get("site_scenes",[]):
+  if game.site_scene_seen(site):clues[site.id]=game.Winch.point(site.position)
+ for cache in caches:
+  if game.site_scene_seen(cache):continue
+  var policy=cache[BURIED_CACHE]
+  if clues.has(policy.clue):
+   searches.append({"center":clues[policy.clue],"radius":int(policy.radius),"cache":cache})
+ return searches
+
+static func searchable_caches(game,actor: Dictionary) -> Array:
+ if game.phase!="player" or actor.team!="player" or not game.can_act(actor):return []
+ if actor.get("airborne",false) or game.Paper.is_runner(actor):return []
  var point=game.pos(actor)
  var result=[]
- for cache in buried_caches(layout):
-  if game.site_scene_seen(cache):continue
-  var search=cache[BURIED_CACHE]
-  for clue in layout.site_scenes:
-   if clue.id!=search.clue or not game.site_scene_seen(clue):continue
-   var delta=(point-game.Winch.point(clue.position)).abs()
-   if delta.x+delta.y<=int(search.radius):result.append(cache)
+ for search in known_searches(game):
+  var delta=(point-search.center).abs()
+  if delta.x+delta.y<=search.radius:result.append(search.cache)
  return result
+
+static func visible_search_clues(game,presentation_sight=null) -> Array[Vector2i]:
+ var clues: Array[Vector2i]=[]
+ var searches=known_searches(game)
+ if searches.is_empty():return clues
+ var limited=game.Fog.active(game)
+ var sight=game.Fog.sight(game) if limited and presentation_sight==null else presentation_sight
+ for search in searches:
+  if (not limited or sight.has(search.center)) and search.center not in clues:clues.append(search.center)
+ return clues
+
+static func search_preview(game,presentation_sight=null) -> Array:
+ var searches=known_searches(game)
+ var tiles={}
+ if not searches.is_empty():
+  var limited=game.Fog.active(game)
+  var sight=game.Fog.sight(game) if limited and presentation_sight==null else presentation_sight
+  var board=Rect2i(Vector2i.ZERO,game.board_size())
+  for search in searches:
+   var center: Vector2i=search.center
+   var radius: int=search.radius
+   for y in range(-radius,radius+1):
+    var half_width=radius-absi(y)
+    for x in range(-half_width,half_width+1):
+     var tile=center+Vector2i(x,y)
+     if board.has_point(tile) and (not limited or sight.has(tile)) and int(game.terrain_profile(tile).move)>0:
+      tiles[tile]=true
+ return tiles.keys()
 
 static func search_buried(game,actor: Dictionary) -> Dictionary:
  if not game.units.any(func(unit):return is_same(unit,actor)):return {}

@@ -20,6 +20,7 @@ const PROMOTION_STATS={"max_hp":"HP","pow":"Power","defense":"Defense","resistan
 const ActionRange=preload("res://scripts/action_range.gd")
 const MapOverlay=preload("res://scripts/map_overlay.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
+const GROUND_SEARCH_TINT=Color(.96,.72,.46,.40)
 const TerrainCard=preload("res://scripts/terrain_card.gd")
 const BattleHeader=preload("res://scripts/battle_header.gd")
 const BattleMapInset=preload("res://scripts/battle_map_inset.gd")
@@ -3028,6 +3029,7 @@ func update_side(presentation_sight=null):
 				var search=button_in(side,"Search ground",search_buried_cache,busy)
 				search.name="SearchBuriedCache"
 				search.tooltip_text="Spend an action searching this tile. Duelists and Corsairs also search adjacent tiles."
+				bind_ground_search_preview(search)
 			var gate=game.Evac.gate_at(game,selected)
 			if not gate.is_empty():
 				var stranded_patients=game.Evac.stranded_patients(game,selected)
@@ -3357,7 +3359,13 @@ func update_side(presentation_sight=null):
 			var conversation=button_in(side,"Find conversation [H]",focus_next_conversation,busy)
 			conversation.name="FindAllyTalk"
 			conversation.tooltip_text="Cycle through available conversations. A marked meeting place requires one participant on the tile and the other beside them."
-		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Fog.visible_wet_press_banks(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
+		var search_clues=game.Treasure.visible_search_clues(game)
+		if not search_clues.is_empty():
+			var area=button_in(side,"Find search area",focus_next_map_point.bind(search_clues),busy or game.phase!="player")
+			area.name="FindBuriedSearchArea"
+			area.tooltip_text="Find the clue on the battlefield. The outlined ground is the area described by the clue."
+			bind_ground_search_preview(area)
+		if not search_clues.is_empty() or not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Fog.visible_wet_press_banks(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
 			var next_site=button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player")
 			next_site.name="NextSite"
 			next_site.tooltip_text="Cycle through visible sites, starting with the earliest reinforcement or raid deadline."
@@ -3709,6 +3717,8 @@ func highlight(presentation_sight=null):
 		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
+	for tile in game.Treasure.visible_search_clues(game,presentation_sight):
+		if not events.has(tile):events[tile]="cache_clue"
 	for bank in game.Fog.visible_return_wells(game):events[bank]="floodgate"
 	for bank in game.Fog.visible_wet_press_banks(game,presentation_sight):events[bank]="ink_press"
 	if game.Withdrawal.pending(game):
@@ -4849,6 +4859,13 @@ func add_raise_lantern_command():
 func bind_action_light_preview(button: Button,tiles: Array,marker_name: String):
 	bind_map_command_preview(button,func(visible: bool):
 		show_action_light_preview(tiles if visible else [],marker_name))
+
+func bind_ground_search_preview(button: Button):
+	bind_map_command_preview(button,func(visible: bool):
+		show_action_light_preview(game.Treasure.search_preview(game) if visible else [],"GroundSearchPreview",GROUND_SEARCH_TINT)
+		if is_instance_valid(route_preview):
+			var inspected=route_preview.get_node_or_null("GroundSearchInspection")
+			if inspected!=null:inspected.visible=not visible)
 
 func add_reflector_command(site: Dictionary):
 	if site.is_empty():return
@@ -8523,6 +8540,11 @@ func preview_route(destination: Vector2i):
 		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
 		if ink_command:
 			route_preview.get_node("SignalLightPreview").hide()
+	if selected==null and destination in game.Treasure.visible_search_clues(game):
+		if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+		game.Fog.draw_light_preview(route_preview,game.Treasure.search_preview(game),"GroundSearchInspection",map_height,GROUND_SEARCH_TINT)
+		var inspected=route_preview.get_node_or_null("GroundSearchInspection")
+		if inspected!=null and markers.has_node("GroundSearchPreview"):inspected.hide()
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and game.Fog.known(game,destination):
 		var crossings=game.Winch.crossings_at(game,destination).filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
 		var door=game.Winch.paper_door_at(game,destination)
@@ -10694,6 +10716,8 @@ func focus_next_site():
 	for point in game.Fog.visible_return_wells(game):
 		if point not in sites:sites.append(point)
 	for point in game.Fog.visible_wet_press_banks(game):
+		if point not in sites:sites.append(point)
+	for point in game.Treasure.visible_search_clues(game):
 		if point not in sites:sites.append(point)
 	for point in game.Ferries.marks(game):
 		if point not in sites:sites.append(point)

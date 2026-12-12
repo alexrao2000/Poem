@@ -87,6 +87,7 @@ func verify_buried_cache(draft,content: Dictionary):
  assert(game.move_unit(hale,Vector2i(12,17)) and game.wait_unit(hale))
  game.complete_site_scene(clue)
  assert(game.site_scene_seen(clue))
+ verify_search_preview(game,cache)
  assert(treasure.searchable_caches(game,lyra)==[cache])
  game.trials.flags.treasure=false
  assert(treasure.search_buried(game,lyra).is_empty() and not lyra.acted)
@@ -122,3 +123,31 @@ func verify_buried_cache(draft,content: Dictionary):
  authored[treasure.BURIED_CACHE].clue=""
  assert("separate dialogue tile" in transferred.playtest_problem())
  print("PASS: hidden, clue-gated Reddeep cache, empty searches, Duelist reach, a one-time saved reward, phase recall and draft validation")
+
+func verify_search_preview(game,cache: Dictionary):
+ var treasure=game.Treasure
+ var center=Vector2i(12,17)
+ var before=game.save_data("battle").duplicate(true)
+ var area=treasure.search_preview(game)
+ assert(treasure.visible_search_clues(game)==[center] and center in area and area.size()>1)
+ assert(area.all(func(tile):return absi(tile.x-center.x)+absi(tile.y-center.y)<=3))
+ var original_position=cache.position
+ cache.position=[12,18]
+ assert(treasure.search_preview(game)==area,"The outline must not depend on where the cache is buried")
+ cache.position=original_position
+ cache.name="Hidden author label"
+ var host=Control.new();root.add_child(host)
+ var card=preload("res://scripts/terrain_card.gd").new();card.configure(host)
+ card.inspect(game,Vector2i(10,18))
+ assert("Hidden author label" not in card.place.text)
+ card.inspect(game,center)
+ assert(card.dialogue.visible and "Clue read" in card.dialogue.text)
+ host.free();cache.erase("name")
+ game.info().fog_enabled=true;game.trials.flags.fog=true
+ var sight={center:true,Vector2i(12,18):true}
+ assert(treasure.search_preview(game,sight)==[center,Vector2i(12,18)])
+ sight.erase(center)
+ assert(treasure.visible_search_clues(game,sight).is_empty())
+ game.info().erase("fog_enabled");game.trials.flags.fog=false
+ assert(game.save_data("battle")==before)
+ print("PASS: read clues show a fog-limited outline, hidden site names stay out of the terrain card, and previewing never changes the save")
