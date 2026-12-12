@@ -69,6 +69,7 @@ func run():
  map.free();arena.free()
  print("PASS: Charter Steps’ independent outer lane, original two-standard defense, Hard relief with and without the seal, older reserve IDs, saved order and archive testimony")
  await verify_procession(draft,edition)
+ await verify_clerks_entrance(draft)
  quit()
 
 func verify_procession(draft,edition: Dictionary):
@@ -265,3 +266,56 @@ func verify_archive_prisoner(draft,edition: Dictionary,sheltered,detained):
  await Shutdown.dispose(app)
  for path in [save_path,save_path+".bak"]:DirAccess.remove_absolute(path)
  print("PASS: Anwen reaches the Archive pen only from detention, the release and escort survive reload and phase recall, and shelter delays the Terrace levy from phase 9 to 11")
+
+
+func verify_clerks_entrance(draft):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path=""
+ root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ await Shutdown.dispose(app)
+ var steps=draft.index_for("steps")
+ var mill=draft.index_for("mill")
+ var token=Rules.Outcomes.token(mill,"@ally_talk_watch_signature")
+ var level=edition.content.chapters[steps]
+ assert(Rules.forward_approaches(level,[]).is_empty())
+ var approach=Rules.forward_approach(level,[token],token)
+ assert(approach.name=="Clerk’s entrance" and approach.positions.map(Rules.Winch.point)==[Vector2i(14,12),Vector2i(15,12)])
+ assert(not Rules.Outcomes.lines(edition.story,steps,"opening",[]).any(func(line):return "holds the side door" in line.text))
+ assert(Rules.Outcomes.lines(edition.story,steps,"opening",[token]).any(func(line):return "holds the side door" in line.text))
+
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"steps_clerks_entrance",Rules.DEFAULT_COMBAT_SEED) and token in game.story_seen)
+ assert(game.valid_save(game.save_data("camp")) and not game.forward_deployment)
+ var west=game.deployment_tiles().duplicate(true)
+ game.forward_deployment=true;game.forward_approach_token=token
+ assert(game.deployment_tiles().slice(0,4)==west.slice(0,4))
+ game.start_battle()
+ assert(game.at(Vector2i(14,12)).id=="recruit_arden" and game.at(Vector2i(15,12)).id=="recruit_tem")
+ assert(game.at(Vector2i(2,2)).id=="lyra")
+ assert(game.capture_tiles()==[Vector2i(13,2),Vector2i(6,3)])
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.deployment_approach().token==token)
+ var desk=Vector2i(18,12)
+ var arden=restored.at(Vector2i(14,12))
+ var tem=restored.at(Vector2i(15,12))
+ assert(restored.move_unit(tem,Vector2i(15,11)) and restored.wait_unit(tem))
+ assert(restored.move_unit(arden,desk) and restored.wait_unit(arden))
+ assert(restored.complete_site_scene(restored.site_events_at(desk)[0]).intercepted=="East watch relief")
+ assert(restored.enemy_waves.all(func(wave):return wave.unit.name!="East watch relief"))
+ for battle in [game,restored]:
+  battle.FieldAssists.place(battle,battle.at(Vector2i(2,2)),Vector2i(13,2))
+  battle.FieldAssists.place(battle,battle.at(Vector2i(2,3)),Vector2i(6,3))
+  battle.begin_enemy_phase()
+  assert(battle.turn==1 and battle.standard_hold_turn==1)
+  assert(battle.living("enemy").any(func(unit):return unit.name=="East watch relief")== (battle==game))
+
+ var old=Rules.new(edition.content)
+ assert(Debug.start(old,"steps_registry_lane",Rules.DEFAULT_COMBAT_SEED))
+ old.story_seen.append(token)
+ var old_save=old.save_data("battle")
+ old_save.campaign_id="b89e6ef04076ab052a55f7c542db83be33203834c3b930be55ecb05bac616238"
+ assert(old_save.layout_signature=="18942a9954e443159c26e921a1ce0d4ef7b497c9660f643433de8bf9cb2cbdcf")
+ assert(restored.restore_save(old_save)=="battle" and not restored.forward_deployment)
+ assert(restored.at(Vector2i(18,13)).id=="recruit_arden")
+ print("PASS: the mill testimony opens two forward slots at Charter Steps, the watch roll stops relief when both flags are held, and prior active battles keep their formations")

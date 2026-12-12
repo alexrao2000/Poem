@@ -712,6 +712,8 @@ With **Battlefield conversations** enabled, Sable and Jory can talk at Lantern Q
 
 At Starfall, Galen and Noor can talk about two apprentices sent to the furnace. After victory, choose **Apprentices’ stair** under **Positions** at Reddeep. The last two slots deploy beside the lower catwalk at (11, 11) and (11, 12). The first four still take the main gate. Get the quench workers to shelter to read the apprentices’ names among the survivors. Try **Two empty beds at Starfall** in Debug. Let Galen start the conversation so Noor can still engage Sen and learn what happened to the valley dispatches.
 
+At Mill Gate, have Tem and Arden talk about the order that shut the mill after dusk. The clerk’s reply opens **Clerk’s entrance** under **Positions** at Charter Steps. The last two allies start at (14, 12) and (15, 12), four and three movement from the watch roll on foot. On Hard, a member of that pair can sign the roll before the East watch relief marches when the company holds both flags. Four allies still approach both flags from the west. Try **Leave three lines** in Debug to compare the formations.
+
 At Crown Approach, Rhea and Elian need to meet at the **Stable arch** (8, 5). Put either one on the tile and bring the other beside them. Rhea offers her seal to clear the ash workers’ stair. After victory, **Ash stair** under **Positions** sends the last two slots below the Sun Engine’s drainage bell. Turn the signal there to recall the Anchor detail before enemy phase four. Try **Rhea’s name in the book** in Debug.
 
 ## Recruiting an opponent

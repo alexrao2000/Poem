@@ -2409,7 +2409,7 @@
         "route_position": [0.8125, 0.28125],
         "route_note": "The two council stairs open onto a lower square and the walled procession court.",
         "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
-        "tactical_brief": "Keep both standards through the enemy phase. The west stairs reach the seal bearer, and the lower street goes round the original gate. The outer registry lane climbs behind the council door. On Hard, sign the watch roll to recall the east relief. With Escort civilians on, shelter the reader in the eastern court before taking both flags. Opening the procession gate makes her walk four steps.",
+        "tactical_brief": "Keep both standards through the enemy phase. The west stairs reach the seal bearer, and the lower street goes round the original gate. The outer registry lane climbs behind the council door. If Tem and Arden spoke at Mill Gate, the clerk can take two allies in that way. On Hard, sign the watch roll to recall the east relief. With Escort civilians on, shelter the reader in the eastern court before taking both flags. Opening the procession gate makes her walk four steps.",
         "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
         "ridges": [[7,2],[8,2],[9,2],[9,3],[9,4],[12,4],[12,5],[13,3],[14,2],[14,3]],
         "map": [
@@ -2528,9 +2528,12 @@
           {"speaker": "narrator", "text": "At the eastern registry, a clerk spreads the flour-stained copy under two ink pots. She knows one of the names. It is her own. She sends for somebody from the Granite reserve to explain why she appears twice."},
           {"speaker": "lyra", "text": "They’ll come through the registry lane instead of the lower street. Leave someone east if we mean to get the reader out."}
         ]},
-        {"at": "opening", "chapter": "mill", "event": "@ally_talk_watch_signature", "seen": true, "lines": [
+        {"at": "opening", "chapter": "mill", "event": "@ally_talk_watch_signature", "seen": true,
+          "approach": {"name": "Clerk’s entrance", "positions": [[14, 12], [15, 12]]},
+          "lines": [
           {"speaker": "narrator", "text": "The clerk sets the old watch order where the queue can see it. Beside the guard’s signature he rules a second line for the name of the person left waiting outside."},
-          {"speaker": "recruit_arden", "text": "Leave a little more room. I remember two women, and the second brought her daughter.", "when_absent": [{"speaker": "narrator", "text": "The next woman in line brings her daughter up to the desk. The clerk rules a third line."}]}
+          {"speaker": "recruit_arden", "text": "Leave a little more room. I remember two women, and the second brought her daughter.", "when_absent": [{"speaker": "narrator", "text": "The next woman in line brings her daughter up to the desk. The clerk rules a third line."}]},
+          {"speaker": "narrator", "text": "The clerk holds the side door for the daughter and her mother. It opens onto the lane behind the registry. He asks two of the company to take that door when they come to speak."}
         ]},
         {
           "at": "opening",
