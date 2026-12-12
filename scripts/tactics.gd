@@ -220,6 +220,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var idle={"position":here,"action":"wait","target":"","alert":false}
  if not game.can_act(unit):return idle
  var disoriented=game.Conditions.has(game,unit,"disoriented")
+ var sight=game.Fog.enemy_sight(game) if unit.team=="enemy" and game.Fog.enemy_scouting(game) else null
  var occupants=game.occupied_tiles()
  var options={here:0}
  var stationary=anchored(game,unit)
@@ -228,7 +229,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
  if unit.team==game.Watch.TEAM:return game.Watch.plan(game,unit,self,free,options)
- if disoriented:return plan_discord(game,unit,free,options,occupants)
+ if disoriented:return plan_discord(game,unit,free,options,occupants,sight)
  if not preparing_raid and game.Withdrawal.ready(game,unit):
   return plan_withdrawal(game,unit,free,options,occupants,idle)
  var raid=plan_raid(game,unit,free,options,occupants,preparing_raid)
@@ -253,6 +254,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  if not ink_road.is_empty():
   return {"position":game.Winch.far_bank(ink_road),"action":"erase_ink","target":"","alert":true,"ink_site":ink_road}
  var foes=game.opponents(unit)
+ if sight!=null:foes=foes.filter(func(foe):return sight.has(game.pos(foe)))
  var patrolling=unit.get("ai")=="sentry" and unit.has("patrol_route")
  if unit.team=="player":
   var goals=game.capture_tiles()
@@ -274,21 +276,22 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
    return {"position":here,"action":"tonic","target":"","alert":true}
  if unit.team=="enemy" and unit.hp<unit.max_hp*.4 and unit.get("held_tonics",0)>0:
   return {"position":here,"action":"tonic","target":"","alert":true}
- if foes.is_empty() and not patrolling:return idle
+ if foes.is_empty() and not patrolling and sight==null:return idle
  if unit.team=="enemy" and unit.weapon=="staff":
   var aid=plan_healer(game,unit,free,foes)
   if aid.action=="wait" and game.trials.flags.siege_bells:
-   var cannon=game.Bells.best_order(game,unit,free,options,-INF)
+   var cannon=game.Bells.best_order(game,unit,free,options,-INF,sight)
    if not cannon.is_empty():return cannon
   return aid
- var decoy=game.Decoy.response(game,unit,free,options)
- if not decoy.is_empty():return decoy
+ if sight==null or sight.has(game.field_decoy):
+  var decoy=game.Decoy.response(game,unit,free,options)
+  if not decoy.is_empty():return decoy
  var flood_risk=game.Flood.risk(game,unit)
  if game.Treasure.enemy_thief(game,unit) and unit.get("held_tonics",0)==0:
   var theft=plan_enemy_theft(game,unit,foes,free,options,flood_risk)
   if not theft.is_empty():return theft
  if retaking:
-  if free.any(func(tile):return game.in_weapon_range(unit,absi(tile.x-objective.x)+absi(tile.y-objective.y))):
+  if (sight==null or sight.has(objective)) and free.any(func(tile):return game.in_weapon_range(unit,absi(tile.x-objective.x)+absi(tile.y-objective.y))):
    foes=[game.at(objective)]
   else:
    var destination=_approach_objective(game,unit,objective,free,occupants,flood_risk)
@@ -319,7 +322,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
     if use_art:best.use_art=true
  if unit.team=="enemy" and game.trials.flags.siege_bells:
-  var siege=game.Bells.best_order(game,unit,free,options,best_score)
+  var siege=game.Bells.best_order(game,unit,free,options,best_score,sight)
   if not siege.is_empty():return siege
  if best.action=="attack":return best
  if patrolling:return plan_patrol(game,unit,free,occupants,flood_risk,idle)
@@ -329,6 +332,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
    var breach=plan_breach(game,unit,goals,free,options,occupants)
    if not breach.is_empty():return breach
   var civilians=game.Civilians.active(game)
+  if sight!=null:civilians=civilians.filter(func(site):return sight.has(game.Civilians.position(game,site)))
   if not civilians.is_empty():
    var goals=civilians.map(func(site):return game.Civilians.position(game,site))
    var field=_reverse_field(game,unit,goals,occupants)
@@ -342,6 +346,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
   if best.position!=here:
    best.alert=true
    return best
+ if foes.is_empty():return idle
  var pursuit=_pursuit(game,unit,foes,free,options,occupants)
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle
@@ -403,9 +408,9 @@ func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Di
  if post.is_empty() or (not preparing and game.turn<game.SupplyPosts.raid_turn(game,post)):return {}
  return advance_raid(game,unit,game.SupplyPosts.point(post),"supply_raid",free,moves,occupants)
 
-func plan_discord(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+func plan_discord(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,sight=null) -> Dictionary:
  var foes=game.units.filter(func(other):
-  return other.id!=unit.id and other.hp>0 and other.get("carried_by","").is_empty() and not game.Press.part(other))
+  return other.id!=unit.id and other.hp>0 and other.get("carried_by","").is_empty() and not game.Press.part(other) and (sight==null or game.friendly(unit,other) or sight.has(game.pos(other))))
  var steps=_attack_offsets(game,unit)
  if foes.is_empty() or steps.is_empty():return {"position":game.pos(unit),"action":"wait","target":"","alert":false}
  foes.sort_custom(func(a,b):
@@ -543,7 +548,9 @@ func retreat_after_attack(game,rider: Dictionary,budget: int,events: Array):
  var threats={}
  var occupants=game.occupied_tiles()
  occupants.erase(origin)
+ var sight=game.Fog.enemy_sight(game) if game.Fog.enemy_scouting(game) else null
  for ally in game.living("player"):
+  if sight!=null and not sight.has(game.pos(ally)):continue
   for tile in threatened_tiles(game,ally,occupants):threats[tile]=int(threats.get(tile,0))+1
  var flood=game.Flood.risk(game,rider)
  var best=origin

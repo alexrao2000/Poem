@@ -226,6 +226,7 @@ func run():
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
  check_road_camp(game,edition.story,scenery)
  check_flour_track(edition)
+ check_personal_visit(edition.content)
  check_recall(Rules.new(edition.content),edition.story,false)
  check_recall(Rules.new(),JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")),true)
  check_ravine_waylamp(edition.content,edition.story,scenery)
@@ -233,6 +234,54 @@ func run():
  field.queue_free();await process_frame
  print("PASS: 810-tile Windscar, original survival and courier goals, both eastern crossings, hidden road camp and portable tonic resupply, timed reserves, records at Old Aqueduct, ridge bow and saved packet relay")
  quit()
+
+func check_personal_visit(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"windscar_ravine_lamp",40041))
+ var tile=Vector2i(11,21)
+ var lamp=game.site_events_at(tile)[0]
+ var vela=unit(game,"vela")
+ var earlier=Rules.new(content)
+ assert(game.wait_unit(vela) and game.site_scene_lines(lamp)==lamp.lines)
+ var alternate_only={"id":"personal_test","position":lamp.position,"lines":[],"personal_visit":lamp.personal_visit}
+ assert(game.site_visitor(alternate_only)==null and not game.unread_site_scene(alternate_only))
+ assert(game.rewind.use(game))
+ vela=unit(game,"vela")
+ var recruit=game.roster.filter(func(member):return member.id=="una")[0]
+ game.deployed[game.deployed.find(vela.id)]="una"
+ game.units[game.units.find(vela)]=game.battle_copy(recruit,tile)
+ var una=unit(game,"una")
+ game.rewind.begin_phase(game)
+ assert(game.wait_unit(una) and game.site_scene_lines(lamp)==lamp.personal_visit.lines)
+ assert(game.site_visitor(alternate_only)==una and game.unread_site_scene(alternate_only))
+ assert(game.complete_site_scene(lamp).lit and game.Fog.known(game,Vector2i(17,21)))
+ assert(earlier.import_code(game.export_code("battle"))=="battle" and earlier.Fog.signal_lit(earlier,lamp))
+ assert(earlier.rewind.use(earlier) and not earlier.Fog.signal_lit(earlier,lamp))
+
+ var draft=Draft.new();draft.load_roads_between_template()
+ var chapter=draft.index_for("chapter_07")
+ var site=draft.data.chapters[chapter].level.site_scenes.filter(func(scene):return scene.id==lamp.id)[0]
+ var editor=load("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=chapter
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.build_personal_visit(panel,site,-1)
+ var visitor=panel.find_child("EditorPersonalVisitor",true,false)
+ var selection: int=visitor.selected
+ assert(visitor.get_item_metadata(selection)=="una")
+ assert(panel.find_child("EditorPersonalVisitLines",true,false).text.contains("first notch"))
+ visitor.select(0);visitor.item_selected.emit(0)
+ assert(not site.has("personal_visit") and panel.find_child("EditorPersonalVisitLines",true,false)==null)
+ visitor.select(selection);visitor.item_selected.emit(selection)
+ assert(site.personal_visit.recruit=="una" and site.personal_visit.lines.is_empty())
+ assert(panel.find_child("EditorPersonalVisitLines",true,false).text.is_empty())
+ site.personal_visit.recruit="missing_guest"
+ var reopened=Draft.new()
+ assert(reopened.decode(draft.encode()).contains("company recruit for personal tile dialogue"))
+ site.personal_visit=lamp.personal_visit.duplicate(true)
+ assert(reopened.decode(draft.encode()).is_empty())
+ assert(reopened.compile().content.chapters[chapter].site_scenes.any(func(scene):return scene.get("personal_visit",{})==lamp.personal_visit))
+ panel.free();editor.free()
+ print("PASS: the visiting recruit chooses dialogue, either voice lights the same lamp, and draft and action saves preserve their own state")
 
 func verify_approaches(field: Node3D,game,scenery):
  var board: Vector2i=game.board_size()

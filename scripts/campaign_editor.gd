@@ -2990,12 +2990,40 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  field_label(row(panel),"Recruit on visit",recruit)
  var revisit=draft.earlier_route_index(selected,scene.get("route_key",""))
  dialogue_editor(panel,"EditorTileSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed(),"opening",revisit)
+ if scene.has("personal_visit") or not ["escort","chest","armory","barrier","siege","floodgate",Draft.Rules.Ferries.FIELD,Draft.Rules.Anchors.FIELD].any(func(field):return scene.has(field)):
+  build_personal_visit(panel,scene,revisit)
  heading(late_panel,"Dialogue after the reserve arrives",17)
  dialogue_editor(late_panel,"EditorLateReserveLines",132,func():return scene.get(late_field,[]),func(lines):
   if lines.is_empty():scene.erase(late_field)
   else:scene[late_field]=lines
   changed(),"opening",revisit)
  panel.add_child(late_panel)
+
+func build_personal_visit(panel: VBoxContainer,scene: Dictionary,revisit: int):
+ var personal=scene.get("personal_visit",{})
+ var assigned: String=personal.get("recruit","")
+ var recruits={"":"No alternate dialogue"}
+ for person in draft.data.recruits:
+  if person.id==assigned or (not person.chapter.is_empty() and draft.index_for(person.chapter)<=selected):
+   recruits[person.id]=person.name
+ var lines_panel=VBoxContainer.new()
+ var refresh_lines=func():
+  for child in lines_panel.get_children():lines_panel.remove_child(child);child.queue_free()
+  lines_panel.visible=scene.has("personal_visit")
+  if not lines_panel.visible:return
+  dialogue_editor(lines_panel,"EditorPersonalVisitLines",100,func():return scene.personal_visit.lines,func(lines):
+   scene.personal_visit.lines=lines;changed(),"opening",revisit)
+ var visitor=choice(recruits.keys(),assigned,func(value):
+  if value.is_empty():scene.erase("personal_visit")
+  else:scene.personal_visit={"recruit":value,"lines":scene.get("personal_visit",{}).get("lines",[])}
+  refresh_lines.call()
+  changed())
+ visitor.name="EditorPersonalVisitor";visitor.fit_to_longest_item=false;visitor.clip_text=true
+ visitor.tooltip_text="Use alternate dialogue when this recruit finishes an action on the tile. The visit has the same effects."
+ for option in visitor.item_count:visitor.set_item_text(option,recruits[visitor.get_item_metadata(option)])
+ field_label(row(panel),"Personal visit",visitor)
+ panel.add_child(lines_panel)
+ refresh_lines.call()
 
 func refresh_floodgate_drawing():
  if is_instance_valid(grid):grid.queue_redraw()

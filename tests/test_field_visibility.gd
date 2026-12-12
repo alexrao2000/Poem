@@ -6,6 +6,7 @@ const Scenery=preload("res://scripts/scenery.gd")
 const TerrainCard=preload("res://scripts/terrain_card.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -51,9 +52,71 @@ func run():
  verify_authored_lamp()
  verify_needle_fog(built)
  verify_wall_sight()
+ verify_enemy_scouting()
+ verify_creek_watch(built.content)
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_enemy_scouting():
+ var draft=Draft.new()
+ draft.data=draft.new_document(false)
+ var field=draft.data.chapters[0].level
+ field.fog_enabled=true
+ field.objective="rout"
+ field.deployment_positions=[[5,4],[1,1],[1,2],[1,3]]
+ field.enemies=[
+  {"position":[13,4],"name":"Road lookout","job":"Ranger","ai":"guard"},
+  {"position":[9,4],"name":"Road patrol","job":"Vanguard","ai":"pursue"},
+ ]
+ field.rain={"first":2,"length":2,"shrouds_sight":true}
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var content=draft.compile().content
+ var game=Rules.new(content)
+ game.trials.flags.fog=true;game.trials.flags.forecast_rain=true
+ game.start_battle()
+ var attacker=game.at(Vector2i(9,4))
+ var lookout=game.at(Vector2i(13,4))
+ var target=game.at(Vector2i(5,4))
+ var planner=Tactics.new()
+ game.begin_enemy_phase()
+ assert(planner.plan(game,attacker).target==target.id)
+ game.trials.flags.enemy_scouting=true
+ var initial=game.save_data("battle").duplicate(true)
+ assert(not game.Fog.enemy_sight(game).has(game.pos(target)))
+ assert(planner.plan(game,attacker)=={"position":Vector2i(9,4),"action":"wait","target":"","alert":false})
+ assert(game.save_data("battle")==initial,"Planning never writes hidden scouting state")
+ lookout.x=10
+ assert(game.Fog.enemy_sight(game).has(game.pos(target)))
+ assert(planner.plan(game,attacker).target==target.id)
+ game.turn=2
+ assert(game.Rain.shrouds_sight(game) and not game.Fog.enemy_sight(game).has(game.pos(target)))
+ assert(planner.plan(game,attacker).action=="wait")
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.trials.flags.enemy_scouting)
+ assert(planner.plan(restored,restored.at(Vector2i(9,4))).action=="wait")
+ game.turn=4
+ assert(game.Fog.enemy_sight(game).has(game.pos(target)) and planner.plan(game,attacker).target==target.id)
+ game.trials.flags.fog=false;lookout.x=13
+ assert(not game.Fog.enemy_scouting(game) and planner.plan(game,attacker).target==target.id)
+ var previous=game.save_data("battle").duplicate(true)
+ previous.trials.flags.erase("enemy_scouting")
+ assert(restored.restore_save(previous)=="battle" and not restored.trials.flags.enemy_scouting)
+ print("PASS: enemy attacks use shared sight, a Ranger spots for the patrol, rain cuts sight, and the option survives transfer")
+
+func verify_creek_watch(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.choices(game).has(Debug.GREYWOOD_ENEMY_SCOUT))
+ assert(Debug.start(game,Debug.GREYWOOD_ENEMY_SCOUT.id,91377))
+ var lookout=game.at(Vector2i(27,8))
+ assert(game.valid_save(game.save_data("battle")) and game.Rain.shrouds_sight(game))
+ game.begin_enemy_phase()
+ var planner=Tactics.new()
+ assert(planner.plan(game,lookout).action=="wait")
+ game.trials.flags.enemy_scouting=false
+ var attack=planner.plan(game,lookout)
+ assert(attack.action=="attack" and attack.target=="ivo" and attack.position==Vector2i(24,8))
+ print("PASS: Creek watch holds in the downpour or crosses to fire in the same position with Enemy scouting off")
 
 func verify_needle_fog(built: Dictionary):
  var game=Rules.new(built.content)

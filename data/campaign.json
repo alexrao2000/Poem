@@ -2112,7 +2112,14 @@
           "signal_contestable": true,
           "lines": [
             {"speaker": "vela", "expression": "resolute", "text": "The guides cut two notches in this post. That tells the wagons to take the lower track. Lift the glass. I want to see who’s waiting beyond the rock.", "when_absent": [{"speaker": "lyra", "text": "Two notches mean the lower track. Lift the glass. Let’s see who’s holding it."}]}
-          ]
+          ],
+          "personal_visit": {
+            "recruit": "una",
+            "lines": [
+              {"speaker": "una", "expression": "reassuring", "text": "My guide cut the first notch too deep. Her knife stuck in the wood and we had to borrow a pin from the driver to pry it out."},
+              {"speaker": "una", "expression": "resolute", "text": "Raise the glass. Keep the light low until the drivers reach the bend. They’ll know this post."}
+            ]
+          }
         }
       ],
       "landmarks": [

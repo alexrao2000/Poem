@@ -302,8 +302,18 @@ func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
 func site_scene_seen(scene: Dictionary) -> bool:
 	return site_scene_token(scene) in story_seen or ReserveOrders.late_token(chapter,scene.id) in story_seen
 
+static func personal_visit_lines(scene: Dictionary,visitor_id: String) -> Array:
+	var personal=scene.get("personal_visit",{})
+	return personal.get("lines",[]) if personal.get("recruit","")==visitor_id else []
+
 func site_scene_lines(scene: Dictionary) -> Array:
-	return scene[ReserveOrders.LATE_DIALOGUE] if ReserveOrders.late_visit_available(self,scene) else scene.lines
+	if ReserveOrders.late_visit_available(self,scene):return scene[ReserveOrders.LATE_DIALOGUE]
+	if scene.has("personal_visit"):
+		var visitor=site_visitor(scene)
+		if visitor!=null:
+			var lines=personal_visit_lines(scene,visitor.id)
+			if not lines.is_empty():return lines
+	return scene.lines
 
 func site_recruit(scene: Dictionary) -> Dictionary:
 	var id=scene.get("recruit","")
@@ -332,7 +342,8 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
 		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve) or ReserveOrders.late_visit_available(self,scene)
-	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty() or scene.id==Flood.stop_scene(info())
+	if not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty() or scene.id==Flood.stop_scene(info()):return true
+	return scene.has("personal_visit") and living("player").any(func(unit):return not personal_visit_lines(scene,unit.id).is_empty())
 
 func available_site_scenes() -> Array:
 	return info().get("site_scenes",[]).filter(unread_site_scene)
@@ -350,7 +361,8 @@ func site_visitor(scene: Dictionary):
 	if scene.has(Fog.REFLECTOR) and unit.get("airborne",false):return null
 	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
+	var has_dialogue=not scene.lines.is_empty() or not personal_visit_lines(scene,unit.id).is_empty()
+	if not has_dialogue and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
 	return unit
 
 func pending_site_scenes() -> Array:

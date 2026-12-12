@@ -54,12 +54,13 @@ static func fire(game,unit: Dictionary,target: Dictionary) -> Array:
  game.supports.earn(game,unit)
  return [event]
 
-static func best_order(game,unit: Dictionary,free: Array,moves: Dictionary,min_score: float) -> Dictionary:
+static func best_order(game,unit: Dictionary,free: Array,moves: Dictionary,min_score: float,sight=null) -> Dictionary:
  var best={}
  for site in active(game):
   var tile=point(site)
   if tile not in free:continue
   for foe in targets(game,unit,site):
+   if sight!=null and not sight.has(game.pos(foe)):continue
    var dealt=damage(game,foe)
    var value=dealt*3.0-float(moves[tile])*.05
    if dealt==foe.hp:value+=30

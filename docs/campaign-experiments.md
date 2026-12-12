@@ -688,6 +688,10 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 
 ## Night fog and signal lamps
 
+With **Enemy scouting** enabled, enemies on fog maps share sight. Rangers can spot a fighter for another enemy, and heavy rain can hide that same fighter. A patrol can still follow its route, and enemies can still advance on known objectives. Attacks, hostile staves, siege bells and decoy strikes use the targets the enemy company can see when it issues an order.
+
+Try **Beyond the watch’s sight** in Debug at Greywood. Sera stands five tiles from the Creek watch. The downpour cuts his sight to four. End the player phase, then reload the setup and turn off **Enemy scouting** to compare his response from the same position.
+
 Press **I** to open the field chart. Blank squares are unexplored. Dim terrain shows the last route the company surveyed, including bridges and doors as they looked at the time. Enemies and active sites appear only in current sight. If **Scouting reports** is on, a hollow amber diamond marks an enemy’s last known square. Terrain surveys follow battle saves and phase recall. A move you can still undo previews sight without committing it to the chart.
 
 In **The Unbound Cover**, either brush at the long paper wall can open a door to the other approach. An ally who crossed by the sheltered south road can draw from behind the wall and reach the north well without circling the strip. The opening also gives the enemy a route. Try **A brush on each side** in the Folio’s Debug menu.

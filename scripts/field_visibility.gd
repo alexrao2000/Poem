@@ -425,6 +425,18 @@ static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,
  if include_temporary and unit.get("lantern_raised",false):radius+=HAND_BONUS
  light_radius(result,tile,radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
 
+static func enemy_scouting(game) -> bool:
+ return game.trials.flags.enemy_scouting and active(game)
+
+static func enemy_sight(game) -> Dictionary:
+ var result={}
+ var bounds=game.board_size()
+ var wall_at=ground_sight_filter(game)
+ for scout in game.living("enemy"):
+  if game.reserve_waiting(scout) or game.Press.part(scout) or game.Conditions.has(game,scout,"asleep"):continue
+  light_scout(result,game,scout,game.pos(scout),bounds,wall_at)
+ return result
+
 static func movement_sight_preview(game,unit: Dictionary,destination: Vector2i,seen: Dictionary) -> Dictionary:
  var projected=sight(game,null,true,[],{},{unit.id:destination})
  return {"lit":projected.keys().filter(func(tile):return not seen.has(tile)),
