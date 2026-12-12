@@ -2080,7 +2080,9 @@
           "refill_tonics": true,
           "lines": [
             {"speaker": "una", "expression": "somber", "text": "The guides heard the ambush before we saw it. They left chalk marks on the low stones and walked the families down here two at a time.", "when_absent": [{"speaker": "lyra", "text": "The chalk marks brought the families down the ravine. Leave the trail clear for the ones still coming."}]},
-            {"speaker": "silas", "expression": "resolute", "text": "The guides can keep one copy of the order. If we lose the packet on the ridge, there will still be someone who knows what it says.", "when_absent": [{"speaker": "lyra", "text": "Leave one copy of the order with the guides. They know how to get it through the pass."}]}
+            {"speaker": "silas", "expression": "resolute", "text": "The guides can keep one copy of the order. If we lose the packet on the ridge, there will still be someone who knows what it says.", "when_absent": [{"speaker": "lyra", "text": "Leave one copy of the order with the guides. They know how to get it through the pass."}]},
+            {"speaker": "narrator", "text": "A guide uses the back of the order to draw her winter road. Three old copper stakes give her a place to start. She puts five squares between each pair."},
+            {"speaker": "oren", "expression": "concerned", "text": "Five again? I walked twice as far between the last two. May I take a copy of your road?", "when_absent": [{"speaker": "lyra", "text": "Those last two took twice as long to walk between. May I take a copy of your road?"}]}
           ]
         },
         {
@@ -2125,6 +2127,9 @@
       "landmarks": [
         {"kind": "ruin", "position": [0, 2]},
         {"kind": "camp", "position": [10.37, 17.30]},
+        {"kind": "survey_stake", "position": [8.35, 16.38]},
+        {"kind": "survey_stake", "position": [13.35, 16.38]},
+        {"kind": "survey_stake", "position": [18.35, 16.38]},
         {"kind": "ruin", "position": [25.42, 8.39]},
         {"kind": "ruin", "position": [12.30, 21.07]}
       ],

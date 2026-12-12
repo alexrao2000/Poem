@@ -56,7 +56,7 @@ func check_recall(game,story: Dictionary,ravine: bool):
   assert(resumed.pos(runner)==Vector2i(15,13) and resumed.reachable(runner).has(Vector2i(16,12)))
  print("PASS: Windscar commits the one recall to ",stopped,", preserves the other wave through transfer and opens the cistern stair only for the ravine")
 
-func check_road_camp(game,story: Dictionary,scenery):
+func check_road_camp(game,story: Dictionary,scenery,draft):
  assert(Debug.start(game,"windscar_road_camp",Rules.DEFAULT_COMBAT_SEED))
  var lyra=unit(game,"lyra");var bram=unit(game,"bram");var sera=unit(game,"sera")
  var camp=game.available_site_scenes()[0]
@@ -71,12 +71,28 @@ func check_road_camp(game,story: Dictionary,scenery):
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  var tent=field.get_node("GreywoodShelter")
  assert(tent.has_node("Canvas") and tent.position.distance_to(Vector3(11,0,17))<.75)
+ var stakes=field.find_children("CopperSurveyStake*","Node3D",true,false)
+ assert(stakes.size()==3)
+ var last=stakes[0].global_position
+ for stake in stakes.slice(1):
+  var point: Vector3=stake.global_position
+  assert(is_equal_approx(point.x-last.x,5.0) and is_equal_approx(point.z,last.z))
+  last=point
  assert(game.move_unit(lyra,Vector2i(11,17)) and game.wait_unit(lyra))
+ var clue=game.site_scene_lines(camp)[-1]
+ assert(clue.speaker=="oren" and clue.when_absent[0].speaker=="lyra")
  assert(game.pending_site_scenes()==[camp] and game.complete_site_scene(camp).resupplied=="Lyra" and lyra.potions==2)
  assert(game.Outcomes.lines(story,7,"opening",game.story_seen).any(func(line):return "inside her boot" in line.text))
  var saved=Rules.new(game.content)
  assert(saved.import_code(game.export_code("battle"))=="battle")
  assert(unit(saved,"lyra").potions==2 and saved.site_scene_token(camp) in saved.story_seen)
+ var callbacks={"chapter_13":"guide’s scrap fits against the pass","council_roads":"three copper buttons"}
+ for key in callbacks:
+  var chapter=draft.index_for(key)
+  var lines=saved.Outcomes.lines(story,chapter,"opening",saved.story_seen)
+  var ordinary=saved.Outcomes.lines(story,chapter,"opening",[])
+  assert(lines.size()==ordinary.size()+2 and lines.any(func(line):return callbacks[key] in line.text))
+  assert(not ordinary.any(func(line):return callbacks[key] in line.text))
  saved.begin_enemy_phase()
  var patrol=saved.living("enemy").filter(func(enemy):return enemy.name=="Ravine patrol")[0]
  assert(saved.pos(patrol)==Vector2i(15,17) and patrol.item=="casting_axe" and saved.can_attack(patrol,unit(saved,"sera")))
@@ -224,7 +240,7 @@ func run():
  var station=field.get_node("ReceivingStation")
  assert(Vector2(station.position.x,station.position.z).distance_to(Vector2(destination))<.5)
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
- check_road_camp(game,edition.story,scenery)
+ check_road_camp(game,edition.story,scenery,draft)
  check_flour_track(edition)
  check_personal_visit(edition.content)
  check_recall(Rules.new(edition.content),edition.story,false)

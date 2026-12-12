@@ -270,6 +270,16 @@
         {"speaker": "narrator", "text": "The horn keeper lays the Hallow roll beside the chart. The copper marks on the back match all five stakes on the Abbey road. Her finger stops where the road divides for the city."},
         {"speaker": "lyra", "text": "That was the road below the granary. We can put a company on it before the horn sounds."}
       ]
+    },
+    {
+      "at": "opening",
+      "chapter": "chapter_07",
+      "event": "embassy_road_camp",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The guide’s scrap fits against the pass. Between the three marks the ink has risen into the slope that caught the embassy wagons."},
+        {"speaker": "oren", "expression": "reflective", "text": "I can put my finger on the winter road. Look, it runs under the ridge. She walked a whole family through there while we held the top.", "when_absent": [{"speaker": "lyra", "text": "There’s room for a road under the ridge. This must be where the guide walked the families down."}]}
+      ]
     }
   ],
   "engine_opening": {
