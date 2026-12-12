@@ -233,7 +233,8 @@ static func fuel_baskets(scenery,parent: Node3D,point: Vector3,scale_value: floa
 
 static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
  if station.get("ladder",false):
-  ladder_station(scenery,parent,point,1.54,-station.side*.18,station.lit)
+  var landing=ladder_station(scenery,parent,point,1.54,-station.side*.18,station.lit)
+  light_arena_lane(landing)
   return
  var hut=mount(parent,"NightSignalShelter",point,1.62)
  hut.rotation.y=-station.side*.18
@@ -257,9 +258,17 @@ static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
    var piece=scenery.block(hut,Vector3(x,1.852-z*.26,z),Vector3(.239,.022,.231),SLATE.lightened(.023*((index+row*3)%5)))
    piece.rotation.x=.26
  lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit,true)
+ light_arena_lane(hut)
  if station.get("charcoal",false):fuel_baskets(scenery,hut,Vector3(.76,0,.52),1.14)
 
-static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float,open: bool):
+static func light_arena_lane(station: Node3D):
+ var glow=station.get_node_or_null("SignalLantern/SignalGlow") as OmniLight3D
+ if glow==null:return
+ glow.omni_range=15.0
+ glow.omni_attenuation=1.1
+ glow.light_energy=3.2
+
+static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float,open: bool) -> Node3D:
  var station=mount(parent,"LadderSignalStation",at,scale_value)
  station.rotation.y=yaw
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
@@ -281,3 +290,4 @@ static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float
   var t=float(rung+1)/7.0
   scenery.block(station,Vector3(-.13,1.23*t,lerpf(.78,.48,t)),Vector3(.42,.045,.067),oak).name="LadderRung"
  lantern(scenery,station,Vector3(.41,1.63,.27),open,true)
+ return station
