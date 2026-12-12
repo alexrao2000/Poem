@@ -2275,20 +2275,36 @@ func verify_readiness_tile(editor,tome):
 
 func verify_tile_event_brush(editor,tome):
  var before=tome.encode()
+ var existing=Vector2i(18,8)
+ await editor.focus_battle_tile(existing)
+ editor.find_child("EditorBattleTileEvents",true,false).pressed.emit()
+ await process_frame;await process_frame
+ var story=editor.book.get_current_tab_control()
+ var picker=editor.find_child("EditorTileScene",true,false)
+ assert(story.name=="Story" and picker.text=="Signal lamp 18, 8" and picker.has_focus())
+ story.scroll_vertical=0
+ editor.find_child("EditorStoryTileEvents",true,false).pressed.emit()
+ await process_frame;await process_frame
+ picker=editor.find_child("EditorTileScene",true,false)
+ assert(picker.has_focus() and story.scroll_vertical>0 and tome.encode()==before)
+ await editor.focus_battle_tile(Vector2i(10,10))
+ editor.find_child("EditorBattleTileEvents",true,false).pressed.emit()
+ await process_frame;await process_frame
+ assert(editor.find_child("EditorTileScene",true,false).text=="Signal lamp 18, 8" and tome.encode()==before)
+ await editor.focus_battle_tile(existing)
  var tools=editor.find_child("EditorBrush",true,false)
  for index in tools.item_count:
   if tools.get_item_text(index)=="Tile events":tools.select(index);tools.item_selected.emit(index)
  assert(not editor.grid.paint_on_drag)
- var existing=Vector2i(18,8)
  editor.grid.tile_edited.emit(existing,true)
  assert(tome.encode()==before)
  editor.grid.cursor=existing
  var activate=InputEventKey.new();activate.keycode=KEY_ENTER;activate.pressed=true
  editor.grid._gui_input(activate)
  await process_frame;await process_frame
- var story=editor.book.get_current_tab_control()
+ story=editor.book.get_current_tab_control()
  assert(story.name=="Story" and story.scroll_vertical>0)
- var picker=editor.find_child("EditorTileScene",true,false)
+ picker=editor.find_child("EditorTileScene",true,false)
  assert(picker.has_focus() and picker.text=="Signal lamp 18, 8" and tome.encode()==before)
  var locate=editor.find_child("EditorLocateTileScene",true,false)
  assert(not locate.disabled)
@@ -2309,7 +2325,7 @@ func verify_tile_event_brush(editor,tome):
  x_field.value=10
  assert(not locate.disabled)
  assert(editor.level().site_scenes.pop_back().position==[10,10] and tome.encode()==before)
- print("PASS: the tile-event map tool opens an existing event, jumps back to its square, and adds a new event at the chosen tile")
+ print("PASS: Battle and Story open the selected tile event without editing the draft, and the map tool still adds and locates events")
 
 func verify_ink_clue_editor(editor,tome):
  var before=tome.encode()

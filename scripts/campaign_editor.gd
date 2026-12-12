@@ -166,7 +166,11 @@ func level() -> Dictionary:return chapter().level
 func build_battle(panel: VBoxContainer):
  var layout=level()
  var war_table=layout.presentation=="valley_table"
- action(panel,"Go to map grid",func():focus_battle_tile(grid.cursor)).name="EditorGoToGrid"
+ var navigation=row(panel)
+ action(navigation,"Go to map grid",func():focus_battle_tile(grid.cursor)).name="EditorGoToGrid"
+ var events=action(navigation,"Tile events",func():open_tile_event(grid.cursor,false))
+ events.name="EditorBattleTileEvents"
+ events.tooltip_text="Open the event on the highlighted tile or browse the chapter’s events."
  var parameters=GridContainer.new();parameters.columns=2
  parameters.add_theme_constant_override("h_separation",12);parameters.add_theme_constant_override("v_separation",8);panel.add_child(parameters)
  var hold=CheckButton.new();hold.name="EditorHoldStandard"
@@ -1467,6 +1471,7 @@ func build_story(panel: VBoxContainer):
   var page=book.get_current_tab_control() as ScrollContainer
   page.ensure_control_visible(target)
   target.grab_focus()).name="EditorJumpPhaseScenes"
+ action(story_tools,"Tile events",show_tile_events).name="EditorStoryTileEvents"
  for field in [["title","Chapter title"],["place","Location"]]:
   var key=field[0]
   heading(panel,field[1],17)
@@ -2484,22 +2489,27 @@ func add_tile_event(layout: Dictionary,point: Vector2i) -> bool:
  selected_site_scene=scenes.size()-1;refresh_tile_scene_markers();changed()
  return true
 
-func open_tile_event(point: Vector2i):
+func open_tile_event(point: Vector2i,create_missing=true):
  var layout=level()
  var scenes=layout.get("site_scenes",[])
  var index=scenes.find_custom(func(site):return same_tile(draft.site_position(selected,site),point))
  if index>=0:selected_site_scene=index
- elif not add_tile_event(layout,point):
+ elif create_missing and not add_tile_event(layout,point):
   grid_help.text="This battle already has %d tile events."%Draft.MAX_SITE_SCENES
   return
+ await show_tile_events()
+
+func show_tile_events():
+ var panel=tile_event_panel
  var story_page=tile_event_panel.get_parent().get_parent() as ScrollContainer
  book.current_tab=book.get_tab_idx_from_control(story_page)
- build_tile_dialogue(tile_event_panel,layout)
- var picker=tile_event_panel.get_node_or_null("EditorTileScene") as OptionButton
+ build_tile_dialogue(panel,level())
+ var target=panel.get_node_or_null("EditorTileScene") as Control
+ if target==null:target=panel.find_child("EditorAddTileScene",true,false) as Control
  await get_tree().process_frame
- if is_instance_valid(picker) and picker.is_visible_in_tree():
-  picker.grab_focus()
-  story_page.scroll_vertical=roundi(tile_event_panel.position.y)
+ if is_instance_valid(target) and target.is_visible_in_tree():
+  target.grab_focus()
+  story_page.scroll_vertical=roundi(panel.position.y)
 
 func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
