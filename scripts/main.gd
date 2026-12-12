@@ -620,6 +620,7 @@ func make_map(change_score=true,presentation_sight=null):
 	refresh_pieces(presentation_sight)
 
 func refresh_pieces(presentation_sight=null,hide_decoy=false):
+	if world.has_node("BinderClasp"):scenery.Storybook.set_clasp_open(world,game.result()=="victory")
 	var limited=game.Fog.active(game)
 	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
 	var previous=unit_nodes.duplicate()
@@ -5964,6 +5965,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			caption.show_line(finish_line,"rescue" if rescuable else "finish")
 			var settle_camera=Callable()
 			if escapes_as_ink:
+				scenery.Storybook.set_clasp_open(stage,true,.48)
 				director.shot(whom.position,who.position,"finish",false,false,.24)
 			else:
 				var show_pair=rescuable or not map_defeat.is_empty()

@@ -21,6 +21,8 @@ const LAMP_GOLD=Color("ffdc8e")
 const SHUTTER_ANGLE=1.05
 const COURT_OFFSET=.9
 const DOOR_LEAN=-.38
+const CLASP_CLOSED=.38
+const CLASP_OPEN=-1.05
 const INK_FADE_TIME=.64
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
@@ -76,7 +78,11 @@ static func build(scenery,parent: Node3D,game):
  var river_paint=ShaderMaterial.new();river_paint.shader=River
  ink_mesh(scenery,parent,river,"RiverWash",river_paint)
  var goal: Vector2i=game.objective_position()
- keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
+ if has_clasp(game.info()):
+  var fastener=clasp(scenery,parent,Vector3(goal.x+.10,.012,goal.y-1.40),1.18)
+  fastener.set_meta("scouting_tile",goal)
+ else:
+  keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
  if game.Evac.active(game):
   for gate in game.info().exits:margin_exit(scenery,parent,gate,game.board_size())
  for tile in doors:
@@ -441,6 +447,78 @@ static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,sk
  paper.rotation.x=-PI*.5;stencil.visible=true
  paper.remove_child(trace);trace.queue_free()
  door.remove_child(brush);brush.queue_free()
+
+static func has_clasp(level: Dictionary) -> bool:
+ return level.get("objective","")=="boss" and level.get("site_scenes",[]).any(func(site):
+  return site.get("id","")=="clasp_well")
+
+static func clasp(scenery,parent: Node3D,at: Vector3,extent: float) -> Node3D:
+ var fixture=Node3D.new();fixture.name="BinderClasp";parent.add_child(fixture)
+ fixture.position=at;fixture.scale=Vector3.ONE*extent
+ var leather=Color("6c374b")
+ var lining=Color("452b42")
+ var patina=Color("806450")
+ var brass=Color("c39a60")
+ var edge=Color("f1cb81")
+ var mounting=scenery.block(fixture,Vector3(0,.368,-.43),Vector3(1.52,.16,2.18),lining)
+ mounting.name="RaisedCoverBoard";mounting.rotation.x=.42
+ scenery.block(fixture,Vector3(0,.431,-.45),Vector3(1.43,.11,2.12),leather.darkened(.19)).rotation.x=.42
+ var strap_base=Node3D.new();strap_base.name="ClaspAssembly";fixture.add_child(strap_base)
+ strap_base.position=Vector3(0,.347,-.013);strap_base.rotation.x=.42
+ scenery.block(strap_base,Vector3(0,.039,-.63),Vector3(.96,.10,2.08),lining).name="CoverStrapLining"
+ scenery.block(strap_base,Vector3(0,.081,-.61),Vector3(.87,.096,2.02),leather).name="OxbloodLeather"
+ for side in [-1,1]:
+  scenery.block(strap_base,Vector3(side*.39,.132,-.63),Vector3(.029,.012,1.88),leather.lightened(.20))
+  for stitch in 13:
+   var tack=scenery.block(strap_base,Vector3(side*.365,.134,-1.48+stitch*.138),Vector3(.063,.009,.021),Color("b39476"))
+   tack.rotation.y=side*.39
+ var hinge=scenery.cylinder(strap_base,Vector3(0,.234,-.28),1.17,.116,patina)
+ hinge.name="ClaspHinge";hinge.rotation.z=PI*.5
+ for side in [-1,1]:
+  var pin=scenery.cylinder(strap_base,Vector3(side*.553,.234,-.28),.082,.142,brass)
+  pin.rotation.z=PI*.5
+ var catch=scenery.block(strap_base,Vector3(0,.129,.575),Vector3(1.03,.19,.53),patina)
+ catch.name="BrassCatch"
+ scenery.block(strap_base,Vector3(0,.229,.622),Vector3(.98,.054,.36),brass)
+ scenery.block(strap_base,Vector3(0,.269,.518),Vector3(.99,.039,.046),edge)
+ for side in [-1,1]:
+  scenery.cylinder(strap_base,Vector3(side*.376,.269,.617),.056,.065,edge)
+ var tongue=Node3D.new();tongue.name="EngravedTongue";strap_base.add_child(tongue)
+ tongue.position=Vector3(0,.275,-.24);tongue.rotation.x=CLASP_CLOSED
+ tongue.set_meta("dynamic",true)
+ var body=scenery.block(tongue,Vector3(0,.11,.341),Vector3(.95,.26,.75),patina)
+ body.name="CastBrass"
+ scenery.block(tongue,Vector3(0,.261,.347),Vector3(.83,.059,.666),brass)
+ for side in [-1,1]:
+  scenery.block(tongue,Vector3(side*.401,.293,.342),Vector3(.033,.016,.585),edge)
+  var rivet=scenery.cylinder(tongue,Vector3(side*.317,.31,.114),.041,.052,edge)
+  rivet.name="DomedRivet"
+ var engraving=SurfaceTool.new();engraving.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var motif=Vector3(0,.294,.382)
+ var north=motif+Vector3(0,0,-.174)
+ var south=motif+Vector3(0,0,.174)
+ var west=motif+Vector3(-.231,0,0)
+ var east=motif+Vector3(.231,0,0)
+ triangle(engraving,north,east,south,edge)
+ triangle(engraving,north,south,west,brass.darkened(.31))
+ quad(engraving,motif+Vector3.UP*.002,Vector2(.048,.053),lining)
+ for side in [-1,1]:
+  var bud=motif+Vector3(side*.30,0,0)
+  triangle(engraving,bud+Vector3(0,0,-.070),bud+Vector3(side*.027,0,.047),bud+Vector3(-side*.051,0,.039),edge)
+ ink_mesh(scenery,tongue,engraving,"StampedBookbinderMark")
+ return fixture
+
+static func set_clasp_open(parent: Node3D,opened: bool,duration=0.0) -> Tween:
+ var fastener=parent.find_child("BinderClasp",true,false)
+ if fastener==null:return null
+ var tongue=fastener.get_node("ClaspAssembly/EngravedTongue")
+ var angle=CLASP_OPEN if opened else CLASP_CLOSED
+ if duration<=0.0:
+  tongue.rotation.x=angle
+  return null
+ var motion=tongue.create_tween()
+ motion.tween_property(tongue,"rotation:x",angle,duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+ return motion
 
 static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
  var root=Node3D.new();root.name="FoldedKeep";parent.add_child(root)
@@ -815,7 +893,7 @@ static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable)
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
@@ -843,14 +921,18 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
   for index in 16:
    var x=-25.0+index*3.35+(index*17%7-3)*.23+row*.92
    if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.9:continue
+   if is_finite(clasp_x) and absf(x-clasp_x)<3.1:continue
    var point=center+Vector3(x,0,forest_edge-row*3.9-(index*7+row*3)%6*.41)
    var tint=Color("3e584c").lerp(Color("7c8275"),row*.4).lightened((index%5)*.027)
    folded_pine(relief,point,2.0+(index*7+row*2)%6*.38,tint,index+row)
  ink_mesh(scenery,parent,relief,"ArenaPaperForest")
  if is_zero_approx(gate_side):
-  keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
+  if is_finite(clasp_x):
+   clasp(scenery,parent,center+Vector3(clasp_x,0,-11.80),3.15)
+  else:
+   keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
-  stronghold_court(scenery,parent,center,gate_side)
+  stronghold_court(scenery,parent,center,gate_side,is_finite(clasp_x))
  if crossing.get("promised",false):
   ink_inscription(parent,crossing.name,center+Vector3(0,.023,-1.40),5.6)
  else:
@@ -924,7 +1006,7 @@ static func folded_pine(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,
   triangle(mesh,left,ridge,under,shadow.darkened(.15))
   triangle(mesh,ridge,right,under,shadow.darkened(.28))
 
-static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float):
+static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float,raise_clasp=false):
  var court=Node3D.new();court.name="PaperStronghold";parent.add_child(court)
  court.position=center+Vector3(side*COURT_OFFSET,0,0)
  var vellum=Color("bf9874")
@@ -940,6 +1022,9 @@ static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float)
   triangle(creases,left,right-Vector3.UP*.045,right,GOLD)
   triangle(creases,left,left-Vector3.UP*.045,right-Vector3.UP*.045,GOLD)
  ink_mesh(scenery,court,creases,"GiltFoldLines")
- keep(scenery,court,Vector3(0,.68,-11.05),2.3)
+ if raise_clasp:
+  clasp(scenery,court,Vector3(0,.68,-10.25),3.30)
+ else:
+  keep(scenery,court,Vector3(0,.68,-11.05),2.3)
  for edge in [-1,1]:
   marginal_lantern(scenery,court,Vector3(edge*1.65,.34,-8.20),true)

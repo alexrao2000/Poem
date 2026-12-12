@@ -1038,6 +1038,10 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   var attacker_tile=game.terrain(attacker_position)
   context.ink_bridge=tile=="=" or attacker_tile=="="
   if context.ink_bridge:context.ink_crossing=Storybook.arena_crossing(game,point,attacker_position)
+  elif Storybook.has_clasp(game.info()):
+   var offset=Vector2(game.objective_position())-midpoint
+   if offset.length_squared()<=20.25:
+    context.folio_clasp_x=clampf(offset.dot(axis)*2.2,-6.2,6.2)
   if tile=="o" or attacker_tile=="o":
    context.folio_gate_side=screen_direction if tile=="o" else -screen_direction
  if theme=="forest" and not tabletop:
@@ -1682,7 +1686,7 @@ func battle_landscape(parent,center,context={}):
  if not nearby_signal.is_empty():
   NightSignal.signal_post(self,parent,center+Vector3(nearby_signal.side*3.3,0,-3.4),1.48,nearby_signal.lit)
  if setting==Storybook.SETTING:
-  Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0),context.get("ink_crossing",{}))
+  Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0),context.get("ink_crossing",{}),context.get("folio_clasp_x",INF))
   if batching_enabled:batcher.combine(parent)
   return theme
  if setting==MeasuresCourt.SETTING:
