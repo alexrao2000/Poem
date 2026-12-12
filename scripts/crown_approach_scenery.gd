@@ -6,8 +6,23 @@ const SkylineShader=preload("res://assets/shaders/arena-panorama.gdshader")
 const ApronShader=preload("res://assets/shaders/kingsroad-pasture.gdshader")
 const GATE_DEPTH=-9.0
 const RADIUS=49.0
+const COURT_SCALE=3.0
 
-static func build(scenery,parent: Node3D,center: Vector3):
+static func uses_road(level: Dictionary) -> bool:
+ return level.get("environment")=="castle" and level.get("place")=="Crown Approach" and level.get("field_setting","standard")=="standard"
+
+static func paint_road(material: ShaderMaterial,map_origin: Vector2,world_origin: Vector3,axis: Vector2,scale: float) -> ShaderMaterial:
+ material.set_shader_parameter("crown_road",true)
+ material.set_shader_parameter("crown_map_origin",map_origin)
+ material.set_shader_parameter("crown_world_origin",Vector2(world_origin.x,world_origin.z))
+ material.set_shader_parameter("crown_axis",axis)
+ material.set_shader_parameter("crown_scale",scale)
+ return material
+
+static func arena_road(material: ShaderMaterial,road: Dictionary,world_center: Vector3) -> ShaderMaterial:
+ return paint_road(material.duplicate(),road.midpoint,world_center,road.axis,COURT_SCALE)
+
+static func build(scenery,parent: Node3D,center: Vector3,projection: Dictionary):
  var skyline=ShaderMaterial.new()
  skyline.shader=SkylineShader
  var apron=ShaderMaterial.new()
@@ -27,7 +42,10 @@ static func build(scenery,parent: Node3D,center: Vector3):
  scenery.ground(parent,center+Vector3(0,-.045,-35.35),Vector2(112,51),0,apron).name="CityApron"
  var road=Node3D.new();road.name="InnerGateRoad";road.position=center
  parent.add_child(road)
- scenery.ground(road,Vector3(0,.006,-8.65),Vector2(2.72,11.3),3).name="InnerGatePaving"
+ var inner_paint=arena_road(scenery.ground_material(3),projection,parent.to_global(center)) if not projection.is_empty() else null
+ var paving=scenery.ground(road,Vector3(0,.006,-8.65),Vector2(2.72,11.3),3,inner_paint)
+ paving.name="InnerGatePaving"
+ paving.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var riser=Fortification.wall_paint(Color("777c74"))
  var coping=Fortification.wall_paint(Color("919387"))
  for step in range(5):

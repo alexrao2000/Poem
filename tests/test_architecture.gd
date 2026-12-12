@@ -2053,6 +2053,8 @@ func verify_crown_passage(scenery,masonry):
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  var gate=field.get_node("CastleGate")
  assert(gate.position==masonry.MAP_GATE_SITE and gate.get_node("GateMasonry").mesh==masonry.gate_wall())
+ var map_paint=field.get_node("MapGround").material_override as ShaderMaterial
+ assert(map_paint.get_shader_parameter("crown_road") and map_paint.get_shader_parameter("crown_scale")==1.0)
  for row in [4,5]:
   assert(game.terrain(Vector2i(8,row))=="p")
   for height in [.15,.60,1.2]:
@@ -2060,8 +2062,24 @@ func verify_crown_passage(scenery,masonry):
  assert(gate_obstructs(gate,Vector3(6.7,.9,3.20),Vector3(9.2,.9,3.20)),"Masonry frames the two routes through the gate")
  var near=scenery.combat_context(game,{"x":7,"y":4},{"x":8,"y":4})
  var distant=scenery.combat_context(game,{"x":2,"y":4},{"x":3,"y":4})
+ var reversed=scenery.combat_context(game,{"x":7,"y":4},{"x":8,"y":4},-1.0)
  assert(near.raised_gate and not distant.raised_gate)
+ assert(near.crown_road.midpoint==Vector2(7.5,4) and near.crown_road.axis==Vector2.RIGHT)
+ assert(reversed.crown_road.midpoint==near.crown_road.midpoint and reversed.crown_road.axis==Vector2.LEFT)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),near)
+ var road_layers=stage.get_children().filter(func(node):
+  if not node is MeshInstance3D:return false
+  var material=node.material_override
+  return material is ShaderMaterial and material.shader==map_paint.shader and material.get_shader_parameter("crown_road"))
+ assert(road_layers.size()==2,"The fighting floor and the far court share one road projection")
+ for layer in road_layers:
+  var road_paint=layer.material_override
+  assert(road_paint.get_shader_parameter("crown_map_origin")==near.crown_road.midpoint)
+  assert(road_paint.get_shader_parameter("crown_world_origin")==Vector2(35,0))
+  assert(road_paint.get_shader_parameter("crown_axis")==near.crown_road.axis and road_paint.get_shader_parameter("crown_scale")==3.0)
+ var inside=stage.get_node("InnerGateRoad/InnerGatePaving").material_override
+ assert(inside.get_shader_parameter("crown_road") and inside.get_shader_parameter("crown_world_origin")==Vector2(35,0))
+ assert(not scenery.ground_material(3).get_shader_parameter("crown_road"),"Other arenas retain their cached ground paint")
  assert(near.crown_approach and distant.crown_approach and not field.has_node("CrownApproachSkyline"))
  verify_crown_skyline(stage,Vector3(35,0,0))
  var other=stage.get_node("CastleGate")

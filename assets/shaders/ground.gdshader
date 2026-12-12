@@ -22,6 +22,11 @@ uniform float control_padding = 2.0;
 uniform vec2 control_origin = vec2(0.0);
 uniform bool rain_soaked = false;
 uniform bool ash_paving = false;
+uniform bool crown_road = false;
+uniform vec2 crown_map_origin = vec2(0.0);
+uniform vec2 crown_world_origin = vec2(0.0);
+uniform vec2 crown_axis = vec2(1.0, 0.0);
+uniform float crown_scale = 1.0;
 varying vec3 world_position;
 
 void vertex() { world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -56,6 +61,43 @@ float terrain_field(vec2 point) {
 	float near_edge = mix(field_corner(cell), field_corner(cell + ivec2(1, 0)), blend.x);
 	float far_edge = mix(field_corner(cell + ivec2(0, 1)), field_corner(cell + ivec2(1, 1)), blend.x);
 	return mix(near_edge, far_edge, blend.y);
+}
+
+vec3 crown_paving(vec3 ground_color) {
+	vec2 local = (world_position.xz - crown_world_origin) / crown_scale;
+	vec2 point = crown_map_origin + local.x * crown_axis + local.y * vec2(-crown_axis.y, crown_axis.x);
+	float shoulder = abs(point.y - 4.5);
+	vec2 dx = dFdx(point);
+	vec2 dy = dFdy(point);
+	float footprint = max(0.005, max(length(dx), length(dy)));
+	float end_distance = min(point.x - 5.08, 12.46 - point.x);
+	float lane = smoothstep(0.0, 0.46, end_distance) * (1.0 - smoothstep(0.77 - footprint, 0.93 + footprint, shoulder));
+	if (lane <= 0.0) {
+		return ground_color;
+	}
+	// A single coordinate field keeps the worn seams and slate edging in place through the combat cut.
+	vec2 courses = point / vec2(0.47, 0.31);
+	courses.x += 0.5 * mod(floor(courses.y), 2.0);
+	vec2 slab = floor(courses);
+	vec2 seam = abs(fract(courses) - 0.5);
+	float seam_distance = 0.5 - max(seam.x, seam.y);
+	float seam_weight = 1.0 - smoothstep(0.012, 0.025 + footprint * 2.0, seam_distance);
+	seam_weight *= 1.0 - smoothstep(0.03, 0.12, footprint);
+	float tone = 0.93 + field_corner(ivec2(slab)) * 0.15;
+	float wear = terrain_field(point * 2.2 + vec2(7.4, 10.0));
+	float border = smoothstep(0.66 - footprint, 0.68 + footprint, shoulder);
+	float stripe = 1.0 - smoothstep(0.014, 0.031 + footprint, abs(shoulder - 0.63));
+	stripe *= 1.0 - smoothstep(0.035, 0.10, footprint);
+	vec2 grain_uv = abs(fract(point * 0.46) * 2.0 - 1.0) * 0.496 + vec2(0.502, 0.002);
+	float grain_scale = min(0.456, 0.009 / footprint);
+	vec3 road_grain = textureGrad(atlas_texture, grain_uv, dx * grain_scale, dy * grain_scale).rgb;
+	float gray = dot(road_grain, vec3(0.299, 0.587, 0.114));
+	vec3 limestone = mix(road_grain, vec3(gray), 0.60) * vec3(1.00, 0.98, 0.88) * tone;
+	limestone *= 1.0 - seam_weight * mix(0.30, 0.13, wear);
+	vec3 slate = mix(road_grain, vec3(gray), 0.50) * vec3(0.56, 0.66, 0.71) * tone;
+	vec3 paving = mix(limestone, slate, border);
+	paving = mix(paving, limestone * vec3(1.18, 1.10, 0.95), stripe * mix(0.5, 0.86, wear));
+	return mix(ground_color, paving, lane);
 }
 
 void fragment() {
@@ -100,6 +142,9 @@ void fragment() {
 	float variation = sin(world_position.x * 0.37 + world_position.z * 0.29) * sin(world_position.z * 0.53 - world_position.x * 0.19);
 	ALBEDO = mix(vec3(gray), paint, 0.72) * vec3(0.88, 0.94, 0.94) * (0.93 + variation * 0.07);
 	ROUGHNESS = 1.0;
+	if (crown_road) {
+		ALBEDO = crown_paving(ALBEDO);
+	}
 	if (rain_soaked) {
 		vec2 ground = world_position.xz;
 		float basin = 0.72 * terrain_field(ground * vec2(0.60, 0.72))

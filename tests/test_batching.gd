@@ -82,10 +82,16 @@ func run():
   for point in points:
    var radius=Vector2(point.x,point.y).length()
    assert(point.y>=0 and radius>=dimensions[0]-.001 and radius<=dimensions[0]+dimensions[1]+.001,"Stone arch follows its curved span and leaves its underside open")
-  for i in range(0,points.size(),3):signed_volume+=points[i].dot(points[i+1].cross(points[i+2]))/6.0
+  var arch_normals=arrays[Mesh.ARRAY_NORMAL]
+  var front_faces=0
+  for i in range(0,points.size(),3):
+   signed_volume+=points[i].dot(points[i+1].cross(points[i+2]))/6.0
+   if is_equal_approx(points[i].z,dimensions[2]*.5) and points[i].z==points[i+1].z and points[i].z==points[i+2].z:
+    for offset in range(3):assert(arch_normals[i+offset].dot(Vector3.BACK)>.9999,"Front stone faces light and render toward the camera")
+    front_faces+=1
   var ideal=PI*.5*(pow(dimensions[0]+dimensions[1],2)-pow(dimensions[0],2))*dimensions[2]
-  assert(signed_volume>ideal*.9 and signed_volume<ideal,"Closed stones have outward winding and small mortar gaps")
-  for normal in arrays[Mesh.ARRAY_NORMAL]:assert(absf(normal.length()-1)<.001,"Arch surfaces have valid lighting normals")
+  assert(front_faces==22 and signed_volume < -ideal*.9 and signed_volume > -ideal,"Closed stones have clockwise exterior faces and small mortar gaps")
+  for normal in arch_normals:assert(absf(normal.length()-1)<.001,"Arch surfaces have valid lighting normals")
  world.queue_free();await process_frame
  for chapter in range(12):
   game.chapter=chapter;world=Node3D.new();root.add_child(world);scenery.landscape(world,game)

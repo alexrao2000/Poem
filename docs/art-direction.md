@@ -1053,6 +1053,10 @@ Jory rotates his shoulder and keeps the spear in carry when he takes an ordinary
 
 Elian braces his shoulders after an ordinary hit and raises the haft into guard. A critical draws him back in the saddle and brings the camera closer as he gathers the reins. Both moves keep the hooves planted across three outfits and six fitted lances, including the javelin. [See the critical exchange at Crown Approach](../build/review/elian-mounted-recovery/elian-takes-the-heavy-counter.mp4).
 
+## Crown Approach’s stone road
+
+A band of worn limestone and slate edging leads through the gate. The tactical map, arena floor and inner passage sample the same paving coordinates. Along-the-road and across-the-road fights keep the paving oriented with the field. The shared masonry arches now use clockwise exterior faces and flat normals, so the gate’s cut stones render across the opening. [Compare the map and combat frames](../build/review/crown-road/through-the-crown-gate.jpg).
+
 ## Revised axe finishing motion
 
 Dax rolls the axe up and glances along the quay, keeps his boots planted, then lowers it into guard. The same motion fits his Corsair, Stormbreaker and Trailguard outfits with six held weapons. The [Glass Harbor exchange](../build/review/dax-axe-finish/dax.mp4) shows the move after a Company axe victory, including the map transition and return. The fit checks cover both headings and continuous clearance. Hale retains his own axe settle.

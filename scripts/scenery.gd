@@ -296,6 +296,7 @@ func arch_span(parent,p,inner_radius=.5,thickness=.4,depth=.6):
  var key=Vector3(inner_radius,thickness,depth)
  if not arch_shapes.has(key):
   var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+  surface.set_smooth_group(-1)
   var uv=[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]
   for segment in range(11):
    var a=segment*PI/11+.008;var b=(segment+1)*PI/11-.008
@@ -304,7 +305,7 @@ func arch_span(parent,p,inner_radius=.5,thickness=.4,depth=.6):
     for entry in [[a,inner_radius],[a,inner_radius+thickness],[b,inner_radius+thickness],[b,inner_radius]]:
      points.append(Vector3(cos(entry[0])*entry[1],sin(entry[0])*entry[1],z))
    for face in [[0,1,2,3],[7,6,5,4],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]:
-    for i in [0,1,2,0,2,3]:
+    for i in [0,2,1,0,3,2]:
      surface.set_uv(uv[i]);surface.add_vertex(points[face[i]])
   surface.generate_normals()
   arch_shapes[key]=surface.commit()
@@ -486,6 +487,8 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var steam_tiles=game.Flood.points(game.info().flood) if game.Flood.is_steam(game.info()) else []
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
+ if CrownApproach.uses_road(game.info()):
+  CrownApproach.paint_road(ground_paint,Vector2.ZERO,parent.to_global(Vector3.ZERO),Vector2.RIGHT,1.0)
  var ridge_stone=NightSignal.make_rock_paint(ground_material(1),parent,game) if field_setting=="night_beacon" else null
  var theme=game.info().get("environment","village")
  var starfall_log=StarfallTerrain.log_point(game.info())
@@ -1180,7 +1183,8 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
    context.raised_gate=(game.info().objective=="seize" and point==game.objective_position()) or not earlier_site.is_empty()
   else:
    context.raised_gate=midpoint.distance_to(Vector2(Fortification.MAP_GATE_SITE.x,Fortification.MAP_GATE_SITE.z))<=4.0
-   context.crown_approach=field_setting=="standard" and source.get("place","")=="Crown Approach"
+   context.crown_approach=CrownApproach.uses_road(source)
+   if context.crown_approach:context.crown_road={"midpoint":midpoint,"axis":axis}
  if theme=="furnace" and tile!="=":
   context.slag_cart=midpoint.distance_to(Vector2(ReddeepCart.MAP_SITE.x,ReddeepCart.MAP_SITE.z))<=3.3
  if is_finite(tollhouse_x):context.tollhouse_x=tollhouse_x
@@ -1698,6 +1702,7 @@ func battle_landscape(parent,center,context={}):
  var settling_basin=river and context.get("pale_settling_basin",false)
  var ferry_annex=theme=="abbey" and context.get("scribe_ferry_annex",false)
  var rain_soaked=context.get("scheduled_rain",false) or theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
+ var crown_road=context.get("crown_road",{}) if not wooden_floor else {}
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
@@ -1735,9 +1740,13 @@ func battle_landscape(parent,center,context={}):
   else:
    var outer_paint=ground_material(0,true) if rain_soaked else null
    if theme=="furnace":outer_paint=ground_material(3,false,true)
+   if not crown_road.is_empty():
+    outer_paint=CrownApproach.arena_road(ground_material(3,rain_soaked),crown_road,parent.to_global(center))
    ground(parent,center-Vector3(0,.06,0),Vector2(70,70),3 if stone else 0,outer_paint)
   if not wooden_floor and not ferry_annex:
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
+   if not crown_road.is_empty():
+    floor_paint=CrownApproach.arena_road(ground_material(surface,rain_soaked),crown_road,parent.to_global(center))
    if settling_basin:
     var depth=33.0
     var towpath=center+Vector3(0,0,RiverBank.ARENA_NEAR_START+depth*.5)
@@ -1911,7 +1920,7 @@ func battle_landscape(parent,center,context={}):
    AbbeyMosaic.build(self,parent,center+AbbeyMosaic.ARENA_SITE,AbbeyMosaic.ARENA_SCALE,context.mosaic_yaw)
  if theme=="castle":
   Fortification.build_castle_wall(self,parent,center+Vector3(0,0,CrownApproach.GATE_DEPTH),context.get("raised_gate",false))
-  if context.get("crown_approach",false):CrownApproach.build(self,parent,center)
+  if context.get("crown_approach",false):CrownApproach.build(self,parent,center,crown_road)
  elif theme=="observatory" and context.has("starfall_garden"):
   var garden=context.starfall_garden
   if garden.has("dispatch"):StarfallTerrain.dispatch_arena(self,parent,center,garden.dispatch)
