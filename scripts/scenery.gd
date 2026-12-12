@@ -105,13 +105,14 @@ const BUILDING_FINISHES=[
  {"color":Color("655240"),"scale":.64,"weight":.68},
  {"color":Color("8b7a68"),"scale":.70,"weight":.62},
 ]
+const HARBOR_WAVE_SPEED=.46
 const WATER_STYLES={
  "river":{"deep_color":Color("28453b"),"crest_color":Color("a4b593"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.94,1.08),"wave_speed":1.14,"crest_strength":.31},
  "lowwater":{"deep_color":Color("354b42"),"crest_color":Color("9eae9a"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.70,.39),"wave_speed":1.10,"crest_strength":.22},
  "road":{"deep_color":Color("285054"),"crest_color":Color("a3b8a6"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.83,.92),"wave_speed":.86,"crest_strength":.30},
  "mill_gate":{"deep_color":Color("31504e"),"crest_color":Color("a3b9aa"),"flow_direction":Vector2.DOWN,"wave_scale":Vector2(.77,.72),"wave_speed":.95,"crest_strength":.24},
- "harbor":{"deep_color":Color("263945"),"crest_color":Color("a5b0a3"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.47,.46),"wave_speed":.50,"crest_strength":.31,"harbor_swell":true},
- "harbor_mist":{"deep_color":Color("354e5b"),"crest_color":Color("abbabc"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.47,.46),"wave_speed":.50,"crest_strength":.22,"harbor_swell":true},
+ "harbor":{"deep_color":Color("263945"),"crest_color":Color("a5b0a3"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.47,.46),"wave_speed":HARBOR_WAVE_SPEED,"crest_strength":.31,"harbor_swell":true},
+ "harbor_mist":{"deep_color":Color("354e5b"),"crest_color":Color("abbabc"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.47,.46),"wave_speed":HARBOR_WAVE_SPEED,"crest_strength":.22,"harbor_swell":true},
  "aqueduct":{"deep_color":Color("425654"),"crest_color":Color("94a29b"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.82,1.4),"wave_speed":.42,"crest_strength":.24},
  # Preserve the spacing of the diagonal ripples on the normalized flow axes.
  "archive":{"deep_color":Color("343e3c"),"crest_color":Color("9b9c80"),"flow_direction":Vector2(.387232484,.921982106),"wave_scale":Vector2(.846003404,.531463677),"wave_speed":.35,"crest_strength":.22},
