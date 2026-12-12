@@ -22,7 +22,9 @@ On a **Storybook folio**, a crossing opened by an earlier chapter appears as a g
 
 For other linked events, select **Test outcome** and choose **Play with event completed** or **Play with event missed**. Each choice starts the destination chapter and keeps its own autosave. In **The Roads We Keep**, enable **Field ferries** and test the **Delivered pilots’ manifest** outcome from **The Lantern Quay**. Delivering it brings the boat to AD-22 and makes **Pilots’ landing** available in Positions.
 
-When a chapter links to several earlier events, choose **Play with earlier events…** under **Events used here**. Check the events that happened in this rehearsal. Each combination uses the current seed and retry pressure and has its own save. To continue it, check the same events and choose **Resume test**. At the Sun Engine, combine the two conversations from The Last Oath with **Night Larder** to open both stair approaches and the service bridge in one test.
+When a chapter links to several earlier events, choose **Play with earlier events…** under **Events used here**. Check the events that happened in this rehearsal. With **Permadeath** enabled, use **Fallen allies** to record losses from the previous chapter in the same test. Each combination uses the current seed and retry pressure and has its own save. To continue it, choose the same events and losses and select **Resume test**.
+
+At the Sun Engine, combine the two conversations from The Last Oath with **Night Larder** to open both stair approaches and the service bridge. Mark Elian and Rhea as fallen to see Lyra give their instructions while the routes they opened remain available.
 
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 

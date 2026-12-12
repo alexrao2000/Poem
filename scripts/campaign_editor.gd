@@ -8,7 +8,7 @@ signal recruit_preview_requested(recruit: Dictionary)
 signal arena_preview_requested(chapter_index: int, tile: Vector2i, from_route: bool)
 signal crossing_preview_requested(chapter_index: int, outcome_index: int)
 signal linked_playtest_requested(chapter_index: int, outcome_index: int, completed: bool)
-signal earlier_events_playtest_requested(chapter_index: int, outcome_slots: Array, resume: bool)
+signal earlier_events_playtest_requested(chapter_index: int, outcome_slots: Array, losses: Array, resume: bool)
 signal reveal_preview_requested
 signal dialogue_preview_requested(lines: Array, kind: String, button: Button, losses: Array, revisit: int)
 const Draft=preload("res://scripts/campaign_draft.gd")
@@ -1457,8 +1457,9 @@ func show_story_links():
   var test_events=Button.new();test_events.name="EditorTestEarlierEvents"
   test_events.text="Play with earlier events…";test_events.custom_minimum_size.y=42
   test_events.pressed.connect(func():show_earlier_events_playtest(dialog,events.values()))
+  var can_rehearse_losses=draft.data.settings.permadeath and not draft.recruits_before_chapter(selected).is_empty()
   var show_direction=func(inbound: bool):
-   test_events.visible=inbound and events.size()>1
+   test_events.visible=inbound and (events.size()>1 or (can_rehearse_losses and not events.is_empty()))
    for child in cards.get_children():cards.remove_child(child);child.queue_free()
    story_link_group(cards,dialog,incoming if inbound else outgoing,inbound)
   var earlier=action(controls,"Events used here",show_direction.bind(true))
@@ -1541,9 +1542,27 @@ func show_earlier_events_playtest(links: AcceptDialog,events: Array):
  dialog.add_button("Resume test",false,"resume").name="EditorResumeEarlierEvents"
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  heading(panel,level().title,22)
- heading(panel,"Check the earlier events that happened. This combination uses its own save.",16)
+ heading(panel,"This combination uses its own save.",16)
+ var events_panel=panel
+ var loss_choices: VBoxContainer
+ var tabs: TabContainer
+ var candidates=draft.recruits_before_chapter(chapter_index) if draft.data.settings.permadeath else []
+ if not candidates.is_empty():
+  tabs=TabContainer.new()
+  tabs.name="EditorRehearsalHistoryTabs"
+  panel.add_child(tabs)
+  events_panel=VBoxContainer.new();events_panel.name="Earlier events";tabs.add_child(events_panel)
+  var losses_panel=VBoxContainer.new();losses_panel.name="Fallen allies";tabs.add_child(losses_panel)
+  heading(losses_panel,"Choose who fell in the previous chapter.",16)
+  loss_choices=fallen_checkboxes(losses_panel,candidates,"EditorHistoryFallen_")
+  loss_choices.get_parent().follow_focus=true
+  for toggle in loss_choices.get_children():
+   toggle.toggled.connect(func(_pressed):
+    var count=checked_fallen(loss_choices).size()
+    tabs.set_tab_title(1,"Fallen allies (%d)"%count if count>0 else "Fallen allies"))
  var scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
- scroll.follow_focus=true;scroll.custom_minimum_size.y=250;panel.add_child(scroll)
+ scroll.follow_focus=true;scroll.custom_minimum_size.y=216
+ events_panel.add_child(scroll)
  var choices=VBoxContainer.new();choices.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(choices)
  var boxes=[]
  var sources=events.map(func(link):return link.source)
@@ -1555,10 +1574,16 @@ func show_earlier_events_playtest(links: AcceptDialog,events: Array):
    var event=CheckButton.new();event.name="EditorEarlierEvent%d"%link.slot
    event.text=link.name;event.clip_text=true;event.tooltip_text=link.name
    choices.add_child(event);boxes.append({"check":event,"slot":link.slot})
+ if is_instance_valid(tabs):
+  for entry in boxes:
+   entry.check.toggled.connect(func(_pressed):
+    var count=boxes.filter(func(choice):return choice.check.button_pressed).size()
+    tabs.set_tab_title(0,"Earlier events (%d)"%count if count>0 else "Earlier events"))
  var submit=func(resume: bool):
   var selected_slots=boxes.filter(func(entry):return entry.check.button_pressed).map(func(entry):return entry.slot)
+  var fallen=checked_fallen(loss_choices) if is_instance_valid(loss_choices) else []
   dialog.hide();dialog.queue_free();links.queue_free()
-  earlier_events_playtest_requested.emit.call_deferred(chapter_index,selected_slots,resume)
+  earlier_events_playtest_requested.emit.call_deferred(chapter_index,selected_slots,fallen,resume)
  dialog.confirmed.connect(func():submit.call(false))
  dialog.custom_action.connect(func(key):
   if key=="resume":submit.call(true))

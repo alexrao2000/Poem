@@ -1755,6 +1755,64 @@ func earlier_event_dialog(app) -> ConfirmationDialog:
  editor.find_child("EditorTestEarlierEvents",true,false).pressed.emit();await process_frame
  return editor.get_node("EditorEarlierEventsPlaytest")
 
+func verify_earlier_events_with_losses(app):
+ var editor=app.campaign_editor
+ var index=editor.draft.index_for("chapter_12")
+ editor.draft.data.settings.permadeath=true
+ editor.draft.data.settings.death_legacies=true
+ var authored=editor.draft.encode()
+ var slot=editor.draft.data.chapters[index].outcomes.find_custom(func(beat):return beat.event=="@ally_talk_ash_stair")
+ var original=app.game
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ var size_before=root.size;var scale_before=root.content_scale_size
+ root.size=Vector2i(1152,720);root.content_scale_size=root.size
+ await process_frame
+ var chooser=await earlier_event_dialog(app)
+ var tabs=chooser.find_child("EditorRehearsalHistoryTabs",true,false)
+ assert(tabs.get_tab_count()==2 and chooser.find_child("EditorHistoryFallen_lyra",true,false)==null)
+ chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ assert(tabs.get_tab_title(0)=="Earlier events (1)")
+ assert(tabs.get_global_rect().end.y<=chooser.get_ok_button().get_global_rect().position.y)
+ tabs.current_tab=1
+ for id in ["rhea","elian"]:chooser.find_child("EditorHistoryFallen_"+id,true,false).button_pressed=true
+ assert(tabs.get_tab_title(1)=="Fallen allies (2)")
+ chooser.confirmed.emit();await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.game.chapter==index)
+ assert(app.game.lost_ids().size()==2 and app.game.trials.losses=={"rhea":index-1,"elian":index-1})
+ assert(app.game.trials.credits==2 and app.game.deployed.all(func(id):return id not in ["rhea","elian"]))
+ var opening=app.StorySurvivors.resolve(app.chapter_dialogue(index,"opening"),app.game.lost_ids())
+ assert(opening.any(func(line):return line.speaker=="lyra" and "ash stair opens below" in line.text))
+ var routes=app.game.forward_approaches(app.game.info(),app.game.story_seen)
+ assert(routes.size()==1 and routes[0].name=="Ash stair" and app.game.valid_save(app.game.save_data("camp")))
+ var history_path: String=app.campaign_preview.path
+ assert(FileAccess.file_exists(history_path))
+ app.game.rng.randi();app.persist_campaign("camp")
+ var recorded_rng=app.game.rng.state
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ root.size=Vector2i(720,640);root.content_scale_size=root.size
+ await process_frame
+ chooser=await earlier_event_dialog(app)
+ tabs=chooser.find_child("EditorRehearsalHistoryTabs",true,false)
+ assert(tabs.get_global_rect().end.y<=chooser.get_ok_button().get_global_rect().position.y)
+ chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ chooser.confirmed.emit();await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.campaign_preview.path!=history_path and app.game.lost_ids().is_empty())
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ chooser=await earlier_event_dialog(app)
+ for id in ["elian","rhea"]:chooser.find_child("EditorHistoryFallen_"+id,true,false).button_pressed=true
+ chooser.find_child("EditorEarlierEvent%d"%slot,true,false).button_pressed=true
+ chooser.custom_action.emit("resume");await process_frame;await finish_presentation(app)
+ assert(app.screen=="camp" and app.campaign_preview.path==history_path and app.game.rng.state==recorded_rng)
+ assert(app.game.lost_ids().size()==2 and app.game.trials.credits==2 and app.game.story_seen.has(routes[0].token))
+ controls(app,"Return to editor").pressed.emit()
+ for frame in 4:await process_frame
+ root.size=size_before;root.content_scale_size=scale_before
+ assert(app.screen=="campaign_editor" and app.game==original and app.campaign_editor.draft.encode()==authored)
+ assert(FileAccess.get_file_as_string(app.save_path)==disk)
+ print("PASS: the same Sun Engine rehearsal carries an earlier event and both casualties, uses survivor dialogue, and restores the exact independent save")
+
 func verify_arena_previews(app):
  var draft=app.campaign_editor.draft
  var recorded=draft.encode()
@@ -3592,6 +3650,7 @@ func run():
  await verify_arena_previews(app)
  await verify_standards_through_enemy_phase(app)
  await verify_earlier_events_playtest(app)
+ await verify_earlier_events_with_losses(app)
  assert(FileAccess.get_file_as_string(app.save_path)==disk and app.game==installed)
  await Shutdown.dispose(app);await process_frame
  print("PASS: campaign JSON file transfer, draft library management, remembered playtest setup, campaign readiness, authored Hard bonuses, authored retry raiders, deployment comparison, authored formation previews, small deployment limits and save recovery, custom campaign atlas, terrain stroke undo, bulk terrain rows, editor dialogs at two viewport sizes, direct chapter reordering, continuous terrain strokes, connected terrain fill, placement moves and swaps, repeated placement copies, switching enemy difficulty groups, editor music, draft dialogue previews and simulated losses, multiple standards and exact resume, standard navigation and live progress, standards that follow route pins, route pins, war-table site terrain, war-table overlay, blank war-table chapter, framed Valley parchment, combat ink focus with full and skipped return, rising Valley landmarks, local war-table arena landmarks including Kingsroad and Windscar, authored route arenas, fading route seals, war-table landmark index and shared survey marks, Valley reveal sound cues, battlefield site markers, custom recruits, phase scenes, tile dialogue and reload, recruitment on battlefield sites, authored recruit starting equipment, live recruit art previews, 3D recruit preview and editor return, navigation between available sites, one-use field tonic caches, Valley landmark dialogue with revisited art, dialogue that follows route pins, timed reinforcements, chapter 32 saves, section dialogue, authored section relief, authored legacy stock and purchase persistence, authored loss recruits, authored loss dialogue, reproducible playtest setup, Valley carryover and resume, thirteen-chapter Valley template, built-in Hold the Valley Roads and both Signals in the Valley rule setups, 3D arena previews from Battle and Route, holding standards through an enemy phase, defense-triggered reserves, reserve stats in deployment previews, defense-triggered dialogue and exact resume, and single-battle tests")

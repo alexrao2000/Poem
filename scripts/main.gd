@@ -1026,7 +1026,7 @@ func test_editor_outcome(chapter_index: int,token: String,completed: bool,view_s
 	start_campaign_preview(campaign_draft.compile(),chapter_index,false,"chapter",campaign_playtest_setup,
 		{"token":token,"completed":completed,"editor_view":view_state,"kind":kind})
 
-func open_editor_earlier_events_playtest(chapter_index: int,outcome_slots: Array,resume: bool):
+func open_editor_earlier_events_playtest(chapter_index: int,outcome_slots: Array,losses: Array,resume: bool):
 	if screen!="campaign_editor":return
 	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
 	if not issue.is_empty():show_notice(issue);return
@@ -1039,18 +1039,27 @@ func open_editor_earlier_events_playtest(chapter_index: int,outcome_slots: Array
 		if source<0 or source>=chapter_index:return
 		completed[CampaignDraftModel.Outcomes.token(source,beat.event)]=true
 	var events=completed.keys();events.sort()
-	start_campaign_preview(campaign_draft.compile(),chapter_index,resume,"chapter",campaign_playtest_setup,
-		{"kind":"earlier-events","events":events,"editor_view":editor_preview_state("Story","EditorStoryLinks")})
+	var scenario={"kind":"earlier-events","events":events,"editor_view":editor_preview_state("Story","EditorStoryLinks")}
+	if not losses.is_empty():
+		var fallen=editor_playtest_losses(chapter_index,losses)
+		if fallen.is_empty():return
+		scenario.losses=fallen
+	start_campaign_preview(campaign_draft.compile(),chapter_index,resume,"chapter",campaign_playtest_setup,scenario)
 
 func open_editor_loss_playtest(chapter_index: int,losses: Array,resume: bool):
 	if screen!="campaign_editor" or not campaign_draft.data.settings.permadeath:return
 	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
 	if not issue.is_empty():show_notice(issue);return
-	var roster=campaign_draft.recruits_before_chapter(chapter_index).map(func(recruit):return recruit.id)
-	var fallen=roster.filter(func(id):return id in losses)
-	if fallen.is_empty() or fallen.size()!=losses.size():return
+	var fallen=editor_playtest_losses(chapter_index,losses)
+	if fallen.is_empty():return
 	start_campaign_preview(campaign_draft.compile(),chapter_index,resume,"chapter",campaign_playtest_setup,
 		{"kind":"losses","losses":fallen,"editor_view":editor_preview_state("Rules","EditorPlayAfterLosses")})
+
+func editor_playtest_losses(chapter_index: int,losses: Array) -> Array:
+	if not campaign_draft.data.settings.permadeath:return []
+	var roster=campaign_draft.recruits_before_chapter(chapter_index).map(func(recruit):return recruit.id)
+	var fallen=roster.filter(func(id):return id in losses)
+	return fallen if fallen.size()==losses.size() else []
 
 func open_editor_reveal_preview():
 	if screen!="campaign_editor" or campaign_editor.level().presentation!="valley_table":return
@@ -1597,8 +1606,8 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 		if not scenario.is_empty():
 			prefix="%s-test-%d-"%[scenario.kind,start]
 			if scenario.has("losses"):signature+="|"+JSON.stringify(scenario.losses)
-			elif scenario.has("events"):signature+="|"+JSON.stringify(scenario.events)
-			else:signature="%s|%s|%s"%[signature,scenario.token,scenario.completed]
+			if scenario.has("events"):signature+="|"+JSON.stringify(scenario.events)
+			elif scenario.has("token"):signature="%s|%s|%s"%[signature,scenario.token,scenario.completed]
 		compiled.content.authoring_signature=(prefix+signature).sha256_text()
 		if scenario.has("losses"):
 			compiled.content.section_starts=compiled.content.section_starts.filter(func(section):return section<start)+[start]
