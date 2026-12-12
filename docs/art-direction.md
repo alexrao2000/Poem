@@ -1053,6 +1053,10 @@ Jory rotates his shoulder and keeps the spear in carry when he takes an ordinary
 
 Elian braces his shoulders after an ordinary hit and raises the haft into guard. A critical draws him back in the saddle and brings the camera closer as he gathers the reins. Both moves keep the hooves planted across three outfits and six fitted lances, including the javelin. [See the critical exchange at Crown Approach](../build/review/elian-mounted-recovery/elian-takes-the-heavy-counter.mp4).
 
+## Nell’s duck beneath the sword
+
+Nell folds through both knees with her boots planted, draws the blade close and returns to guard before her follow-up. Her Duelist, Sword Dancer and Oathkeeper outfits use the same fitted evasion through six swords. Yuna keeps her own outside pivot. [See the Greywood exchange](../build/review/nell-duck/under-the-patrol-blade.mp4).
+
 ## Crown Approach’s stone road
 
 A band of worn limestone and slate edging leads through the gate. The tactical map, arena floor and inner passage sample the same paving coordinates. Along-the-road and across-the-road fights keep the paving oriented with the field. The shared masonry arches now use clockwise exterior faces and flat normals, so the gate’s cut stones render across the opening. [Compare the map and combat frames](../build/review/crown-road/through-the-crown-gate.jpg).
