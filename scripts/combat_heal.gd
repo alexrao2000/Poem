@@ -11,7 +11,7 @@ const RECOVERY_TINT=Color("a0e6c0")
 const PALE_TINT=Color("f7efca")
 const RESISTED="Resisted"
 const WARD="Ward"
-const WARD_TINT=Color("b4d9f5")
+const WARD_TINT=StaffSeals.WARD_TINT
 
 static var seal_mesh: ArrayMesh
 var has_arrived=false

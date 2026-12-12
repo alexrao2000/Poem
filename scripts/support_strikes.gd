@@ -20,6 +20,9 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   if form.get("venom",false):best.venom=true
   if form.has("edge_spell"):best.edge_spell=form.edge_spell
   if form.get("far_guard",false):best.far_guard=true
+  if form.has("ward_protection"):
+   var blocked=maxi(1,(int(form.damage)+int(form.ward_protection))/2)-damage
+   if blocked>0:best.ward_protection=blocked
  return best
 
 static func resolve(game,shot: Dictionary,defender: Dictionary) -> Dictionary:

@@ -6,6 +6,7 @@ extends Node3D
 const Spell=preload("res://scripts/combat_spell.gd")
 const SpellBurst=preload("res://scripts/combat_spell_burst.gd")
 const FloatingText=preload("res://scripts/combat_text.gd")
+const StaffSeals=preload("res://scripts/staff_seals.gd")
 const CONTACT_FADE_DURATION=.19
 const FAR_GUARD_TINT=Color("9eece3")
 const BACKFIRE_TINT=Color("ff876c")
@@ -63,6 +64,7 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
    elemental.begin(spell,floor_point,point.y-floor_point.y,event.crit,accent_material(),point)
   if not blocked and (event.crit or elemental!=null):
    cast_contact_light(glow.material_override.albedo_color,event.crit)
+  if event.has("ward_protection"):ward_crest(plane,motion,accent_material())
   motion.tween_property(glow,"scale",Vector3.ONE*1.3,.2).from(Vector3.ONE*.4)
   motion.tween_property(glow.material_override,"albedo_color:a",0.0,.18).set_delay(.035)
  _process(0)
@@ -119,6 +121,17 @@ static func guard_mesh() -> ArrayMesh:
      surface.set_color(Color("d9edf2") if ring[2]==12 else Color("91bdcc"));surface.add_vertex(Vector3(point.x,point.y,0))
  guard_geometry=surface.commit()
  return guard_geometry
+
+static func ward_crest(parent: Node3D,motion: Tween,material: StandardMaterial3D):
+ var crest=MeshInstance3D.new();crest.name="WardAtContact";parent.add_child(crest)
+ crest.mesh=StaffSeals.for_invocation("Ward");crest.material_override=material
+ crest.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ crest.rotation.x=PI*.5
+ material.albedo_color=StaffSeals.WARD_TINT
+ material.no_depth_test=true;material.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_DISABLED
+ material.render_priority=4
+ motion.tween_property(crest,"scale",Vector3.ONE*1.48,.31).from(Vector3.ONE*.94).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+ motion.tween_property(material,"albedo_color:a",0.0,.27).set_delay(.14)
 
 static func add_break_arcs(parent: Node3D,motion: Tween,material: StandardMaterial3D):
  var guard_break=Node3D.new();guard_break.name="BrokenGuard";parent.add_child(guard_break)

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Invocation marks share world-space geometry across both battle views.
 const Overlay=preload("res://scripts/map_overlay.gd")
+const WARD_TINT=Color("b4d9f5")
 const FORMS=["Silence","Freeze","Sleep","Discord","Wither","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in","Raise decoy"]
 static var seals: Dictionary={}
 

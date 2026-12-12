@@ -32,6 +32,7 @@ func contact(point: Vector3,view: Camera3D,event: Dictionary,spell="") -> Tween:
   motion.tween_property(burst,"scale",Vector3.ONE*1.1,.20).from(Vector3.ONE*.45)
   motion.tween_property(burst.material_override,"albedo_color:a",0.0,.20)
   if event.get("weapon_break",false):Impact.add_break_arcs(self,motion,overlay())
+ if event.has("ward_protection"):Impact.ward_crest(self,motion,overlay())
  motion.finished.connect(queue_free)
  return motion
 

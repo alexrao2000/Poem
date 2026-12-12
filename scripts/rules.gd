@@ -1230,9 +1230,12 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 		var brace=4 if unit.get("field_lesson","")=="brace" and Lessons.holding_ground(unit) else 0
 		var defense=int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace+Rallies.bonus(self,unit,"DEF")
 		return maxi(0,defense-Conditions.exposure(self,unit))
-	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
+	var ward=staff_ward(unit)
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
+
+func staff_ward(unit: Dictionary) -> int:
+	return StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
 
 func battle_rhythm(unit: Dictionary,turn_offset=0) -> int:
 	if not trials.flags.battle_rhythm or Paper.is_runner(unit) or Press.part(unit):return 0
@@ -1281,7 +1284,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:
 		damage=maxi(1,damage/2)
 		if seam_damage>0:seam_damage=maxi(1,seam_damage/2)
-	var far_guard=damage>1 and effective_range>=2 and (magical or a.weapon=="bow") and Skills.far_guard_ready(self,b)
+	var ward=staff_ward(b) if magical else 0
+	var ranged_guard=(damage>1 or ward>0) and effective_range>=2 and (magical or a.weapon=="bow") and Skills.far_guard_ready(self,b)
+	var far_guard=damage>1 and ranged_guard
 	if far_guard:damage/=2
 	var covering=FieldGuard.against(self,a,b)
 	var guard_ready=Pair.ready_guard(self,b)!=null or not covering.is_empty()
@@ -1359,6 +1364,11 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.damage=mini(form.damage,int(b.hp)-1)
 		form.crit=0
 		form.spares=true
+	if ward>0:
+		var unwarded=maxi(1,strength-defense+ward)
+		if ranged_guard:unwarded=maxi(1,unwarded/2)
+		if form.get("spares",false):unwarded=mini(unwarded,int(b.hp)-1)
+		if unwarded>form.damage:form.ward_protection=unwarded-form.damage
 	if item.get("life_drain",false) and a.team!=b.team:
 		var available_hp=int(b.hp)-int(form.get("last_ward",false))
 		form.drain=drain_recovery(mini(form.damage,available_hp),int(a.max_hp-a.hp)+cost+cast_cost)
@@ -1423,7 +1433,13 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 			damage=0;crit=false
 	var found_seam=damage>0 and not backfired and f.has("seam_damage") and rng.randi_range(0,99)<f.seam_chance
 	if found_seam:damage=mini(int(b.hp),int(f.seam_damage)*(3 if crit else 1))
-	var ward=damage>=b.hp and Skills.last_ward_ready(self,b)
+	var last_ward_ready=Skills.last_ward_ready(self,b) if damage>=b.hp or f.has("ward_protection") else false
+	var ward_protection=0
+	if damage>0 and not backfired and guard==null and f.has("ward_protection"):
+		var limit=int(b.hp)-int(last_ward_ready)
+		var unwarded=power+int(f.ward_protection)*(3 if crit else 1)
+		ward_protection=mini(limit,unwarded)-mini(limit,damage)
+	var ward=damage>=b.hp and last_ward_ready
 	if ward:
 		damage=int(b.hp)-1;b.last_ward_spent=true
 	b.hp -= damage
@@ -1441,6 +1457,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	if f.has("edge_spell"):event.edge_spell=f.edge_spell
 	if f.has("long_sight"):event.long_sight=f.long_sight
 	if ward:event.last_ward=true
+	if ward_protection>0:event.ward_protection=ward_protection
 	if damage>0 and not backfired and f.get("far_guard",false):event.far_guard=true
 	if damage>0 and not backfired and f.has("vengeance"):event.vengeance=f.vengeance
 	if found_seam:event.found_seam=true

@@ -354,6 +354,7 @@ const SETUPS=[
  {"id":"charter_triage","title":"Two patients at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Sera fell by the bridge and Oren is down in the lane south of it. Meret and Linnet can reach them from where they stand.","steps":"Have Meret revive Sera one square east, then have Linnet revive Oren two squares west. Enable 3D battles and revised models to see their revival gestures."},
  {"id":"charter_recovery","title":"Back on their feet","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Meret is down beside Ivo. Linnet is in the lane two tiles west of Esme, who holds a Beacon staff.","steps":"Have Ivo revive Meret one tile east and Esme revive Linnet two tiles west. Use 3D battles and revised models to see how each Warden gets back up."},
  {"id":"charter_wards","title":"Two wards at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet carry Solace staves on opposite sides of the market. Their wards grant five resistance through the enemy phase.","steps":"Select Meret, open Staff invocation, and choose Ward Lyra. Then have Linnet ward Oren. Use 3D battles and revised models to see both gestures."},
+ {"id":"herald_ward","title":"The wind at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"The Herald holds the market approach. Lyra is within reach of his Gale folio. Meret’s Solace staff can ward her.","steps":"Select Meret and choose Staff invocation → Ward Lyra. End the player phase to see the shield take part of the Herald’s spell."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"mill_gather","title":"A blessing for the mill yard","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet both carry a Commons staff. Either can heal the wounded by the cartway. With 3D battles on, the cast cuts to the Warden before the seals appear on the map.","steps":"Select Meret or Linnet and cast Gather light. Recall the phase to play the other blessing."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
@@ -1296,14 +1297,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["recruit_meret","recruit_linnet"].all(func(recruit):
    var template=game.recruit_templates.get(recruit,{})
    return template.get("job","")=="Warden" and template.get("join",99)<=setup.chapter):return false
- if id in ["charter_triage","charter_recovery","charter_wards"]:
-  var company=CHARTER_WARDS if id=="charter_wards" else CHARTER_TRIAGE if id=="charter_triage" else CHARTER_RECOVERY
+ if id in ["charter_triage","charter_recovery","charter_wards","herald_ward"]:
+  var company=CHARTER_WARDS if id in ["charter_wards","herald_ward"] else CHARTER_TRIAGE if id=="charter_triage" else CHARTER_RECOVERY
   var level=game.content.chapters[setup.chapter]
   if level.title!="Three Witnesses" or level.deployment<company.size():return false
   var board=Rect2i(0,0,level.map[0].length(),level.map.size())
   if not company.values().all(func(tile):return board.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
   if not company.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if level.enemies.any(func(foe):return game.Winch.point(foe.position) in company.values()):return false
+  if id=="herald_ward":
+   var herald_tile=Vector2i(19,10)
+   if not board.has_point(herald_tile) or level.map[herald_tile.y][herald_tile.x] in ["#","~"]:return false
+   if not level.enemies.any(func(foe):return foe.name=="Dame Vey’s Herald"):return false
+   if level.enemies.any(func(foe):return game.Winch.point(foe.position)==herald_tile):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="promotion_weapons" and (game.recruit_templates.get("lyra",{}).get("job")!="Vanguard" or game.recruit_templates.get("sera",{}).get("job")!="Ranger" or game.recruit_templates.sera.join!=0):return false
@@ -1496,7 +1502,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed.assign(CHARTER_RECOVERY.keys())
   for member in game.roster:
    if member.id=="esme" and not game.equip(member,"beacon_staff"):return false
- if id=="charter_wards":
+ if id in ["charter_wards","herald_ward"]:
   game.deployed.assign(CHARTER_WARDS.keys())
   for member in game.roster:
    if member.id in ["recruit_meret","recruit_linnet"] and not game.equip(member,"solace_staff"):return false
@@ -2020,9 +2026,17 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.id in patients:
     unit.hp=0;game.DeathDoor.fall(game,unit)
   game.rewind.begin_phase(game)
- elif id=="charter_wards":
+ elif id in ["charter_wards","herald_ward"]:
   for unit in game.living("player"):
    var point=CHARTER_WARDS[unit.id];unit.x=point.x;unit.y=point.y
+  if id=="herald_ward":
+   for unit in game.living("enemy"):
+    unit.ai="guard"
+    if unit.name=="Dame Vey’s Herald":
+     unit.x=19;unit.y=10
+     unit.speed=1
+     unit.pow+=4
+     if not game.ready_equipment(unit,"gale"):return false
   game.rewind.begin_phase(game)
  elif id=="tether_staff":
   var placements={"ivo":Vector2i(9,4),"oren":Vector2i(12,6),"recruit_tem":Vector2i(12,5),"East road raider":Vector2i(13,6)}

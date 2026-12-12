@@ -5799,7 +5799,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
 	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
-	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
+	if solo_art.is_empty() and not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
 	var opening_charge=events[0].get("cavalry_charge",false)
 	var runway=2.20 if opening_charge else 0.0
@@ -6003,6 +6003,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var blocked=event.hit and event.damage<=0
 		var guard_break=event.get("weapon_break",false)
 		var far_guard=event.get("far_guard",false)
+		var ward_protection=int(event.get("ward_protection",0))
 		var physical_blow=not magic_edge and event.hit and event.damage>0 and event.remaining>0 and unit.weapon in ["sword","lance","axe","bow"]
 		var ranged_brace=far_guard and event.remaining>0
 		var survivable_blow=(physical_blow or ranged_brace) and not event.crit
@@ -6247,6 +6248,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
+		elif ward_protection>0:caption.show_line("WARD · %d DAMAGE PREVENTED"%ward_protection,"revival")
 		elif far_guard:caption.show_line("FAR GUARD · "+(b.name if attacking_side else a.name),"revival")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
 		elif event.get("found_seam",false):caption.show_line("FIND THE SEAM · "+unit.name,"finish")
@@ -6260,9 +6262,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await combat_wait(hit_stop.play([who,receiver],hold)):
 				hit_stop.restore();hit_stop.queue_free();break
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
+		if ward_protection>0:settle=maxf(settle,.40)
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or stand_fast or event.has("vengeance") or event.get("found_seam",false) or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or ward_protection>0 or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or stand_fast or event.has("vengeance") or event.get("found_seam",false) or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -10197,6 +10200,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("far_guard",false):cue_text="Far guard · "+cue_text
+		if event.has("ward_protection"):cue_text+=" · Ward prevented %d"%int(event.ward_protection)
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		if event.has("drain"):cue_text+=" · Mothlight +%d HP"%int(event.drain)

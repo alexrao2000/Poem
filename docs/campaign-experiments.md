@@ -640,6 +640,8 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Ea
 | Mirror | Raise decoy | Place a stand-in within three tiles to draw one attack from an enemy pursuer. |
 | Tether | Draw in | Pull a visible rank-and-file enemy two or three tiles away to an open square beside the caster. |
 
+Try **The wind at Scribe’s Close** in Debug. Use Meret’s **Ward** on Lyra and end the phase. On a magical hit that costs fewer HP because of the ward, its crest lights up on contact and shows how much health it preserved. The forecast still shows the effect of all five points of resistance. The contact cue counts the HP the target had left to lose.
+
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. Choose the arrival square on the battle map. Recall and Warp show both squares as the ally disappears and reappears. Draw in pulls its target along a blue tether. New sight appears when the transfer lands.
 
 In **Across the flooded stacks**, use Meret’s Warp to send Sable to the vault shutter at (9, 16). Have Sable wait there to light the stairs. Linnet can Recall her to (7, 18) even after she has acted. The shutter stays lit. With revised models and 3D battles turned on, both Wardens cast in close-up before the transfer plays on the map. Quick Map plays the full cast on the board.

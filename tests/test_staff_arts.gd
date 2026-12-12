@@ -7,6 +7,8 @@ const StaffSeals=preload("res://scripts/staff_seals.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const Transfer=preload("res://scripts/map_staff_transfer.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Impact=preload("res://scripts/combat_impact.gd")
+const MapImpact=preload("res://scripts/map_impact.gd")
 func _initialize():call_deferred("run")
 func member(game,id):
  return game.units.filter(func(unit):return unit.id==id)[0]
@@ -115,8 +117,45 @@ func verify_charter_wards():
    observed=true
   assert(observed and game.rng.state==rng and not app.stage.visible)
  assert(game.rewind.use(game) and not member(game,"lyra").get("warded",false) and not member(game,"oren").get("warded",false))
+ await verify_ward_impact(app,canon.content)
  await Shutdown.dispose(app)
  print("PASS: Meret and Linnet cast distinct planted Wards in all outfits. Both real casts show the rising seal, spend one use, preserve HP and return to the map.")
+
+func verify_ward_impact(app,content: Dictionary):
+ var game=Rules.new(content)
+ assert(Drills.start(game,"herald_ward",Rules.DEFAULT_COMBAT_SEED))
+ var herald=game.at(Vector2i(19,10))
+ var lyra=member(game,"lyra")
+ var meret=member(game,"recruit_meret")
+ var unwarded=game.forecast(herald,lyra)
+ assert(game.StaffArts.invoke(game,meret,lyra,game.pos(lyra)))
+ var warded=game.forecast(herald,lyra)
+ assert(warded.hit==unwarded.hit and warded.crit==unwarded.crit and warded.damage+warded.ward_protection==unwarded.damage)
+ assert(not game.forecast(member(game,"oren"),lyra).has("ward_protection"))
+ game.begin_enemy_phase()
+ var missed=game.strike(herald,lyra,warded.merged({"hit":0,"crit":0},true))
+ assert(not missed.hit and not missed.has("ward_protection"))
+ var old_hp=int(lyra.hp)
+ var landed=game.strike(herald,lyra,warded.merged({"hit":100,"crit":0},true))
+ assert(landed.hit and not landed.crit and landed.damage==warded.damage)
+ assert(landed.ward_protection==mini(old_hp,unwarded.damage)-landed.damage and lyra.hp>0)
+
+ var arena=Impact.new();app.add_child(arena)
+ var map=MapImpact.new();app.add_child(map)
+ arena.configure(Vector3.ZERO,landed,app.camera,"gale")
+ map.contact(Vector3.ZERO,app.camera,landed,"gale")
+ for effect in [arena,map]:
+  var mark=effect.find_child("WardAtContact",true,false)
+  assert(mark.mesh==StaffSeals.for_invocation("Ward") and mark.material_override.albedo_color==StaffSeals.WARD_TINT)
+ var ordinary=Impact.new();app.add_child(ordinary)
+ var no_ward=landed.duplicate();no_ward.erase("ward_protection")
+ ordinary.configure(Vector3.ZERO,no_ward,app.camera,"gale")
+ assert(ordinary.find_child("WardAtContact",true,false)==null)
+ arena.queue_free();map.queue_free();ordinary.queue_free()
+ game.next_player_turn()
+ assert(not game.forecast(herald,lyra).has("ward_protection"))
+ await process_frame
+ print("PASS: Ward's impact crest appears in both battle views on a reduced hit, respects remaining HP and leaves ordinary hits and misses alone.")
 
 func verify_fog_warp():
  var game=Rules.new();assert(Drills.start(game,"three_staves",21))
