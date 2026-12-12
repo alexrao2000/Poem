@@ -3,6 +3,7 @@ extends RefCounted
 
 const RockForms = preload("res://scripts/rock_forms.gd")
 const Masonry = preload("res://scripts/fortification.gd")
+const FieldSight = preload("res://scripts/field_scenery_sight.gd")
 const VALLEY = preload("res://assets/art/reddeep-furnace-valley.webp")
 const LOWER_WORKS = preload("res://assets/art/reddeep-lower-works.webp")
 const DARK_IRON = Color("42373b")
@@ -12,6 +13,8 @@ const QUENCH_MAP_SCALE = .43
 const QUENCH_ARENA_SCALE = 1.49
 const QUENCH_ARENA_SITE = Vector3(5.38,-.06,-5.20)
 const QUENCH_DEPTH = .414
+const LOADING_POST_OFFSET = Vector2(.43,.36)
+const LOADING_POST_REACH = 3.4
 const BAYS = [
  Vector3(-15.0,3.45,10.6), Vector3(-4.0,4.00,11.4),
  Vector3(7.55,3.25,11.7), Vector3(18.0,3.62,9.2),
@@ -30,6 +33,62 @@ static func near_washhouse(level: Dictionary, midpoint: Vector2) -> bool:
   var doorway=Vector2(site.opens_tile[0],site.opens_tile[1])
   return midpoint.x>=doorway.x-2.0 and midpoint.distance_squared_to(doorway)<=49.0
  return false
+
+static func loading_post_location(game) -> Vector2:
+ for site in game.info().get("site_scenes",[]):
+  if site.id!="ash_yard_chalk":continue
+  var cell=Vector2i(site.position[0],site.position[1])
+  for offset in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]:
+   if game.terrain(cell+offset)!="p":return Vector2.INF
+  return Vector2(cell)+LOADING_POST_OFFSET
+ return Vector2.INF
+
+static func loading_post_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var site=loading_post_location(game)
+ if site==Vector2.INF or midpoint.distance_squared_to(site)>LOADING_POST_REACH*LOADING_POST_REACH:return {}
+ var offset=site-midpoint
+ var depth=Vector2(-axis.y,axis.x)
+ return {"x":clampf(offset.dot(axis)*1.8,-4.35,4.35),
+  "z":-4.45-absf(offset.dot(depth))*.52,"yaw":wrapf(atan2(axis.y,axis.x),-PI*.5,PI*.5)*.44}
+
+static func loading_post(scenery,parent: Node3D,at: Vector3,size: float,yaw: float) -> Node3D:
+ var post=Node3D.new();post.name="ReddeepLoadingPost"
+ post.position=at;post.scale=Vector3.ONE*size;post.rotation.y=yaw
+ parent.add_child(post)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var painted=oak.duplicate() as ShaderMaterial
+ painted.set_shader_parameter("base_color",Color("638988"))
+ painted.set_shader_parameter("paint_weight",.38)
+ var slate=Masonry.wall_paint(Color("4b555f"))
+ var iron=Masonry.wall_paint(Color("684a43"))
+ var chalk=Masonry.wall_paint(Color("e6d5af"))
+ var sight=parent.get_meta(FieldSight.FIELD_META,null) if parent.has_meta(FieldSight.FIELD_META) else null
+ if sight!=null:
+  oak=sight.paint(oak);painted=sight.paint(painted);slate=sight.paint(slate)
+  iron=sight.paint(iron);chalk=sight.paint(chalk)
+ scenery.block(post,Vector3(0,1.00,0),Vector3(1.01,.133,.18),painted).name="LoadingHeadbeam"
+ scenery.block(post,Vector3(-.045,1.074,-.009),Vector3(.92,.031,.146),oak).name="LoadingBeamCap"
+ for side in [-1.0,1.0]:
+  var x=side*.371
+  scenery.block(post,Vector3(x,.059,0),Vector3(.21,.124,.24),slate).name="LoadingFoot"
+  scenery.block(post,Vector3(x,.523,0),Vector3(.132,.846,.143),oak).name="LoadingUpright"
+  scenery.block(post,Vector3(x,.195,0),Vector3(.158,.091,.169),iron).name="LoadingFootstrap"
+  scenery.timber_span(post,Vector3(x,.67,0),Vector3(side*.118,.957,0),Vector2(.075,.10),painted).name="LoadingBrace"
+  scenery.block(post,Vector3(x,.998,.097),Vector3(.093,.115,.027),iron).name="LoadingBeamStrap"
+  for face in [-1.0,1.0]:
+   scenery.block(post,Vector3(x,1.016,face*.117),Vector3(.034,.035,.019),chalk).name="LoadingBoltHead"
+ var board=scenery.block(post,Vector3(-.385,.556,.081),Vector3(.208,.183,.025),slate)
+ board.name="LoadingSlate";board.rotation.z=-.07
+ for index in range(3):
+  var tally=scenery.timber_span(post,Vector3(-.444+index*.05,.514,.103),
+   Vector3(-.421+index*.05,.593-(index%2)*.01,.104),Vector2(.012,.009),chalk)
+  tally.name="LoadingChalk"
+ scenery.block(post,Vector3(.218,.938,0),Vector3(.105,.188,.081),iron).name="LoadingSheaveCase"
+ scenery.block(post,Vector3(.212,.773,0),Vector3(.022,.227,.025),iron).name="LoadingChain"
+ var hook=[Vector3(.212,.665,0),Vector3(.235,.606,0),Vector3(.293,.619,0),Vector3(.306,.658,0)]
+ for index in range(hook.size()-1):
+  scenery.timber_span(post,hook[index],hook[index+1],Vector2(.033,.037),iron).name="LoadingHook"
+ return post
 
 static func painted_valley(scenery, parent: Node3D, center: Vector3, washhouse=false):
  var paint = ShaderMaterial.new()

@@ -784,6 +784,9 @@ func landscape(parent,game,dynamic_objectives=false):
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
   if game.info().get("place","")=="Reddeep":
+   var loading_post=ReddeepWorks.loading_post_location(game)
+   if loading_post!=Vector2.INF:
+    ReddeepWorks.loading_post(self,parent,Vector3(loading_post.x,0,loading_post.y),1.0,0.0)
    var site=ReddeepWorks.QUENCH_SITE
    var bank=Vector2i(site.round())
    if game.terrain(bank)=="p":
@@ -1149,6 +1152,7 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   context.reddeep_washhouse=ReddeepWorks.near_washhouse(source,midpoint)
   var bank=Vector2i(ReddeepWorks.QUENCH_SITE.round())
   context.reddeep_quench_trough=tile!="=" and game.terrain(bank)=="p" and midpoint.distance_to(ReddeepWorks.QUENCH_SITE)<=4.0
+  if tile!="=":context.reddeep_loading_post=ReddeepWorks.loading_post_context(game,midpoint,axis)
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if theme=="harbor" and not tabletop and has_harbor_mist(game):
@@ -2195,6 +2199,9 @@ func battle_landscape(parent,center,context={}):
    ReddeepCart.build(self,parent,center+ReddeepCart.ARENA_SITE,ReddeepCart.ARENA_SCALE,ReddeepCart.ARENA_YAW)
   if context.get("reddeep_quench_trough",false):
    ReddeepWorks.quench_trough(self,parent,center+ReddeepWorks.QUENCH_ARENA_SITE,ReddeepWorks.QUENCH_ARENA_SCALE,-1.08)
+  var loading_post=context.get("reddeep_loading_post",{})
+  if not loading_post.is_empty():
+   ReddeepWorks.loading_post(self,parent,center+Vector3(loading_post.x,-.06,loading_post.z),2.08,loading_post.yaw)
  if theme=="engine":
   EngineVault.painted_gallery(self,parent,center)
   if context.get("engine_boilers",false):

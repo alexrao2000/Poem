@@ -28,6 +28,7 @@ func run():
  await verify_reddeep_furnaces()
  await verify_reddeep_cart()
  verify_reddeep_quench_trough()
+ verify_reddeep_loading_post()
  await verify_aqueduct_gallery()
  await verify_abbey_arcade()
  verify_abbey_court_wall()
@@ -1388,6 +1389,42 @@ func verify_reddeep_quench_trough():
  assert(closeup.get_node("QuenchWater").material_override==water.material_override)
  stage.free();map.free()
  print("PASS: Reddeep’s open quench trough shares its water, rim and tools with nearby fights, leaving bridge stages and tactical tile centers clear")
+
+func verify_reddeep_loading_post():
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var game=Rules.new();game.chapter=9
+ game.info()["fog_enabled"]=true
+ game.trials.flags.fog=true
+ game.start_battle()
+ assert(game.Fog.active(game))
+ var rng_state=game.rng.state
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ var post=map.get_node("ReddeepLoadingPost")
+ assert(post.position.is_equal_approx(Vector3(12.43,0,17.36)))
+ var sight=map.get_meta(ReddeepWorks.FieldSight.FIELD_META)
+ for part in post.get_children():
+  var bounds=part.global_transform*part.mesh.get_aabb()
+  for tile in [Vector2i(12,17),Vector2i(13,17),Vector2i(12,18),Vector2i(13,18)]:
+   var ground=Vector3(tile.x,0,tile.y)
+   assert(bounds.intersects_segment(ground,ground+Vector3.UP)==null,"Tile centers remain clear around the loading post")
+  assert(part.material_override.get_shader_parameter("field_scenery_sight")==sight.texture)
+ assert(post.find_children("LoadingChalk*","MeshInstance3D",false,false).size()==3)
+ var near={"x":11,"y":17};var guard={"x":12,"y":17}
+ for facing in [1.0,-1.0]:
+  var context=scenery.combat_context(game,near,guard,facing)
+  var placement=context.reddeep_loading_post
+  assert(placement.x*facing>0.0 and placement.z< -4.45)
+  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3.ZERO,context)
+  var closeup=stage.get_node("ReddeepLoadingPost")
+  for part in ["LoadingHeadbeam","LoadingSlate","LoadingChalk","LoadingHook"]:
+   var piece=closeup.get_node(part)
+   assert(piece.mesh==post.get_node(part).mesh and piece.position==post.get_node(part).position)
+   assert(not piece.material_override.get_shader_parameter("field_scenery_fog"))
+  stage.free()
+ var distant=scenery.combat_context(game,near,{"x":11,"y":5})
+ assert(distant.reddeep_loading_post.is_empty() and game.rng.state==rng_state)
+ map.free()
+ print("PASS: Reddeep’s chalk slate and hoist share geometry with both arena facings and keep all four tactical squares clear under field fog")
 
 func verify_reddeep_cart():
  var scenery=Scenery.new();scenery.batching_enabled=false
