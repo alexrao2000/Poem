@@ -105,6 +105,8 @@ The six Common Charter identities use portraits from `assets/portraits/charter-*
 
 Tem’s olive cowl spreads into two short shoulder panels over the linen sleeves. Their folded cloth and bound edges follow the skinned sleeves through the bow draw. His leather strap crosses from the shoulder to the hip quiver. Ranger, Sharpshooter and Pathfinder share the cowl, with the existing promotion fittings and fitted head. A single-character rebuild can use an `identities.json` containing just that character and the shipped face texture in `faces/`.
 
+Meret’s surgeon’s sling is skinned through the torso and over her upper arm. The leaf stitches and fitted medicine pocket follow the same surface as the strap. Use the game’s **Close-up** view and a Ward cast to see the shoulder and pocket in motion.
+
 Add `-- --on-foot` for the three on-foot Charter Rider atlases and `charter_on_foot.json`. The isolated Web studio uses `?stance=foot` for the same pass. The atlas uses Jory’s dismounted combat rig and his fitted lance preparation in all four facings.
 
 The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for the chronicle commanders, the Binder and the Loose-leaf keeper. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Pass `--only the_binder` or `--only loose_leaf_keeper` to the indexer to update one atlas. The studio also accepts `?officers=the_binder` in a separate web export.

@@ -5374,30 +5374,82 @@ def meret_surgeon_coat(art, neck, chest, depth, waist, spine, collar_weight):
             row.append((p, spine(p), (u,t), .91+.08*math.sin(u*8+t*2)))
         placket.append(row)
     art.rings(placket, "Linen", False)
+    def sling_point(t, u, relief=0):
+        width = lerp(.080,.135,smooth(.31,.94,t))
+        return Vector((
+            chest*lerp(.95,-.60,t) + (u-.5)*width,
+            -.089-depth*.10-.068*math.sin(t*math.pi*.83)
+            + .036*(1-smooth(0,.23,t))-.011*math.sin(u*math.pi)-relief,
+            lerp(neck.z-.041,waist-.029,t)+.026*(u-.5),
+        ))
+
+    def sling_skin(point):
+        shoulder = .34*smooth(neck.z-.16,neck.z-.055,point.z)*smooth(chest*.74,chest*1.18,point.x)
+        skin = {joint: weight*(1-shoulder) for joint,weight in spine(point).items()}
+        skin["upperarm_l"] = shoulder
+        return skin
+
+    # Take the facing over her shoulder so it reads as a carrying strap in profile.
     sling = []
-    for index in range(24):
-        t = index / 23
+    for index in range(8):
+        t = index/8
         row = []
-        for column in range(9):
-            u = column / 8
-            across = (u-.5)*lerp(.066,.125,smooth(.34,.95,t))
-            p = Vector((chest*lerp(.82,-.60,t)+across, -.089-depth*.10-.068*math.sin(t*math.pi*.83)-.010*math.sin(u*math.pi),
-                        lerp(neck.z-.043,waist-.029,t)+.023*(u-.5)))
-            row.append((p, spine(p), (u,t), .82+.16*math.sin(u*math.pi)))
+        for column in range(13):
+            u = column/12
+            point = sling_point(0,u)
+            point += Vector((-.018*(1-t),lerp(.164,0,t),.038*math.sin(t*math.pi)))
+            row.append((point,sling_skin(point),(u,t-.90),.83+.14*math.sin(u*math.pi)))
         sling.append(row)
-    art.rings(sling, lambda i,j: "Leather" if j in (0,7) else "Trim",False)
-    medicines = sling[14][4][0] + Vector((.018,-.027,-.014))
+    for index in range(24):
+        t = index/23
+        row=[]
+        for column in range(13):
+            u = column/12
+            point=sling_point(t,u)
+            row.append((point,sling_skin(point),(u,t),.83+.15*math.sin(u*math.pi)))
+        sling.append(row)
+    art.rings(sling,lambda i,j:"Leather" if j in (0,11) else "Trim",False)
+
+    # The clinic's leaf embroidery runs down the upper facing.
+    def stitch(t,u):
+        return sling_point(t,u,.004)
+    def stem_u(t):
+        return .49+.045*math.sin((t-.11)*14)
+    stem = [stitch(t,stem_u(t)) for t in (.085,.134,.190,.244,.301,.362,.405)]
+    lock(art,stem,.0016,.0015,"SurveySeam",sling_skin,1.0,density=1)
+    for index in range(6):
+        t = .143 + index*.043
+        side = -1 if index % 2 else 1
+        u = stem_u(t)
+        leaf = [stitch(t,u),stitch(t-.021,u+.16*side),stitch(t-.044,u+.28*side)]
+        lock(art,leaf,.0039,.0018,"SurveySeam",sling_skin,1.0,density=1)
+
+    medicines = sling_point(14/23,.50) + Vector((.018,-.028,-.014))
     for offset, radius in [(-.030,.020),(.017,.0155)]:
         center=medicines+Vector((offset,0,.028*offset))
+        dye="MedicineGlass" if offset>0 else "Jewel"
         tube(art,[(center+Vector((0,0,z)),w,w*.71) for z,w in [(-.041,radius*.62),(-.036,radius),
-                    (.028,radius),(.034,radius*.61),(.047,radius*.60)]],
-             lambda i,j:"Leather" if i==3 else "Jewel",spine,sides=14)
-    center=sling[19][4][0]+Vector((-.008,-.038,-.015))
+                    (.021,radius),(.031,radius*.61),(.043,radius*.61),(.048,radius*.56)]],
+             lambda i,j:"Leather" if i==3 else "SurveySeam" if i==4 else dye,spine,sides=14)
+    pocket=[]
+    for row in range(12):
+        v=row/11
+        t=lerp(.54,.80,v)
+        edge=lerp(.09,.18,smooth(.60,1,v))
+        cells=[]
+        for column in range(13):
+            u=column/12
+            bulge=.036*(math.sin(u*math.pi)**.68)*(1-smooth(.50,1,v))
+            point=sling_point(t,lerp(edge,1-edge,u),.002+bulge)
+            cells.append((point,spine(point),(u,v),.81+.18*math.sin(u*math.pi)))
+        pocket.append(cells)
+    art.rings(pocket,lambda i,j:"SurveySeam" if i==0 else "Leather" if j in (0,11) else "Trim",False)
+    center=sling_point(19/23,.50)+Vector((-.008,-.038,-.015))
     for offset, height in [(-.009,.019),(.014,-.012)]:
         r=center+Vector((.015*offset,offset,height))
         tube(art,[(r+Vector((x,0,0)),w,w*.86) for x,w in [(-.036,.015),(-.030,.020),(.033,.020),(.041,.015)]],
              lambda i,j:"Trim" if i==2 else "Linen",spine,plane="x",sides=14)
-    shear=sling[11][4][0]+Vector((.019,-.019,.014))
+    shear=sling_point(11/23,.50)+Vector((.019,-.019,.014))
     for side in (-1,1):
         loop=[shear+Vector((side*(.011+.008*math.sin(a)),0,.024+.009*math.cos(a)))
               for a in (TAU*i/11 for i in range(12))]
@@ -7760,7 +7812,8 @@ def generate(entry):
              "VisorSlit":"24252f","Faceplate":"52515a","Plume":"7f2c36"}
     if identity=="voss":palette["Hair"]="40312c"
     if identity=="recruit_sable":palette.update({"Steel":"467184","Cloth":"365963","Trim":"d8bd79", "Linen":"d5cbad", "SurveySeam":"7e6846", "Jewel":"dab681"})
-    if identity=="recruit_meret":palette.update({"Cloth":"734453","Trim":"777a51","Jewel":"886339","Linen":"e1d3b9","Hair":"6f4035"})
+    if identity=="recruit_meret":palette.update({"Cloth":"734453","Trim":"777a51","Jewel":"886339",
+        "Linen":"e1d3b9","Hair":"6f4035","SurveySeam":"b2a172","MedicineGlass":"634550"})
     if identity=="recruit_tem":palette.update({"Trim":"7a7d53","Mantle":"7d855d","Cloth":"59644b",
         "Leather":"80583c","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"a7b5a1"})
     if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4","Linen":"d9cfbb","ScarfStripe":"985858"})

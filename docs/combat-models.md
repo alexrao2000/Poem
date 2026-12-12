@@ -40,6 +40,8 @@ For ordinary healing between grounded allies, Meret and Linnet get a close three
 
 Hostile staff casts use a separate motion on each Warden and both advanced outfits. Meret raises her free hand and presses it palm-down as the staff flares. Linnet draws their sign high and sweeps it outward. The camera follows the gesture before cutting to the target’s seal or the resistance cue. A staff such as Vigil keeps its ordinary treatment motion when used to heal an ally.
 
+Meret’s olive surgeon’s sling wraps over her shoulder and follows it as she moves. A stitched leaf runs above the medicine pocket. Two bottles, shears and rolled dressings sit along the front. The fitted sling is visible in the character viewer and the Ward cutaway at Scribe’s Close.
+
 With a Solace staff, Meret presses an upright palm toward the ally for **Ward**. Linnet traces an arch and draws the hand across to close it. The camera cuts to the recipient as the shield seal rises, and Quick Map shows the same blue seal at tile scale. **Ward** in the model viewer plays each gesture on Warden, Luminary and Wayfarer. Try both casts in **Two wards at Scribe’s Close** in Debug.
 
 With a Commons staff, Meret opens **Gather light** from a low palm and sweeps her hand outward. Linnet traces a loop in front of their chest and lifts their open hand. The close-up holds on the caster and staff. The tactical view returns for the seals and health gains at every recipient, including allies behind the caster. **Gather light** in the model viewer replays the gesture on all three Warden outfits.
