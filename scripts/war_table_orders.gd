@@ -75,7 +75,6 @@ static func nearby_delivery(game,target: Vector2i,midpoint: Vector2) -> Dictiona
 static func granary_wagon(scenery,parent: Node3D,position: Vector3):
  var cart: Node3D=scenery.cart(parent,position)
  cart.name="CharterGrainWagon";cart.rotation.y=-.47;cart.scale=Vector3.ONE*1.39
- weather_cart(scenery,cart)
  for row in [-1,0,1]:
   for side in [-1,1]:Grain.sack(scenery,cart,Vector3(side*.21,.49,row*.34),1.08,side*.14)
  scenery.mesh(cart,wagon_cover(),Vector3.ZERO,Vector3.ONE,Market.paint()).name="WagonWarrantCloth"
@@ -109,13 +108,7 @@ static func blockaded_bridge(scenery,parent: Node3D,center: Vector3,wooden: bool
  for index in 2:
   var cart: Node3D=scenery.cart(bridge,Vector3(index*1.86,0,-index*.35))
   cart.rotation.y=1.25+index*.37;cart.scale=Vector3.ONE*1.1
-  weather_cart(scenery,cart)
   if index==0:load_cloth(scenery,cart)
-
-static func weather_cart(scenery,cart: Node3D):
- var oak=scenery.building_material(scenery.BuildingFinish.OAK)
- for item in cart.get_children():
-  if item is MeshInstance3D and item.mesh is BoxMesh:item.material_override=oak
 
 static func load_cloth(scenery,cart: Node3D):
  var cloth=scenery.block(cart,Vector3(.30,.844,0),Vector3(.38,.025,.55),WAGON_CLOTH)

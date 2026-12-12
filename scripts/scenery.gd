@@ -1963,7 +1963,10 @@ func battle_landscape(parent,center,context={}):
   if vented:vents.append(ChimneySmoke.vent(group.position,group.scale.x*HOUSE_SCALE,map_site))
  if theme=="road" and setting=="bent_mile":BentMileRoad.arena(self,parent,center,context.get("bent_mile_gate_x",INF),context.get("bent_mile_east_x",INF))
  elif not lowwater and theme in ["village","road"]:
-  cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
+  var roadside_cart=cart(parent,center+Vector3(-6,0,-3.8))
+  roadside_cart.rotation.y=-.42
+  BentMileRoad.sack(self,roadside_cart,Vector3(.15,.455,.20),1.55,-.19)
+  fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":
   if not greywood_creek:TrailLanterns.fighting_lane(parent,center)
@@ -2173,19 +2176,44 @@ func fence(parent,p,length=3.0):
 
 func cart(parent,p):
  var root=Node3D.new();root.name="RoadCart";parent.add_child(root);root.position=p
- block(root,Vector3(0,.4,0),Vector3(.9,.10,1.3),Color("816b4f"))
+ var oak=building_material(BuildingFinish.OAK)
+ var deck=building_material(BuildingFinish.DECK_WOOD)
+ var iron=material(Color("484844"))
+ var rivet=material(Color("79776c"))
+ var wheel_shape=preload("res://scripts/cart_wheel.gd")
+ for x in [-.36,-.18,0.0,.18,.36]:
+  block(root,Vector3(x,.40,0),Vector3(.176,.10,1.3),deck).name="BedPlank"
  for x in [-.44,.44]:
-  block(root,Vector3(x,.63,0),Vector3(.045,.4,1.3),Color("927e5e"))
+  for y in [.495,.627,.759]:
+   block(root,Vector3(x,y,0),Vector3(.045,.122,1.3),oak).name="SidePlank"
+  block(root,Vector3(x,.817,0),Vector3(.066,.034,1.31),deck).name="WeatheredRail"
+  for z in [-.54,.54]:
+   var strap=block(root,Vector3(x*1.065,.626,z),Vector3(.026,.382,.049),iron)
+   strap.name="SideStrap";strap.rotation.x=signf(z)*.15
+   for y in [.49,.63,.76]:
+    var pin=cylinder(root,Vector3(x*1.098,y,z+(y-.626)*signf(z)*.15),.017,.016,Color("79776c"),.011)
+    pin.name="StrapRivet";pin.rotation.z=PI/2
   for z in [-.42,.42]:
-   var shape=preload("res://scripts/cart_wheel.gd")
-   var wheel=mesh(root,shape.mesh(),Vector3(x*1.22,.251,z),Vector3.ONE,shape.material());wheel.rotation.z=PI/2;wheel.name="SpokedWheel"
+   var wheel=mesh(root,wheel_shape.mesh(),Vector3(x*1.22,.251,z),Vector3.ONE,wheel_shape.material())
+   wheel.rotation.z=PI/2;wheel.name="SpokedWheel"
    var hub=cylinder(root,Vector3(x*1.3,.251,z),.07,.075,Color("a08a62"));hub.rotation.z=PI/2;hub.name="WheelHub"
+   var collar=cylinder(root,Vector3(x*1.37,.251,z),.025,.058,Color("484844"),.051)
+   collar.rotation.z=PI/2;collar.name="HubCollar"
  for z in [-.42,.42]:
-  var axle=block(root,Vector3(0,.251,z),Vector3(1.16,.045,.045),Color("695b45"));axle.name="WheelAxle"
+  block(root,Vector3(0,.251,z),Vector3(1.16,.045,.045),oak).name="WheelAxle"
   for x in [-.36,.36]:
-   var bearing=block(root,Vector3(x,.30,z),Vector3(.09,.14,.09),Color("695b45"));bearing.name="AxleBearing"
- for z in [-.63,.63]:block(root,Vector3(0,.62,z),Vector3(.9,.35,.05),Color("8f7959"))
- for x in [-.25,.25]:block(root,Vector3(x,.35,1.2),Vector3(.055,.065,1.3),Color("695b45"))
+   block(root,Vector3(x,.30,z),Vector3(.09,.14,.09),oak).name="AxleBearing"
+ for z in [-.63,.63]:
+  for y in [.506,.621,.736]:
+   block(root,Vector3(0,y,z),Vector3(.86,.104,.050),oak).name="GatePlank"
+ for x in [-.30,.30]:
+  block(root,Vector3(x,.623,.656),Vector3(.057,.322,.029),deck).name="HeadboardStile"
+  block(root,Vector3(x,.607,-.660),Vector3(.055,.290,.024),iron).name="TailgateHinge"
+  block(root,Vector3(x,.573,-.680),Vector3(.028,.023,.017),rivet).name="HingeRivet"
+ block(root,Vector3(.21,.743,-.663),Vector3(.26,.039,.028),iron).name="TailgateLatch"
+ for x in [-.25,.25]:
+  block(root,Vector3(x,.35,1.2),Vector3(.055,.065,1.3),oak).name="Drawshaft"
+  block(root,Vector3(x,.35,1.722),Vector3(.063,.074,.081),iron).name="DrawshaftBand"
  barrel(root,Vector3(-.15,.46,-.15),.8)
  return root
 
