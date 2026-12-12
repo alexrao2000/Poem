@@ -496,6 +496,12 @@ With **Renewal** on, standing, uncarried Wardens on either side recover one fift
 
 Try **The two dressings** in Debug at Kiln Court. Sera can defeat the Granary surgeon with one ordinary hit at six HP. Let the enemy phase begin and the surgeon recovers to sixteen. Sera now needs her follow-up, while Meret recovers from fourteen to twenty-four on the company’s next phase.
 
+## Scaled terrain recovery
+
+Enable **Scaled terrain recovery** in campaign rules to make strongholds and sanctuaries restore one fifth of a fighter’s maximum HP, rounded down to at least one. The rule applies to both armies when the next player turn begins. Select a wounded ally and inspect restorative terrain to preview the exact amount that fits their remaining health.
+
+With Sera at 12 of 24 HP in Cinderford, the sanctuary restores 4 HP under this rule. The standard 6 HP rule restores her to 18 instead. A high-HP commander on a stronghold can regain more than 6 HP, so coordinate attacks before the next turn. Campaign authors can enable the rule for a draft in **Rules**.
+
 ## Guard and break
 
 From Chapter 6 the arsenal offers the Hookguard sword, Forkhead lance, and Bearded axe. Each reverses advantage, disadvantage, and weapon break against the other melee weapon families. If both sides use a reversal weapon, the usual triangle applies. Try them early in **Debug → Stage a combat encounter**, or assign them to a recruit or enemy in the campaign editor.

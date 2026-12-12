@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Test scaled terrain recovery at Cinderford.** With the rule enabled, select Sera at the sanctuary. The terrain card forecasts 12 → 16 HP. Leave her there through the enemy phase and she starts turn two at 16 HP. [Compare the two turns](build/review/scaled-terrain-recovery/the-sanctuary.jpg) or [import the opening position](build/review/scaled-terrain-recovery/sera-at-the-sanctuary.txt).
+
 - **Watch the Cinderford windmill.** Its four sails now use curved canvas with reinforced hems, wooden battens and a bolted hub. The shared rotor carries its angle from the map into the arena. [See the mill in battle](build/review/cinderford-mill-sails/canvas-and-hub.jpg).
 
 - **See Sera’s neckerchief during the draw.** Her Ranger costume carries more of the portrait’s blue at the collar and across the chest. The hood lining remains visible from the side as she raises her bow. [Compare the same Cinderford shot before and after](build/review/sera-road-scarf/sera-draw-collar.jpg).

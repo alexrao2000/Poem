@@ -37,6 +37,7 @@ const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
+const TERRAIN_RECOVERY_PERCENT=20
 const SHELTERED_INK={"name":"Sheltered ink road","move":1,"cover":2,"avoid":10,"heal":0}
 const TERRAIN_PROFILES={
  ".":{"name":"Plain","move":1,"cover":0,"avoid":0,"heal":0},
@@ -844,6 +845,13 @@ func elevation_advantage(attacker: Dictionary,defender: Dictionary) -> int:
 
 func defensive_terrain(unit: Dictionary,tile: Vector2i) -> Dictionary:
 	return TERRAIN_PROFILES["."] if unit.get("airborne",false) else terrain_profile(tile)
+
+func terrain_recovery(unit: Dictionary,tile: Vector2i) -> int:
+	if unit.hp<=0 or Press.part(unit):return 0
+	var amount: int=defensive_terrain(unit,tile).heal
+	if amount>0 and trials.flags.scaled_terrain_recovery:
+		amount=maxi(1,int(unit.max_hp)*TERRAIN_RECOVERY_PERCENT/100)
+	return mini(amount,maxi(0,int(unit.max_hp-unit.hp)))
 
 func at(p: Vector2i):
 	var patient=null
@@ -1657,8 +1665,7 @@ func next_player_turn() -> Array:
 			u.erase("field_rally")
 			u.erase("second_wind_from")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("charge_run");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
-		var recovery=defensive_terrain(u,pos(u)).heal
-		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
+		u.hp+=terrain_recovery(u,pos(u))
 	apply_phase_renewal()
 	faded_ink_roads=Winch.fade_ink_roads(self)
 	bring_in_enemy_waves()

@@ -274,6 +274,7 @@ func run():
    app.preview_route(Vector2i(x,y))
    assert(app.terrain_card.heading.text==app.game.terrain_profile(Vector2i(x,y)).name.to_upper(),"Mouse route preview updates terrain even without a selection")
  app.preview_route(Vector2i(-1,-1));assert(not app.terrain_card.visible,"Off-board pointer hides stale terrain")
+ verify_scaled_recovery(app.terrain_card)
  await verify_staff_preview(app)
  var a=app.game.units[0];var b=app.game.living("enemy")[0];a.x=8;a.y=4;b.x=9;b.y=4
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})
@@ -289,6 +290,34 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: nine terrain profiles across twelve maps, real movement/cover/healing values, cursor readout and visibility restoration")
  quit()
+
+func verify_scaled_recovery(card):
+ var game=Rules.new();game.start_battle()
+ var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var voss=game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+ var sanctuary=Vector2i(3,3)
+ sera.x=sanctuary.x;sera.y=sanctuary.y;sera.hp=12
+ voss.hp=1
+ var hold=game.pos(voss)
+ assert(game.terrain(sanctuary)=="+" and game.terrain(hold)=="o")
+ assert(game.terrain_recovery(sera,sanctuary)==6)
+ game.trials.flags.scaled_terrain_recovery=true
+ var snapshot=game.export_code("battle")
+ card.inspect(game,sanctuary,sera)
+ assert("20% max HP" in card.detail.text and "12 → 16 HP" in card.detail.text)
+ assert(game.export_code("battle")==snapshot,"Recovery preview must keep the action and RNG untouched")
+ var restored=Rules.new()
+ assert(restored.import_code(snapshot)=="battle" and restored.trials.flags.scaled_terrain_recovery)
+ var scale_enemy=maxi(1,int(voss.max_hp)*game.TERRAIN_RECOVERY_PERCENT/100)
+ restored.next_player_turn()
+ assert(restored.at(sanctuary).hp==16 and restored.at(hold).hp==1+scale_enemy)
+ sera.hp=sera.max_hp-1
+ assert(game.terrain_recovery(sera,sanctuary)==1)
+ sera.airborne=true
+ assert(game.terrain_recovery(sera,sanctuary)==0)
+ sera.airborne=false;sera.hp=0
+ assert(game.terrain_recovery(sera,sanctuary)==0)
+ print("PASS: scaled terrain recovery previews the exact capped gain, applies to both armies after transfer, and excludes downed and airborne units")
 
 func verify_staff_preview(app):
  var game=app.game
