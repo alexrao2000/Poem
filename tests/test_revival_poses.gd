@@ -66,6 +66,7 @@ func run():
  await check_tem_recoveries(world)
  await check_arden_recoveries(world)
  await check_jory_recoveries(world)
+ await check_jory_foot_recoveries(world)
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
@@ -316,3 +317,51 @@ func check_jory_recoveries(world: Node3D):
   assert(weapon.global_transform.is_equal_approx(ready_weapon) and mount.brace==Vector3.ZERO)
   actor.queue_free();await process_frame
  print("PASS: ",count," Jory recovery poses keep the lance, rein grip, and four planted hooves between the exact wounded and ready endpoints")
+
+func check_jory_foot_recoveries(world: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var rules=Rules.new(draft.compile().content)
+ var models=SourceModels.new(["rider_male"])
+ var count=0
+ for promotion in ["","outrider","iron_lancer"]:
+  var unit=rules.recruit_templates["recruit_jory"].duplicate(true);rules.initialize_recruit(unit)
+  unit.id=Cast.rig_for("recruit_jory");unit.company_identity="recruit_jory";unit.team="player";unit.promotion=promotion;unit.dismounted=true
+  for item in ["iron_lance","pike","javelin"]:
+   unit.item=item
+   var actor=models.build(world,unit,Vector3(32,.64,0),true)
+   assert(actor!=null and not actor.model.has_node("Mount") and actor.poses.revive.clip==Recovery.JORY_FOOT_CLIP)
+   await process_frame;actor.set_process(false)
+   var rig: Skeleton3D=actor.skeletons[0]
+   var weapon=actor.equipment.get_node("Weapon")
+   var surfaces=Vertices.prepare(actor,func(material):
+    return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
+   actor.pose("down",.1).custom_step(.11)
+   var wounded=pose_snapshot(rig)
+   var lowered_lance=weapon.global_transform
+   var mapping=actor.poses.revive
+   var rise=actor.pose("revive",mapping.duration);rise.pause()
+   assert(actor.player.get_playing_speed()>0 and actor.portrait_art.motion.authored)
+   for bone in wounded.size():assert(wounded[bone].is_equal_approx(rig.get_bone_pose(bone)))
+   assert(weapon.global_transform.is_equal_approx(lowered_lance))
+   var right=rig.find_bone("foot_r")
+   var planted=Vector3.ZERO
+   var previous=lowered_lance
+   for step in range(25):
+    actor.player.seek(step/24.0*mapping.duration,true,true);actor.refresh_skeleton()
+    var lance=weapon.global_transform
+    assert(lance.origin.distance_to(previous.origin)<.18)
+    assert(lance.basis.get_rotation_quaternion().angle_to(previous.basis.get_rotation_quaternion())<.43)
+    var floor_y=Vertices.minimum(actor,surfaces)-actor.global_position.y
+    assert(floor_y>=-.003,"Lance and outfit floor clearance: %s %s step %d at %f"%[promotion,item,step,floor_y])
+    if step==10:planted=rig.get_bone_global_pose(right).origin
+    if step>10:assert(planted.distance_to(rig.get_bone_global_pose(right).origin)<.019)
+    previous=lance;count+=1
+   rise.custom_step(mapping.duration+.01)
+   var standing=pose_snapshot(rig)
+   var ready_lance=weapon.global_transform
+   actor.pose("idle",.03).pause()
+   actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+   for bone in standing.size():assert(standing[bone].is_equal_approx(rig.get_bone_pose(bone)))
+   assert(weapon.global_transform.is_equal_approx(ready_lance))
+   actor.queue_free();await process_frame
+ print("PASS: ",count," dismounted Jory poses keep the right boot planted and carry three lances from the floor into guard across three outfits")

@@ -540,6 +540,8 @@ Arden braces with his free palm, sets his left boot, and brings his sword back t
 
 Mounted Jory gathers his mare’s reins as he lifts his shoulders and returns the lance to its seated carry. All four hooves stay planted through the brace. Rider, Outrider, and Iron Lancer use the same motion. The mounted staff shot keeps Jory’s face and the mare’s feet in view from the seal to the ready pose.
 
+Dismounted Jory draws his right boot underneath him, steadies himself with his free hand and brings the lance up from its wounded grip. The right boot stays planted as the left follows. His standing recovery works for the same three outfits.
+
 Other [imported actors](../scripts/imported_fighter.gd) play their private fitted `down` interval backward, then return to forward idle. The [current actor](../scripts/fighter_actor.gd) blends to ready while retaining mounted pelvis support. A separate recovery socket lets [staff light](../scripts/combat_heal.gd) follow the moving torso.
 
 The [pose checks](../tests/test_revival_poses.gd) cover the six Charter Warden outfits with 126 authored samples, 78 ordinary revised outfits with 1,014 reverse samples, and all 24 current figures. The [healing checks](../tests/test_revival_feedback.gd) exercise both Wardens in Scribe’s Close as well as ordinary, carried, mounted, and surrounded healing. Skip returns to the committed battle state.

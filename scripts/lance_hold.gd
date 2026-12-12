@@ -24,13 +24,7 @@ func solve() -> Array[Quaternion]:
  chain=right_chain;super();chain=combined;return originals
 func target_pose() -> Transform3D:
  if lance.throwing:return throw_pose()
- if not lance.holding:
-  var current=rig.get_bone_global_pose(chain[0])
-  if lance.fall>0:
-   var world=rig.global_transform*current;var z=rig.global_basis*Vector3.LEFT
-   var flat=Basis(Vector3.UP.cross(z),Vector3.UP,z)
-   world.basis=world.basis.slerp(flat,smoothstep(0,1,lance.fall));current=rig.global_transform.affine_inverse()*world
-  return clear_floor(current)
+ if not lance.holding:return clear_floor(wounded_grip())
  var shoulder=rig.get_bone_global_pose(chain[2]).origin
  var carry=shoulder+Vector3(-.02,-.28,.18)
  var up=Vector3(0,.72,.69).normalized();var carry_basis=Basis(Vector3.RIGHT,up.cross(Vector3.RIGHT),up)
@@ -46,7 +40,22 @@ func target_pose() -> Transform3D:
  var tip=lance.transform*lance.get_node("Weapon").transform*lance.get_node("Weapon/TrailTip").position
  var draw=.22+(.12*smoothstep(0,1,lance.lift) if lance.critical_prepared else 0.0)
  var goal=destination-basis*tip-forward*draw*(1-lance.thrust)
- return clear_floor(Transform3D(carry_basis,carry).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lance.lift)))
+ var grip=Transform3D(carry_basis,carry).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lance.lift))
+ if lance.foot_recovery_carry<1.0:
+  var rise: float=lance.foot_recovery_carry
+  var low_grip=wounded_grip()
+  low_grip.origin=lance.foot_wounded_hand
+  grip=low_grip.interpolate_with(grip,rise)
+  grip.origin.x-=sin(PI*rise)*.085
+ return clear_floor(grip)
+
+func wounded_grip() -> Transform3D:
+ var current=rig.get_bone_global_pose(chain[0])
+ if lance.fall<=0:return current
+ var world=rig.global_transform*current;var z=rig.global_basis*Vector3.LEFT
+ var flat=Basis(Vector3.UP.cross(z),Vector3.UP,z)
+ world.basis=world.basis.slerp(flat,smoothstep(0,1,lance.fall))
+ return rig.global_transform.affine_inverse()*world
 func throw_pose() -> Transform3D:
  var shoulder=rig.get_bone_global_pose(chain[2]).origin
  # Finish raising the spear before drawing farther back; combining the deep
@@ -71,4 +80,6 @@ func throw_pose() -> Transform3D:
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
  if lance.throwing:return Vector3(-1,.25,-.9*sin(PI*smoothstep(0,1,lance.throw_raise)))
+ if lance.foot_recovery_carry<1.0:
+  return super(desired,upper,elbow).normalized().slerp(Vector3(-1,-.4,0).normalized(),lance.foot_recovery_carry)
  return Vector3(-1,-.4,0) if lance.holding else super(desired,upper,elbow)

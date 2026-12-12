@@ -111,6 +111,8 @@ var lift=0.0
 var thrust=0.0
 var holding=true
 var fall=0.0
+var foot_recovery_carry=1.0
+var foot_wounded_hand=Vector3.ZERO
 var throwing=false
 var recovering=false
 var throw_raise=0.0
@@ -263,7 +265,8 @@ func combat_pose(key: String):
  elif key!="throw":critical_throw_prepared=false
  if key=="critical_windup":critical_prepared=true
  elif key!="strike":critical_prepared=false
- fall=0
+ fall=1.0 if key=="foot_revive" else 0.0
+ foot_recovery_carry=0.0 if key=="foot_revive" else 1.0
  recovering=key in ["recover","throw_recover"]
  if key!="recover":throwing=key in ["throw_windup","critical_throw_windup","throw","throw_recover"]
  if key in ["throw_windup","critical_throw_windup"]:throw_raise=0;throw_push=0;get_node("Weapon").show()
