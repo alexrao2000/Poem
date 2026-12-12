@@ -1143,10 +1143,30 @@ func verify_terrain_area(editor,landmark: Vector2i):
  editor.step_terrain(true)
  assert(editor.level()==after)
  editor.step_terrain(false)
+
+ editor.terrain_clip.assign(["pf~","h=o"])
+ editor.show_brush_options()
+ var rotate=editor.find_child("EditorRotateTerrainStamp",true,false)
+ var mirror=editor.find_child("EditorMirrorTerrainStamp",true,false)
+ assert(rotate.visible and mirror.visible and editor.grid.terrain_region.size==Vector2i(3,2))
+ rotate.pressed.emit()
+ assert(editor.terrain_clip==["hp","=f","o~"] and editor.grid.terrain_region.size==Vector2i(2,3))
+ mirror.pressed.emit()
+ assert(editor.grid.terrain_stamp==["ph","f=","~o"] and editor.level()==before)
+ editor.grid.tile_edited.emit(corner-Vector2i.ONE,false)
+ assert(editor.level()==before)
+ editor.grid.tile_edited.emit(landmark,false)
+ assert(editor.grid.terrain_at(landmark)=="o" and editor.level().map[landmark.y][landmark.x]==before.map[landmark.y][landmark.x])
+ assert(editor.level().map[landmark.y+1].substr(landmark.x,2)=="f=")
+ assert(editor.level().map[landmark.y+2].substr(landmark.x,2)=="~o")
+ editor.step_terrain(false)
+ assert(editor.level()==before)
+
  var escape=InputEventKey.new();escape.keycode=KEY_ESCAPE;escape.pressed=true
  editor.grid._gui_input(escape)
- assert(editor.brush==0 and editor.grid.terrain_stamp.is_empty() and not editor.grid.terrain_region.has_area())
- print("PASS: terrain area copies across chapters, previews a stamp, preserves route locations, rejects overflow and undoes in one step")
+ assert(editor.brush==0 and not rotate.is_visible_in_tree() and not mirror.is_visible_in_tree())
+ assert(editor.grid.terrain_stamp.is_empty() and not editor.grid.terrain_region.has_area())
+ print("PASS: terrain area copies across chapters, rotates and flips its preview, preserves route locations, rejects overflow and undoes in one step")
 
 func verify_editor_dialog_layout(app):
  var editor=app.campaign_editor

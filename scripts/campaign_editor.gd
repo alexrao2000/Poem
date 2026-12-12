@@ -83,6 +83,7 @@ var terrain_anchor=Vector2i(-1,-1)
 var fill_connected=false
 var fill_terrain: CheckButton
 var brush_picker: OptionButton
+var terrain_stamp_controls: HBoxContainer
 var undo_terrain: Button
 var redo_terrain: Button
 var placement_hint: Label
@@ -288,6 +289,13 @@ func build_battle(panel: VBoxContainer):
   if brush in [COPY_TERRAIN,PASTE_TERRAIN]:grid.grab_focus())
  brush_picker=mode
  mode.name="EditorBrush";tools.add_child(mode)
+ terrain_stamp_controls=row(tools)
+ var rotate=action(terrain_stamp_controls,"Rotate 90°",rotate_terrain_stamp)
+ rotate.name="EditorRotateTerrainStamp"
+ rotate.tooltip_text="Turn the copied tiles clockwise."
+ var mirror=action(terrain_stamp_controls,"Flip horizontally",mirror_terrain_stamp)
+ mirror.name="EditorMirrorTerrainStamp"
+ mirror.tooltip_text="Reverse the copied tiles from left to right."
  for index in mode.item_count:
   if mode.get_item_metadata(index)==TOOLS[FLOODPLAIN]:mode.set_item_text(index,"Hazard tiles")
  var terrains=Draft.Rules.TERRAIN_PROFILES.keys()
@@ -609,6 +617,7 @@ func build_lighting_controls(layout: Dictionary) -> VBoxContainer:
 
 func show_brush_options():
  var enemy=brush in [2,3]
+ terrain_stamp_controls.visible=brush==PASTE_TERRAIN and not terrain_clip.is_empty()
  terrain_choice.visible=brush==0
  fill_terrain.visible=brush==0
  job_choice.visible=enemy;ai_choice.visible=enemy;enemy_name.visible=enemy
@@ -643,6 +652,21 @@ func show_brush_options():
  grid.terrain_stamp.assign(terrain_clip if brush==PASTE_TERRAIN else [])
  preview_terrain_area(grid.cursor)
  clear_placement_selection()
+
+func rotate_terrain_stamp():
+ var turned: Array[String]=[]
+ for x in terrain_clip[0].length():
+  var row=""
+  for y in range(terrain_clip.size()-1,-1,-1):
+   row+=terrain_clip[y][x]
+  turned.append(row)
+ terrain_clip=turned
+ show_brush_options()
+
+func mirror_terrain_stamp():
+ for y in terrain_clip.size():
+  terrain_clip[y]=terrain_clip[y].reverse()
+ show_brush_options()
 
 func preview_terrain_area(point: Vector2i):
  if brush==COPY_TERRAIN and terrain_anchor.x>=0:
