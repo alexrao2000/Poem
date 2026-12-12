@@ -1737,10 +1737,14 @@ func battle_landscape(parent,center,context={}):
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var greywood_creek=context.get("greywood_creek",false)
+ var kiln_lamp=context.get("greywood_lamp",{})
+ var kiln_lamp_x=kiln_lamp.get("x",INF)
  var creek_span=Vector2.ZERO
  if greywood_creek:
   var crossing=context.greywood_crossing
   creek_span=GreywoodCrossing.layout(crossing,crossing.feet)
+  if not kiln_lamp.is_empty():
+   kiln_lamp_x=GreywoodCrossing.bank_x(creek_span,Vector2(kiln_lamp_x,GreywoodShelter.ARENA_LAMP_DEPTH),1.46)
  var lowwater=theme=="village" and setting=="lowwater_camp"
  var mill=context.get("mill",{})
  var stretcher_crossing=mill.has("stretcher_x")
@@ -1770,7 +1774,7 @@ func battle_landscape(parent,center,context={}):
  elif mill_race and wooden_floor:
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif greywood_creek:
-  GreywoodCrossing.build(self,parent,center,creek_span,context.greywood_crossing.flow)
+  GreywoodCrossing.build(self,parent,center,creek_span,context.greywood_crossing.flow,kiln_lamp_x)
  elif cinderford_bridge:
   CinderfordStream.bridge_arena(self,parent,center)
  elif road_canal or continuous_floor:
@@ -1959,10 +1963,8 @@ func battle_landscape(parent,center,context={}):
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":
   if not greywood_creek:TrailLanterns.fighting_lane(parent,center)
-  if context.has("greywood_lamp"):
-   var lamp=context.greywood_lamp
-   var lamp_x=GreywoodCrossing.bank_x(creek_span,Vector2(lamp.x,-6.35),1.46) if greywood_creek else lamp.x
-   GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp_x,0,-6.35),1.7,lamp.lowered)
+  if not kiln_lamp.is_empty():
+   GreywoodShelter.kiln_lamp(self,parent,center+Vector3(kiln_lamp_x,0,GreywoodShelter.ARENA_LAMP_DEPTH),1.7,kiln_lamp.lowered)
  if theme=="aqueduct":
   aqueduct_gallery(parent,center,water_level,context.get("aqueduct_headwaters",false))
   if context.has("overflow_house_x"):

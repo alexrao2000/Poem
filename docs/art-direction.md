@@ -234,6 +234,8 @@ Standard forest and mountain maps carry a moving wash over unscouted ground. Rai
 
 Greywood’s creek runs under the combat bridge. The deck follows whichever sprite occupied the crossing and spans between both if both stood on it. The damp track meets the planks at foot height. Water, reeds and boulders stay below or outside the fighting lane, with a rail behind the fighters. Footfalls and dust use the deck’s measured footprint, while the lamp shelter and trees sit on the banks.
 
+The kiln lamp shelter has slate courses, pinned oak braces, a stone plinth and two open lamp ledges. A wax seal and the stone paperweight sit on its order shelf. The same lamp mesh occupies the high or low ledge from the tactical board to the arena. The creek bank leaves the shelter’s signal clear when another lantern would sit directly in front of it.
+
 ## Contact timing and guarded hits
 
 Damaging contact holds actor processing locally for 55 ms (100 ms for criticals), after a 35 ms recoil lead. The camera, effects, UI and shared music timeline continue. This uses node-bound tween processing, described in the [Godot 4.5 Tween documentation](https://docs.godotengine.org/en/4.5/classes/class_tween.html); tests cover procedural joints, imported AnimationPlayers, cancellation and combat skipping. No global time scale changes. Zero-damage hits have a guard stance and restrained gray glint instead of damaging sparks. `scripts/combat_accents.py` generates the original short metallic sound without rewriting the soundtrack; the main score generator also includes it.

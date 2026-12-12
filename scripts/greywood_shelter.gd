@@ -13,6 +13,9 @@ const EAVE=.045
 const CLOTH=Color("bfb28d")
 const HEM=Color("8a795c")
 const WOOD=Color("66513c")
+const LAMP_LEDGE=.54
+const WATCH_LEDGE=1.23
+const ARENA_LAMP_DEPTH=-6.35
 static var folded_canvas: ArrayMesh
 static var canvas_paint: StandardMaterial3D
 
@@ -37,37 +40,69 @@ static func map_lamp(scenery,parent: Node3D,game):
 
 static func refresh_lamp(parent: Node3D):
  var lamp=parent.get_node_or_null("KilnLampShelter/SignalLamp") as Node3D
- if lamp!=null:lamp.position.y=.54
+ if lamp!=null:lamp.position.y=LAMP_LEDGE
 
 static func kiln_lamp(scenery,parent: Node3D,at: Vector3,extent: float,lowered: bool):
  var lodge=Node3D.new();lodge.name="KilnLampShelter";parent.add_child(lodge)
  lodge.position=at;lodge.scale=Vector3.ONE*extent
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
  var iron=Color("463c32")
- var stone=Color("726b60")
- scenery.block(lodge,Vector3(0,.11,0),Vector3(1.61,.22,1.13),stone)
+ var stone=scenery.detail_material(3)
+ scenery.block(lodge,Vector3(0,.103,0),Vector3(1.51,.224,1.05),Color("555247")).name="StoneFooting"
+ for row in 2:
+  for index in 5:
+   var x=(index-2)*.316
+   var offset=(row-.5)*.044*(1.0-absf(float(index-2))*.4)
+   var width=.294+.022*cos(index*2.1+row)
+   for z in [-.515,.515]:
+    scenery.block(lodge,Vector3(x+offset,.054+row*.108,z),Vector3(width,.101,.092),stone).name="StoneCourse"
+ scenery.block(lodge,Vector3(0,.222,0),Vector3(1.52,.07,1.085),oak).name="OakSill"
  for side in [-1,1]:
   for z in [-.468,.468]:
-   scenery.block(lodge,Vector3(side*.71,.85,z),Vector3(.12,1.31,.13),oak)
+   scenery.block(lodge,Vector3(side*.71,.83,z),Vector3(.121,1.23,.13),oak).name="ShelterPost"
   for row in 4:
    var board=scenery.block(lodge,Vector3(side*.74,.37+row*.245,-.025),Vector3(.067,.22,.96),oak)
-   board.rotation.z=side*(row%2)*.022
-  var roof=scenery.block(lodge,Vector3(side*.46,1.56,-.02),Vector3(1.06,.115,1.45),Color("3f514c"))
-  roof.rotation.z=-side*.36
- scenery.block(lodge,Vector3(0,.82,-.46),Vector3(1.44,1.24,.095),oak)
- scenery.block(lodge,Vector3(0,1.72,-.02),Vector3(.12,.10,1.52),iron)
+   board.rotation.z=side*(row%2)*.022;board.name="SideCladding"
+  scenery.timber_span(lodge,Vector3(side*.69,1.19,.52),Vector3(side*.46,1.432,.52),Vector2(.05,.074),oak).name="KneeBrace"
+  for peg in [.34,1.36]:
+   var joint=scenery.cylinder(lodge,Vector3(side*.71,peg,.537),.021,.021,iron)
+   joint.rotation.x=PI*.5;joint.name="PostPeg"
+ for plank in 6:
+  var x=(plank-2.5)*.233
+  scenery.block(lodge,Vector3(x,.84,-.48),Vector3(.223,1.19,.092),oak).name="RearBoard"
+ var roof=scenery.mesh(lodge,Roof.roof(),Vector3(0,.79,-.020),Vector3(.97,.54,.94),Roof.material())
+ roof.name="SlateCanopy"
+ scenery.block(lodge,Vector3(0,1.45,.488),Vector3(1.47,.122,.157),oak).name="FrontLintel"
+ scenery.block(lodge,Vector3(.224,.842,.455),Vector3(.069,1.176,.12),oak).name="WindowJamb"
  var shelf=scenery.block(lodge,Vector3(0,.48,.45),Vector3(1.30,.12,.30),oak)
  shelf.name="OrderShelf"
- var slate=scenery.block(lodge,Vector3(-.34,.557,.46),Vector3(.34,.026,.196),Color("a39677"))
- slate.rotation.y=-.11;slate.name="KilnOrder"
- for rung in [0.46,1.17]:
-  scenery.block(lodge,Vector3(.45,rung,.515),Vector3(.34,.055,.24),oak)
+ set_kiln_orders(scenery,lodge,stone)
+ for ledge in [LAMP_LEDGE,WATCH_LEDGE]:
+  scenery.block(lodge,Vector3(.453,ledge-.033,.50),Vector3(.42,.065,.31),oak).name="LampLedge"
+  scenery.block(lodge,Vector3(.453,ledge-.060,.655),Vector3(.43,.035,.023),iron).name="LedgeBinding"
  var lamp=Node3D.new();lamp.name="SignalLamp";lamp.set_meta("dynamic",true);lodge.add_child(lamp)
- lamp.position=Vector3(.45,.54 if lowered else 1.23,.57)
+ lamp.position=Vector3(.45,LAMP_LEDGE if lowered else WATCH_LEDGE,.57)
  scenery.block(lamp,Vector3.ZERO,Vector3(.19,.043,.19),iron)
  var paper=scenery.block(lamp,Vector3(0,.136,0),Vector3(.14,.21,.14),Lantern.paper_paint())
+ paper.name="LampPaper"
  paper.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ for x in [-.076,.076]:
+  for z in [-.076,.076]:
+   scenery.block(lamp,Vector3(x,.139,z),Vector3(.019,.235,.019),iron).name="LampStile"
  scenery.cylinder(lamp,Vector3(0,.27,0),.070,.138,iron,.073)
+
+static func set_kiln_orders(scenery,lodge: Node3D,stone: Material):
+ var orders=Node3D.new();orders.name="KilnOrder";lodge.add_child(orders)
+ orders.position=Vector3(-.352,.541,.476);orders.rotation.y=-.13
+ scenery.block(orders,Vector3(0,.012,0),Vector3(.326,.024,.191),Color("626863")).name="OrderSlate"
+ scenery.block(orders,Vector3(-.022,.030,-.004),Vector3(.258,.012,.154),Color("bda783")).name="OrderPaper"
+ for row in 4:
+  var mark=scenery.block(orders,Vector3(-.049,.0375,-.049+row*.024),Vector3(.131-.014*(row%3),.003,.006),Color("796950"))
+  mark.rotation.y=.04*cos(row);mark.name="FadedInk"
+ var seal=scenery.cylinder(orders,Vector3(.044,.042,.036),.012,.028,Color("7a4438"))
+ seal.name="KilnSeal"
+ var weight=scenery.boulder(orders,Vector3(.086,.059,-.046),.061,stone)
+ weight.rotation.y=.67;weight.name="Paperweight"
 
 static func build(scenery,parent: Node3D,position: Vector3,extent: float) -> void:
  var shelter=Node3D.new()

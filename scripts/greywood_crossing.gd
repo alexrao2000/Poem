@@ -46,7 +46,7 @@ static func stream_mesh(span: Vector2,bank: int) -> ArrayMesh:
     vertices.append(Vector3(lateral,edge.y,depth));uv.append(Vector2(lateral,depth))
  return RiverBank.grid_mesh(vertices,uv,1 if bank==0 else BANK_PROFILE.size()-1,ROWS,bank<0)
 
-static func build(scenery,parent: Node3D,center: Vector3,span: Vector2,flow: float):
+static func build(scenery,parent: Node3D,center: Vector3,span: Vector2,flow: float,lamp_x: float):
  var ground=scenery.ground_material(0,true).duplicate() as ShaderMaterial
  var world=center if not parent.is_inside_tree() else parent.to_global(center)
  ground.set_shader_parameter("creek_bank",true)
@@ -63,7 +63,8 @@ static func build(scenery,parent: Node3D,center: Vector3,span: Vector2,flow: flo
   var bank=scenery.mesh(parent,stream_mesh(span,side),center,Vector3.ONE,ground)
   bank.name="GreywoodCreekBank"
   var verge=root_at(center,span,Vector2(span.x+side,-2.56),.93)
-  Lantern.build(parent,verge,1.18,.10 if side<0 else PI-.10)
+  if absf(verge.x-center.x-lamp_x)>2.0:
+   Lantern.build(parent,verge,1.18,.10 if side<0 else PI-.10)
   for depth in [-10.1,-7.6,-4.9,-3.25,3.5,5.1,7.0,9.2]:
    var point=Vector2(section(span,depth).x+side,depth)
    var rock=root_at(center,span,point,.48)
