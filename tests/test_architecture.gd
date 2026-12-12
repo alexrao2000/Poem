@@ -1112,7 +1112,8 @@ func verify_aqueduct_gallery():
  var frame=CombatCamera.frame_pair(center+Vector3.LEFT*1.6,center+Vector3.RIGHT*1.6,"wide",false)
  camera.position=frame.anchor;camera.fov=frame.lens;camera.look_at(frame.focus)
  var spill_shape=Scenery.aqueduct_spill_mesh()
- var spill_material=preload("res://scripts/fountain.gd").stream_material()
+ var spill_material=Scenery.aqueduct_spill_paint()
+ var landing_material=Scenery.aqueduct_landing_paint()
  var mounted_frame=CombatCamera.frame_pair(center+Vector3.LEFT*1.6,center+Vector3.RIGHT*1.6,"wide",false,true)
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  var map_wheel=field.get_node("AqueductWaterwheel")
@@ -1152,7 +1153,8 @@ func verify_aqueduct_gallery():
   var coping_bounds=coping.transform*coping.mesh.get_aabb()
   var falls=gallery.find_children("AqueductSpill*","MeshInstance3D",false,false)
   var lips=gallery.find_children("SpillwayLip*","MeshInstance3D",false,false)
-  assert(falls.size()==2 and lips.size()==2)
+  var foam=gallery.find_children("AqueductLandingFoam*","MeshInstance3D",false,false)
+  assert(falls.size()==2 and lips.size()==2 and foam.size()==2)
   var flow=spill_shape.surface_get_arrays(0)
   var points=flow[Mesh.ARRAY_VERTEX];var uv=flow[Mesh.ARRAY_TEX_UV];var normals=flow[Mesh.ARRAY_NORMAL]
   assert(points.size()==72)
@@ -1161,8 +1163,12 @@ func verify_aqueduct_gallery():
    assert(normal.dot(normals[index])<-.999,"The falling ribbons retain lit outward-facing surfaces")
   for index in falls.size():
    var fall=falls[index]
+   var splash=foam[index]
    assert(fall.mesh==spill_shape and fall.material_override==spill_material)
    assert(fall.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+   assert(splash.material_override==landing_material and splash.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+   assert(is_equal_approx(splash.global_position.y,water.global_position.y+.013))
+   assert(splash.position.is_equal_approx(fall.transform*Scenery.spill_point(.5,1.0)+Vector3.UP*.013))
    var lip=lips[index].global_transform*lips[index].mesh.get_aabb()
    assert(lip.position.z<gallery.global_position.z+.48 and lip.end.z>gallery.global_position.z+.70)
    for vertex in points.size():

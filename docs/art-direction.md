@@ -224,6 +224,8 @@ At Kingsroad, a seven-plank landing sits beside the canal hoist. The timber pile
 
 Six chapters have authored water palettes with their own swell size, direction and pace. Reed Crossing has quick, green ripples. Glass Harbor has broader blue-gray swells, and Old Aqueduct runs slowly along the stone channels. The map and its close-up arena use the same chapter material. The opening fountain keeps its soft basin ripples.
 
+At Old Aqueduct and Needle Weir, water flows from each stone spillway in translucent strands. The two curtains meet the pool around the working wheel, and broken rings of foam spread from their landing points. Both effects use procedural materials and receive the arena’s light and fog.
+
 Five outdoor arenas have their own skyline. Reed Crossing sits below low, cool banks, Kingsroad has warm open hills, and Greywood rises behind its firs. Cinderford and Windscar Pass keep the rolling foothill and mountain profiles. Each skyline uses three distant layers with a palette that lightens toward the horizon.
 
 Windscar’s scheduled snowfall uses a winter painting of the same mountain profiles. Frost catches the horizontal slate faces and dusts the ground in both views. The darker trails and distinct raised drifts still mark the route. The storm painting shares the clear panorama’s projection and 1774 × 887 crop. [Built-in ImageGen prompt](windscar-storm-prompt.txt).

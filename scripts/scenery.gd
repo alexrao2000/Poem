@@ -146,6 +146,8 @@ var cylinders: Dictionary={}
 var cylinder_environment=""
 static var arch_shapes: Dictionary={}
 static var aqueduct_fall: ArrayMesh
+static var aqueduct_flow_paint: ShaderMaterial
+static var aqueduct_foam_paint: ShaderMaterial
 var atlas: Texture2D
 var environment_atlas: Texture2D
 var foliage_atlas: Texture2D
@@ -1569,12 +1571,24 @@ func aqueduct_gallery(parent: Node3D,center: Vector3,water_height: float,painted
  for spillway in [Vector2(-6.0,.46),Vector2(2.0,.32)]:
   block(gallery,Vector3(spillway.x,4.24,.52),Vector3(spillway.y+.20,.14,.54),masonry).name="SpillwayLip"
   var fall=mesh(gallery,aqueduct_spill_mesh(),Vector3(spillway.x,water_height,.79),
-   Vector3(spillway.y,4.31-water_height,.52),Fountain.stream_material())
+   Vector3(spillway.y,4.31-water_height,.52),aqueduct_spill_paint())
   fall.name="AqueductSpill";fall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var landing=mesh(gallery,plane_shape(Vector2(spillway.y*2.85,1.26)),Vector3(spillway.x,water_height+.013,1.31),Vector3.ONE,aqueduct_landing_paint())
+  landing.name="AqueductLandingFoam";landing.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  var shelf=ground(parent,center+Vector3(0,0,-17),Vector2(40,14),3)
  shelf.name="AqueductFarWalk"
  AqueductReservoir.build_arena_bank(self,parent,center,water_height,painted_headwaters)
  AqueductWheel.new().build(self,parent,gallery.position+Vector3(-6,water_height,1.18),1.15,0.0)
+
+static func aqueduct_spill_paint() -> ShaderMaterial:
+ if aqueduct_flow_paint==null:
+  aqueduct_flow_paint=ShaderMaterial.new();aqueduct_flow_paint.shader=preload("res://assets/shaders/aqueduct-curtain.gdshader")
+ return aqueduct_flow_paint
+
+static func aqueduct_landing_paint() -> ShaderMaterial:
+ if aqueduct_foam_paint==null:
+  aqueduct_foam_paint=ShaderMaterial.new();aqueduct_foam_paint.shader=preload("res://assets/shaders/aqueduct-landing-foam.gdshader")
+ return aqueduct_foam_paint
 
 static func spill_point(u: float,t: float) -> Vector3:
  return Vector3((u-.5)*(1.0+.40*t),1.0-pow(t,1.42),.18*t+.82*pow(t,.75))
