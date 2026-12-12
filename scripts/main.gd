@@ -5571,7 +5571,8 @@ func place_combat_fighter(unit: Dictionary,position: Vector3,prepared: Dictionar
 	return fighter
 
 func add_arena_contact_shadow(fighter: Node3D,unit: Dictionary):
-	ArenaContactShadow.new().configure(fighter,stage.global_position.y,game.Riding.mounted(unit),stage.get_meta("environment","village"))
+	ArenaContactShadow.new().configure(fighter,stage.global_position.y,game.Riding.mounted(unit),
+		stage.get_meta("environment","village"),unit.get("airborne",false))
 
 func can_show_exchange(a: Dictionary,b: Dictionary) -> bool:
 	return preferences.show_cinematic(a.team) and a.team!=game.Watch.TEAM and b.team!=game.Watch.TEAM and not game.Paper.is_runner(a) and not game.Paper.is_runner(b) and not game.Press.part(a) and not game.Press.part(b)
@@ -6422,7 +6423,7 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	else:await combat_wait(actor.pose("idle",.20))
 
 func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: String):
-	if not combatant.has_signal("travel_contact"):return
+	if unit.get("airborne",false) or not combatant.has_signal("travel_contact"):return
 	var mounted=game.Riding.mounted(unit)
 	var snow=snow_contact(unit,game.pos(unit))
 	var deck: Rect2=stage.get_meta("greywood_deck",Rect2())
@@ -8185,6 +8186,7 @@ func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 	if game.info().get("presentation","")=="valley_table":
 		travel_audio.step("=","",index)
 		return
+	if unit.get("airborne",false):return
 	var terrain=game.terrain(point);var theme=game.info().get("environment","village")
 	var on_horse=game.Riding.mounted(unit)
 	var snow=snow_contact(unit,point)

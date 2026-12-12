@@ -14,6 +14,7 @@ var base_lift=0.0
 var rig_rest=Vector3.ZERO
 var support_height=0.0
 var air_lift=0.0
+var flight: Node3D
 var clock=0.0
 var gait_weight=0.0
 var elapsed=0.0
@@ -34,7 +35,9 @@ func register_bone(key: String,node: Node3D):
 func configure_unit_mount(unit: Dictionary) -> String:
  var commander=preload("res://scripts/commanders.gd").profile(unit)
  var error=configure_mount(str(unit.id),commander.get("appearance",{}) if enemy_colors else {},Mount.company_mount_id(unit))
- if error.is_empty() and unit.get("airborne",false):preload("res://scripts/reedwing_plumage.gd").attach(bones.Horse,self)
+ if error.is_empty() and unit.get("airborne",false):
+  flight=preload("res://scripts/reedwing_plumage.gd").attach(bones.Horse,self)
+  update_pose()
  return error
 
 func configure_mount(id: String,overrides: Dictionary={},mount_id: String="") -> String:
@@ -77,6 +80,10 @@ func update_pose():
  var ankles: Array[Vector3]=[]
  for index in range(4):
   var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
+  if flight!=null:
+   var airborne: Vector2=flight.leg_pose(index)
+   leg.rotation.x=lerpf(leg.rotation.x,airborne.x,flight.tuck)
+   knee.rotation.x=lerpf(knee.rotation.x,airborne.y,flight.tuck)
   var ankle=leg.position+leg.basis*knee.position+leg.basis*knee.basis*foot.position
   ankles.append(ankle)
   lowest=minf(lowest,rest.Horse.position.y+ankle.y-Mount.HOOF_RADII.y)
@@ -89,6 +96,7 @@ func update_pose():
  for index in range(4):
   var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
   var step=forehoof_step if index==Mount.RIGHT_FORELEG else Vector2.ZERO
+  if flight!=null:step*=1.0-float(flight.tuck)
   if brace!=Vector3.ZERO or step!=Vector2.ZERO:
    var offset=unstretch*(bound+ankles[index]+Vector3(0,step.y,step.x))-leg.position
    var joint=Stride.angles(Vector2(offset.z,-offset.y),index)

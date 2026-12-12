@@ -1122,6 +1122,8 @@ Enable **Reedwing riders**. At camp, open a Rider’s company record and change 
 
 At Needle Weir, watch the Granite courier. At the Lantern Quay, the road patrol can cross the water. The same mount choice is available to campaign authors under **Encounters → Rider → Mount**. In Debug, **Wings over the salt piers** starts Bram on a reedwing with a javelin, within riding distance of an archer on the middle pier. Open enemy ranges before choosing where to end the flight.
 
+In close-up, wingbeats carry the mount into the approach. It folds all four legs in flight, dips for a thrust and lowers to the floor on defeat. Its shadow softens as it gains height. Flying movement on the field and in the arena omits hoofbeats, dust and ground prints.
+
 ### Family traditions
 
 Enable **Family traditions** and open the heir’s company record at the war council. Rook and each of the six Common Charter recruits have a notebook from an older relative. A fallen elder can still pass one down. The heir chooses one permanent technique. Light step and a class technique are available even if the elder never prepared a skill. With **Assign combat skills** enabled, the heir can also choose a compatible technique the elder has prepared.

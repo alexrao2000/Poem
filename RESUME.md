@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares identical browser and macOS resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Fly over the Salt and Embers piers.** In Debug, try **Wings over the salt piers**. Bram’s reedwing tucks its hooves, rises as it closes the gap and dips for a lance thrust. I checked both an adjacent strike and a two-tile javelin exchange with an effective bow counter in the browser. Five suites covered flight, ground strides, travel sound, defeat and camera framing. [Watch the javelin exchange and return](build/review/reedwing-arena-flight/wings-over-the-salt-piers.mp4).
+
 - **Try One afternoon at Kingsroad.** Enable **Camp experience** and **Camp drills**, or choose the prepared war council in Debug. Each drill uses 75 company XP for a permanent stat gain. In the browser I gave Sera one point of Speed, kept her at level one with 70 personal XP, and checked her record at 720 pixels wide. The focused checks verify the save, capped stats and the shared XP budget. [See Sera after her drill](build/review/focused-camp-training/one-afternoon-at-kingsroad.jpg).
 
 - **Watch the spillways at Old Aqueduct and Needle Weir.** Falling water separates into translucent strands and leaves broken rings where it reaches the pool. I played Petra’s daytime thrust at Old Aqueduct and Sera’s exchange after Nightfall at Needle Weir. Four architecture, map and batching suites passed. [See both arenas](build/review/aqueduct-water-curtains/beneath-the-spillways.jpg).

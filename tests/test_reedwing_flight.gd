@@ -11,6 +11,24 @@ func _initialize():call_deferred("run")
 func member(group: Array,id: String):
 	return group.filter(func(unit):return unit.id==id)[0]
 
+func check_airborne_pose(actor: Node3D,wings: Node3D):
+	var rig=wings.rig
+	assert(actor.ground_contact_position().y-actor.global_position.y>.42)
+	rig.pose_name="advance"
+	var opening=wings.spread
+	for frame in 36:wings._process(1.0/60.0);rig._process(1.0/60.0)
+	var approach=actor.ground_contact_position().y-actor.global_position.y
+	assert(approach>.66 and wings.spread>opening+.2)
+	for index in range(4):
+		assert(absf(rig.bones["HorseKnee"+str(index)].rotation.x)>.63)
+	rig.pose_name="strike"
+	for frame in 36:wings._process(1.0/60.0);rig._process(1.0/60.0)
+	var contact=actor.ground_contact_position().y-actor.global_position.y
+	assert(contact>.15 and contact<approach-.25)
+	rig.pose_name="down"
+	for frame in 60:wings._process(1.0/60.0);rig._process(1.0/60.0)
+	assert(absf(actor.ground_contact_position().y-actor.global_position.y)<.07 and wings.spread<.10)
+
 func run():
 	var game=Rules.new();assert(Setups.start(game,"salt_wings",72))
 	var rider=member(game.units,"bram");var bow=member(game.units,"enemy_2");var water=Vector2i(6,6)
@@ -64,11 +82,22 @@ func run():
 	app.terrain_card.inspect(game,water,rider);assert("Move 1" in app.terrain_card.values.text and "Air route" in app.terrain_card.detail.text)
 	assert(piece.flying and piece.pinions.visible and piece.pinions.texture!=null)
 	piece.face_step(Vector2i.LEFT);piece._process(.19);assert(piece.pinions.flip_h and piece.pinions.frame in [3,4,5])
+	app.stage.show()
 	var actor=app.make_fighter(rider,Vector3.ZERO)
 	var wings=actor.find_child("ReedwingPlumage",true,false);assert(wings!=null and wings.wings.size()==2)
 	assert(wings.wings[0].mesh.get_faces().size()==18*6*8*3 and wings.wings[0].mesh.get_aabb().size.x>1.3)
 	var first=wings.wings[0].rotation;wings.rig.elapsed+=.3;wings._process(.3);assert(wings.wings[0].rotation!=first)
+	check_airborne_pose(actor,wings)
 	actor.queue_free()
+	var procedural=app.fighters.build(app.world,rider,Vector3.ZERO)
+	procedural.apply_constraints()
+	check_airborne_pose(procedural,procedural.flight)
+	procedural.queue_free()
+	var footsteps=[]
+	app.travel_audio.step_played.connect(func(family):footsteps.append(family))
+	app.map_step_feedback(rider,game.pos(rider),Vector2i.RIGHT,0)
+	assert(footsteps.is_empty() and app.pieces.find_child("MapFootstep",true,false)==null)
+	app.stage.hide()
 	for style in ["current","revised"]:
 		var review=app.make_preview_fighter(rider,Vector3.ZERO,style)
 		assert(review.available and review.actor.find_child("ReedwingPlumage",true,false)!=null)
@@ -86,5 +115,5 @@ func run():
 	setting.button_pressed=false;assert(not patrols[editor.selected_enemy].has("wing_mount"))
 	setting.button_pressed=true;assert(draft.playtest_problem().is_empty())
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: flight movement and paths, both armies, water threats, bow might, terrain, swaps, suspend and deployment, map wing poses and animated combat feathers")
+	print("PASS: flight movement, save and deployment, water threats, bow might, map wing poses, tucked approach and ground clearance during contact or defeat on both arena rigs")
 	quit()

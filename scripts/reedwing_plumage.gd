@@ -1,15 +1,21 @@
 extends Node3D
-## The shoulder follows the horse rig. Overlapping primaries and coverts are
-## folded back in guard and flare during a charge or an evasive step.
+## One continuous wingbeat carries the tucked mount through the exchange.
+const Stride=preload("res://scripts/mount_stride.gd")
+const SWEEP_POSES=["advance","charge_advance","evade","dodge","lunge"]
+const DIVE_POSES=["windup","critical_windup","strike","critical_strike","charge_strike","thrust"]
+const LAND_POSES=["fall","fall_impact","fall_rest","down","defeat"]
 static var meshes: Dictionary={}
 static var plumage: StandardMaterial3D
 var rig: Node3D
 var wings: Array[MeshInstance3D]=[]
-var spread=.28
+var spread=.64
+var phase=.4
+var tuck=1.0
 
 static func attach(horse: Node3D,driver: Node3D):
 	var feathers=preload("res://scripts/reedwing_plumage.gd").new()
 	feathers.name="ReedwingPlumage";feathers.rig=driver
+	feathers.process_priority=-1
 	horse.add_child(feathers);feathers.position=Vector3(0,.19,-.22)
 	feathers.set_meta("dynamic",true)
 	if meshes.is_empty():
@@ -22,6 +28,7 @@ static func attach(horse: Node3D,driver: Node3D):
 		wing.mesh=meshes[side];wing.material_override=plumage;wing.set_meta("dynamic",true)
 		wing.position.x=side*.19
 		feathers.add_child(wing);feathers.wings.append(wing)
+	driver.air_lift=.55
 	feathers._process(0.0)
 	return feathers
 
@@ -68,14 +75,25 @@ static func wing_mesh(side: int) -> ArrayMesh:
 	feather(surface,side,Vector3.ZERO,Vector3(.73,.285,-.16),.23,cream,Color("d5c4a8"))
 	return surface.commit()
 
-func _process(delta):
+func leg_pose(index: int) -> Vector2:
+	var fore=index%2==0
+	var swing=sin(phase-float(index)*.32)
+	return Stride.angles(Vector2((.24 if fore else .36)+.043*swing,(.47 if fore else .60)+.031*swing),index)
+
+func _process(delta: float):
+	if delta>0.0 and not is_visible_in_tree():return
 	var pose=rig.pose_name
-	var exerting=pose in ["advance","approach","run","strike","critical","dodge","lunge","thrust"]
-	var resting=pose in ["fall","down","defeat"]
-	spread=lerpf(spread,.95 if exerting else .12 if resting else .42,1.0-exp(-maxf(0,delta)*9))
-	var beat=sin(rig.elapsed*(7 if exerting else 3.5))
-	var lift=.23+.039*beat if pose in ["idle","advance","dodge"] else .0
-	rig.air_lift=lerpf(rig.air_lift,lift,1.0-exp(-maxf(0,delta)*12))
+	var sweeping=pose in SWEEP_POSES
+	var diving=pose in DIVE_POSES
+	var landing=pose in LAND_POSES
+	phase=fposmod(phase+delta*(8.4 if sweeping else 4.9),TAU)
+	var beat=sin(phase)-.19*sin(phase*2)
+	var opening=.97 if sweeping else .79 if diving else .64
+	spread=lerpf(spread,.08 if landing else opening,1.0-exp(-delta*9))
+	tuck=lerpf(tuck,0.0 if landing else 1.0,1.0-exp(-delta*10))
+	var altitude=.81 if sweeping else .25 if diving else .53
+	var lift=(altitude+.063*beat)*tuck
+	rig.air_lift=lerpf(rig.air_lift,lift,1.0-exp(-delta*10))
 	for i in wings.size():
 		var side=-1 if i==0 else 1
-		wings[i].rotation=Vector3(.08+beat*.04,side*(-.85+spread*.81),side*(.18+spread*.16+beat*(.09+spread*.23)))
+		wings[i].rotation=Vector3(.09+beat*.06,side*(-.95+spread*.91),side*(.15+spread*(.18+beat*.52)))

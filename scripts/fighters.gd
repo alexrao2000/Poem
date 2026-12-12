@@ -203,7 +203,7 @@ func build(parent,u,p) -> Node3D:
  if batching_enabled:batch_rig(actor)
  else:
   Outline.apply(actor);actor.cape_motion.bind(actor)
- if actor.mounted and u.get("airborne",false):preload("res://scripts/reedwing_plumage.gd").attach(actor.bones.Horse,actor)
+ if actor.mounted and u.get("airborne",false):actor.flight=preload("res://scripts/reedwing_plumage.gd").attach(actor.bones.Horse,actor)
  actor.grounded_stance=not actor.mounted
  actor.pose("idle",.01)
  return actor

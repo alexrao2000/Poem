@@ -20,6 +20,7 @@ var attack_style="slash"
 var trail_edge=PackedVector3Array()
 var mounted = false
 var air_lift=0.0
+var flight: Node3D
 var shaped_boots=false
 var reins: MeshInstance3D
 var pose_name = "idle"
@@ -152,6 +153,11 @@ func ground_infantry():
 
 func ground_mount():
  for index in range(4):
+  if flight!=null:
+   var leg="HorseLeg"+str(index);var knee="HorseKnee"+str(index)
+   var airborne: Vector2=flight.leg_pose(index)
+   bones[leg].rotation.x=lerpf(rest[leg].rotation.x,airborne.x,flight.tuck)
+   bones[knee].rotation.x=lerpf(rest[knee].rotation.x,airborne.y,flight.tuck)
   var foot="HorseFoot"+str(index)
   if bones.has(foot):
    var lower=bones["HorseLeg"+str(index)].basis*bones["HorseKnee"+str(index)].basis
