@@ -6,6 +6,7 @@ const RockForms = preload("res://scripts/rock_forms.gd")
 const Masonry = preload("res://scripts/fortification.gd")
 const Escarpment = preload("res://scripts/pass_escarpment.gd")
 const RIM_WIDTH = 48.0
+const RIM_COLUMNS = 28
 const RIM_DEPTH = [0.0, 1.0, 2.15, 3.1, 4.85, 6.6, 9.4, 12.8]
 const RIM_HEIGHT = [0.0, .24, .9, 1.02, 2.18, 1.97, .83, 0.0]
 const STRATA = [
@@ -76,7 +77,7 @@ static func apron() -> ArrayMesh:
  return scree
 
 static func rim_point(column: int, row: int) -> Vector3:
- var x = (float(column)/28 - .5) * RIM_WIDTH
+ var x = (float(column)/RIM_COLUMNS - .5) * RIM_WIDTH
  var width_fade = smoothstep(0.0, 6.0, RIM_WIDTH*.5 - absf(x))
  var ridge = .84 + .25*cos(x*.29 - .45) + .19*sin(x*.56 + row*.8)
  var cut = .72 + .28*smoothstep(1.2, 5.4, absf(x+1.7))
@@ -87,25 +88,24 @@ static func rim() -> ArrayMesh:
  if broken_slate != null:return broken_slate
  var surface = SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- for row in STRATA.size():
-  for column in 28:
-   var a = rim_point(column, row)
-   var b = rim_point(column+1, row)
-   var c = rim_point(column+1, row+1)
-   var d = rim_point(column, row+1)
-   var variation = .5 + .5*sin(column*1.76 + row*.61)
-   var stone = STRATA[row].lerp(Color("8a8897"), variation*.18)
-   face(surface, a, b, c, stone)
-   face(surface, a, c, d, stone.darkened(.08))
+ var stride = RIM_COLUMNS+1
+ var last_row = RIM_DEPTH.size()-1
+ for row in RIM_DEPTH.size():
+  var band = STRATA[maxi(row-1,0)].lerp(STRATA[mini(row,last_row-1)],.5)
+  for column in stride:
+   var east = rim_point(mini(column+1,RIM_COLUMNS),row)-rim_point(maxi(column-1,0),row)
+   var north = rim_point(column,mini(row+1,last_row))-rim_point(column,maxi(row-1,0))
+   var variation = .5+.5*sin(column*.93+row*.61)
+   surface.set_normal(east.cross(north).normalized())
+   surface.set_color(band.lerp(Color("8a8897"),variation*.16))
+   surface.add_vertex(rim_point(column,row))
+ for row in last_row:
+  for column in RIM_COLUMNS:
+   var first = row*stride+column
+   for index in [first,first+stride+1,first+1,first,first+stride,first+stride+1]:
+    surface.add_index(index)
  broken_slate = surface.commit()
  return broken_slate
-
-static func face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, stone: Color):
- var normal = (b-a).cross(c-a).normalized()
- for corner in [a, c, b]:
-  surface.set_normal(normal)
-  surface.set_color(stone)
-  surface.add_vertex(corner)
 
 static func place_apron(scenery, parent: Node3D, center: Vector3):
  var floor = scenery.mesh(parent, apron(), center, Vector3.ONE, material())
@@ -115,9 +115,10 @@ static func place_apron(scenery, parent: Node3D, center: Vector3):
 static func build_map(scenery, parent: Node3D, center: Vector3, board: Vector2i):
  place_apron(scenery, parent, center)
  scenery.block(parent,center+Vector3(-.5,.015,-.5),Vector3(board.x+.20,.24,board.y+.20),Color("545b65")).name = "ObservatoryFoundations"
- place_rim(scenery, parent, Vector3(center.x-.5,center.y,-1.55), Vector3(.82,.64,.77), 0)
- place_rim(scenery, parent, Vector3(-1.65,center.y,center.z-.5), Vector3(.57,.43,.53), PI*.5)
- place_rim(scenery, parent, Vector3(board.x+.65,center.y,center.z-.5), Vector3(.57,.52,.54), -PI*.5)
+ var slate=Escarpment.slate_finish(scenery.atlas)
+ place_rim(scenery, parent, Vector3(center.x-.5,center.y,-1.55), Vector3(.82,.64,.77), 0, slate)
+ place_rim(scenery, parent, Vector3(-1.65,center.y,center.z-.5), Vector3(.57,.43,.53), PI*.5, slate)
+ place_rim(scenery, parent, Vector3(board.x+.65,center.y,center.z-.5), Vector3(.57,.52,.54), -PI*.5, slate)
  for site in [Vector3(-1.1,.42,1.7),Vector3(-.94,.27,5.5),Vector3(2.1,.42,board.y+.45),Vector3(2.78,.25,board.y+.7),
    Vector3(board.x*.593,.32,board.y+.3),Vector3(board.x-.05,.37,board.y*.715),Vector3(5.1,.36,-1.17),Vector3(5.57,.23,-1.36)]:
   place_rock(scenery, parent, Vector3(site.x,center.y,site.z), site.y)
@@ -181,8 +182,8 @@ static func painted_valley(scenery, parent: Node3D, center: Vector3):
  paint.set_shader_parameter("vertical_span", .52)
  scenery.painted_horizon(parent, center, paint, 48.0, 56.0, -12.0).name = "StarfallValley"
 
-static func place_rim(scenery, parent: Node3D, origin: Vector3, size: Vector3, yaw: float) -> MeshInstance3D:
- var rock = scenery.mesh(parent, rim(), origin, size, material())
+static func place_rim(scenery, parent: Node3D, origin: Vector3, size: Vector3, yaw: float, finish: Material=null) -> MeshInstance3D:
+ var rock = scenery.mesh(parent, rim(), origin, size, material() if finish==null else finish)
  rock.name = "StarfallBrokenSlate"
  rock.rotation.y = yaw
  rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

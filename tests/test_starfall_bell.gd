@@ -40,6 +40,14 @@ func run():
  var scenery=Scenery.new();scenery.batching_enabled=false
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  assert(field.get_node_or_null("StarfallValley")==null)
+ var slopes=field.find_children("StarfallBrokenSlate*","MeshInstance3D",false,false)
+ assert(slopes.size()==3)
+ for slope in slopes:
+  assert(slope.mesh==slopes[0].mesh and slope.material_override==slopes[0].material_override)
+  assert(slope.material_override.get_shader_parameter("slate_atlas")==scenery.atlas)
+ var slope_arrays=slopes[0].mesh.surface_get_arrays(0)
+ assert(slope_arrays[Mesh.ARRAY_VERTEX].size()==232 and slope_arrays[Mesh.ARRAY_INDEX].size()==1176)
+ for normal in slope_arrays[Mesh.ARRAY_NORMAL]:assert(normal.y>0 and is_equal_approx(normal.length(),1.0))
  verify_painted_valley(scenery,game,noor,sen,false)
  game.Bells.fixtures(scenery,field,game)
  var fixture=field.get_node("TideBell_calibration_bell")
