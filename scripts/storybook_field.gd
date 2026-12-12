@@ -279,6 +279,14 @@ static func refresh_tide_control(parent: Node3D,game):
  fixture.rotation.z=.07 if closed else 1.14
  fixture.get_node("InkStain").visible=closed
 
+static func close_tide_control(parent: Node3D) -> Tween:
+ var fixture=parent.get_node_or_null("BlottingFold/PaperHinge") as Node3D
+ if fixture==null:return null
+ var motion=fixture.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+ motion.tween_property(fixture,"rotation:z",.07,.34)
+ motion.tween_callback(fixture.get_node("InkStain").show)
+ return motion
+
 static func folded_shelter(scenery,parent: Node3D,tile: Vector2i,site_id: String,height: float) -> Node3D:
  var shelter=Node3D.new();shelter.name="FoldedShelter_"+site_id;parent.add_child(shelter)
  shelter.position=Vector3(tile.x+.11,height+.025,tile.y-.21)

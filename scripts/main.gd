@@ -2346,6 +2346,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	var effects={}
 	var before_sight={}
 	var side_gate: Node3D
+	var blot_ink=false
 	if site:
 		if scene.get("signal_light",false):
 			before_sight=game.Fog.sight(game)
@@ -2358,7 +2359,9 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 		if scene.id==game.Flood.stop_scene(game.info()):
 			if game.Flood.is_steam(game.info()):scenery.refresh_bleeder(world,game)
-			elif game.Flood.is_ink(game.info()):scenery.Storybook.refresh_tide_control(world,game)
+			elif game.Flood.is_ink(game.info()):
+				blot_ink=effects.get("diverted",false)
+				if not blot_ink:scenery.Storybook.refresh_tide_control(world,game)
 			elif scene.id=="tail_brake":scenery.CharterLandscape.refresh_brake(world,game)
 			else:scenery.AqueductReservoir.refresh_sluice(world,game)
 		if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_proof(world,game,scene)
@@ -2378,6 +2381,14 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if saved or not game.action_saves:
 			play_sfx("guard");await scenery.CharterSteps.swing_open(side_gate)
 		rebuild_terrain_map(effects.has("lit"));show_battle()
+	if blot_ink:
+		if saved or not game.action_saves:
+			var fold=scenery.Storybook.close_tide_control(world)
+			if fold!=null:
+				skip_combat=false;play_sfx("folio-fold")
+				await combat_wait(fold)
+				skip_combat=false
+		scenery.Storybook.refresh_tide_control(world,game)
 	if not saved and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()
@@ -5037,7 +5048,7 @@ func present_surge(surge: Dictionary,prior_sight=null):
 		return unit_nodes.has(shift.id) and (prior_sight==null or (unit!=null and unit.team=="player") or (prior_sight.has(shift.from) and prior_sight.has(shift.to))))
 	if tiles.is_empty() and slides.is_empty():return
 	skip_combat=false
-	var forecast_marks=markers.get_node_or_null("FloodMarks") if directional else null
+	var forecast_marks=markers.get_node_or_null("FloodMarks") if directional or ink else null
 	var restore_marks=is_instance_valid(forecast_marks) and forecast_marks.visible
 	if restore_marks:forecast_marks.hide()
 	var wide={}
@@ -5050,9 +5061,15 @@ func present_surge(surge: Dictionary,prior_sight=null):
 		map_navigation.focus_subjects(figures,frame,11.5,.32)
 		await combat_wait(map_navigation.motion)
 	var crests=[]
+	var ink_pools: MeshInstance3D
 	if not skip_combat:
-		crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink,flow,directional)
+		if ink:ink_pools=MapOverlay.ink_tide(markers,tiles,map_height)
+		else:crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,flow,directional)
 	var wash=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	if ink_pools!=null:
+		var material=ink_pools.material_override as ShaderMaterial
+		wash.tween_method(func(progress):material.set_shader_parameter("progress",progress),0.0,1.0,.70)
+		play_sfx("folio-stroke")
 	var travel=Vector3.UP if steam else Vector3(flow.x,0,flow.y)
 	var distance=1.12 if directional else .72
 	var sweep_time=.66 if directional else .55
@@ -5073,6 +5090,7 @@ func present_surge(surge: Dictionary,prior_sight=null):
 	for shift in slides:unit_nodes[shift.id].position=map_position(shift.to)
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()
+	if is_instance_valid(ink_pools):ink_pools.queue_free()
 	if not wide.is_empty():
 		var close=map_navigation.capture_view()
 		if not skip_combat:await combat_wait(map_navigation.return_from_combat(close,wide,.27))

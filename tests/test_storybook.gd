@@ -7,6 +7,7 @@ const Tactics=preload("res://scripts/tactics.gd")
 const FieldChart=preload("res://scripts/battle_map_inset.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
+const Overlay=preload("res://scripts/map_overlay.gd")
 
 func _initialize():call_deferred("run")
 
@@ -125,7 +126,7 @@ func run():
  check_fold_passage()
  check_forked_ink()
  check_endpaper()
- check_ink_tide()
+ await check_ink_tide()
  check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
@@ -467,6 +468,15 @@ func check_ink_tide():
  var field=Node3D.new();root.add_child(field);renderer.landscape(field,game)
  var hinge=field.get_node("BlottingFold/PaperHinge")
  assert(hinge.rotation.z>1.0 and not hinge.get_node("InkStain").visible)
+ var visible=game.Flood.known_points(game)
+ var effect=Overlay.ink_tide(field,visible,func(tile):return .2 if tile==north else 0.0)
+ var mesh=effect.mesh.surface_get_arrays(0)
+ assert(mesh[Mesh.ARRAY_VERTEX].size()==6*visible.size() and effect.mesh.get_surface_count()==1)
+ for vertex in mesh[Mesh.ARRAY_VERTEX]:
+  var tile=Vector2i(roundi(vertex.x),roundi(vertex.z))
+  assert(tile in visible and tile!=distant and tile!=stop)
+  assert(is_equal_approx(vertex.y,.295 if tile==north else .095))
+ effect.free()
  var oren_id=game.at(north).id;var vigor=game.at(north).hp
  var safe=game.at(stop);var safe_hp=safe.hp
  var before=game.export_code("battle")
@@ -478,6 +488,14 @@ func check_ink_tide():
  assert(game.wait_unit(safe))
  var scene=game.pending_site_scenes().filter(func(site):return site.id=="blotting_fold")[0]
  assert(game.complete_site_scene(scene).get("diverted",false) and not game.Flood.active(game))
+ var folding=[false]
+ var inspect=func():
+  if hinge.rotation.z>.20 and hinge.rotation.z<1.0 and not hinge.get_node("InkStain").visible:folding[0]=true
+ process_frame.connect(inspect)
+ await Book.close_tide_control(field).finished
+ process_frame.disconnect(inspect)
+ assert(folding[0] and hinge.rotation.z<.1 and hinge.get_node("InkStain").visible)
+ hinge.rotation.z=1.14;hinge.get_node("InkStain").hide()
  Book.refresh_tide_control(field,game)
  assert(hinge.rotation.z<.1 and hinge.get_node("InkStain").visible)
  field.free()
@@ -486,7 +504,7 @@ func check_ink_tide():
  restored.phase="enemy";restored.next_player_turn()
  assert(restored.at(north).hp==vigor and restored.last_surge.is_empty())
  assert(game.rewind.use(game) and game.Flood.imminent(game) and not game.at(stop).acted)
- print("PASS: the ink tide marks scouted northern banks, hits after the scheduled phase, and the blotting fold survives transfer")
+ print("PASS: one ink wash stays on visible landings and follows their elevation, the blotting fold closes in motion, and the hazard state survives transfer")
 
 func check_crooked_road():
  var draft=Draft.new();draft.load_binders_folio_template()

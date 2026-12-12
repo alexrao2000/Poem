@@ -1,5 +1,6 @@
 extends RefCounted
 const MapSurface=preload("res://scripts/map_surface.gd")
+const InkTide=preload("res://assets/shaders/ink-tide.gdshader")
 # Unlit tactical marks follow raised walkable surfaces without hiding ground
 # detail. Each layer keeps its own geometry and shares the vertex-color material.
 # Routes ramp into raised tiles and fill the outside of each bend.
@@ -150,10 +151,27 @@ static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
  arrow(surface,landing,course,.15,.069,color)
  return finish(parent,surface,"FerryRoutePreview")
 
-static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=false,flow=Vector2i.DOWN,directional=false) -> Array:
+static func ink_tide(parent: Node3D,points: Array,elevation: Callable) -> MeshInstance3D:
+ if points.is_empty():return null
+ var sheet=SurfaceTool.new();sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var outline=[Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]
+ for tile in points:
+  var height=float(elevation.call(tile))+.095
+  var offset=posmod(tile.x*73+tile.y*91,13)/13.0
+  for index in [0,1,2,0,2,3]:
+   var uv: Vector2=outline[index]
+   var point=Vector2(tile)+(uv-Vector2.ONE*.5)*.995
+   sheet.set_uv(uv);sheet.set_uv2(Vector2(offset,0));sheet.set_normal(Vector3.UP)
+   sheet.add_vertex(Vector3(point.x,height,point.y))
+ var wash=finish(parent,sheet,"InkTideWash")
+ var material=ShaderMaterial.new();material.shader=InkTide
+ wash.material_override=material
+ return wash
+
+static func surge_crests(parent: Node3D,points: Array,elevation: Callable,flow=Vector2i.DOWN,directional=false) -> Array:
  var crests=[]
- var wash=Color(.18,.62,.68,.65) if not folio else Color(.19,.09,.26,.84)
- var edge=Color("d4f2e8") if not folio else Color("c890ad")
+ var wash=Color(.18,.62,.68,.65)
+ var edge=Color("d4f2e8")
  for point in points:
   var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
   for i in 8:

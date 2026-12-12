@@ -155,7 +155,7 @@ On the first page, scout below the paper wall to find the middle inkwell. Inspec
 
 Before ending a phase, hover over or focus **Ink fades next turn** to see closing crossings in amber and returning fog in violet. An occupied span stays open and appears in teal. The review button names a visible holder when it can and moves the cursor to their tile. On **The Last Margin**, the paired inkwells on the north crossing let a unit paint it back from either bank.
 
-In the linked Folio, an ink tide reaches the northern landings on enemy phase five and every three phases after that. It costs exposed fighters up to 7 HP, and the southern route for Elsi stays dry. Finish an action at the blotting fold beside the first northern well to stop the tide. **Before the ink rises** in Debug starts with Sera at the fold.
+In the linked Folio, an ink tide reaches the northern landings on enemy phase five and every three phases after that. Ink soaks into the visible tiles and costs exposed fighters up to 7 HP. The southern route for Elsi stays dry. Finish an action at the blotting fold beside the first northern well to close its leaf and stop the tide. **Before the ink rises** in Debug starts with Sera at the fold.
 
 **The Unbound Cover** is a 38 × 24 finale. Its west wells share a single charge of copper ink. The north crossing is faster and exposes the company to a bow, while the south crossing has more cover and leads toward a leaf of crossed-out names. Each stroke parts the ink fog around its landing. If Elsi reached shelter on the previous page, she lights the yard before deployment. Try both roads with **One road through the cover** in the Folio’s Debug menu.
 
