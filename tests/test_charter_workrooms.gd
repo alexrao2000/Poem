@@ -30,6 +30,9 @@ func run():
   assert(floor.position.y<0.0 and floor.material_override.shader!=wall.shader)
   if archive:
    assert(wall.get_shader_parameter("painting")==Backdrop.location_texture(game.info(),index,"opening"))
+   assert(floor.material_override==scenery.Workrooms.floor_material())
+   var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+   assert(floor.material_override.get_shader_parameter("timber_atlas")==oak.get_shader_parameter("atlas_texture"))
    assert(room.has_node("PrintingPress") and room.has_node("FloodedAisle"))
    var bays=room.find_children("ArchiveSideBay*","Node3D",false,false)
    assert(bays.size()==4)
@@ -72,7 +75,7 @@ func verify_print_case_meshes():
  scenery.batching_enabled=false
  var original=scenery.Workrooms.type_case(scenery,original_scene,Vector3(4.9,.1,-5.4),1.45)
  original.rotation.y=.37
- assert(original.get_child_count()==22)
+ assert(original.get_child_count()==58,"The unbatched cabinet retains its frame, drawers, fittings and bound registers")
  var placed_scene=Node3D.new();root.add_child(placed_scene)
  scenery.batching_enabled=true
  var placed=scenery.Workrooms.type_case(scenery,placed_scene,original.position,original.scale.x)
@@ -105,6 +108,8 @@ func verify_archive_exterior(content,scenery):
  var board=game.board_size()
  var world=Node3D.new();root.add_child(world)
  scenery.landscape(world,game)
+ var shared_floor=scenery.Workrooms.floor_material()
+ assert(world.find_children("*","MeshInstance3D",true,false).any(func(node):return node.material_override==shared_floor))
  var aprons=world.get_children().filter(func(node):
   if not node is MeshInstance3D or not node.material_override is ShaderMaterial:return false
   var extent=node.material_override.get_shader_parameter("apron_half_extent")

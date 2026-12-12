@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **See the Drowned Archive’s timber floor.** The map and arena share oak grain, staggered joints, and a worn finish on the planks. I checked Jory’s exchange with the Upper Gallery reader through the return to the map. The workrooms, batching, and chapter-lighting suites passed. [See the floor in both views](build/review/archive-timber-floor/the-gallery-floor.jpg).
+
 - **Find a recruit at the war council.** Search by name or class within All, Ready, or Deployed. Enter focuses the first matching dossier. I found Jory from the 30-person Pale Weir roster at 720 pixels wide, opened his dossier with the keyboard, and returned to the same search. The company, menus, and preferences suites passed. [See the filtered roster](build/review/company-roster-search/find-jory.jpg).
 
 - **Read West Beacon’s closing after the company holds until dawn.** When the relay is incomplete, the delegates mark the charcoal road with flour-sack strips and Tem takes over the watch. Lyra steps in if Tem fell. I lit the third signal in the browser and verified the abbey’s answer, then checked the alternate ending from a prepared timed victory. Both paths reached Scribe’s Close. [See Tem take the next watch](build/review/west-beacon-closing/the-next-watch.jpg).

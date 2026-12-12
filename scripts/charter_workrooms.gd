@@ -4,6 +4,7 @@ const KILN=preload("res://assets/art/kiln-court.webp")
 const KILN_SKYLINE=preload("res://assets/art/kiln-court-skyline.webp")
 const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
 const EAST_STACKS=preload("res://assets/art/archive-east-stacks.webp")
+const TIMBER_ATLAS=preload("res://assets/art/plaster-timber-v1.png")
 const EAST_STACKS_LIGHT={"sun":"c9d7d9","energy":.55,"ambient":.50,"top":"435355","horizon":"7c7364","haze":.14}
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
@@ -21,6 +22,7 @@ static var planks: ShaderMaterial
 static func floor_material() -> ShaderMaterial:
  if planks==null:
   planks=ShaderMaterial.new();planks.shader=preload("res://assets/shaders/print-room-floor.gdshader")
+  planks.set_shader_parameter("timber_atlas",TIMBER_ATLAS)
  return planks
 
 static func type_case(scenery,parent,point: Vector3,size: float):
