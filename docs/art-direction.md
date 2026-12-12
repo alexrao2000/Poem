@@ -31,6 +31,10 @@ Glass Harbor uses broader, softer crests. The arena turns and offsets its wave p
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### Crown Approach’s garden wicket
+
+A low limestone arch with a clay cap, an open oak gate, and clipped hawthorn mark the walk west of the moat. The capitals and beds use the existing stone atlas, and the foliage uses the existing painted leaf cards. The same arch and joinery stand behind nearby fights. The reflector lamp sits clear of the opening in the close-up. On the tactical map the entire wicket follows the shared fog texture.
+
 ### Hallow Abbey’s garden horizon
 
 A 1,774 × 887 painting wraps the distant fields and river behind the Abbey’s stone arcade and garden trees. Built-in image generation produced the painting on December 12, 2026. [Committed panorama](../assets/art/hallow-abbey-horizon.webp) · [Generation prompt](hallow-abbey-horizon-prompt.txt)

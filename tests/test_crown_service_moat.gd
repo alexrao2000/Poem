@@ -58,8 +58,50 @@ func run():
  verify_meeting_authoring(draft)
  verify_ash_stair({},uncompiled_story)
  verify_ash_stair(edition.content,edition.story)
+ verify_garden_wicket(edition.content)
  print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening, lit larder and west-road relief")
  quit()
+
+func verify_garden_wicket(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"reddeep_wage_ledger",83))
+ game.forward_deployment=true
+ game.forward_approach_token=game.Outcomes.token(9,"ash_yard_pay")
+ game.start_battle()
+ var field=Node3D.new();root.add_child(field)
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var before=game.save_data("battle").duplicate(true)
+ scenery.landscape(field,game)
+ var wicket=field.get_node("GardenersWicket")
+ var sight=field.get_meta(preload("res://scripts/field_scenery_sight.gd").FIELD_META)
+ assert(wicket.position==Vector3(6,0,8.5))
+ assert(wicket.get_node("MasonryArch").material_override.get_shader_parameter("field_scenery_sight")==sight.texture)
+ assert(wicket.get_node("Hawthorn").material_override.get_shader_parameter("field_scenery_sight")==sight.texture)
+ var leaf=wicket.get_node("GardenGateLeaf")
+ for picket in leaf.find_children("GatePicket*","MeshInstance3D",false,false):
+  var bounds=picket.global_transform*picket.mesh.get_aabb()
+  assert(bounds.position.x>6.40)
+ var hale=game.at(Vector2i(7,8))
+ assert(hale.id=="hale" and game.movement_path(hale,Vector2i(6,8))==[Vector2i(7,8),Vector2i(6,8)])
+ assert(game.movement_path(hale,Vector2i(6,9)).size()==3)
+ assert(game.movement_path(hale,Vector2i(7,9)).is_empty())
+ var attacker={"x":7,"y":8};var target={"x":9,"y":8}
+ for facing in [1.0,-1.0]:
+  var context=scenery.combat_context(game,attacker,target,facing)
+  assert(context.crown_garden.x*facing<0.0)
+  var stage=Node3D.new();root.add_child(stage)
+  scenery.battle_landscape(stage,Vector3.ZERO,context)
+  var background=stage.get_node("GardenersWicket")
+  assert(background.position.z< -4.0 and background.scale.x>2.0)
+  assert(background.get_node("MasonryArch").mesh==wicket.get_node("MasonryArch").mesh)
+  assert(not background.get_node("MasonryArch").material_override.get_shader_parameter("field_scenery_fog"))
+  var reflector_lamp=stage.get_node("ShutterLamp")
+  assert(absf(reflector_lamp.position.x-background.position.x)>=2.31)
+  stage.free()
+ var distant=scenery.combat_context(game,{"x":11,"y":4},{"x":12,"y":4})
+ assert(distant.crown_garden.is_empty() and game.save_data("battle")==before)
+ field.free()
+ print("PASS: Crown Approach uses the same open garden wicket beside passable ground and in both arena facings, with shared map fog and unchanged saves")
 
 func verify_meeting_authoring(draft):
  var copy=Draft.new()

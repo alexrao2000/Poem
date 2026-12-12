@@ -779,6 +779,7 @@ func landscape(parent,game,dynamic_objectives=false):
    AqueductReservoir.overflow_house(self,parent,Vector3(tile.x,MapSurface.height_at(game,tile),tile.y),.84)
  if field_setting==CharterSteps.SETTING:CharterSteps.map_hall(self,parent,game)
  if theme=="castle" and field_setting not in [MeasuresCourt.SETTING,CharterSteps.SETTING]:Fortification.build_map_gate(self,parent)
+ if theme=="castle":CrownApproach.map_garden(self,parent,game)
  if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
@@ -1302,7 +1303,9 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   else:
    context.raised_gate=midpoint.distance_to(Vector2(Fortification.MAP_GATE_SITE.x,Fortification.MAP_GATE_SITE.z))<=4.0
    context.crown_approach=CrownApproach.uses_road(source)
-   if context.crown_approach:context.crown_road={"midpoint":midpoint,"axis":axis}
+   if context.crown_approach:
+    context.crown_road={"midpoint":midpoint,"axis":axis}
+    context.crown_garden=CrownApproach.garden_context(source,midpoint,axis)
  if theme=="furnace" and tile!="=":
   context.slag_cart=midpoint.distance_to(Vector2(ReddeepCart.MAP_SITE.x,ReddeepCart.MAP_SITE.z))<=3.3
  if is_finite(tollhouse_x):context.tollhouse_x=tollhouse_x
@@ -1815,7 +1818,12 @@ func battle_landscape(parent,center,context={}):
  var windscar_frost=context.get("windscar_saddle",false) and context.get("scheduled_snow",false)
  var nearby_signal=context.get("field_signal",{})
  if not nearby_signal.is_empty():
-  NightSignal.signal_post(self,parent,center+Vector3(nearby_signal.side*3.3,0,-3.4),1.48,nearby_signal.lit)
+  var lamp=Vector3(nearby_signal.side*3.3,0,-3.4)
+  var garden=context.get("crown_garden",{})
+  if not garden.is_empty() and absf(garden.x-lamp.x)<2.05:
+   lamp.x=garden.x+nearby_signal.side*2.32
+   lamp.z=garden.z-.55
+  NightSignal.signal_post(self,parent,center+lamp,1.48,nearby_signal.lit)
  if setting==Storybook.SETTING:
   Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0),
    context.get("ink_crossing",{}),context.get("folio_clasp_x",INF),context.get("folio_door",{}))
@@ -2109,7 +2117,9 @@ func battle_landscape(parent,center,context={}):
    AbbeyMosaic.build(self,parent,center+AbbeyMosaic.ARENA_SITE,AbbeyMosaic.ARENA_SCALE,context.mosaic_yaw)
  if theme=="castle":
   Fortification.build_castle_wall(self,parent,center+Vector3(0,0,CrownApproach.GATE_DEPTH),context.get("raised_gate",false))
-  if context.get("crown_approach",false):CrownApproach.build(self,parent,center,crown_road)
+  if context.get("crown_approach",false):
+   CrownApproach.build(self,parent,center,crown_road)
+   CrownApproach.arena_garden(self,parent,center,context.get("crown_garden",{}))
  elif theme=="observatory" and context.has("starfall_garden"):
   var garden=context.starfall_garden
   if garden.has("dispatch"):StarfallTerrain.dispatch_arena(self,parent,center,garden.dispatch)

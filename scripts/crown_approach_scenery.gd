@@ -4,9 +4,12 @@ extends RefCounted
 const Fortification=preload("res://scripts/fortification.gd")
 const SkylineShader=preload("res://assets/shaders/arena-panorama.gdshader")
 const ApronShader=preload("res://assets/shaders/kingsroad-pasture.gdshader")
+const FieldSight=preload("res://scripts/field_scenery_sight.gd")
 const GATE_DEPTH=-9.0
 const RADIUS=49.0
 const COURT_SCALE=3.0
+const GARDEN_WICKET=Vector2(6.0,8.5)
+const GARDEN_ARENA_RADIUS=3.25
 
 static func uses_road(level: Dictionary) -> bool:
  return level.get("environment")=="castle" and level.get("place")=="Crown Approach" and level.get("field_setting","standard")=="standard"
@@ -21,6 +24,71 @@ static func paint_road(material: ShaderMaterial,map_origin: Vector2,world_origin
 
 static func arena_road(material: ShaderMaterial,road: Dictionary,world_center: Vector3) -> ShaderMaterial:
  return paint_road(material.duplicate(),road.midpoint,world_center,road.axis,COURT_SCALE)
+
+static func has_garden_walk(level: Dictionary) -> bool:
+ if not uses_road(level):return false
+ var rows: Array=level.map
+ return rows.size()>10 and rows[8].substr(6,4)=="pppp" and rows[9].substr(6,4)=="pp#p" and rows[10].substr(6,4)=="pp~#"
+
+static func garden_context(level: Dictionary,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var offset=GARDEN_WICKET-midpoint
+ if offset.length_squared()>GARDEN_ARENA_RADIUS*GARDEN_ARENA_RADIUS or not has_garden_walk(level):return {}
+ var depth=Vector2(-axis.y,axis.x)
+ return {"x":clampf(offset.dot(axis)*1.73,-4.5,4.5),"z":-4.55-absf(offset.dot(depth))*.40,"yaw":.43*axis.x}
+
+static func map_garden(scenery,parent: Node3D,game):
+ if not has_garden_walk(game.info()):return
+ garden_wicket(scenery,parent,Vector3(GARDEN_WICKET.x,0,GARDEN_WICKET.y))
+
+static func arena_garden(scenery,parent: Node3D,center: Vector3,context: Dictionary):
+ if context.is_empty():return
+ var wicket=garden_wicket(scenery,parent,center+Vector3(context.x,0,context.z))
+ wicket.rotation.y=context.yaw
+ wicket.scale=Vector3.ONE*2.12
+
+static func garden_wicket(scenery,parent: Node3D,position: Vector3) -> Node3D:
+ var wicket=Node3D.new()
+ wicket.name="GardenersWicket";wicket.position=position;parent.add_child(wicket)
+ var sight=parent.get_meta(FieldSight.FIELD_META,null) if parent.has_meta(FieldSight.FIELD_META) else null
+ var stone=scenery.detail_material(3)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var clay=scenery.building_material(scenery.BuildingFinish.OCHRE_PLASTER).duplicate()
+ clay.set_shader_parameter("base_color",Color("9c573d"))
+ var foliage=scenery.foliage_material(0)
+ if sight!=null:
+  stone=sight.paint(stone);oak=sight.paint(oak);clay=sight.paint(clay);foliage=sight.paint(foliage)
+ for side in [-1.0,1.0]:
+  var x=side*.53
+  scenery.block(wicket,Vector3(x,.045,0),Vector3(.23,.09,.34),stone).name="PierFoot"
+  for course in range(4):
+   var depth=.286 if course%2==0 else .254
+   scenery.block(wicket,Vector3(x,.152+course*.134,0),Vector3(.166,.126,depth),stone).name="PierCourse"
+  scenery.block(wicket,Vector3(x,.634,0),Vector3(.225,.063,.32),stone).name="Impost"
+  var pot=Vector3(side*.81,0,side*.12)
+  scenery.cylinder(wicket,pot+Vector3.UP*.092,.184,.092,Color.WHITE,.131).material_override=clay
+  scenery.cylinder(wicket,pot+Vector3.UP*.186,.048,.132,Color.WHITE,.139).material_override=clay
+  var bed=Vector3(side*.92,0,-.32)
+  scenery.block(wicket,bed+Vector3.UP*.079,Vector3(.59,.158,.26),stone).name="GardenBed"
+  var crowns=[pot+Vector3(0,.28,0),bed+Vector3.UP*.25,bed+Vector3(side*.18,.23,0),Vector3(side*.573,.66,-.09),Vector3(side*.44,.99+side*.055,.035)]
+  for crown in crowns:
+   for heading in [0.22,1.83]:
+    var card=scenery.mesh(wicket,scenery.leaf_card,crown,Vector3(.39,.352,1),foliage)
+    card.name="Hawthorn"
+    card.rotation=Vector3(.19,heading,side*.28)
+ var curve=scenery.arch_span(wicket,Vector3(0,.641,0),.461,.151,.258)
+ curve.material_override=stone
+ var tiles=scenery.arch_span(wicket,Vector3(0,.641,0),.609,.069,.37)
+ tiles.name="ClayCoping";tiles.material_override=clay
+ scenery.block(wicket,Vector3(0,.009,0),Vector3(.92,.018,.28),stone).name="WornThreshold"
+ var leaf=Node3D.new()
+ leaf.name="GardenGateLeaf";leaf.position=Vector3(.435,0,0);leaf.rotation.y=-PI*.5;wicket.add_child(leaf)
+ for bar in range(6):
+  var top=.505-.04*float(bar)/5.0
+  scenery.block(leaf,Vector3(-.035-bar*.11,top*.5,0),Vector3(.041,top,.043),oak).name="GatePicket"
+ for height in [.146,.369]:
+  scenery.block(leaf,Vector3(-.31,height,-.022),Vector3(.644,.038,.055),oak).name="GateRail"
+ scenery.timber_span(leaf,Vector3(-.58,.12,.017),Vector3(-.045,.44,.017),Vector2(.033,.029),oak).name="GateBrace"
+ return wicket
 
 static func build(scenery,parent: Node3D,center: Vector3,projection: Dictionary):
  var skyline=ShaderMaterial.new()
