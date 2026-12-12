@@ -86,6 +86,8 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 [The Scribe’s Close courtyard](../assets/art/scribes-close.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The scales, ferry bell, and kitchen pot correspond to the three reading stations. The clerk’s table marks the room to defend. A rolled and sealed copy appears at each table once its reading has been heard.
 
+The ferry channels have a pale bevel above darker waterline masonry. The tactical banks and fighting ground by the ferry annex reuse the same coping stone. Iron rings face the water beside the crossings.
+
 <details>
 <summary>Generation prompt</summary>
 

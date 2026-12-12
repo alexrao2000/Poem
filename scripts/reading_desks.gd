@@ -10,6 +10,7 @@ const PAGE=Color("e7d8a9")
 const INK=Color("635645")
 const Workrooms=preload("res://scripts/charter_workrooms.gd")
 const RiverBank=preload("res://scripts/river_bank.gd")
+const Fortification=preload("res://scripts/fortification.gd")
 const CLERK={"id":"clerk","reading_prop":"scribe"}
 const REAR_WALL=-3.15
 const LOCKKEEPERS_LANDING="Lockkeepers’ landing"
@@ -19,6 +20,8 @@ const CLOISTER_EAVES=5.36
 static var garden_spandrel: ArrayMesh
 static var drape_mesh: ArrayMesh
 static var drape_material: StandardMaterial3D
+static var coping_mesh: ArrayMesh
+static var mooring_ring: TorusMesh
 
 static func fixtures(scenery,parent,game):
 	var authored=game.info().get("field_setting","")==SETTING
@@ -78,6 +81,41 @@ static func water_outlets(scenery,parent: Node3D,game,water_level: float):
 	for channel in RiverBank.edge_channels(game,edge):
 		var origin=Vector3(channel.x+(channel.y-1)*.5,water_level,edge)
 		RiverBank.canal_outlet(scenery,parent,origin,1.0,channel.y*.5,"abbey",23).name="FerryCanalOutlet"
+
+static func canal_coping(scenery,parent: Node3D,point: Vector3,span: float,yaw: float,mooring=false):
+	var edge=Node3D.new();edge.name="FerryCoping";parent.add_child(edge)
+	edge.position=point;edge.rotation.y=yaw
+	var wet_stone=Fortification.wall_paint(Color("6d766c"))
+	scenery.block(edge,Vector3(0,-.127,0),Vector3(span,.224,.234),wet_stone).name="Waterline"
+	var dry_stone=Fortification.wall_paint(Color("a29d89"))
+	scenery.mesh(edge,canal_cap(),Vector3.ZERO,Vector3(span*.975,1,1),dry_stone).name="CopingStone"
+	if mooring:
+		if mooring_ring==null:
+			mooring_ring=TorusMesh.new();mooring_ring.inner_radius=.058;mooring_ring.outer_radius=.093
+			mooring_ring.rings=12;mooring_ring.ring_segments=8
+		var iron=scenery.material(Color("463f37"))
+		scenery.block(edge,Vector3(0,.063,.124),Vector3(.064,.087,.017),iron).name="MooringPlate"
+		var ring=scenery.mesh(edge,mooring_ring,Vector3(0,.018,.173),Vector3.ONE,iron)
+		ring.name="MooringRing";ring.rotation.x=1.22
+
+static func canal_cap() -> ArrayMesh:
+	if coping_mesh!=null:return coping_mesh
+	# Each cross-section starts at the lower land edge and winds around the stone.
+	var section=[Vector2(-.15,-.015),Vector2(-.15,.068),Vector2(-.105,.113),
+		Vector2(.105,.113),Vector2(.15,.068),Vector2(.15,-.015)]
+	var left=section.map(func(point):return Vector3(-.5,point.y,point.x))
+	var right=section.map(func(point):return Vector3(.5,point.y,point.x))
+	var tool=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in section.size():
+		var next=(index+1)%section.size()
+		var step: Vector2=section[next]-section[index]
+		var normal=Vector3(0,step.x,-step.y).normalized()
+		Fortification.quad(tool,[left[index],right[index],right[next],left[next]],normal,Color.WHITE)
+	for index in range(1,section.size()-1):
+		Fortification.triangle(tool,left[0],left[index],left[index+1],Vector3.LEFT,Color.WHITE)
+		Fortification.triangle(tool,right[0],right[index],right[index+1],Vector3.RIGHT,Color.WHITE)
+	coping_mesh=tool.commit()
+	return coping_mesh
 
 static func ferry_shelter(level: Dictionary) -> Vector2i:
 	for site in level.get("site_scenes",[]):
@@ -146,13 +184,15 @@ static func ferry_porch(scenery,parent: Node3D,point: Vector3,size: float,yaw: f
 	scenery.barrel(porch,Vector3(-.64,.16,.27),.57)
 
 static func ferry_arena(scenery,parent: Node3D,center: Vector3,wooden_floor: bool):
-	var stone=preload("res://scripts/fortification.gd").wall_paint(Color("a29d89"))
 	var water=scenery.water_material("river")
 	if not wooden_floor:
 		scenery.ground(parent,center+Vector3(0,0,13),Vector2(70,33),3,scenery.ground_material(3,true)).name="FerryPaving"
 	scenery.mesh(parent,scenery.plane_shape(Vector2(74,6.5)),center+Vector3(0,-.034,-7.10),Vector3.ONE,water).name="FerryWater"
 	for depth in [-3.78,-10.38]:
-		scenery.block(parent,center+Vector3(0,.03,depth),Vector3(72,.17,.36),stone)
+		var yaw=PI if depth>-7.10 else 0.0
+		for index in 48:
+			var position=center+Vector3(-35.25+1.5*index,0,depth)
+			canal_coping(scenery,parent,position,1.5,yaw,index in [18,21,26,29])
 	for section in 6:
 		scenery.bridge(parent,center+Vector3(-7.1,-.02,-4.22-section*1.16),true).scale=Vector3(1.17,1.2,1.92)
 	ferry_porch(scenery,parent,center+Vector3(5.4,0,-3.02),1.67,-.12)

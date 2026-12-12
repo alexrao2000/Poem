@@ -625,8 +625,14 @@ func landscape(parent,game,dynamic_objectives=false):
     elif t=="~":
      for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
       if game.terrain(Vector2i(x,y)+direction) not in ["~","=","#"]:
-       var coping=Fortification.wall_paint(Color("75776f")) if field_setting=="print_room" else material(Color("9d9e8e"))
-       block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),coping)
+       if field_setting==ReadingDesks.SETTING:
+        var along=Vector2i(-direction.y,direction.x)
+        var mooring=game.terrain(point+along)=="=" or game.terrain(point-along)=="="
+        var edge=p+Vector3(direction.x*.48,0,direction.y*.48)
+        ReadingDesks.canal_coping(self,parent,edge,1.0,atan2(-direction.x,-direction.y),mooring)
+       else:
+        var coping=Fortification.wall_paint(Color("75776f")) if field_setting=="print_room" else material(Color("9d9e8e"))
+        block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),coping)
    else:
     var floor=ground(parent,p,Vector2.ONE,0,ground_paint);floor.name="MapGround"
    if barriers.has(Vector2i(x,y)):game.Barriers.build(self,parent,game,barriers[Vector2i(x,y)])
