@@ -99,20 +99,7 @@ func draw_length() -> float:return .36 if critical_prepared else .30
 
 func fit_quiver(rig: Skeleton3D):
  quiver_bone=rig.find_bone("pelvis")
- var anchor=BoneAttachment3D.new();anchor.name="ArrowBelt";anchor.bone_idx=quiver_bone;rig.add_child(anchor)
- var painter=preload("res://scripts/fighters.gd").new()
- quiver=Quiver.build(painter,anchor,Color("594036"),Color("b7894d"),false)
- quiver.transform=Transform3D(Basis.from_euler(Vector3(-.26,0,-.22)),Vector3(.255,-.12,-.16))
- var binding=quiver.get_node("QuiverRim").duplicate()
- binding.name="LowerBinding";binding.position.y=-.31;binding.scale=Vector3(.88,.88,.88)
- quiver.add_child(binding)
- for pair in [[Vector3(.138,.035,-.014),Vector3(-.050,.13,.046)],
-  [Vector3(.114,.046,-.153),Vector3(-.038,.091,-.050)]]:
-  var attached: Vector3=quiver.transform*pair[1]
-  var belt: Vector3=pair[0]
-  var sling=painter.geo.block(anchor,(belt+attached)*.5,Vector3(.055,belt.distance_to(attached)+.037,.017),Color("735439"))
-  sling.name="QuiverSling";sling.quaternion=Quaternion(Vector3.UP,belt.direction_to(attached))
-  painter.geo.block(anchor,attached+Vector3(.004,.001,.002),Vector3(.023,.023,.020),Color("b7894d"))
+ quiver=Quiver.fit_belt(preload("res://scripts/fighters.gd").new(),rig,false)
  for offset in [Vector2(-.023,-.025),Vector2(.022,.003),Vector2(-.020,.027),Vector2(.029,-.025)]:
   var spare=Node3D.new();spare.name="SpareArrow";quiver.add_child(spare,true)
   spare.transform=Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(offset.x,.203,offset.y))

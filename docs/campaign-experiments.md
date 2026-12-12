@@ -1154,6 +1154,8 @@ Enable **Promotion weapons** to give Standard Bearers lances and Pathfinders swo
 
 Each family has its own weapon rank when **Weapon proficiency** is active. The second family starts at E. In battle, choose **Change field weapon** or open the **Field pack** with the convoy enabled. A change preserves the recruit’s action and determines their attack, counter and range. Basic weapons are always available in both trained families. A convoy requires recruits to carry any advanced item they want to use. Phase Recall restores the previous equipment and practice.
 
+With **Revised models** selected, the recruit keeps their promoted outfit in either kit. Pathfinders use fitted cuts or thrusts and keep a quiver at the hip. Standard Bearers gain a fitted lance thrust and a separate throwing action for the javelin.
+
 Try **Debug → Choose an experiment setup → Steel for the landing** to compare Lyra’s Standard Bearer and Sera’s Pathfinder paths at Cinderford. The campaign editor offers the same rule in **Rules**.
 
 ### Variable stat growths

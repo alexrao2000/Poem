@@ -33,6 +33,7 @@ var cloak: Node
 var outline: Node
 var promotion: Node
 var promotion_unit={}
+var sword_quiver=false
 static var reference_cache={}
 
 func configure_unit_identity(unit: Dictionary) -> String:
@@ -45,6 +46,10 @@ func configure_unit_identity(unit: Dictionary) -> String:
   var supported={"Vanguard":["standard_bearer","dawnblade"],"Duelist":["sword_dancer","oathkeeper"],"Ranger":["sharpshooter","pathfinder"],"Corsair":["stormbreaker","trailguard"],"Knight":["bastion","sentinel"],"Arcanist":["star_sage","spellwarden"],"Warden":["luminary","wayfarer"],"Rider":["outrider","iron_lancer"]}
   if unit.get("team","")!="player" or unit.promotion not in supported.get(unit.get("job",""),[]):return "Unsupported fitted promotion"
   promotion_unit=unit.duplicate(true)
+  if unit.get("secondary_weapon")==unit.get("weapon"):
+   match unit.promotion:
+    "standard_bearer":cloak_cut="standard";armor_enabled=false
+    "pathfinder":cloak_cut="mantle";sword_quiver=true
  var art=preload("res://scripts/charter_art.gd")
  var person=unit.get("company_identity","")
  var original=art.rig_for(person) if unit.has("class_transfer") else str(unit.id)
@@ -139,6 +144,8 @@ func configure_identity(id: String,commander: Dictionary={},personal_look: Dicti
  cloak.name="CloakDriver";add_child(cloak)
  cloak.configure(model,rig,painter,appearance,appearance.get("cape_cut",cloak_cut),enemy_job.is_empty())
  if id=="sera" and enemy_job.is_empty():fit_feather_clasp(rig,painter)
+ # The sword kit keeps its quiver close to the side of the belt as the back reaches the ground.
+ if sword_quiver:preload("res://scripts/quiver_visuals.gd").fit_belt(painter,rig,true,Vector3(.24,.05,-.03),-.34,.92)
  if id=="ivo" and enemy_job.is_empty() and promotion_unit.is_empty():fit_warden_stole(rig,painter,Color(appearance.cape))
  if mantle_enabled and promotion_unit.is_empty():
   mantle=preload("res://scripts/authored_mantle.gd").new();mantle.name="MantleDriver";add_child(mantle);mantle.configure(model,rig,painter,appearance,mantle_depth,id=="lyra")

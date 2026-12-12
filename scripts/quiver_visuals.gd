@@ -50,3 +50,21 @@ static func build(painter,parent,leather,gold,stocked=true) -> Node3D:
   if part=="feathers":material=material.duplicate();material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.set_meta("outline_width",.001)
   var piece=painter.geo.mesh(quiver,mesh(part),Vector3.ZERO,Vector3.ONE,material);piece.name="Quiver"+part.capitalize()
  return quiver
+
+static func fit_belt(painter,rig: Skeleton3D,stocked=true,seat=Vector3(.255,-.12,-.16),tilt=-.26,scale_factor=1.0) -> Node3D:
+ var anchor=BoneAttachment3D.new();anchor.name="ArrowBelt";anchor.bone_name="pelvis";rig.add_child(anchor)
+ var quiver=build(painter,anchor,Color("594036"),Color("b7894d"),stocked)
+ var orientation=Basis.from_euler(Vector3(tilt,0,-.22)).scaled(Vector3.ONE*scale_factor)
+ quiver.transform=Transform3D(orientation,seat)
+ var binding=quiver.get_node("QuiverRim").duplicate()
+ binding.name="LowerBinding";binding.position.y=-.31;binding.scale=Vector3(.88,.88,.88)
+ quiver.add_child(binding)
+ for pair in [[Vector3(.138,.035,-.014),Vector3(-.050,.13,.046)],
+  [Vector3(.114,.046,-.153),Vector3(-.038,.091,-.050)]]:
+  var attached: Vector3=quiver.transform*pair[1]
+  var belt: Vector3=pair[0]
+  var sling=painter.geo.block(anchor,(belt+attached)*.5,Vector3(.055,belt.distance_to(attached)+.037,.017),Color("735439"))
+  sling.name="QuiverSling";sling.quaternion=Quaternion(Vector3.UP,belt.direction_to(attached))
+  painter.geo.block(anchor,attached+Vector3(.004,.001,.002),Vector3(.023,.023,.020),Color("b7894d"))
+ anchor.on_skeleton_update()
+ return quiver
