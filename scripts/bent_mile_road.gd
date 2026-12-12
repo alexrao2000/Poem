@@ -25,6 +25,11 @@ static func east_chest(level: Dictionary) -> Vector2i:
   if site.id=="east_toll_chest" and site.has("chest"):return Vector2i(site.position[0],site.position[1])
  return Vector2i(-1,-1)
 
+static func tally_board_tile(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="carters_tally_board":return Vector2i(site.position[0],site.position[1])
+ return Vector2i(-1,-1)
+
 static func map(scenery,parent: Node3D,game):
  var passage=gate_site(game)
  if not passage.is_empty():
@@ -45,8 +50,16 @@ static func map(scenery,parent: Node3D,game):
  if chest.x>=0 and game.terrain(chest+Vector2i.RIGHT)==".":
   var chest_verge=Vector3(chest.x+.87,Surface.height_at(game,chest),chest.y-.08)
   weigh_shed(scenery,parent,chest_verge,.65,.23).name="EastWeighShed"
+ var tally=tally_board_tile(game.info())
+ if tally.x>=0:
+  var verge_position=Vector3(tally.x-.30,Surface.height_at(game,tally),tally.y-.50)
+  tally_board(scenery,parent,verge_position,.72,-.20)
 
-static func arena(scenery,parent: Node3D,center: Vector3,gate_x: float,east_x: float):
+static func arena(scenery,parent: Node3D,center: Vector3,gate_x: float,east_x: float,tally_x: float):
+ if is_finite(tally_x):
+  tally_board(scenery,parent,center+Vector3(tally_x,0,-3.90),1.52,.12)
+  wagon(scenery,parent,center+Vector3(-tally_x*.37,0,-5.8),1.08,.64)
+  return
  if is_finite(east_x):
   weigh_shed(scenery,parent,center+Vector3(east_x,0,-3.92),1.30,-.11).name="EastWeighShed"
   wagon(scenery,parent,center+Vector3(-east_x-1.8,0,-3.86),.98,.65)
@@ -80,6 +93,21 @@ static func carters_wicket(scenery,parent: Node3D,point: Vector3):
  scenery.block(leaf,Vector3(.77,.51,-.036),Vector3(.09,.15,.035),IRON).name="WicketLatch"
  var ribbon=scenery.block(leaf,Vector3(.81,.41,-.04),Vector3(.11,.27,.018),Color("57868a"))
  ribbon.name="NerisRibbon";ribbon.rotation.z=-.27
+
+static func tally_board(scenery,parent: Node3D,point: Vector3,scale_value: float,yaw: float):
+ var stand=placement(parent,"CartersTallyBoard",point,scale_value,yaw)
+ for x in [-.47,.47]:
+  scenery.block(stand,Vector3(x,.51,0),Vector3(.105,1.02,.12),OAK).name="LedgerPost"
+ for y in [.47,.66,.85]:
+  scenery.block(stand,Vector3(0,y,-.04),Vector3(1.03,.174,.095),OAK.lightened(.09)).name="LedgerPlank"
+ var cap=scenery.block(stand,Vector3(0,.98,.005),Vector3(1.16,.08,.27),OAK.darkened(.18))
+ cap.rotation.x=-.15
+ for x in [-.136,.130]:
+  var stroke=scenery.block(stand,Vector3(x,.47,.009),Vector3(.052,.126,.015),Color("e6d9b8"))
+  stroke.rotation.z=-.30;stroke.name="ChalkStroke"
+ for x in [-.31,-.16,0.0,.16,.31]:
+  scenery.block(stand,Vector3(x,.81,.011),Vector3(.025,.073,.015),Color("dccaa4"))
+ sack(scenery,stand,Vector3(-.55,0,.23),1.12,.24)
 
 static func toll(scenery,parent: Node3D,point: Vector3,scale_value: float,yaw: float):
  var gate=placement(parent,"BentMileToll",point,scale_value,yaw)

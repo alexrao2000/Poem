@@ -471,7 +471,7 @@
         "route_position": [0.229167, 0.53125],
         "route_note": "The east wagon road crosses the mill brook before the turn for Kiln Court.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "Protect the west flour shed. The East bridge bow patrols between the high bridge and the toll chest. Needle Weir’s receipts bring out a side plank. The paved ford stays open through the storm. During a withdrawal, the chalk road turns north, the wagon road continues east, and the drovers’ cut runs south.",
+        "tactical_brief": "Protect the west flour shed. The East bridge bow patrols between the high bridge and the toll chest. Needle Weir’s receipts bring out a side plank. The paved ford stays open through the storm. Visit the tally board south of the ford to find a way into Kiln Court behind the loading yard. During a withdrawal, the chalk road turns north, the wagon road continues east, and the drovers’ cut runs south.",
         "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
           "ffff....ppp.......ff..~fff...h.....",
@@ -555,6 +555,16 @@
             "lines": [
               {"speaker": "narrator", "text": "The east road chest holds two ingots and a stack of warrants. At the bottom of each warrant there is a mark where someone scraped a household’s name off the wax."},
               {"speaker": "lyra", "text": "Mark the blank places. At the kilns we can ask who was standing at the scale when the clerk drew up the list."}
+            ]
+          },
+          {
+            "id": "carters_tally_board",
+            "name": "Carters’ Tally Board",
+            "position": [17, 17],
+            "lines": [
+              {"speaker": "narrator", "text": "The tally board lists twelve empty carts. Behind it, fresh ruts go south with flour pressed into the mud. A woman leaves two chalk strokes on the bottom rail, then lifts a sack back onto her cart."},
+              {"speaker": "lyra", "text": "Where do you put the flour when they turn you away?"},
+              {"speaker": "narrator", "text": "She keeps hold of the sack while she answers. The cooling sheds have a wicket wide enough for a barrow. The potters open it when they see two strokes on the shaft."}
             ]
           }
         ],
@@ -794,6 +804,10 @@
         {"at": "opening", "chapter": "bent_mile", "event": "@safe_conduct_east_bridge_bow", "seen": true, "approach": {"name": "Stokers’ yard", "positions": [[8, 8], [9, 8]]}, "lines": [
           {"speaker": "narrator", "text": "The East bridge bow shows his pass to a woman raking ash. She pulls the iron pin from the stoking gate and puts it in her apron."},
           {"speaker": "lyra", "text": "Send two through with her. Keep the guards at the front gate looking at us."}
+        ]},
+        {"at": "opening", "chapter": "bent_mile", "event": "carters_tally_board", "seen": true, "approach": {"name": "Cooling Sheds", "positions": [[17, 16], [18, 16]]}, "lines": [
+          {"speaker": "narrator", "text": "Two chalk strokes show on the empty barrow. A potter opens the wicket behind the loading yard. On the inside she has hung an iron cup low enough for children to reach."},
+          {"speaker": "lyra", "text": "Two of us can start here, close to the wash channel. Send the rest to the granary. If the watch cuts the loading yard in half, the pair in the sheds will be on their own."}
         ]},
         {"at": "closing", "chapter": "kiln", "event": "impounded_warrants", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The potter puts the warrants on a cooling rack and reads the scraped names out to the first bread queue. When she gets to her mother’s, somebody at the end answers for her."}

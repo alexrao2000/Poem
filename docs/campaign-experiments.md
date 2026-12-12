@@ -652,6 +652,8 @@ The Tether staff arrives at **Three Witnesses** with two uses when durability is
 
 ## Battlefield consequences
 
+Finish an action on the **Carters’ Tally Board** at (17, 17) in No Toll on Bread. The carters explain how the potters mark a barrow for entry behind the loading yard. At Kiln Court, open **Positions** and choose **Cooling Sheds** to send slots five and six near the wash channel. The first four slots still approach the granary from the west. If the East bridge bow also received safe conduct, choose either flank from the same menu.
+
 Escort Neri to the lockhouse at Needle Weir to unlock **Carters’ yard** at the Bent Mile. In **Positions**, choose the yard to move slots five and six behind the flour shed. Sable can reach the shed in one move from the yard, and Meret can get beside Kit before the first enemy phase. The first four slots stay on the main road. Try **Neri’s ribbon on the wicket** in Debug to compare the openings.
 
 At Cinderford, **Escort civilians** adds Pell the ropewright. He heads for his shed unless an ally beside him chooses **Guide to ferry slip**. Escort him across the new plank before the company leaves Cinderford. At Reed Crossing, choose **Ropewright’s lane** under **Positions** and assign fighters to slots five and six to start them beside the lower deck. The other slots start on the main road. With **Gates and drawbridges** on, either wing can lower the deck. Try **Leave a coil on the bank** in Debug.
