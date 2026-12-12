@@ -285,9 +285,9 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","folio-clasp","victory","flood-rush","draw_watchtower"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","folio-clasp","victory","flood-rush","draw_watchtower","return_mothlight"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
-	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
+	for family in ["sword","axe","lance","bow","ember","gale","thunder","mothlight"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
 		sfx_streams["impact_"+family]=load("res://assets/audio/impact_"+family+".wav")
 	for i in range(6):
@@ -5925,11 +5925,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		show_impact(contact_point,event,spell,receiver.global_position)
 		if event.has("drain"):
 			var recovery_point=who.socket_position("impact")
+			play_sfx("return_mothlight")
 			if not await projectile(contact_point,recovery_point,"magic",CombatSpell.MOTHLIGHT,{},false,null,.34):break
 			if not assisting:
 				displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 			caption.show_line("MOTHLIGHT · +%d HP"%int(event.drain),"revival")
-			play_sfx("heal")
 		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
@@ -9666,7 +9666,9 @@ func map_combat_feedback(events: Array,prior_sight=null):
 				flight=shot.fly(map_contact_point(actor),map_contact_point(contact_actor),"magic","gale")
 			elif event.has("edge_spell") or attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_release_point(actor),map_contact_point(contact_actor),"magic" if event.has("edge_spell") else attacker.weapon,combat_spell_visual(attacker,event),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
+				var spell=combat_spell_visual(attacker,event)
+				if spell==CombatSpell.MOTHLIGHT:play_sfx(combat_release_sound(attacker))
+				flight=shot.fly(map_release_point(actor),map_contact_point(contact_actor),"magic" if event.has("edge_spell") else attacker.weapon,spell,fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
 		if contact_actor!=null and event.hit:
@@ -9687,8 +9689,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if recovery_flight:
 			play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
 			var returning=preload("res://scripts/map_projectile.gd").new();pieces.add_child(returning)
+			play_sfx("return_mothlight")
 			await returning.fly(map_contact_point(contact_actor),map_contact_point(actor),"magic",CombatSpell.MOTHLIGHT).finished
-			play_sfx("heal")
 		if event.has("attacker_hp") and actor!=null and not attackers.is_empty():
 			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
 		if event.has("sol"):cue_text+=" · Sol +%d"%int(event.sol)

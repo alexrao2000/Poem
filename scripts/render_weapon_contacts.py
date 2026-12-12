@@ -74,6 +74,45 @@ def bow_strain():
     return fibers * (.29 / np.max(np.abs(fibers)))
 
 
+def mothlight_flutter(duration, seed, knocks, tones, peak):
+    time = np.arange(round(RATE * duration)) / RATE
+    random = np.random.default_rng(seed)
+    frequency = np.fft.rfftfreq(len(time), 1 / RATE)
+    safe = np.maximum(frequency, 1)
+    band = 1 / np.sqrt((1 + (950 / safe) ** 6) * (1 + (frequency / 5250) ** 8))
+    wing = np.fft.irfft(np.fft.rfft(random.standard_normal(len(time))) * band, n=len(time))
+    wing /= np.sqrt(np.mean(wing ** 2))
+    envelope = np.zeros_like(time)
+    for center, width, weight in knocks:
+        envelope += weight * np.exp(-.5 * ((time - center) / width) ** 2)
+    samples = .17 * envelope * wing
+    for onset, pitch, glide, gain in tones:
+        elapsed = np.maximum(0, time - onset)
+        phase = 2 * np.pi * (pitch * elapsed + .5 * glide * elapsed ** 2)
+        attack = np.minimum(1, elapsed / .014) ** 2
+        decay = np.exp(-elapsed / .075)
+        samples += gain * attack * decay * (np.sin(phase) + .23 * np.sin(phase * 2.06))
+    edge = np.minimum(np.minimum(time, time[-1] - time) / .024, 1)
+    samples *= np.sin(edge * np.pi * .5) ** 2
+    return samples * (peak / np.max(np.abs(samples)))
+
+
+def mothlight_cues():
+    return {
+        "release_mothlight": mothlight_flutter(
+            .28, 5721, [(.023, .012, .8), (.067, .016, 1), (.115, .016, .7),
+                       (.168, .017, .54), (.228, .018, .29)],
+            [(.01, 392, -175, .18), (.07, 523, -260, .10)], .35),
+        "impact_mothlight": mothlight_flutter(
+            .19, 8341, [(.014, .010, 1), (.038, .014, .53), (.077, .019, .25)],
+            [(.004, 322, -520, .33), (.012, 614, -840, .17)], .41),
+        "return_mothlight": mothlight_flutter(
+            .36, 6319, [(.033, .016, .24), (.082, .014, .45), (.137, .014, .57),
+                       (.180, .016, .53), (.228, .013, .25)],
+            [(.018, 330, 150, .10), (.107, 440, 110, .18), (.172, 659, 20, .22)], .33),
+    }
+
+
 def write(name, samples):
     pcm = np.rint(samples * 32767).astype("<i2")
     with wave.open(str(OUTPUT / f"{name}.wav"), "wb") as file:
@@ -85,6 +124,8 @@ def main():
     for family, profile in PROFILES.items():
         write(f"impact_{family}", sound(profile))
     write("draw_watchtower", bow_strain())
+    for name, cue in mothlight_cues().items():
+        write(name, cue)
 
 
 if __name__ == "__main__":

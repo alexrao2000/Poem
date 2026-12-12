@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Hear Mothlight’s flight.** The folio has separate wingbeats for release, a dry impact and a rising return cue. [Watch the Compositor’s counter](build/review/mothlight-audio/mothlight-at-the-fold.mp4). The browser recording contains all three cues. Quick Map uses the same sounds, and Skip preserves combat without playing the remaining cues.
+
 - **Face Mothlight on the Folio’s north bank.** In [Wings on the fold](build/review/folio-mothlight/wings-on-the-fold.txt), the copper road is already drawn. Select Lyra or Sera to compare their attacks on the Compositor. [Lyra risks a draining counter](build/review/folio-mothlight/close-forecast.png), while [Sera can shoot from three squares away](build/review/folio-mothlight/long-forecast.png). [Watch Lyra’s exchange](build/review/folio-mothlight/wings-on-the-fold.mp4). Three earlier transfers stay on the same page with their saved enemy equipment and Phase Recall position.
 
 - **Cast Mothlight at the gate.** This folio restores half the HP the target loses. With Spell exertion enabled, Noor pays 2 HP before each release. Import [Moths at the gate](build/review/mothlight/moths-at-the-gate.txt), select Noor and attack the guard two squares east. [See the forecast](build/review/mothlight/mothlight-forecast.png) or [watch the cast, counter and follow-up](build/review/mothlight/moths-at-the-gate.mp4). The close-up, Quick Map and Skip preserve the same outcome. The two successful hits each restore 7 HP.
