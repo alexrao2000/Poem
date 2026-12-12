@@ -8,6 +8,7 @@ const Desk=preload("res://assets/shaders/storybook-desk.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
 const River=preload("res://assets/shaders/storybook-river.gdshader")
 const Woodland=preload("res://assets/shaders/storybook-woodland.gdshader")
+const PrintedFold=preload("res://assets/shaders/storybook-printed-fold.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
 const Overlay=preload("res://scripts/map_overlay.gd")
@@ -363,15 +364,34 @@ static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String,materia
   material=ink
  scenery.mesh(parent,shape,Vector3.ZERO,Vector3.ONE,material).name=id
 
-static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color):
+static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color,printed=false):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
  var up=Vector3(0,.41,-.16)
  var fold=(a+b)*.5
  var crest=fold+Vector3(0,.445,.045)
- triangle(mesh,a,a+up,crest,tint.lightened(.09))
- triangle(mesh,a,crest,fold,tint.lightened(.09))
- triangle(mesh,fold,crest,b+up,tint.darkened(.09))
- triangle(mesh,fold,b+up,b,tint.darkened(.09))
+ wall_face(mesh,a,a+up,fold,crest,tint.lightened(.09),printed)
+ wall_face(mesh,fold,crest,b,b+up,tint.darkened(.09),printed)
+
+static func wall_face(mesh: SurfaceTool,left: Vector3,upper_left: Vector3,right: Vector3,upper_right: Vector3,tint: Color,printed: bool):
+ var backing=Vector3(0,0,-.019)
+ if printed:
+  wall_print_face(mesh,left,upper_left,right,upper_right,tint)
+  wall_print_face(mesh,left+backing,upper_left+backing,right+backing,upper_right+backing,tint.darkened(.08))
+  mesh.set_uv(Vector2(-1,-1))
+ else:
+  triangle(mesh,left,upper_left,upper_right,tint)
+  triangle(mesh,left,upper_right,right,tint)
+ var stock=tint.lerp(Color("dbbf9f"),.60)
+ triangle(mesh,upper_left,upper_left+backing,upper_right+backing,stock)
+ triangle(mesh,upper_left,upper_right+backing,upper_right,stock)
+
+static func wall_print_face(mesh: SurfaceTool,left: Vector3,upper_left: Vector3,right: Vector3,upper_right: Vector3,tint: Color):
+ var points=[left,upper_left,upper_right,right]
+ var coordinates=[Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.RIGHT]
+ for index in [0,1,2,0,2,3]:
+  mesh.set_uv(coordinates[index])
+  mesh.set_color(tint)
+  mesh.add_vertex(points[index])
 
 static func moth_impressions(scenery,paper: Node3D):
  var ink=SurfaceTool.new();ink.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -449,9 +469,10 @@ static func arena_door(scenery,parent: Node3D,at: Vector3,look: Dictionary):
  door.rotation.y=.27 if look.x<0.0 else -.22
  build_door_leaf(scenery,door,look.opened,look.can_draw,look.id=="compositor_door")
  var wall=SurfaceTool.new();wall.begin(Mesh.PRIMITIVE_TRIANGLES)
- paper_wall(wall,Vector3(-.91,0,-.11),Color("866378"))
- paper_wall(wall,Vector3(.91,0,-.11),Color("a27b89"))
- ink_mesh(scenery,door,wall,"FoldedSides")
+ paper_wall(wall,Vector3(-.91,0,-.11),Color("866378"),true)
+ paper_wall(wall,Vector3(.91,0,-.11),Color("a27b89"),true)
+ var print_material=ShaderMaterial.new();print_material.shader=PrintedFold
+ ink_mesh(scenery,door,wall,"FoldedSides",print_material)
 
 static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,skip_requested: Callable):
  var door=parent.get_node_or_null("PaperDoor_"+site.id)
