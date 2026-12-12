@@ -551,6 +551,9 @@ func verify_mill(mill: Node3D,ground_y: float) -> Node3D:
  var hub=rotor.get_node("MillHub")
  var joint=(rotor.transform*hub.transform)*hub.mesh.get_aabb()
  assert(joint.intersects(shaft))
+ var plate=rotor.get_node("MillHubPlate")
+ assert((rotor.transform*plate.transform*plate.mesh.get_aabb()).intersects(joint))
+ assert(rotor.find_children("MillHubBolt*","MeshInstance3D",false,false).size()==4)
  var arms=rotor.find_children("MillArm*","Node3D",false,false)
  assert(arms.size()==4)
  for index in arms.size():
@@ -561,6 +564,9 @@ func verify_mill(mill: Node3D,ground_y: float) -> Node3D:
   var spar_bounds=spar.transform*spar.mesh.get_aabb()
   var sail_bounds=sail.transform*sail.mesh.get_aabb()
   assert(sail_bounds.intersects(spar_bounds))
+  assert(sail.mesh==rotor.sail_shape() and sail.mesh.get_aabb().size.z>.05)
+  assert(arm.find_children("MillSailRung*","MeshInstance3D",false,false).size()==4)
+  assert(arm.has_node("MillSailBatten"))
   var ties=arm.find_children("MillSailTie*","MeshInstance3D",false,false)
   assert(ties.size()==2)
   for tie in ties:

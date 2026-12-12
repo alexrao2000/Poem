@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Watch the Cinderford windmill.** Its four sails now use curved canvas with reinforced hems, wooden battens and a bolted hub. The shared rotor carries its angle from the map into the arena. [See the mill in battle](build/review/cinderford-mill-sails/canvas-and-hub.jpg).
+
 - **See Sera’s neckerchief during the draw.** Her Ranger costume carries more of the portrait’s blue at the collar and across the chest. The hood lining remains visible from the side as she raises her bow. [Compare the same Cinderford shot before and after](build/review/sera-road-scarf/sera-draw-collar.jpg).
 
 - **Look under Cinderford’s cottage roofs.** The shared roof now has timber fascia, boards that cap the gables, and exposed rafter ends. They follow the village houses from the tactical map into combat. [See the cottage behind Sera’s draw](build/review/cottage-eaves/cinderford-eaves.jpg).

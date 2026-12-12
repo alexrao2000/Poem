@@ -2164,13 +2164,24 @@ func village_mill(parent: Node3D,point: Vector3,scale_value: float):
  rotor.name="MillRotor";rotor.position=Vector3(0,2.22,.96);tower.add_child(rotor,true)
  var hub=cylinder(rotor,Vector3.ZERO,.13,.176,Color("826b4c"))
  hub.name="MillHub";hub.rotation.x=PI/2
+ var nave_plate=cylinder(rotor,Vector3(0,0,.074),.036,.137,Color("57534b"))
+ nave_plate.name="MillHubPlate";nave_plate.rotation.x=PI/2
+ var pin=cylinder(rotor,Vector3(0,0,.101),.045,.049,Color("a48a65"))
+ pin.name="MillHubPin";pin.rotation.x=PI/2
+ for corner in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+  var bolt=cylinder(rotor,Vector3(corner.x*.102,corner.y*.102,.096),.022,.016,Color("c4ac88"))
+  bolt.name="MillHubBolt";bolt.rotation.x=PI/2
  for index in 4:
   var arm=Node3D.new();arm.name="MillArm";rotor.add_child(arm,true)
   arm.rotation.z=index*PI*.5
   block(arm,Vector3(0,.84,0),Vector3(.086,1.68,.069),oak).name="MillSpar"
-  block(arm,Vector3(.125,1.095,.011),Vector3(.274,1.15,.032),Color("d6c5a0")).name="MillSail"
+  var sail=mesh(arm,rotor.sail_shape(),Vector3(.125,1.095,.009),Vector3.ONE,rotor.sail_material())
+  sail.name="MillSail";sail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
   for y in [.59,1.62]:
    block(arm,Vector3(.117,y,.03),Vector3(.31,.051,.043),tip).name="MillSailTie"
+  for y in [.79,1.04,1.29,1.51]:
+   block(arm,Vector3(.126,y,-.009),Vector3(.276,.031,.037),oak).name="MillSailRung"
+  timber_span(arm,Vector3(.253,.55,.014),Vector3(.253,1.67,.014),Vector2(.031,.037),tip).name="MillSailBatten"
  if batching_enabled:batcher.combine(rotor,false)
 
 func barrel(parent,p,scale_value=1.0):
