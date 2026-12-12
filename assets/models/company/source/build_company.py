@@ -1643,7 +1643,7 @@ def hale_miner_beard(art, skull, fixed):
             lock(art,band,.0031,.0028,"Hair",fixed,.88+.024*strand)
 
 
-def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_scale=1.0):
+def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_scale=1.0, material_name="Hair"):
     """Fit a short, square beard and a full moustache to the painted face."""
     def beard_point(progress, angle, lift=0.0):
         cheek = smooth(.45, 1.68, abs(angle))
@@ -1667,7 +1667,7 @@ def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_s
             tone=.74+.20*math.sin(angle*17-t*4)**2+.05*math.cos(angle*53+t*7)
             row.append((point,fixed(point),(u,t),tone))
         rows.append(row)
-    art.rings(rows,"Hair",False)
+    art.rings(rows,material_name,False)
     for index in range(27):
         angle=lerp(-1.79,1.79,index/26)
         for t in [.24,.57]:
@@ -1676,7 +1676,7 @@ def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_s
                 u=step/8
                 arc=angle+.049*math.sin(u*TAU+index*.4)
                 curl.append(beard_point(t+.29*u,arc,.0031*strand_scale))
-            lock(art,curl,.0032*strand_scale,.0020*strand_scale,"Hair",fixed,.80+.15*math.sin(index*2.41)**2,density=1)
+            lock(art,curl,.0032*strand_scale,.0020*strand_scale,material_name,fixed,.80+.15*math.sin(index*2.41)**2,density=1)
 
     for side in (-1,1):
         for index in range(6):
@@ -1686,7 +1686,7 @@ def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_s
                   skull(.073+offset,side*.47,.0108),
                   skull(.058+offset,side*.67,.0092),
                   skull(.052+offset,side*.85,.0070)]
-            lock(art,path,.0033*strand_scale,.0022*strand_scale,"Hair",fixed,.80+.11*math.cos(index*1.31+side)**2)
+            lock(art,path,.0033*strand_scale,.0022*strand_scale,material_name,fixed,.80+.11*math.cos(index*1.31+side)**2)
 
 
 def plate_dimensions(outline,z):
@@ -2980,8 +2980,8 @@ def imperial_corsair_hair(art, skull, point, fixed, hair_pose):
             lock(art,fine,.0018,.0014,"Hair",fixed,tone*1.08,density=1)
 
         for index in range(5):
-            a=side*lerp(.58,1.36,index/4)
-            length=.142-.046*(index/4)
+            a=side*lerp(.75,1.49,index/4)
+            length=.157-.033*(index/4)
             lock(art,[skull(.214,a-side*.40,.023),
                       skull(.184,a+side*.12,.040),
                       skull(length+.015,a-side*.06,.025),
@@ -7151,7 +7151,7 @@ def make_head(bone,entry,gender):
         galen_long_beard(art,skull,point,fixed,hair_pose)
     elif rook:rook_short_beard(art,skull,fixed)
     elif dax:harbor_beard(art,skull,fixed)
-    elif corsair:harbor_beard(art,skull,fixed,.034,.029,.66)
+    elif corsair:harbor_beard(art,skull,fixed,.024,.020,.82,"CorsairBeard")
     elif hale:hale_miner_beard(art,skull,fixed)
     elif beard in {"moustache","goatee","muttonchops"}:
         for side in (-1,1):
@@ -7376,7 +7376,7 @@ def generate(entry):
         "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_duelist":palette.update({"EtchedLeatherMask":"3e3533","MaskSeam":"4d403b","Hair":"392f2b","HairTie":"553932",
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
-    if identity=="imperial_corsair":palette.update({"Hair":"463730","WrapWool":"763a34","WrapHem":"59312c",
+    if identity=="imperial_corsair":palette.update({"Hair":"5c4437","CorsairBeard":"705240","WrapWool":"763a34","WrapHem":"59312c",
         "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
     if identity=="imperial_rider":palette.update({"Steel":"9295a1","Thread":"c4aa75",
         "BurnishedBrass":"b39869","Plume":"873e39","Hair":"372d29","Trim":"773c43",

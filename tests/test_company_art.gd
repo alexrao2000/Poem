@@ -362,6 +362,12 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    var bone=rig.find_bone(part.skin.get_bind_name(index))
    assert(bone>=0 and (rig.get_bone_global_rest(bone)*part.skin.get_bind_pose(index)).is_equal_approx(Transform3D.IDENTITY))
  if id!="lyra":assert(skin_materials.size()==1)
+ if id=="imperial_corsair":
+  var head=rig.get_node("CompanyHead")
+  var beard_slot=range(head.mesh.get_surface_count()).filter(func(slot):
+   return head.mesh.surface_get_material(slot).resource_name=="CorsairBeard")
+  assert(head.visible and beard_slot.size()==1,"The Imperial Corsair has a separately painted beard on his fitted head")
+  assert(head.get_active_material(beard_slot[0]).get_shader_parameter("finish")==3)
  if id in ["imperial_arcanist","imperial_warden"]:
   var head=rig.get_node("CompanyHead")
   var cloth_slots=range(head.mesh.get_surface_count()).filter(func(slot):

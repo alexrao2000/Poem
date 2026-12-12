@@ -27,7 +27,7 @@ const CAPACITY=20
 const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool","CoatFacing","WarmPiping","CollarFacing","WrapWool","WrapHem"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather","EtchedLeatherMask","SwordLeather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
-const HAIR=["Hair","SilverHair","Auburn","CopperHair"]
+const HAIR=["Hair","SilverHair","Auburn","CopperHair","CorsairBeard"]
 const BASE_OUTFITS={
  "cassian":["Vanguard","CassianFieldCoat"],
  "rhea":["Vanguard","RheaOfficerJacket"],
