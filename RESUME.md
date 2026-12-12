@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. On APFS, clone the current Web files for previews and replace the data pack in the temporary copy. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Look under Cinderford’s cottage roofs.** The shared roof now has timber fascia, boards that cap the gables, and exposed rafter ends. They follow the village houses from the tactical map into combat. [See the cottage behind Sera’s draw](build/review/cottage-eaves/cinderford-eaves.jpg).
+
 - **Choose how the tactical map opens.** In **Options → Presentation → Opening map view**, choose **Company** or **Overview**. The next battle you start or resume uses that framing. [Compare Company at left and Overview at right on the same Cinderford save](build/review/opening-map-view/where-the-map-opens.jpg).
 
 - **Turn a copied section of terrain.** Copy an 8 × 5 area around Cinderford’s river. In **Paste terrain area**, **Rotate 90°** turns it into a 5 × 8 section and **Flip horizontally** mirrors the banks. Each control updates the preview before anything is placed. [See all three orientations](build/review/terrain-stamp-orientation/cinderford-terrain-orientations.jpg).

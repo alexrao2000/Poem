@@ -46,6 +46,10 @@ func run():
   var roof=Roof.roof(variant);assert(roof==Roof.roof(variant),"Repeated houses share their immutable roof mesh")
   var arrays=roof.surface_get_arrays(0);var points=arrays[Mesh.ARRAY_VERTEX];var normals=arrays[Mesh.ARRAY_NORMAL]
   assert(points.size()/3<600,"Tile courses stay within a small fixed triangle budget")
+  var tail_edges={}
+  for point in points:
+   if absf(point.x)>Roof.HALF_WIDTH+.03:tail_edges[Vector2i(signi(point.x),roundi(point.z*1000))]=true
+  assert(tail_edges.size()==20,"Five exposed rafter tails extend under each side of the roof")
   assert(roof.get_aabb().size.x>1.6 and roof.get_aabb().size.z>1.25,"Both eaves overhang the existing wall footprint")
   assert(roof.get_aabb().end.y>1.7 and roof.get_aabb().end.y<1.82,"The gable peak is covered by a restrained raised ridge")
   for i in range(0,points.size(),3):

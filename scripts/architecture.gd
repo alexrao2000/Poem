@@ -26,6 +26,35 @@ static func quad(tool: SurfaceTool,points: Array,normal: Vector3,color: Color):
  for i in indices:
   tool.set_normal(normal.normalized());tool.set_color(color);tool.set_uv(uv[i]);tool.add_vertex(points[i])
 
+static func eave_trim(tool: SurfaceTool,side: float,base: Color):
+ var oak=Color("634c37").lerp(base,.16)
+ var overhang=HALF_WIDTH+.017
+ var low=height_at(overhang)-.036
+ var lip=Vector3.DOWN*.103
+ var rear=Vector3(side*overhang,low,-HALF_DEPTH)
+ var front=Vector3(side*overhang,low,HALF_DEPTH)
+ var inset=Vector3.LEFT*side*.046
+ quad(tool,[rear,front,front+lip,rear+lip],Vector3.RIGHT*side,oak)
+ quad(tool,[rear+lip,front+lip,front+lip+inset,rear+lip+inset],Vector3.DOWN,oak.darkened(.20))
+ for end in [-1,1]:
+  # Bargeboards cover the cut tile ends over the gables.
+  var edge=HALF_DEPTH+.009
+  var ridge=Vector3(0,RIDGE-.036,end*edge)
+  var corner=Vector3(side*overhang,low,end*edge)
+  var return_edge=Vector3.FORWARD*end*.043
+  quad(tool,[ridge,corner,corner+lip,ridge+lip],Vector3.BACK*end,oak.lightened(.08))
+  quad(tool,[ridge+lip,corner+lip,corner+lip+return_edge,ridge+lip+return_edge],Vector3(-side*SLOPE,-1,0),oak.darkened(.16))
+ for z in [-.61,-.305,0.0,.305,.61]:
+  var heel=Vector3(side*.827,height_at(.827)-.116,z)
+  var nose=Vector3(side*(HALF_WIDTH+.036),height_at(HALF_WIDTH+.036)-.116,z)
+  var half=Vector3.BACK*.032
+  var depth=Vector3.DOWN*.064
+  quad(tool,[nose-half,nose+half,nose+half+depth,nose-half+depth],Vector3.RIGHT*side,oak.lightened(.22))
+  quad(tool,[heel-half+depth,nose-half+depth,nose+half+depth,heel+half+depth],Vector3(-side*SLOPE,-1,0),oak.darkened(.22))
+  for edge in [-1,1]:
+   var offset=half*edge
+   quad(tool,[heel+offset,nose+offset,nose+offset+depth,heel+offset+depth],Vector3.BACK*edge,oak)
+
 static func roof(variant=0) -> ArrayMesh:
  variant=posmod(variant,PALETTES.size())
  if meshes.has(variant):return meshes[variant]
@@ -51,4 +80,5 @@ static func roof(variant=0) -> ArrayMesh:
   for segment in range(8):
    var a=-HALF_DEPTH+segment*.2+.002;var b=a+.196
    quad(tool,[Vector3(0,RIDGE+.025,a),Vector3(side*.055,height_at(.055)+.025,a),Vector3(side*.055,height_at(.055)+.025,b),Vector3(0,RIDGE+.025,b)],Vector3(side*SLOPE,1,0),base.lightened(.12))
+  eave_trim(tool,side,base)
  var result=tool.commit();meshes[variant]=result;return result
