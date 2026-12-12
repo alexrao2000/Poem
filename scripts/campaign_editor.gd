@@ -802,6 +802,7 @@ func build_encounters():
  var job=choice(draft.templates.classes.keys(),enemy.job,func(value):
   if enemy.job==value:return
   enemy.job=value;enemy.erase("item");enemy.erase("wing_mount")
+  enemy.erase(Draft.Rules.Commanders.APPEARANCE)
   if value not in Draft.Rules.Treasure.THIEF_JOBS:enemy.erase("tonic_thief")
   if value=="Warden":enemy.erase("patrol_route")
   changed();build_encounters())
@@ -858,6 +859,19 @@ func build_encounters():
  first_line.name="EditorEnemyFirstLine"
  first_line.tooltip_text="The opponent speaks before their first exchange with an ally on each attempt."
  field_label(fields,"First exchange",first_line)
+ var looks=Draft.Rules.Commanders
+ var presets=looks.appearance_presets.values().filter(func(spec):return spec.job==enemy.job)
+ if not presets.is_empty():
+  var look=choice([""]+presets.map(func(spec):return spec.id),enemy.get(looks.APPEARANCE,""),func(value):
+   if value.is_empty():enemy.erase(looks.APPEARANCE)
+   else:enemy[looks.APPEARANCE]=value
+   changed())
+  look.name="EditorEnemyAppearance"
+  look.fit_to_longest_item=false;look.clip_text=true
+  look.set_item_text(0,"Default appearance")
+  for index in presets.size():look.set_item_text(index+1,presets[index].label)
+  look.tooltip_text="Choose an existing portrait, map sprite and combat outfit for this class."
+  field_label(fields,"Appearance",look)
  var spares=draft.reward_gear()
  var packed=choice([""]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
   if value.is_empty():enemy.erase("packed_gear")

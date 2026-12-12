@@ -37,7 +37,9 @@ static var reference_cache={}
 
 func configure_unit_identity(unit: Dictionary) -> String:
  if not identity.is_empty():return "Identity is already configured"
- var commander=preload("res://scripts/commanders.gd").profile(unit)
+ var looks=preload("res://scripts/commanders.gd")
+ var commander=looks.assigned_appearance(unit)
+ if commander.is_empty():commander=looks.profile(unit)
  if not commander.is_empty() and commander.job!=enemy_job:return "Commander appearance needs its matching enemy class"
  if not str(unit.get("promotion","")).is_empty():
   var supported={"Vanguard":["standard_bearer","dawnblade"],"Duelist":["sword_dancer","oathkeeper"],"Ranger":["sharpshooter","pathfinder"],"Corsair":["stormbreaker","trailguard"],"Knight":["bastion","sentinel"],"Arcanist":["star_sage","spellwarden"],"Warden":["luminary","wayfarer"],"Rider":["outrider","iron_lancer"]}

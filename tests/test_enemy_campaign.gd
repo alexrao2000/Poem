@@ -11,7 +11,10 @@ func run():
  app.preferences.values.character_models="revised";var rules=Rules.new();var count=0;var bosses=0;var all_classes=[]
  for chapter in range(12):
   rules.chapter=chapter;rules.start_battle();var saved=rules.save_data("battle").duplicate(true);var rng=rules.rng.state
-  for enemy in rules.living("enemy"):
+  var deployed=rules.living("enemy")
+  var authored=rules.info().enemies.filter(func(foe):return not Rules.delayed_enemy(foe))
+  assert(deployed.size()==authored.size())
+  for enemy in deployed:
    var actor=app.make_fighter(enemy,Vector3.ZERO)
    if enemy.get("boss",false):assert(actor is Imported and actor.get_meta("commander")==Commanders.profile(enemy).id);bosses+=1
    else:
@@ -20,7 +23,7 @@ func run():
     count+=1
    actor.queue_free();await process_frame
   assert(rules.save_data("battle")==saved and rules.rng.state==rng)
- assert(bosses==12 and count==100 and all_classes.size()==8)
+ assert(bosses==12 and all_classes.size()==8)
  app.game.start_battle();app.make_map();app.show_battle();app.busy=true
  app.stage.child_entered_tree.connect(func(node):
   if node is Imported:seen.append(node.model.get_meta("enemy_appearance",node.model.get_meta("character_identity",""))))

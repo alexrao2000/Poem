@@ -64,7 +64,8 @@ func build(parent,u,p) -> Node3D:
  var appearance=profiles.get(u.id,{}).get("appearance",{}) if company else enemy_looks.get(u.job,{})
  if company and u.has("class_transfer"):
   appearance=appearance.merged(preload("res://scripts/charter_art.gd").cast.get(u.get("company_identity",""),{}),true)
- var commander=Commanders.profile(u)
+ var commander=Commanders.assigned_appearance(u)
+ if commander.is_empty():commander=Commanders.profile(u)
  if not commander.is_empty():
   appearance=appearance.duplicate(true);appearance.merge(commander.appearance,true);actor.set_meta("commander",commander.id)
  var blue=Color(appearance.get("cloth",palette[u.job] if company else "853e43"))

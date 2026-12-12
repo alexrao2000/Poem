@@ -3,12 +3,18 @@ extends RefCounted
 ## identity of their own while commander mechanics still require the boss flag.
 const FIELD_LINE="first_exchange"
 const FIELD_LINE_LIMIT=144
+const APPEARANCE="appearance_preset"
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
 static var storybook_profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/storybook_commanders.json"))
 static var speaker_profiles=charter_portraits.merged(storybook_profiles)
+static var appearance_presets=build_appearance_presets()
 
 static func portrait_profile(unit: Dictionary) -> Dictionary:
+ var assigned=assigned_appearance(unit)
+ return assigned if not assigned.is_empty() else named_portrait_profile(unit)
+
+static func named_portrait_profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy":return {}
  if not unit.get("boss",false):return field_profile(unit)
  var entry=charter_portraits.get(unit.get("name",""),{})
@@ -34,13 +40,33 @@ static func field_profile(unit: Dictionary) -> Dictionary:
  return entry if entry.get("field_character",false) and entry.get("job","")==unit.get("job","") else {}
 
 static func model_profile(unit: Dictionary) -> Dictionary:
+ var assigned=assigned_appearance(unit)
+ if not assigned.is_empty():return assigned
  return profile(unit) if unit.get("boss",false) else field_profile(unit)
+
+static func build_appearance_presets() -> Dictionary:
+ var fittings=JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/company/looks.json"))
+ var records=profiles.merged(speaker_profiles,true)
+ var result={}
+ for name in records:
+  var record=records[name]
+  if fittings.has(record.id) and record.has("appearance"):
+   result[record.id]=record.merged({"label":name})
+ return result
+
+static func appearance_for(id: String,job: String) -> Dictionary:
+ var spec=appearance_presets.get(id,{})
+ return spec if spec.get("job","")==job else {}
+
+static func assigned_appearance(unit: Dictionary) -> Dictionary:
+ if unit.get("team","")!="enemy" or unit.has("parley_id") or not unit.has(APPEARANCE):return {}
+ return appearance_for(unit[APPEARANCE],unit.job)
 
 static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_boss: String,seen: Array) -> Dictionary:
  var commander=attacker if attacker.get("team","")=="enemy" else defender
  var opponent=defender if commander==attacker else attacker
  if commander.get("name","")!=chapter_boss or commander.get("co_commander",false) or opponent.get("team","")!="player":return {}
- var entry=portrait_profile(commander)
+ var entry=named_portrait_profile(commander)
  if not entry.has("challenge"):return {}
  var key="challenge_"+entry.id
  if key in seen:return {}

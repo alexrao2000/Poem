@@ -10007,7 +10007,7 @@ func critical_cutin(unit: Dictionary,from_right=null):
 	if skip_combat:return
 	var cutin=CriticalCutin.new()
 	var quote=fighters.profiles.get(unit.id,{}).get("critical_quote","Stand aside!")
-	var commander=Commanders.portrait_profile(unit)
+	var commander=Commanders.named_portrait_profile(unit)
 	if not commander.is_empty():quote=commander.critical_quote
 	cutin.configure(ui,unit,portraits.get_critical_portrait(unit),quote,from_right)
 	play_sfx("cutin")

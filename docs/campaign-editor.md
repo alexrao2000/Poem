@@ -337,3 +337,5 @@ Open **Story → Guest speakers** to give a civilian or other story character a 
 In **Encounters**, choose a **Guest portrait** for a commander, regular opponent or reserve. The same image appears in dialogue, enemy inspection, combat forecasts and close-up health panels. Select **Default portrait** to clear the link. A guest can be deleted after removing their dialogue and encounter references.
 
 Add a **First exchange** line to give that opponent something to say when they first fight a company member. It plays before the exchange in close-up and Quick Map. The action save records the line, and Phase Recall or a fresh attempt lets you hear it again. Keep it to one line of up to 144 characters.
+
+Choose an **Appearance** from the fitted looks available for the enemy’s class. It sets their portrait, directional map sprites and 3D outfit. Use **Guest portrait** to give that outfit a different portrait in dialogue and the battle interface.

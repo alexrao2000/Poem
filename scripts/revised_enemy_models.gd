@@ -33,7 +33,7 @@ func _init():
   bodies[key]=fitted
 func accepts(unit: Dictionary) -> bool:
  if unit.get("team","")!="enemy" or not str(unit.get("promotion","")).is_empty():return false
- var commander=Commanders.profile(unit)
+ var commander=Commanders.model_profile(unit)
  if unit.get("boss",false) and not unit.get("co_commander",false) and commander.is_empty():return false
  var job=unit.get("job","")
  return weapons.has(job) and weapons[job]==unit.get("weapon","")
@@ -48,6 +48,6 @@ func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false)
 func builder(unit: Dictionary,portrait_art: bool):
  if unit.get("dismounted",false):return bodies.rider_foot
  if portrait_art:
-  var body=Commanders.profile(unit).get("appearance",{}).get("body_rig","")
+  var body=Commanders.model_profile(unit).get("appearance",{}).get("body_rig","")
   if bodies.has(body):return bodies[body]
  return models

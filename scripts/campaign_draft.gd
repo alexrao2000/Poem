@@ -1239,6 +1239,10 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.has(Rules.Commanders.APPEARANCE):
+    var preset=enemy[Rules.Commanders.APPEARANCE]
+    if not preset is String or Rules.Commanders.appearance_for(preset,enemy.job).is_empty():
+     return "Choose an appearance made for the enemy’s class."
    if enemy.has(Rules.Commanders.FIELD_LINE):
     var line=enemy[Rules.Commanders.FIELD_LINE]
     if not valid_text(line,Rules.Commanders.FIELD_LINE_LIMIT) or line.strip_edges().is_empty() or "\n" in line or "\r" in line:

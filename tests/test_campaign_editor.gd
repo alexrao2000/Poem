@@ -2425,6 +2425,9 @@ func verify_guest_speakers():
  assert(draft.data.chapters[0].level.enemies[0].portrait_guest==guest.id and not draft.remove_guest_speaker(guest))
  var first_line=editor.find_child("EditorEnemyFirstLine",true,false)
  first_line.text="Mind the river stones.";first_line.text_changed.emit(first_line.text)
+ var appearance=editor.find_child("EditorEnemyAppearance",true,false)
+ var vale=range(appearance.item_count).filter(func(index):return appearance.get_item_metadata(index)=="vale")[0]
+ appearance.item_selected.emit(vale)
  var opening=editor.find_child("EditorChapterDialogue_opening",true,false)
  opening.text="lyra | I can show you where I left the lamp.";opening.text_changed.emit()
  editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
@@ -2438,6 +2441,7 @@ func verify_guest_speakers():
  var edition=transfer.compile()
  assert(edition.content.guest_speakers.guest_01.portrait_image==portrait_code)
  assert(edition.content.chapters[0].enemies[0].first_exchange=="Mind the river stones.")
+ assert(edition.content.chapters[0].enemies[0].appearance_preset=="vale")
  var malformed=transfer.data.duplicate(true)
  malformed.guest_speakers.append(malformed.guest_speakers[0].duplicate(true))
  assert(transfer.structural_problem(malformed).contains("unique ID"))
@@ -2447,6 +2451,8 @@ func verify_guest_speakers():
  assert(transfer.structural_problem(malformed).contains("outside this draft"))
  malformed=transfer.data.duplicate(true);malformed.chapters[0].level.enemies[0].first_exchange="First line\nSecond line"
  assert(transfer.structural_problem(malformed).contains("enemy’s first exchange"))
+ malformed=transfer.data.duplicate(true);malformed.chapters[0].level.enemies[0].appearance_preset="the_binder"
+ assert(transfer.structural_problem(malformed).contains("enemy’s class"))
  await verify_dialogue_preview(app,"EditorChapterDialogue_opening","Story","Miro","I’ve left an empty chair by the door.","opening")
  app.game=Rules.new(edition.content);app.story=edition.story
  app.show_dialogue(app.chapter_dialogue(0,"opening"),func():pass)
@@ -2459,6 +2465,11 @@ func verify_guest_speakers():
  assert(commander.id=="enemy_0" and commander.portrait_guest==guest.id)
  assert(app.portraits.get_unit_portrait(commander)==portrait and app.portraits.get_forecast_portrait(commander)==portrait)
  assert(app.portraits.get_critical_portrait(commander).atlas==portrait)
+ assert(app.map_catalog.asset_id_for(commander)=="commander.vale")
+ assert(Draft.Rules.Commanders.profile(commander).id=="voss")
+ var model=app.make_fighter(commander,Vector3.ZERO)
+ assert(model.model.get_meta("company_art","")=="vale")
+ model.queue_free()
  var resumed=Rules.new(edition.content)
  assert(resumed.import_code(app.game.export_code("battle"))=="battle")
  assert(app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
