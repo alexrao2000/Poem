@@ -44,6 +44,20 @@ const JORY_FOOT_KEYS=[
  [.86,Vector3(.003,-.027,.030),Vector3(.06,-.04,.02),Vector3(.102,-.33,.13),Vector3(.04,-.08,.01),.19],
  [JORY_FOOT_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
 ]
+const STANDARD_BEARER_SET=.40
+const STANDARD_BEARER_CONTACT=.57
+const STANDARD_BEARER_RETURN=.94
+const STANDARD_BEARER_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+ [.12,Vector3(-.018,-.033,-.034),Vector3(.02,-.11,-.08),Vector3(.08,-.23,.19),Vector3(.08,-.21,.025),.44],
+ [.27,Vector3(-.026,-.064,-.046),Vector3(.075,-.18,-.11),Vector3(.132,-.27,.21),Vector3(.12,-.34,-.03),.72],
+ [STANDARD_BEARER_SET,Vector3(-.018,-.070,-.011),Vector3(.12,-.14,-.078),Vector3(.175,-.29,.12),Vector3(.16,-.32,-.06),.78],
+ [.48,Vector3(.003,-.085,.047),Vector3(.19,-.013,-.01),Vector3(.19,-.31,.018),Vector3(.18,-.27,-.05),.82],
+ [STANDARD_BEARER_CONTACT,Vector3(.016,-.097,.111),Vector3(.245,.098,.045),Vector3(.187,-.33,-.045),Vector3(.20,-.24,-.06),.82],
+ [.69,Vector3(.011,-.073,.082),Vector3(.19,.080,.035),Vector3(.15,-.33,-.02),Vector3(.15,-.23,-.04),.65],
+ [.82,Vector3(.002,-.031,.038),Vector3(.084,.027,.011),Vector3(.104,-.325,.048),Vector3(.06,-.13,-.015),.36],
+ [STANDARD_BEARER_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+]
 const JORY_FOOT_RECOIL="JoryTurnsIntoTheCounter"
 const JORY_FOOT_STAGGER="JoryCatchesHisWeight"
 const JORY_RECOIL_PEAK=.16
@@ -76,7 +90,10 @@ const GUARDS={
   "thrust":[[0.0,0.0],[PETRA_SET,0.0],[.51,.37],[PETRA_CONTACT,1.0],[.73,.43],[PETRA_RETURN,0.0]]},
  "recruit_jory":{"clip":"JoryBracesOnFoot","body":JORY_FOOT_KEYS,"ready":JORY_FOOT_SET,"contact":JORY_FOOT_CONTACT,"end":JORY_FOOT_RETURN,"camera":"lance_guard",
   "lift":[[0.0,0.0],[.13,.10],[.24,.27],[.35,.78],[JORY_FOOT_SET,1.0],[JORY_FOOT_CONTACT,1.0],[.79,.57],[JORY_FOOT_RETURN,0.0]],
-  "thrust":[[0.0,0.0],[JORY_FOOT_SET,0.0],[.55,.42],[JORY_FOOT_CONTACT,1.0],[.76,.48],[JORY_FOOT_RETURN,0.0]]}
+  "thrust":[[0.0,0.0],[JORY_FOOT_SET,0.0],[.55,.42],[JORY_FOOT_CONTACT,1.0],[.76,.48],[JORY_FOOT_RETURN,0.0]]},
+ "standard_bearer":{"clip":"StandardBearerThrust","body":STANDARD_BEARER_KEYS,"ready":STANDARD_BEARER_SET,"contact":STANDARD_BEARER_CONTACT,"end":STANDARD_BEARER_RETURN,"camera":"lance_guard",
+  "lift":[[0.0,0.0],[.12,.13],[.27,.68],[STANDARD_BEARER_SET,1.0],[STANDARD_BEARER_CONTACT,1.0],[.69,.78],[.82,.33],[STANDARD_BEARER_RETURN,0.0]],
+  "thrust":[[0.0,0.0],[STANDARD_BEARER_SET,0.0],[.48,.38],[STANDARD_BEARER_CONTACT,1.0],[.69,.51],[.82,.12],[STANDARD_BEARER_RETURN,0.0]]},
 }
 const ROOK_BRACE="RookSetsHisShield"
 const ROOK_RECOIL="RookTakesTheBlow"

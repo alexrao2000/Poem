@@ -55,6 +55,7 @@ func run():
 			if not lance:
 				assert(rig.get_node("ArrowBelt").bone_name=="pelvis" and rig.has_node("ArrowBelt/Quiver/QuiverFeathers"))
 			if id.begins_with("recruit_"):assert(actor.model.get_meta("company_art")==id)
+			if lance:verify_lance_stance(actor,rig,id)
 			var action="throw" if item=="javelin" else "strike"
 			for frame in [0.0,.25,.5,.75,1.0]:
 				sample_pose(actor,action,frame)
@@ -81,3 +82,31 @@ func run():
 	await Shutdown.dispose(app)
 	print("PASS: revised primary and secondary rigs for six company members and two Charter recruits, independent presentation, %d fallen poses, lowest %.3f m"%[sample_count,lowest])
 	quit()
+
+func verify_lance_stance(actor,rig: Skeleton3D,id: String):
+	assert(actor.poses.windup.camera=="lance_guard" and actor.poses.throw.clip=="LanceThrow",id)
+	assert(actor.poses.critical_strike.clip=="LanceStrike",id)
+	var pelvis=rig.find_bone("pelvis")
+	var feet=["foot_l","ball_l","foot_r","ball_r"].map(rig.find_bone)
+	for side in [-1,1]:
+		actor.rotation.y=-side*PI/2
+		var target=actor.global_position+Vector3(2.1*side,1.16,0)
+		actor.aim_at(target)
+		sample_pose(actor,"windup",0.0)
+		var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+		var idle_hip=rig.get_bone_global_pose(pelvis).origin
+		var carry=actor.socket_position("trail_tip")
+		for phase in ["windup","strike","recover"]:
+			assert(actor.poses[phase].clip=="StandardBearerThrust",id)
+			for step in range(17):
+				sample_pose(actor,phase,step/16.0)
+				for index in feet.size():
+					var gap=rig.get_bone_global_pose(feet[index]).origin.distance_to(planted[index])
+					assert(gap<.009,"%s lost planted foot contact by %.3f m"%[id,gap])
+			if phase=="strike":
+				var hip=rig.get_bone_global_pose(pelvis).origin-idle_hip
+				assert(hip.z>.10 and hip.y<-.09,"%s needs a forward weight shift"%id)
+				assert(actor.weapon_trail_points()[1].distance_to(target)<.008,"%s lost spear contact"%id)
+		assert(actor.socket_position("trail_tip").distance_to(carry)<.003,"%s needs to return to carry"%id)
+	actor.rotation.y=0.0
+	actor.clear_aim()

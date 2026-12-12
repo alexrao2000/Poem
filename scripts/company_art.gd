@@ -260,6 +260,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if unit.get("weapon","")=="lance":
   if id in ["oren","petra"] and unit.get("job","")=="Knight":foot_lance_preparation=id
   if id=="recruit_jory" and unit.get("job","")=="Rider" and unit.get("dismounted",false):foot_lance_preparation=id
+  if unit.get("promotion")=="standard_bearer" and unit.get("secondary_weapon")=="lance":foot_lance_preparation="standard_bearer"
  rook_recoil=id=="rook" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  silas_finish=sword and id=="silas" and unit.get("job","")=="Duelist"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
