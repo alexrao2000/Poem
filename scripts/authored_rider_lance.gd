@@ -3,6 +3,30 @@ extends "res://scripts/authored_lance.gd"
 const ELIAN_PREPARATION="ElianCollectsTheReins"
 const BRAM_PREPARATION="BramSetsThePoint"
 const UNA_PREPARATION="UnaOpensHerGuard"
+const SeatedMotion=preload("res://scripts/jory_rider_motion.gd")
+const ELIAN_RECOIL="ElianRaisesTheHaft"
+const ELIAN_STAGGER="ElianShortensTheReins"
+const ELIAN_RECOIL_PEAK=.16
+const ELIAN_RECOIL_END=.47
+const ELIAN_STAGGER_PEAK=.24
+const ELIAN_STAGGER_END=.69
+const ELIAN_CARRY=[0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO]
+const ELIAN_RECOIL_KEYS=[
+ ELIAN_CARRY,
+ [.055,Vector3(.043,-.014,-.024),Vector3(-.059,.100,.030),Vector3(.28,0,0)],
+ [ELIAN_RECOIL_PEAK,Vector3(.091,-.039,-.061),Vector3(-.144,.252,.093),Vector3(.81,0,0)],
+ [.27,Vector3(.053,-.027,-.038),Vector3(-.086,.161,.075),Vector3(.52,0,0)],
+ [ELIAN_RECOIL_END,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+]
+const ELIAN_STAGGER_KEYS=[
+ ELIAN_CARRY,
+ [.06,Vector3(.056,-.033,-.024),Vector3(-.117,.104,.054),Vector3(.33,0,0)],
+ [.145,Vector3(.122,-.075,-.072),Vector3(-.251,.262,.104),Vector3(.88,0,0)],
+ [ELIAN_STAGGER_PEAK,Vector3(.146,-.092,-.090),Vector3(-.195,.335,.135),Vector3(1,0,0)],
+ [.36,Vector3(.077,-.057,-.049),Vector3(-.041,.238,.100),Vector3(.74,0,0)],
+ [.52,Vector3(.031,-.033,-.023),Vector3(.054,.091,.041),Vector3(.33,0,0)],
+ [ELIAN_STAGGER_END,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+]
 const PREPARATIONS={
  "elian":{"clip":ELIAN_PREPARATION,"grip":"rider_finish","duration":.47},
  "bram":{"clip":BRAM_PREPARATION,"grip":"couch","duration":.42},
@@ -93,6 +117,20 @@ func install_mounted_preparation(player: AnimationPlayer,poses: Dictionary,id: S
   return "Could not install "+name_value+"."
  poses.windup.clip=name_value
  poses.windup.duration=preparation.duration
+ return ""
+
+func install_elian_recoil(player: AnimationPlayer,poses: Dictionary) -> String:
+ var source=player.get_animation("LanceIdle")
+ var chest=source.find_track(SeatedMotion.CHEST,Animation.TYPE_ROTATION_3D) if source!=null else -1
+ if chest<0:return "Elian’s recovery needs the fitted Rider idle."
+ var library=player.get_animation_library("")
+ for definition in [[ELIAN_RECOIL,ELIAN_RECOIL_KEYS],[ELIAN_STAGGER,ELIAN_STAGGER_KEYS]]:
+  var clip=SeatedMotion.seated_clip(source,chest,definition[1],["rider_finish"])
+  if library.add_animation(definition[0],clip)!=OK:return "Could not install Elian’s mounted recovery."
+ poses.braced_hit={"clip":ELIAN_RECOIL,"from":0.0,"to":ELIAN_RECOIL_PEAK,"duration":ELIAN_RECOIL_PEAK}
+ poses.hit_recover={"clip":ELIAN_RECOIL,"from":ELIAN_RECOIL_PEAK,"to":ELIAN_RECOIL_END,"duration":ELIAN_RECOIL_END-ELIAN_RECOIL_PEAK}
+ poses.critical_stagger={"clip":ELIAN_STAGGER,"from":0.0,"to":ELIAN_STAGGER_PEAK,"duration":ELIAN_STAGGER_PEAK,"camera":"mounted_recoil"}
+ poses.critical_hit_recover={"clip":ELIAN_STAGGER,"from":ELIAN_STAGGER_PEAK,"to":ELIAN_STAGGER_END,"duration":ELIAN_STAGGER_END-ELIAN_STAGGER_PEAK}
  return ""
 
 func combat_pose(key: String):
