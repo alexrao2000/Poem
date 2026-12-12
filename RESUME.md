@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-11
 
+- **Shorten Miro’s guard.** His free hand rises toward his chest before the counter, and the map sprite uses the same stance. His feet, sword contacts, hit reaction and fall still use the original tracks. [Compare his guard](build/review/miro-guard/old-and-new-guard.jpg) or [watch the map-to-arena exchange](build/review/miro-guard/the-keepers-guard.mp4). Verified 968 paired poses, all 32 tactical frames and the live browser return to the map.
+
 - **Author guest speakers in the campaign editor.** Open **Story → Guest speakers** to give a character a name and imported portrait, then use their stable dialogue ID in an opening, closing, or alternate line. The portrait uses the editor’s existing 2:3 crop and travels inside the campaign JSON. [Open the sample draft](build/review/guest-speakers/the-scribe-at-the-inn.campaign.json) with **Transfer JSON → Open JSON file**, then choose **Play from start**. [See the editor](build/review/guest-speakers/guest-speaker-editor.png) and [the resulting scene](build/review/guest-speakers/guest-speaker-opening.png). Verified portrait import and the dialogue opening in the browser, compact controls, alternate lines, and draft transfer.
 
 - **Let Miro speak at the inn.** Granting the Loose-leaf keeper safe conduct earns three closing lines with Miro’s own portrait. He tells Lyra how he kept leaving space after the names he copied, then offers to pass a blank sheet around. [See the scene](build/review/miros-epilogue/miro-at-the-inn.png) or import [Waiting for the others](build/review/miros-epilogue/waiting-for-the-others.txt) and defeat the Binder with Sera. Verified the browser ending, both surrender branches and three older Folio transfer codes, including Phase Recall.

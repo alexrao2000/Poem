@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 ## source pose at contact or release so weapon sockets and hit timing agree.
 ## All motion samples follow the clip cursor, including stride seeks and hit-stop.
 
+const Pose=preload("res://scripts/skeletal_pose.gd")
 const PROFILES={
  "Vanguard":{"ready":Vector3(.046,-.062,.035),"load":Vector3(.106,-.13,.083),"recover":Vector3(.12,.18,-.095)},
  "Duelist":{"ready":Vector3(.068,-.13,.048),"load":Vector3(.14,-.26,.13),"recover":Vector3(.15,.23,-.16)},
@@ -73,6 +74,8 @@ var gesture: Dictionary
 var noor_casting=false
 var free_arm: int
 var free_hand: int
+var keeper_arm=[]
+var keeper_guard_start=0.0
 var player: AnimationPlayer
 var profile: Dictionary
 var style: Vector3
@@ -95,6 +98,10 @@ func configure(rig: Skeleton3D,unit: Dictionary,id: String):
  noor_casting=id=="noor" and unit.get("weapon","")=="magic"
  if id=="noor" and not noor_casting:gesture={}
  free_arm=rig.find_bone("upperarm_l");free_hand=rig.find_bone("hand_l")
+ keeper_arm.clear()
+ if id=="loose_leaf_keeper":
+  keeper_arm=[free_arm,rig.find_bone("lowerarm_l"),free_hand]
+  if keeper_arm.has(-1):keeper_arm.clear()
  profile=PROFILES[unit.job]
  style=IDENTITIES.get(id,Vector3(.94,0,0))
  style.x*=PROMOTIONS.get(unit.get("promotion",""),1.0)
@@ -107,6 +114,7 @@ func enter(key: String,section: Dictionary,reverse: bool):
   var before=offsets(progress())
   previous_body=before[0]
   previous_head=before[1]
+  if not keeper_arm.is_empty():keeper_guard_start=keeper_guard_weight(progress())
  phase=key
  authored=section.clip in authored_clips
  start=section.from
@@ -191,6 +199,31 @@ func _process_modification():
  if weight!=0 and free_arm>=0 and free_hand>=0:
   turn(rig,free_arm,gesture.arm*weight)
   turn(rig,free_hand,gesture.wrist*weight)
+ if not keeper_arm.is_empty():place_keeper_guard(rig,time)
+
+func keeper_guard_weight(time: float) -> float:
+ var weight=0.0
+ match phase:
+  "idle","guard":
+   weight=.77
+  "windup","critical_windup":
+   weight=lerpf(.77,.93,smoothstep(.10,.80,time))
+  "strike","critical_strike":
+   weight=lerpf(.93,.58,smoothstep(.04,.95,time))
+  "recover","critical_recover":
+   weight=lerpf(.58,.77,smoothstep(0.0,.81,time))
+  "down","revive":
+   return 0.0
+ return lerpf(keeper_guard_start,weight,smoothstep(0.0,.22,time)) if settling else weight
+
+func place_keeper_guard(rig: Skeleton3D,time: float):
+ var weight=keeper_guard_weight(time)
+ if weight<=.0001:return
+ var chest_position=Pose.global_pose(rig,chest).origin
+ var hand=Pose.global_pose(rig,free_hand).origin
+ var guard=chest_position+Vector3(.16,.206,.302)
+ # Close the free elbow without changing the planted feet or the sword arm.
+ Pose.place_chain(rig,keeper_arm,hand.lerp(guard,weight),Vector3(.94,-.44,.04))
 
 func turn(rig: Skeleton3D,bone: int,angles: Vector3):
  var parent=rig.get_bone_global_pose(rig.get_bone_parent(bone)).basis.orthonormalized()
