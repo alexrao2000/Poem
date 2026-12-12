@@ -7,6 +7,7 @@ const Caption=preload("res://scripts/combat_caption.gd")
 const SpritePlayer=preload("res://visuals/sprite_player.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Recovery=preload("res://scripts/fighter_recovery.gd")
+const Staff=preload("res://scripts/charter_staff_motion.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
@@ -76,6 +77,7 @@ func run():
   var carrier_cut=sample[0]=="surrounded" and sample[2]!="map"
   var carrier_reveals={}
   var uncarried_reveals={}
+  var saw_ivo_gesture=false
   var saw_caption=false;var saw_map=false;var skipped=false;var arrived=false;var saw_zero=false;var saw_map_flight=false;var saw_wounded=false;var saw_rise=false;var saw_follow=false;var deadline=Time.get_ticks_msec()+15000
   while app.busy and Time.get_ticks_msec()<deadline:
    await process_frame
@@ -98,6 +100,9 @@ func run():
    if sample[0]!="normal" and sample[2]!="map" and not directors.is_empty() and app.stage.visible:
     var subjects=directors[0].subjects
     var recovering=subjects[1]
+    if sample[1]=="revised" and subjects[0].pose_name=="cast":
+     assert(subjects[0].poses.cast.clip==Staff.REVIVAL)
+     saw_ivo_gesture=true
     assert(recovering.kind==patient.weapon,"The arena recipient matches the resolved patient")
     if not arrived:
      assert(recovering.pose_name=="down","The zero-health recipient stays wounded before staff light arrives");saw_wounded=true
@@ -158,6 +163,7 @@ func run():
   if sample[2]=="map":assert(saw_map and saw_map_flight and not saw_caption and app.pieces.get_node_or_null("MapHeal")==null)
   elif sample[0]=="skip_windup":assert(skipped and not saw_caption)
   else:assert(saw_caption and saw_zero and saw_wounded and saw_rise and saw_follow)
+  if sample[1]=="revised" and sample[2]=="all" and sample[0]!="skip_windup":assert(saw_ivo_gesture)
   if sample[0]=="skip_arrival":assert(skipped)
   if sample[2]!="map":assert(app.map_navigation.capture_view()==before_camera)
   assert(app.ui.get_node_or_null("CombatCaption")==null and app.ui.get_node_or_null("MapRecoveryCue")==null and app.stage.get_node_or_null("CombatHeal")==null)

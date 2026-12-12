@@ -206,7 +206,7 @@ func select_staff_motion(binding: bool,reviving=false,warding=false,gathering=fa
 
 func select_staff_clip(clip: String) -> bool:
  if not player.has_animation(clip):return false
- poses.merge(CharterStaff.poses(clip),true)
+ poses.merge(CharterStaff.cast_poses(clip),true)
  return true
 
 func has_ward_motion() -> bool:

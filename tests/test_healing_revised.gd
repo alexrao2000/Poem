@@ -21,7 +21,7 @@ func run():
  var enemy_models=preload("res://scripts/revised_enemy_models.gd").new()
  await verify_field_treatment(world,enemy_models,field_warden,"imperial_warden",[""])
  world.queue_free();await process_frame
- print("PASS: 1664 fitted treatment poses, four company Wardens and the Imperial Warden, both facings, an upright staff and exact planted feet and ready poses")
+ print("PASS: fitted treatments and Ivo’s distinct revival across all three outfits, both facings, an upright staff and exact planted feet")
  await super.run()
 
 func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",promotions=["","luminary","wayfarer"]):
@@ -63,8 +63,34 @@ func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",
     var crown_gap=weapon.to_global(Vector3(0,.78,0)).distance_to(actor.socket_position("projectile"))
     assert(upright>.94 and crown_gap<.0001,"The supported staff stays upright with the effect on its crown (%f, %f, %f)"%[time,upright,crown_gap])
     previous=palm
+   if id=="ivo":verify_revival(actor,rig,wrist,feet,weapon,home,planted)
   actor.queue_free();await process_frame
  warden.item="beacon_staff"
  var alternate=models.build(world,warden,Vector3.ZERO,true)
  assert(alternate!=null and alternate.poses.cast.clip!=clip)
+ assert(alternate.select_staff_motion(false,true)==(id=="ivo"))
  alternate.queue_free();await process_frame
+
+func verify_revival(actor,rig: Skeleton3D,wrist: int,feet: Array,weapon: Node3D,home: Transform3D,planted: Array):
+ var ordinary_cast=actor.poses.cast.duplicate()
+ var defensive_pose=actor.poses.evade.duplicate()
+ assert(actor.select_staff_motion(false,true) and actor.poses.cast.clip==Staff.REVIVAL)
+ assert(actor.poses.evade==defensive_pose,"Casting cannot replace the Warden’s normal defenses")
+ actor.player.stop();actor.player.play(Staff.REVIVAL,0)
+ var previous=home.origin
+ var low_hand=0.0
+ for step in 55:
+  var time=step/50.0
+  actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
+  var palm=rig.get_bone_global_pose(wrist)
+  assert(palm.origin.distance_to(previous)<.11,"Ivo’s lifting gesture is continuous")
+  if step==18:low_hand=palm.origin.y
+  if step==27:assert(palm.origin.y>low_hand+.20 and palm.basis.x.y>.54)
+  if step==54:assert(palm.is_equal_approx(home))
+  for index in feet.size():assert(rig.get_bone_global_pose(feet[index]).is_equal_approx(planted[index]))
+  var upright=weapon.global_basis.y.normalized().dot(Vector3.UP)
+  assert(upright>.86,"Ivo keeps the staff close to vertical at %f (%f)"%[time,upright])
+  assert(weapon.to_global(Vector3(0,.78,0)).distance_to(actor.socket_position("projectile"))<.0001)
+  previous=palm.origin
+ actor.poses.merge(Staff.field_treatment_poses("ivo"),true)
+ assert(actor.poses.cast==ordinary_cast)

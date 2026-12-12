@@ -163,7 +163,17 @@ const LINNET_REVIVAL=[
  [.76,Vector3(.135,.07,.253),Vector3(-.08,.88,.45),Vector3(.20,-.43,.89),Vector3(-.06,.09,-.025),.88],
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
-const REVIVALS={"recruit_meret":MERET_REVIVAL,"recruit_linnet":LINNET_REVIVAL}
+const IVO_REVIVAL=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.14,Vector3(.075,-.347,.157),Vector3(.16,-.52,.83),Vector3(.16,.85,.49),Vector3(.096,-.067,.022),.57],
+ [.25,Vector3(.122,-.385,.250),Vector3(.26,-.54,.80),Vector3(.19,.83,.52),Vector3(.159,-.069,.035),.83],
+ [PREPARED,Vector3(.105,-.443,.297),Vector3(.11,-.43,.89),Vector3(.14,.90,.42),Vector3(.213,-.075,.02),1.0],
+ [RELEASED,Vector3(.142,-.146,.374),Vector3(.09,.77,.63),Vector3(.09,.62,-.77),Vector3(.08,-.11,-.026),1.0],
+ [.70,Vector3(.136,-.132,.346),Vector3(.10,.80,.58),Vector3(.07,.57,-.81),Vector3(.055,-.09,-.017),.96],
+ [.87,Vector3(.105,-.245,.266),Vector3(.30,.38,.88),Vector3(.41,.74,-.53),Vector3(.026,-.032,.009),.70],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const REVIVALS={"recruit_meret":MERET_REVIVAL,"recruit_linnet":LINNET_REVIVAL,"ivo":IVO_REVIVAL}
 const MERET_WARD=[
  [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
  [.14,Vector3(-.10,-.20,.224),Vector3(-.28,.72,.59),Vector3(.32,.28,.86),Vector3(.10,-.13,.025),.79],
@@ -427,19 +437,23 @@ const LINNET_EVASION=[
 ]
 const EVASIONS={"recruit_meret":MERET_EVASION,"recruit_linnet":LINNET_EVASION}
 
-static func poses(clip=CLIP) -> Dictionary:
+static func cast_poses(clip: String) -> Dictionary:
  var treatment=clip==CLIP
  return {
   "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
   "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
   "cast_recover":{"clip":clip,"from":RELEASED,"to":TREATMENT_END if treatment else FINISH,"duration":TREATMENT_RECOVERY if treatment else .54},
+ }
+
+static func poses() -> Dictionary:
+ return cast_poses(CLIP).merged({
   "evade":{"clip":EVADE,"from":0.0,"to":EVADE_CLEAR},
   "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_END,"duration":.27},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_END,"duration":.25},
   "critical_stagger":{"clip":CRITICAL_RECOIL,"from":0.0,"to":STAGGER_PEAK,"duration":.215},
   "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":STAGGER_PEAK,"to":STAGGER_END,"duration":.46},
- }
+ })
 
 static func field_treatment_poses(id: String) -> Dictionary:
  var clip: String=FIELD_TREATMENTS[id].clip
@@ -449,8 +463,7 @@ static func field_treatment_poses(id: String) -> Dictionary:
   "cast_recover":{"clip":clip,"from":RELEASED,"to":TREATMENT_END,"duration":TREATMENT_RECOVERY},
  }
 
-static func configure_field_treatment(player: AnimationPlayer,rig: Skeleton3D,id: String) -> String:
- var profile=FIELD_TREATMENTS[id]
+static func configure_field_casts(player: AnimationPlayer,rig: Skeleton3D,gestures: Dictionary) -> String:
  var ready=player.get_animation("Idle")
  var opened=player.get_animation("Spell_Simple_Shoot")
  var arm=ARM.map(func(bone):return rig.find_bone(bone))
@@ -459,10 +472,12 @@ static func configure_field_treatment(player: AnimationPlayer,rig: Skeleton3D,id
   return "The Field staff treatment needs the fitted Warden armature."
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
- var treatment=author_clip(ready,opened,rig,arm,chest,neck,profile.gesture)
+ var clips={}
+ for clip in gestures:clips[clip]=author_clip(ready,opened,rig,arm,chest,neck,gestures[clip])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(profile.clip,treatment)!=OK:return "Could not add "+profile.clip+"."
+ for clip in clips:
+  if player.get_animation_library("").add_animation(clip,clips[clip])!=OK:return "Could not add "+clip+"."
  return ""
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equipped_clip: String) -> String:

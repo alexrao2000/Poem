@@ -30,6 +30,8 @@ Staff users raise the staff and gather their free hand. A flash at the crystal i
 
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.
 
+Ivo reaches low with his free hand and opens his palm upward for a revival. The camera keeps his staff crown and the fallen patient in the same frame, then shows the patient rise when the seal opens. His three Warden outfits use the same rooted motion. [See the exchange at Scribe’s Close](../build/review/ivo-revival-gesture/ivo-lifts-the-seal.jpg).
+
 Bow shots stage the archer and target farther apart in the arena, with wider lanes at three and four tiles. Both fighters stay in frame through the arrow’s flight. A short, pale streak follows the fletching through the arena and fades as the arrow lands or passes the target. When an ordinary hit lands, the camera moves in on the recipient’s reaction and opens up again for the next arrow. Misses keep the wide view so the dodge and the arrow’s path stay visible. Guards, assists and authored critical reactions use their own framing. Quick Map uses the arrow model at tactical scale. Equipment range comes from the equipped bow.
 
 On soft ground or the Glass Harbor decks, a missed arrow drops past the defender and settles point-first. Its fletching trembles briefly on impact. At the harbor, an arrow can lodge only where the pier has planks. The miss and counterattack keep their original timing.

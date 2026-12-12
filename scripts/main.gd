@@ -5937,7 +5937,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var treatment=int(event.healing)>0 and invocation.is_empty()
 			var standing_treatment=treatment and not revived and who is ImportedFighter
 			var detail=not mounted and (standing_treatment or (gesture and (treatment or binding or revived or warding or not repair.is_empty())))
-			director.shot(who.position,whom.position,"gesture" if detail else "invoke",true,mounted,.28)
+			var cast_phase="invoke"
+			if detail:cast_phase="revival_gesture" if revived else "gesture"
+			director.shot(who.position,whom.position,cast_phase,true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
 			await combat_wait(who.pose("cast",.18))

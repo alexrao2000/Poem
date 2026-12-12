@@ -69,6 +69,7 @@ var staff_motion_id=""
 var ranger_recovery=false
 var bow_preparation=""
 var field_treatment_id=""
+var field_cast_gestures={}
 var cast_preparation=""
 var equipped_staff_clip=""
 var sable_motion=false
@@ -252,6 +253,10 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  bow_preparation=id if Bow.PREPARATIONS.has(id) and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow" else ""
  field_treatment_id=id if StaffMotion.FIELD_TREATMENTS.has(id) and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff" else ""
+ if not field_treatment_id.is_empty():
+  var treatment=StaffMotion.FIELD_TREATMENTS[field_treatment_id]
+  field_cast_gestures[treatment.clip]=treatment.gesture
+ if id=="ivo" and unit.get("weapon","")=="staff":field_cast_gestures[StaffMotion.REVIVAL]=StaffMotion.REVIVALS[id]
  cast_preparation=id if SpellAnticipation.PREPARATIONS.has(id) and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic" else ""
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
@@ -274,7 +279,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  if not duelist_evasion.is_empty():motion.authored_clips.append(DuelistEvasion.STYLES[duelist_evasion].clip)
- if not field_treatment_id.is_empty():motion.authored_clips.append(StaffMotion.FIELD_TREATMENTS[field_treatment_id].clip)
+ motion.authored_clips.append_array(field_cast_gestures.keys())
  if not staff_motion_id.is_empty():
   motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,FighterRecovery.CLIP]
   if not equipped_staff_clip.is_empty():motion.authored_clips.append(equipped_staff_clip)
@@ -301,7 +306,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  var floor_error=FallFit.apply(player,fall_key)
  if not floor_error.is_empty():return floor_error
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id,equipped_staff_clip)
- if not field_treatment_id.is_empty():return StaffMotion.configure_field_treatment(player,rig,field_treatment_id)
+ if not field_cast_gestures.is_empty():return StaffMotion.configure_field_casts(player,rig,field_cast_gestures)
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())

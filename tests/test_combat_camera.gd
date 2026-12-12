@@ -723,6 +723,13 @@ func verify_charter_treatment():
    return_shot.pause();return_shot.custom_step(.21);director.apply_frame()
    assert(director.subject_coverage.is_equal_approx(Vector2.ONE))
    assert(projects_inside(view,healer.socket_position("projectile"),dimensions))
+   var revival_shot=director.shot(healer.position,patient.position,"revival_gesture",true,false,.28)
+   revival_shot.pause()
+   for step in 15:
+    revival_shot.custom_step(.0 if step==0 else .02);director.apply_frame()
+    assert(director.subject_coverage==Vector2.ONE)
+    assert(projects_inside(view,healer.socket_position("projectile"),dimensions))
+    assert(projects_inside(view,patient.position+Vector3(.84*direction,.36,0),dimensions),"The wounded patient stays visible through preparation")
    director.establish(healer.position,patient.position,true,true)
    director.cut_to_staff_seal(healer.position,patient.position,.96,true,true)
    director.movement.pause()
