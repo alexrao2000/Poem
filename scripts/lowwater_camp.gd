@@ -35,7 +35,19 @@ static func shore(game,landing: Vector2i) -> Dictionary:
 static func map_fixtures(scenery,parent: Node3D,game,water_level: float):
  var landing=game.objective_position()
  aid_shelter(scenery,parent,Vector3(landing.x-.79,0,landing.y+.91),.62,-.20)
- var point=shore(game,landing)
+ map_mooring(scenery,parent,shore(game,landing),water_level)
+ var pump=pump_shore(game)
+ if not pump.is_empty():
+  var crew=marked_root(parent,"PumpCrewLanding",Vector3.ZERO,1.0,0.0)
+  map_mooring(scenery,crew,pump,water_level)
+
+static func pump_shore(game) -> Dictionary:
+ for route in game.forward_approaches(game.info(),game.story_seen):
+  if str(route.token).begins_with("site_scene_") and route.token.ends_with("_drainage_signal"):
+   return shore(game,game.Winch.point(route.positions[-1]))
+ return {}
+
+static func map_mooring(scenery,parent: Node3D,point: Dictionary,water_level: float):
  if point.is_empty():return
  var bank=Vector3(point.bank.x,0,point.bank.y)
  var outward=Vector3(point.step.x,0,point.step.y)
@@ -103,7 +115,7 @@ static func rescue_skiff(scenery,parent: Node3D,point: Vector3,scale_value: floa
   var blade=scenery.block(boat,finish,Vector3(.22,.055,.46),Green)
   blade.name="OarBlade";blade.rotation.y=side*.27
 
-static func arena(scenery,parent: Node3D,center: Vector3,surface: int,bridge: bool,landing_x: float):
+static func arena(scenery,parent: Node3D,center: Vector3,surface: int,bridge: bool,landing_x: float,pump_x=INF):
  var water_level=-.074 if bridge else -.12
  var bank=3.55 if bridge else -4.85
  var wet=scenery.ground_material(surface,true)
@@ -133,6 +145,12 @@ static func arena(scenery,parent: Node3D,center: Vector3,surface: int,bridge: bo
    landing_stage(scenery,parent,center+Vector3(lateral*.66,0,bank-.31),1.40,PI)
   var boat_depth=-5.2 if bridge else bank-1.23
   rescue_skiff(scenery,parent,center+Vector3(lateral*.56,water_level+.04,boat_depth),.90,PI*.5)
+ if is_finite(pump_x):
+  var pump_lateral=(3.45+absf(pump_x)*.34)*(1.0 if pump_x>=0 else -1.0)
+  var crew=marked_root(parent,"PumpCrewLanding",center,1.0,0.0)
+  if not bridge:landing_stage(scenery,crew,Vector3(pump_lateral,0,bank-.31),1.10,PI)
+  var boat_depth=-5.8 if bridge else bank-1.30
+  rescue_skiff(scenery,crew,Vector3(pump_lateral,water_level+.04,boat_depth),.87,PI*.5)
 
 static func shore_point(x: float,depth: float,start: float,far_side: bool,bed_depth: float) -> Vector3:
  var phase=1.8 if far_side else -.42

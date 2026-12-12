@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Lowwater=preload("res://scripts/lowwater_camp.gd")
 
 func _initialize():call_deferred("run")
 
@@ -47,7 +48,59 @@ func run():
  assert(game.last_surge.tiles.has(Vector2i(10,12)) and game.turn==3)
  print("PASS: wide Lowwater retains the landing and timed defense, adds a playable lower levee front, and carries the watch roll to Needle Weir")
  verify_pump_yard(edition,draft)
+ verify_pump_crew_approach(edition)
  quit()
+
+func verify_pump_crew_approach(edition: Dictionary):
+ for signaled in [false,true]:
+  var game=Rules.new(edition.content)
+  assert(Debug.start(game,"sun_ring_drainage",472019))
+  var bell=game.available_site_scenes()[0]
+  var token=game.site_scene_token(bell)
+  if signaled:
+   var rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+   assert(game.move_unit(rhea,Vector2i(5,11)) and game.wait_unit(rhea))
+   assert(game.complete_site_scene(bell).intercepted=="Anchor detail")
+  game.at(game.objective_position()).hp=0
+  assert(game.result()=="victory" and game.finish_chapter() and game.info().place=="Lowwater Camp")
+  var restored=Rules.new(edition.content)
+  assert(restored.import_code(game.export_code("camp"))=="camp")
+  game=restored
+  var approach=game.forward_approach(game.info(),game.story_seen,token)
+  var lines=game.Outcomes.lines(edition.story,game.chapter,"opening",game.story_seen)
+  assert(lines.any(func(line):return "flat skiff" in line.text)==signaled)
+  assert(approach.is_empty()!=signaled and not game.forward_deployment)
+  var scenery=Scenery.new();scenery.batching_enabled=false
+  var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+  assert(map.has_node("PumpCrewLanding")==signaled)
+  if not signaled:map.free();continue
+  var shore=Lowwater.pump_shore(game)
+  assert(game.terrain(shore.water)=="~" and game.terrain(shore.bank) not in ["~","=","#"])
+  assert(map.has_node("PumpCrewLanding/LowwaterRescueSkiff") and map.has_node("PumpCrewLanding/LowwaterMooring"))
+  map.free()
+  assert(approach.name=="Pump crew’s landing" and approach.positions.map(game.Winch.point)==[Vector2i(16,17),Vector2i(17,18)])
+  game.forward_deployment=true;game.forward_approach_token=token
+  game.trials.flags.supply_raids=true;game.trials.flags.tactical_rewind=true
+  game.deployed=["lyra","oren","sera","mara","tarin","ivo"]
+  assert(game.set_formation_order(game.deployed))
+  game.start_battle()
+  assert(game.at(Vector2i(3,2)).id=="lyra" and game.at(Vector2i(16,17)).id=="tarin")
+  var ivo=game.at(Vector2i(17,18))
+  assert(ivo.id=="ivo" and game.movement_path(ivo,Vector2i(19,18))==[Vector2i(17,18),Vector2i(18,18),Vector2i(19,18)])
+  for bearing in [1.0,-1.0]:
+   var context=scenery.combat_context(game,ivo,{"x":17,"y":17},bearing)
+   assert(context.has("lowwater_pump_x") and not context.has("lowwater_landing_x"))
+   var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+   var skiff=arena.get_node("PumpCrewLanding/LowwaterRescueSkiff")
+   assert(absf(skiff.position.x)>=3.45 and absf(skiff.position.x)<=4.41 and skiff.position.z<-5.0)
+   arena.free()
+  assert(game.move_unit(ivo,Vector2i(19,18)) and game.wait_unit(ivo))
+  var cache=game.SupplyPosts.sites(game.info())[0]
+  game.complete_site_scene(cache)
+  assert(game.SupplyPosts.state(game,cache)=="secured")
+  assert(game.import_code(game.export_code("battle"))=="battle" and game.deployment_approach().token==token)
+  assert(game.rewind.use(game) and game.at(Vector2i(17,18)).id=="ivo" and game.SupplyPosts.state(game,cache)=="pending")
+ print("PASS: the Sun Engine signal earns two starts by Lowwater medicine, the skiff appears in both views, and recall keeps the route while restoring the boxes")
 
 func verify_pump_yard(edition: Dictionary,draft):
  var game=Rules.new(edition.content)

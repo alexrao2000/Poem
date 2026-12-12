@@ -141,6 +141,15 @@
         {"at": "opening", "chapter": "chapter_12", "event": "workshop_roll", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Three names from the engine’s roll are already chalked on the handles of the pumps. The millwrights ask Sable to show them which bank might still hold."}
         ]},
+        {"at": "opening", "chapter": "chapter_12", "event": "drainage_signal", "seen": true,
+          "approach": {"name": "Pump crew’s landing", "positions": [[16, 17], [17, 18]]},
+          "lines": [
+            {"speaker": "narrator", "text": "The crew who came out at the drainage bell hear the flood watch. They bring their flat skiff downriver and tie it below the pump road."},
+            {"speaker": "recruit_sable", "expression": "concerned", "text": "Two of you can take the skiff around the flooded bridge. The medicine is on that side. I need the rest of you here when Strake comes down.", "when_absent": [
+              {"speaker": "lyra", "text": "The skiff can land two people by the medicine jars. Everyone else holds here. Keep the bridge clear until the river goes down."}
+            ]}
+          ]
+        },
         {
           "at": "closing",
           "chapter": "lowwater",

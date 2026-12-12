@@ -1488,6 +1488,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("0238e97dc990a36e8d172d6470f6ec720c1d1eefcc039ea95b26581a09e24348")
 		roads_between_template.content.prior_charter_signatures.push_front("87c81302e98f8e942d2a1f21f5260f45733a42bf0b55066c75103b6b982e335a")
 		roads_between_template.content.prior_charter_signatures.push_front("bf5414ff978859392ffd68085c2c6c9aca357d6a340f335dad2912234deca830")
+		roads_between_template.content.prior_charter_signatures.push_front("34e3f6ac35b9459ee5d2404dfe55d91213136bed85655ad1d53604a4043658e2")
 		var kingsroad_index=draft.index_for("chapter_05")
 		Rules.register_kingsroad_wagon_barn_revision(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[kingsroad_index],kingsroad_index)
 		var beacon_index=draft.index_for("beacon")

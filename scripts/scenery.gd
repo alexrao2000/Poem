@@ -1069,6 +1069,11 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if lowwater:
   var landing=Vector2(game.objective_position())-midpoint
   if tabletop or landing.length()<4.0:context.lowwater_landing_x=0.0 if tabletop else clampf(landing.dot(axis),-2,2)
+  if not tabletop:
+   var pump=LowwaterCamp.pump_shore(game)
+   if not pump.is_empty():
+    var offset=Vector2(pump.bank)-midpoint
+    if offset.length_squared()<20.25:context.lowwater_pump_x=clampf(offset.dot(axis),-2.8,2.8)
  if context.field_setting=="grain_yard" and not tabletop:
   context.kiln_loading_yard=game.info().get("ridges",[]).any(func(tile):
    return midpoint.distance_squared_to(Vector2(tile[0],tile[1]))<=9.0)
@@ -1719,7 +1724,7 @@ func battle_landscape(parent,center,context={}):
  var rain_soaked=context.get("scheduled_rain",false) or theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
  var crown_road=context.get("crown_road",{}) if not wooden_floor else {}
  if lowwater:
-  LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
+  LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF),context.get("lowwater_pump_x",INF))
  elif harbor_quayside:
   harbor_quay(parent,center,surface,harbor_water,setting=="lantern_quay",harbor_signal)
  elif mill_race and wooden_floor:
