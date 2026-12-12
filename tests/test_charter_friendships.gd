@@ -8,6 +8,8 @@ const POTTERY="the_other_handle"
 const RESCUE_LINE="leave_the_line_up"
 const SIGNAL_BOOK="three_short_lights"
 const LANDING_ROLL="six_on_the_page"
+const LOW_PERCH="the_low_perch"
+const PRIOR_LOW_PERCH_SIGNATURE="7d00a5c28199db8606c23bb79a44e3cec2ac085a226cd69fe2f8e07f9299f608"
 const PRIOR_LANDING_ROLL_SIGNATURE="196152a3e60494512829aae2de1bf0043352d20e593e8721596ac6ce93dce84a"
 const PRIOR_SIGNAL_BOOK_SIGNATURE="a6fe917e3585f02969b1a3fd649ebf83c6893004bf48611312dfbbc244bec10a"
 const PRIOR_RESCUE_LINE_SIGNATURE="af8221b095b155a6f1def0683880d7320e2db623b0487fd730bba58312588362"
@@ -24,9 +26,9 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==16)
+	assert(friends.size()==17)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD,HARBOR,POTTERY,RESCUE_LINE,SIGNAL_BOOK,LANDING_ROLL]):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD,HARBOR,POTTERY,RESCUE_LINE,SIGNAL_BOOK,LANDING_ROLL,LOW_PERCH]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
@@ -62,6 +64,8 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id==LOW_PERCH and previous_draft.save_signature()==PRIOR_LOW_PERCH_SIGNATURE)
+	verify_low_perch(app,previous_draft.compile().content)
 	assert(previous_draft.data.bonds.pop_back().id==LANDING_ROLL and previous_draft.save_signature()==PRIOR_LANDING_ROLL_SIGNATURE)
 	await verify_landing_roll(app,previous_draft.compile().content)
 	previous_draft.data.chapters[previous_draft.index_for("needle")].level.erase("nightfall_turn")
@@ -135,8 +139,37 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: sixteen friendship arcs and forty-eight conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
+	print("PASS: seventeen friendship arcs and fifty-one conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
 	quit()
+
+func verify_low_perch(app,previous: Dictionary):
+	var content=app.roads_between_campaign().content
+	var older=Rules.new(previous)
+	older.chapter=21;older.deployed=["lyra","ari","ivo"];older.start_battle()
+	older.supports.state[LANDING_ROLL]={"points":2,"rank":1,"chapter":21,"earned":1,"turn":1}
+	var game=Rules.new(content)
+	assert(game.import_code(older.export_code("battle"))=="battle" and game.layout_signature()==older.layout_signature())
+	assert(game.supports.progress(LANDING_ROLL).rank==1 and game.supports.progress(LOW_PERCH).points==0)
+	var bond=game.supports.entry_for(LOW_PERCH)
+	assert(bond.members==["ari","ivo"] and bond.chapters==[19,21,25] and bond.ending.is_empty())
+	for rank in 3:
+		game.chapter=bond.chapters[rank];game.start_battle()
+		var ivo=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+		var ari=game.living("player").filter(func(unit):return unit.id=="ari")[0]
+		var neighbors=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].map(func(offset):return game.pos(ivo)+offset)
+		var open=neighbors.filter(func(tile):return game.at(tile)==null and game.travel_cost(ari,game.terrain(tile))>0)
+		game.FieldAssists.place(game,ari,open[0])
+		for turn in (1 if rank==0 else 2):
+			if turn>0:game.next_player_turn()
+			ari.hp-=5
+			assert(game.heal(ivo,ari))
+		assert(game.supports.progress(LOW_PERCH).points==bond.points[rank])
+		assert(not game.supports.can_read(LOW_PERCH,game.chapter-1) and game.supports.complete_scene(LOW_PERCH,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var reopened=Rules.new(content)
+	assert(reopened.import_code(game.export_code("camp"))=="camp" and reopened.supports.progress(LOW_PERCH).rank==3)
+	print("PASS: Ari and Ivo earn all three conversations through healing, and the preceding edition preserves its existing support rank.")
 
 func verify_landing_roll(app,previous: Dictionary):
 	var content=app.roads_between_campaign().content

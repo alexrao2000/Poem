@@ -4731,6 +4731,50 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the_low_perch",
+      "members": ["ari", "ivo"],
+      "chapters": ["pale_weir", "witness", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Quiet Mews",
+          "lines": [
+            {"speaker": "ari", "text": "Fenn used to come to my glove when I walked through the gate. Since the flood she waits for me to leave before she takes food.", "expression": "concerned"},
+            {"speaker": "ivo", "text": "She ate while I was on rounds. A little, and only when I turned my back."},
+            {"speaker": "ari", "text": "The watch asked for a bird at dawn. Fenn knows every loft on the lower towpath. I went to get her before I remembered."},
+            {"speaker": "ivo", "text": "I can take the letter as far as the west loft after my first round. You could have the morning here."},
+            {"speaker": "ari", "text": "I don’t know how long to sit with her."},
+            {"speaker": "ivo", "text": "Long enough for your tea. Bring mine back if you go down to the kitchen.", "expression": "reassuring"}
+          ]
+        },
+        {
+          "title": "A Stool by the Door",
+          "lines": [
+            {"speaker": "ari", "text": "Fenn let me sit by the door today. A boy from the ferry came to watch me fly her. I said she was staying inside."},
+            {"speaker": "ivo", "text": "He found me on the steps afterwards. He wanted to know if a bird could get lonely."},
+            {"speaker": "ari", "text": "He brought his own stool. I asked how long he could stay, and he said until his father put the ferry up for the night.", "expression": "relieved"},
+            {"speaker": "ivo", "text": "Did she come down to you both?"},
+            {"speaker": "ari", "text": "She drank while he was telling me where he’d found the stool. I’d been holding my breath to hear her."},
+            {"speaker": "ivo", "text": "Leave the stool by the door. He can tell you the rest tomorrow.", "expression": "reassuring"}
+          ]
+        },
+        {
+          "title": "The Low Perch",
+          "lines": [
+            {"speaker": "ivo", "text": "The ferry boy said Fenn flew this morning."},
+            {"speaker": "ari", "text": "From the sill to the low perch. He had to show me exactly where her feet landed.", "expression": "relieved"},
+            {"speaker": "ivo", "text": "The watch asked when she’ll carry a letter again."},
+            {"speaker": "ari", "text": "I told them to ask the boy. He took a note to the mill on foot yesterday. Now he wants to learn the road to the abbey."},
+            {"speaker": "ivo", "text": "And Fenn?"},
+            {"speaker": "ari", "text": "I’ll leave her the low perch. It stays warm after the window goes into shade."},
+            {"speaker": "ivo", "text": "Good. I nearly fell off the bucket trying to reach the high one.", "expression": "reassuring"}
+          ]
+        }
+      ]
     }
   ]
 }
