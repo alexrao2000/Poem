@@ -370,6 +370,14 @@ Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three
 
 Try **Rain on the Bent Mile** in Debug. Bram’s quickest route from the fork to the toll gap takes the paved road in rain. In clear weather, the direct field crossing costs four movement. The campaign editor can set the first rainy turn and the duration for a battlefield. [Intelligent Systems’ Blazing Blade weather Q&A](https://www.nintendo.co.jp/n08/ae7j/qanda/page18.html)
 
+## Snowdrifts
+
+Enable **Snowdrifts** at Windscar Pass. Snow fills the upper stair on turns two through four. Entering each drift costs one extra movement for either army, including riders on the ground. Reedwing riders fly over it at their ordinary cost. The route across the pass takes 11 movement from Bram’s fork through the upper stair in clear weather and 13 via the sheltered sheep track in snow. Ground cover and the six-turn defense remain the same.
+
+In **Below the snow line** in Debug, select Bram to compare his reach to the upper stair at (7, 2). Turn off Snowdrifts in the battle options to clear the way. Select Lyra on the ridge and attack one tile east to see the snowfall from the fight. Saving or recalling a phase preserves whether the schedule was active there.
+
+In a custom campaign, turn on **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrifts**, set the starting turn and duration, and use the **Snowdrifts** brush on plain, hill, or forest. The briefing can include a clue about the sheltered route. Each battlefield uses one weather schedule.
+
 ## Flood surges
 
 Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.

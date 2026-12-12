@@ -273,6 +273,7 @@ const SETUPS=[
  {"id":"cinderford_ropewalk","title":"Leave a coil on the bank","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"Pell is one step from his rope shed. The company can guide him over the ferry cut, but the Ropewalk bow is watching him.","steps":"Select Lyra and guide Pell to the ferry slip. Keep someone beside him as he crosses. Or end the phase to let him take shelter in the shed. The ferry alternate opens Ropewright’s lane at Reed Crossing."},
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
+ {"id":"windscar_snow","title":"Below the snow line","chapter":6,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_snow","tactical_rewind"],"rules":"Snow has filled the upper stair. Una’s guides are keeping the sheep track below the rocks open.","steps":"Select Bram at the fork and inspect the upper stair at (7, 2). Compare his reach with Snowdrifts off. Select Lyra on the ridge and attack the arcanist one tile east to see the same snow in close-up."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
  {"id":"windscar_ravine_lamp","title":"Keep the ravine lamp burning","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","fog","fog_walls","contested_signals","hard_campaign","high_ground","tactical_rewind"],"rules":"Vela is at the cold waylamp. Bram is carrying the embassy packet. A longbow watches the track beyond the rock, and a runner is coming to snuff the lamp.","steps":"Select Vela and choose Wait / secure position to light the waylamp. Hold the post until Bram is through. Leave it empty on a later phase to see the runner try to snuff it. Recall the opening phase to try the unlit route."},
  {"id":"windscar_flour_track","title":"The road the carters kept","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The Glass Harbor flour reached the road camp. The carters can take the last two deployment slots up a narrow track near the ravine recall post.","steps":"Open Positions, choose Flour cart track and deploy. Move Bram one tile north to the ravine post and spend Kest’s recall there. Watch for the South road patrol on enemy phase three."},
@@ -1270,6 +1271,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   var bram=game.recruit_templates.get("bram",{})
   if level.get("field_setting")!="bent_mile" or not level.has("rain") or bram.is_empty() or bram.join>setup.chapter:return false
+ if id=="windscar_snow":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Windscar Pass" or not level.has("snow") or level.deployment<4:return false
+  if not ["lyra","bram","sera","ivo"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if level.map.size()<9 or level.map[0].length()<12:return false
+  if not level.enemies.any(func(unit):return game.Winch.point(unit.position)==Vector2i(6,3) and unit.job=="Rider"):return false
+  if not level.enemies.any(func(unit):return game.Winch.point(unit.position)==Vector2i(9,2) and unit.job=="Arcanist"):return false
  if id=="leader_standard" and (game.content.chapters[1].get("environment")!="river" or game.content.chapters[1].get("objective")!="seize"):return false
  var armories=[]
  if id=="quay_armory":
@@ -1355,7 +1363,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="first_draw":game.deployed=["lyra","sera","nell"]
  if id=="press_room":game.deployed=["lyra","mara","tarin","oren","ivo","sera"]
  if id=="field_rallies":game.deployed=["lyra","oren","sera","ivo"]
- if id=="forecast_rain":game.deployed=["lyra","bram","sera","ivo"]
+ if id in ["forecast_rain","windscar_snow"]:game.deployed=["lyra","bram","sera","ivo"]
  if id=="bridge_companies":
   var commands={"lyra":"runners","oren":"wardens","ivo":"cooks"}
   for member in game.roster:
@@ -2009,6 +2017,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var bram=game.living("player").filter(func(ally):return ally.id=="bram")[0]
   bram.x=4;bram.y=4
   game.turn=int(game.info().rain.first)
+ elif id=="windscar_snow":
+  var positions={"lyra":Vector2i(8,2),"bram":Vector2i(6,5),"sera":Vector2i(5,5),"ivo":Vector2i(4,5)}
+  for ally in game.living("player"):game.FieldAssists.place(game,ally,positions[ally.id])
+  game.FieldAssists.place(game,game.at(Vector2i(6,3)),Vector2i(9,8))
+  game.turn=int(game.info().snow.first)
+  game.rewind.begin_phase(game)
  elif id=="bridge_companies":
   var positions={"lyra":Vector2i(7,4),"oren":Vector2i(8,4),"ivo":Vector2i(6,4),"sera":Vector2i(6,5),"enemy_1":Vector2i(9,4),"enemy_2":Vector2i(9,3),"enemy_3":Vector2i(9,5)}
   for fighter in game.units:

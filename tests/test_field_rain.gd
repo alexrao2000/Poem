@@ -61,9 +61,73 @@ func run():
  assert(app.world.get_node("AmbientDrift").kind=="leaves" and app.terrain_card.values.text.begins_with("Move 1"))
  verify_editor()
  await verify_greywood(app,canon)
+ await verify_snow(app,canon)
  await Shutdown.dispose(app)
  print("PASS: the two armies’ rain movement, clear and paved routes, timed display, save and old save, arena rainfall and editor schedule")
  quit()
+
+func verify_snow(app,canon: Dictionary):
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"windscar_snow",67))
+ var rider=bram(game)
+ var stair=Vector2i(7,2);var crossing=Vector2i(11,5);var drift=Vector2i(6,4)
+ assert(game.turn==2 and game.Snow.active(game))
+ assert(not game.reachable(rider).has(stair))
+ assert(game.travel_cost(rider,".",drift)==2 and game.travel_cost({"airborne":true},".",drift)==1)
+ assert(game.travel_cost(game.at(Vector2i(9,2)),".",drift)==2)
+ assert(game.travel_cost(rider,"p",drift)==1)
+ var from=game.pos(rider)
+ var plan=game.reachable(rider,{},20)
+ assert(plan[crossing]==13 and Vector2i(6,8) in game.path_from_costs(rider,crossing,plan))
+ var tactician=preload("res://scripts/tactics.gd").new()
+ assert(tactician._reverse_field(game,rider,[crossing],{})[from]==plan[crossing])
+ var saved=game.export_code("battle")
+ var resumed=Rules.new(canon.content)
+ assert(resumed.import_code(saved)=="battle" and resumed.Snow.active(resumed))
+ assert(resumed.reachable(bram(resumed),{},20)==plan)
+ game.turn=1
+ assert(game.Snow.headline(game)=="Snow on turn 2" and game.Snow.briefing(game).contains("sheep track"))
+ assert(game.reachable(rider)[stair]==4)
+ var clear=game.reachable(rider,{},20)
+ assert(clear[crossing]==11 and Vector2i(7,2) in game.path_from_costs(rider,crossing,clear))
+ app.make_map();app.show_battle()
+ assert(app.world.get_node("AmbientDrift").kind=="wind")
+ game.turn=2
+ app.cursor_visible=true;app.cursor_tile=drift
+ app.show_battle()
+ assert(app.cursor_visible and app.terrain_card.detail.text.contains("Snowdrift"))
+ assert(app.terrain_card.values.text.begins_with("Move 2"))
+ var snow=app.world.get_node("AmbientDrift")
+ assert(snow.kind=="snow" and snow.particle_position(snow.states[0],.2).y>snow.particle_position(snow.states[0],.8).y)
+ var stage=Node3D.new();root.add_child(stage)
+ var context=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)))
+ assert(context.snowdrifts.any(func(sample):return sample.tile==Vector2i(9,2)))
+ app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+ var arena=stage.get_node("AmbientDrift")
+ snow.seek_elapsed(1.71);app.scenery.transfer_environment_motion(app.world,stage,"mountain")
+ assert(arena.kind=="snow" and is_equal_approx(arena.elapsed,snow.elapsed))
+ var mesh=stage.get_node("Snowdrift").mesh
+ for normal in mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:assert(normal.y>.65)
+ stage.free()
+ game.turn=5;app.show_battle()
+ assert(app.world.get_node("AmbientDrift").kind=="wind" and game.reachable(rider)[stair]==4)
+ game.turn=2;game.trials.flags.forecast_snow=false;app.show_battle()
+ assert(app.terrain_card.values.text.begins_with("Move 1"))
+ var draft=Draft.new();draft.load_roads_between_template()
+ var index=draft.index_for("chapter_07")
+ var level=draft.data.chapters[index].level
+ assert(level.snow.tiles.size()==10 and draft.playtest_problem(index).is_empty())
+ var editor=load("res://scripts/campaign_editor.gd").new()
+ var host=VBoxContainer.new();root.add_child(host)
+ editor.draft=draft;editor.build_snow_controls(host,level)
+ host.find_child("EditorFirstSnow",true,false).value=3
+ var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty())
+ assert(reopened.compile().content.chapters[index].snow.first==3)
+ level.snow.tiles.append([0,0]);assert(draft.playtest_problem(index).contains("plain, hill, or forest"))
+ level.snow.tiles.pop_back()
+ level.snow.tiles.append(level.snow.tiles[0]);assert(draft.playtest_problem(index).contains("once"))
+ host.free();editor.free()
+ print("PASS: Windscar’s alternate route, equal AI and player drift costs, flight, exact save, arena snowfall, geometry, and draft schedule")
 
 func verify_editor():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -105,7 +169,7 @@ func verify_greywood(app,canon: Dictionary):
  light_rain.seek_elapsed(2.4)
 
  game.begin_enemy_phase();game.next_player_turn()
- app.sync_field_rain();app.show_battle()
+ app.sync_field_weather();app.show_battle()
  var downpour=app.world.get_node("AmbientDrift")
  assert(downpour.states.size()==72 and is_equal_approx(downpour.elapsed,2.4))
  assert(game.Rain.headline(game)=="Rain through turn 4 · Shorter sight")
@@ -144,7 +208,7 @@ func verify_greywood(app,canon: Dictionary):
  while game.turn<5:
   game.begin_enemy_phase();game.next_player_turn()
  assert(game.Fog.known(game,landing) and not game.Rain.active(game))
- app.sync_field_rain()
+ app.sync_field_weather()
  assert(app.world.get_node("AmbientDrift").states.size()==36)
 
  for with_rain in [true,false]:

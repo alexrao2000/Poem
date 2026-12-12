@@ -114,7 +114,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
  var slipping=game.Skills.can_slip_through(game,unit)
  while next<queue.size():
   var p=queue[next];next+=1
-  var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p))*cost_scale
+  var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p),p)*cost_scale
   for direction in DIRECTIONS:
    var q=p+direction
    if q!=opening and game.travel_cost(unit,game.terrain(q))==0:continue

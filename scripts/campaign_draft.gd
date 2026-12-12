@@ -41,7 +41,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","snow","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -631,6 +631,7 @@ func resize_map(level: Dictionary,dimensions: Vector2i):
   rows.append(row.rpad(dimensions.x,"."))
  level.map=rows
  if level.has("flood"):level.flood.tiles=level.flood.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
+ if level.has("snow"):level.snow.tiles=level.snow.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
  var ridges=level.get("ridges",[])
  if not ridges.is_empty():
   level.ridges=ridges.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
@@ -1211,6 +1212,20 @@ func map_structure_problem(level: Dictionary) -> String:
   if level.presentation=="valley_table" or not rain is Dictionary or not integer(rain.get("first"),1,99) or not integer(rain.get("length"),1,6):
    return "Set the rain’s first turn and duration on a battlefield map."
   if not rain.get("shrouds_sight",false) is bool:return "Choose whether the storm shortens scouting range."
+ if level.has("snow"):
+  var snow=level.snow
+  if level.has("rain"):return "Schedule either rain or snow on this battlefield."
+  if level.presentation=="valley_table" or not snow is Dictionary or not integer(snow.get("first"),1,99) or not integer(snow.get("length"),1,6):
+   return "Set the snow’s first turn and duration on a battlefield map."
+  if not valid_text(snow.get("brief",""),360):return "Keep the snow briefing to 360 characters."
+  if not snow.get("tiles") is Array or snow.tiles.size()>Rules.Snow.MAX_TILES:return "Mark up to 128 snowdrift tiles."
+  var marked={}
+  for pair in snow.tiles:
+   if not point_valid(pair) or int(pair[0])>=width or int(pair[1])>=level.map.size():return "Place snowdrifts inside the battlefield."
+   var tile=Vector2i(pair[0],pair[1])
+   if level.map[tile.y][tile.x] not in Rules.Snow.DRIFT_GROUND:return "Mark snowdrifts on plain, hill, or forest tiles."
+   if marked.has(tile):return "Mark each snowdrift tile once."
+   marked[tile]=true
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]

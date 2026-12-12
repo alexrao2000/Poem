@@ -135,7 +135,7 @@ static func next_tile(game,site: Dictionary) -> Vector2i:
  for step in STEPS:
   var candidate=here+step
   if not costs.has(candidate):continue
-  var distance=float(costs[candidate])+game.travel_cost(WALKER,game.terrain(candidate))
+  var distance=float(costs[candidate])+game.travel_cost(WALKER,game.terrain(candidate),candidate)
   if distance<least:least=distance;next=candidate
  if costs.has(here) and least>costs[here]:return here
  return next

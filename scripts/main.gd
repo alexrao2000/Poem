@@ -615,6 +615,7 @@ func make_map(change_score=true,presentation_sight=null):
 	battle_lighting(theme,false,level.get("field_setting",""),null,scenery.has_harbor_mist(game))
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	world.set_meta("scheduled_rain",game.Rain.active(game))
+	world.set_meta("scheduled_snow",game.Snow.active(game))
 	world.set_meta("ink_blotting",game.trials.flags.ink_blotting)
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
@@ -1783,6 +1784,8 @@ func show_camp():
 	label_in(briefing,mission_brief(game.info()),18,Color("6f6c5e"))
 	var rain=game.Rain.briefing(game)
 	if not rain.is_empty():label_in(briefing,rain,17,GOLD).name="RainBrief"
+	var snow=game.Snow.briefing(game)
+	if not snow.is_empty():label_in(briefing,snow,17,GOLD).name="SnowBrief"
 	if game.trials.flags.hard_campaign and not game.info().get("hard_brief","").is_empty():
 		label_in(briefing,game.info().hard_brief,17,GOLD).name="HardFormationBrief"
 	var limit_hint="Select up to %d %s."%[deployment_limit,"ally" if deployment_limit==1 else "allies"]
@@ -2180,7 +2183,7 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
 	if path.size()>1:
 		var cost=0
-		for step in path.slice(1):cost+=game.travel_cost(selected,game.terrain(step))
+		for step in path.slice(1):cost+=game.travel_cost(selected,game.terrain(step),step)
 		parts.append("%s uses %d of %d movement"%[selected.name,cost,game.movement_allowance(selected)])
 	return " · ".join(parts)
 
@@ -2484,7 +2487,7 @@ func present_signal_fixture(point: Vector2i):
 	skip_combat=false
 
 func show_battle(presentation_sight=null):
-	sync_field_rain()
+	sync_field_weather()
 	prefetch_battle_models()
 	screen="battle";reset_ui()
 	refit_home_after_resize()
@@ -2521,8 +2524,9 @@ func show_battle(presentation_sight=null):
 
 func update_battle_phase_plate():
 	var phase_text="TURN %d  /  %s"%[game.turn,"LOCAL ALLIES" if game.phase==game.Watch.TEAM else game.phase.to_upper()]
-	var rain=game.Rain.headline(game)
-	if not rain.is_empty():phase_text+="\n"+rain.to_upper()
+	var weather=game.Snow.headline(game)
+	if weather.is_empty():weather=game.Rain.headline(game)
+	if not weather.is_empty():phase_text+="\n"+weather.to_upper()
 	var notices=[]
 	if debug_session.active:notices.append("DEBUG")
 	if save_failed:notices.append("SAVE FAILED")
@@ -3941,8 +3945,8 @@ func rebuild_terrain_map(keep_inspection=false,presentation_sight=null):
 	for id in unit_nodes:unit_nodes[id].rest_pose(facings.get(id,"south"))
 	if keep_inspection:cursor_visible=inspected
 
-func sync_field_rain():
-	if world.get_meta("scheduled_rain",false)==game.Rain.active(game):return
+func sync_field_weather():
+	if world.get_meta("scheduled_rain",false)==game.Rain.active(game) and world.get_meta("scheduled_snow",false)==game.Snow.active(game):return
 	var before=world.get_node_or_null("AmbientDrift")
 	var elapsed: float=before.elapsed if before!=null else 0.0
 	var kind: String=before.kind if before!=null else ""
@@ -4993,7 +4997,7 @@ func end_turn(resuming=false):
 	var surge_sight=game.Fog.sight(game) if game.Flood.imminent(game) and game.Flood.current(game.info())!=Vector2i.ZERO and game.Fog.active(game) else null
 	var travels=game.next_player_turn()
 	if not checkpoint_action("player_phase"):
-		sync_field_rain();highlight()
+		sync_field_weather();highlight()
 		return
 	for travel in travels:
 		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
@@ -5002,7 +5006,7 @@ func end_turn(resuming=false):
 	var shifted=not game.last_surge.get("shifts",[]).is_empty()
 	if shifted:await present_surge(game.last_surge,surge_sight)
 	if not game.faded_ink_roads.is_empty():await present_fading_ink()
-	sync_field_rain()
+	sync_field_weather()
 	update_side();refresh_pieces();highlight()
 	for travel in travels:
 		if not travel.lines.is_empty():

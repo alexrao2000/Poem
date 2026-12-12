@@ -341,3 +341,7 @@ In **Story → Guest speakers → Map sprite…**, save a PNG template and draw 
 Add a **First exchange** line to give that opponent something to say when they first fight a company member. It plays before the exchange in close-up and Quick Map. The action save records the line, and Phase Recall or a fresh attempt lets you hear it again. Keep it to one line of up to 144 characters.
 
 Choose an **Appearance** from the fitted looks available for the enemy’s class. It sets their portrait, directional map sprites and 3D outfit. Guest art can supply a portrait and map sprite for the outfit.
+
+## Snowfall
+
+Enable **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrifts**, set the first snowy turn and duration, and add an optional briefing note. The **Snowdrifts** brush marks the plain, hill and forest tiles that cost one extra movement when the snow comes in. Right-click or press Backspace to remove a mark. Clear an existing rain schedule before adding snow to the same battlefield.

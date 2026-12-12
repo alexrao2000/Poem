@@ -161,6 +161,14 @@ func _draw():
    for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)
    draw_polyline(wave,Color("743b36" if steam else "254d5e"),3,true)
    draw_polyline(wave,Color("ffefb5" if steam else "c5eee4"),1,true)
+ for position in level.get("snow",{}).get("tiles",[]):
+  var corner=rect.position+Vector2(position[0],position[1])*cell
+  var drift=Rect2(corner+Vector2.ONE*cell*.10,Vector2.ONE*cell*.80)
+  draw_rect(drift,Color(.78,.93,1.0,.35))
+  draw_rect(drift,Color("f2fbfc"),false,1.5)
+  var center=drift.get_center()
+  for spoke in [Vector2.RIGHT,Vector2(.5,.866),Vector2(.5,-.866)]:
+   draw_line(center-spoke*cell*.20,center+spoke*cell*.20,Color("f8fbfc"),1.5,true)
  for position in level.get("ridges",[]):
   var tile=Vector2i(position[0],position[1])
   if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue

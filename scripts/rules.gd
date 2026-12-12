@@ -91,6 +91,7 @@ const Lessons=preload("res://scripts/field_lessons.gd")
 const Rallies=preload("res://scripts/field_rallies.gd")
 const Command=preload("res://scripts/field_command.gd")
 const Rain=preload("res://scripts/field_rain.gd")
+const Snow=preload("res://scripts/field_snow.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
 const Retraining=preload("res://scripts/class_transfer.gd")
@@ -864,13 +865,15 @@ func occupied_tiles() -> Dictionary:
 		if previous==null or (previous.hp<=0 and unit.hp>0):result[tile]=unit
 	return result
 
-func travel_cost(unit: Dictionary,tile: String) -> int:
+func travel_cost(unit: Dictionary,tile: String,point=Vector2i(-1,-1)) -> int:
 	if tile!="#" and unit.get("airborne",false):return 1
 	if tile=="." and trials.flags.forecast_rain and Rain.active(self):return 2
+	var cost: int=TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 	if trials.flags.class_terrain and unit.has("job"):
-		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):return 1
-		if Riding.mounted(unit) and tile in ["f","h"]:return 3
-	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
+		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):cost=1
+		elif Riding.mounted(unit) and tile in ["f","h"]:cost=3
+	if trials.flags.forecast_snow and tile in Snow.DRIFT_GROUND and Snow.drifts(self,point):cost+=Snow.EXTRA_MOVE
+	return cost
 
 func checks_guard_lines(unit: Dictionary) -> bool:
 	return (trials.flags.hold_the_line or trials.flags.skill_assignment or trials.flags.family_traditions) \
@@ -917,7 +920,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_
 			var step_cost: int = step_costs.get(q,-1)
 			if step_cost < 0:
 				var tile = terrain(q)
-				var movement=travel_cost(u,tile)
+				var movement=travel_cost(u,tile,q)
 				step_cost = 0
 				var known=not limited or visible.has(q)
 				if movement>0 and (known or open_fog):
@@ -950,7 +953,7 @@ func path_from_costs(unit: Dictionary,destination: Vector2i,costs: Dictionary) -
 	var guard_stops=visible_guard_lines(unit)
 	var path=[destination];var point=destination
 	while point!=start:
-		var cost=travel_cost(unit,terrain(point))
+		var cost=travel_cost(unit,terrain(point),point)
 		var previous=point
 		for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 			var neighbor=point+direction
@@ -990,7 +993,7 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 			passed=passed.filter(func(tile):return tile in path)
 			break
 	var cost=0
-	for point in path.slice(1):cost+=travel_cost(unit,terrain(point))
+	for point in path.slice(1):cost+=travel_cost(unit,terrain(point),point)
 	commit_movement(unit,path.back(),cost,Skills.mount_can_charge(self,unit) and Skills.straight_run(path))
 	if stopped:unit.acted=true
 	var march={"path":path,"stopped":stopped}

@@ -21,7 +21,7 @@ const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
-const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events"]
+const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events","Snowdrifts"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
@@ -30,6 +30,7 @@ const REVEAL_ORIGIN=8
 const FLOODPLAIN=9
 const RIDGE=10
 const TILE_EVENTS=11
+const SNOWDRIFT=12
 const GOLD=Color("896937")
 const STORY_LINK_EFFECTS={
  "bridge":"Crossing","ferry":"Ferry","signal":"Signal lamp","cache":"Chest supplies",
@@ -248,6 +249,7 @@ func build_battle(panel: VBoxContainer):
  build_evacuation_controls(panel,layout)
  build_flood_controls(panel,layout)
  build_rain_controls(panel,layout)
+ build_snow_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   if dimensions==grid.board_size():return
@@ -263,6 +265,7 @@ func build_battle(panel: VBoxContainer):
  else:
   if layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
   available.append(TOOLS[RIDGE])
+  if layout.has("snow"):available.append(TOOLS[SNOWDRIFT])
  if TOOLS[brush] not in available:brush=0
  var mode=choice(available,TOOLS[brush],func(value):brush=TOOLS.find(value);show_brush_options())
  mode.name="EditorBrush";tools.add_child(mode)
@@ -395,7 +398,7 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  field_label(form,"Stop hazard after",stop)
 
 func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
- if layout.presentation=="valley_table":return
+ if layout.presentation=="valley_table" or layout.has("snow"):return
  var toggle=CheckButton.new();toggle.name="EditorForecastRain";toggle.text="Schedule rain"
  toggle.button_pressed=layout.has("rain");panel.add_child(toggle)
  toggle.tooltip_text="With Forecast rain enabled, plain ground costs two movement during the schedule."
@@ -417,6 +420,28 @@ func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
   if enabled:rain.shrouds_sight=true
   else:rain.erase("shrouds_sight")
   changed())
+
+func build_snow_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.presentation=="valley_table" or layout.has("rain"):return
+ var toggle=CheckButton.new();toggle.name="EditorForecastSnow";toggle.text="Schedule snowdrifts"
+ toggle.button_pressed=layout.has("snow");panel.add_child(toggle)
+ toggle.toggled.connect(func(enabled):
+  if enabled:
+   layout.snow={"first":2,"length":3,"tiles":[]};brush=SNOWDRIFT
+  else:layout.erase("snow")
+  changed();rebuild())
+ if not layout.has("snow"):return
+ var snow=layout.snow
+ var form=GridContainer.new();form.columns=2;panel.add_child(form)
+ var first=spin(snow.first,1,99,func(value):snow.first=int(value);changed())
+ first.name="EditorFirstSnow";field_label(form,"First snowy turn",first)
+ var duration=spin(snow.length,1,6,func(value):snow.length=int(value);changed())
+ duration.name="EditorSnowLength";field_label(form,"Turns of snow",duration)
+ var guide=line_edit(snow.get("brief",""),"Optional route advice",360,func(value):
+  if value.strip_edges().is_empty():snow.erase("brief")
+  else:snow.brief=value
+  changed())
+ guide.name="EditorSnowBrief";field_label(form,"Briefing note",guide)
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
  var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a dispatch"
@@ -547,6 +572,8 @@ func show_brush_options():
   grid_help.text="Paint the tiles reached by the hazard. Right-click or Backspace erases them."
  if brush==RIDGE:
   grid_help.text="Mark high ground on plain, path, or hill. Right-click or Backspace erases it."
+ if brush==SNOWDRIFT:
+  grid_help.text="Mark snowdrifts on plain, hill, or forest. Right-click or Backspace erases them."
  if brush==EXTRA_STANDARD:
   grid_help.text="Place an extra standard. Right-click or Backspace removes it." if level().objective=="seize" else "Choose the seize objective to place standards."
  if brush==REVEAL_ORIGIN:
@@ -677,6 +704,13 @@ func edit_tile(point: Vector2i,erase: bool):
   var at=tiles.find_custom(func(tile):return same_tile(tile,point))
   if erase and at>=0:tiles.remove_at(at)
   elif not erase and at<0 and draft.walkable(layout,position):tiles.append(position)
+  else:return
+  grid.queue_redraw();changed();return
+ if brush==SNOWDRIFT:
+  var drifts=layout.snow.tiles
+  var index=drifts.find_custom(func(tile):return same_tile(tile,point))
+  if erase and index>=0:drifts.remove_at(index)
+  elif not erase and index<0 and drifts.size()<Draft.Rules.Snow.MAX_TILES and layout.map[point.y][point.x] in Draft.Rules.Snow.DRIFT_GROUND:drifts.append(position)
   else:return
   grid.queue_redraw();changed();return
  if brush==RIDGE:

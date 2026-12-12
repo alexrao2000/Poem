@@ -8,6 +8,7 @@ const Architecture=preload("res://scripts/architecture.gd")
 const Fortification=preload("res://scripts/fortification.gd")
 const Fountain=preload("res://scripts/fountain.gd")
 const AmbientDrift=preload("res://scripts/ambient_drift.gd")
+const Snowdrifts=preload("res://scripts/snowdrift_scenery.gd")
 const ChimneySmoke=preload("res://scripts/chimney_smoke.gd")
 const GroundCover=preload("res://scripts/ground_cover.gd")
 const ConiferCrowns=preload("res://scripts/conifer_crowns.gd")
@@ -454,6 +455,9 @@ func landscape(parent,game):
   return
  if game.info().get("field_setting","")==Storybook.SETTING:
   Storybook.build(self,parent,game)
+  if game.Snow.active(game):
+   Snowdrifts.build_map(parent,game)
+   map_drift(parent,game,"snow")
   return
  # Keep ground under the whole camera envelope, including larger authored maps.
  var board=game.board_size()
@@ -800,14 +804,20 @@ func landscape(parent,game):
   NightSignal.map_post(self,parent,game,point,NightSignal.lit(game,site),site)
  if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
+ Snowdrifts.build_map(parent,game)
  if batching_enabled:batcher.combine(parent)
  cylinders.clear()
- var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
- atmosphere.position=Vector3((game.board_size().x-1)*.5,0,(game.board_size().y-1)*.5)
- atmosphere.configure("forest" if game.Rain.active(game) else theme,
-  Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter,game.Rain.shrouds_sight(game))
+ var weather="snow" if game.Snow.active(game) else "forest" if game.Rain.active(game) else theme
+ var atmosphere=map_drift(parent,game,weather)
  if theme=="harbor":add_harbor_gulls(atmosphere,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  add_chimney_smoke(parent,vents,ChimneySmoke.WIND,atmosphere)
+
+func map_drift(parent: Node3D,game,weather: String) -> AmbientDrift:
+ var board: Vector2i=game.board_size()
+ var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
+ atmosphere.position=Vector3((board.x-1)*.5,0,(board.y-1)*.5)
+ atmosphere.configure(weather,Vector3(board.x+6,3,board.y+6),false,game.chapter,game.Rain.shrouds_sight(game))
+ return atmosphere
 
 func add_harbor_gulls(atmosphere: AmbientDrift,site: Vector3,size: float,heading: float):
  var flock=HarborGulls.new()
@@ -1057,6 +1067,9 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  if not tabletop and game.Rain.shrouds_sight(game):context.downpour=true
+ if not tabletop and game.Snow.active(game):
+  context.scheduled_snow=true
+  context.snowdrifts=Snowdrifts.arena_patches(game,midpoint,axis)
  var source=earlier_site if tabletop else game.info()
  var authored=source.get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
@@ -1682,6 +1695,7 @@ func battle_landscape(parent,center,context={}):
  if context.has("pale_lock_crossing"):
   CharterLandscape.lock_crossing(self,parent,center,context.pale_lock_crossing)
   if batching_enabled:batcher.combine(parent)
+  if context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  var setting=context.get("field_setting","standard")
  var nearby_signal=context.get("field_signal",{})
@@ -1691,21 +1705,22 @@ func battle_landscape(parent,center,context={}):
   Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0),
    context.get("ink_crossing",{}),context.get("folio_clasp_x",INF),context.get("folio_door",{}))
   if batching_enabled:batcher.combine(parent)
+  if context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  if setting==MeasuresCourt.SETTING:
   MeasuresCourt.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)
-  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
+  if context.get("scheduled_rain",false) or context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  if setting==CharterSteps.SETTING:
   CharterSteps.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)
-  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
+  if context.get("scheduled_rain",false) or context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  if setting in ["print_room","grain_yard"]:
   Workrooms.arena(self,parent,center,setting,tile,context)
   if batching_enabled:batcher.combine(parent)
-  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
+  if context.get("scheduled_rain",false) or context.get("scheduled_snow",false):add_arena_drift(parent,center,theme,context)
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var greywood_creek=context.get("greywood_creek",false)
@@ -2038,7 +2053,9 @@ func battle_landscape(parent,center,context={}):
 
 func add_arena_drift(parent: Node3D,center: Vector3,theme: String,context: Dictionary) -> AmbientDrift:
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere);atmosphere.position=center+Vector3(0,0,-3)
- atmosphere.configure("forest" if context.get("scheduled_rain",false) else theme,
+ var weather="snow" if context.get("scheduled_snow",false) else "forest" if context.get("scheduled_rain",false) else theme
+ if weather=="snow":Snowdrifts.build_arena(parent,center,context.get("snowdrifts",[]))
+ atmosphere.configure(weather,
   Vector3(28,4,14),true,context.get("chapter",0),context.get("downpour",false))
  return atmosphere
 

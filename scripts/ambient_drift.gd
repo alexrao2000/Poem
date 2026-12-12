@@ -1,7 +1,7 @@
 extends Node3D
 # Chapter atmosphere uses a private seed and shared instanced meshes.
 # Greywood rain leaves rings at the end of the same fall cycle.
-const THEMES=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
+const THEMES=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine","snow"]
 const RIPPLE_DURATION=.22
 static var unit_quad: QuadMesh
 static var appearances: Dictionary={}
@@ -20,6 +20,7 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
  name="AmbientDrift";extent=dimensions
  match theme:
   "forest":kind="rain"
+  "snow":kind="snow"
   "mountain":kind="wind"
   "road":kind="leaves"
   "furnace","engine":kind="embers"
@@ -29,6 +30,7 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
  if kind=="rain":
   count=84 if arena else 36
   if downpour:count+=48 if arena else 36
+ elif kind=="snow":count=104 if arena else 84
  var random=RandomNumberGenerator.new();random.seed=7139+maxi(0,THEMES.find(theme))*4096+int(seed_value)
  var style=appearance_for(kind)
  cloud=MultiMeshInstance3D.new();cloud.name="DriftInstances";add_child(cloud)
@@ -42,6 +44,10 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
   if kind=="rain":
    color=Color("d2e4ef").lerp(Color("c5d3df"),random.randf())
    states.append({"x":random.randf_range(-.42,.42),"z":random.randf_range(-.42,.42),"phase":random.randf(),"life":random.randf_range(.66,1.10),"scale":random.randf_range(.76,1.1),"color":color})
+  elif kind=="snow":
+   color=Color("ffffff").lerp(Color("c6e1ef"),random.randf_range(.1,.68))
+   states.append({"x":random.randf_range(-.42,.41),"z":random.randf_range(-.43,.43),"phase":random.randf(),
+    "life":random.randf_range(2.4,4.5),"scale":random.randf_range(.030,.087),"spin":random.randf_range(-PI,PI),"color":color})
   elif kind=="wind":
    color=Color("d3e0e1").lerp(Color("a4babf"),random.randf())
    states.append({"x":random.randf_range(-.14,.14),"z":random.randf_range(-.35,.35),"phase":random.randf(),
@@ -138,6 +144,9 @@ static func rain_mesh() -> ArrayMesh:
 func particle_position(state: Dictionary,phase: float) -> Vector3:
  if kind=="rain":
   return Vector3((state.x+(phase-.5)*.044)*extent.x,.15+(1-phase)*(extent.y-.3),state.z*extent.z)
+ if kind=="snow":
+  var sway=sin(phase*TAU+state.spin)*.014
+  return Vector3((state.x+(phase-.5)*.20+sway)*extent.x,.11+(1-phase)*(extent.y-.22),(state.z+sway*.6)*extent.z)
  if kind=="wind":
   var lift=.18+.18*sin(phase*TAU+state.spin)
   return Vector3((state.x+(phase-.5)*.64)*extent.x,state.height+lift,(state.z+.064*sin(phase*TAU))*extent.z)
@@ -147,6 +156,7 @@ func particle_position(state: Dictionary,phase: float) -> Vector3:
 func update_particles():
  var opacity=.23 if kind=="rain" else .7 if kind=="leaves" else .65 if kind=="embers" else .35
  if kind=="wind":opacity=.27
+ elif kind=="snow":opacity=.76
  for i in range(states.size()):
   var state=states[i];var phase=fposmod(state.phase+elapsed/state.life,1)
   var offset=i*16
