@@ -39,6 +39,10 @@ const GREYWOOD_ENEMY_SCOUT={"id":"greywood_enemy_scout","title":"Beyond the watc
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","enemy_scouting","forecast_rain","scouting_reports","tactical_rewind"],
  "rules":"Sera stands five tiles from the Creek watch. The downpour limits his sight to four tiles.",
  "steps":"End the player phase to hold the landing unseen. Reload this setup and turn off Enemy scouting to see the watch cross the bridge and shoot."}
+const GREYWOOD_ENEMY_SEARCH={"id":"greywood_enemy_search","title":"Tracks in the rain","chapter":2,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","enemy_scouting","enemy_search","forecast_rain","scouting_reports","tactical_rewind"],
+ "rules":"The Creek watch saw Sera at the upper landing before the rain. She has slipped two tiles west.",
+ "steps":"End the player phase to see the watch check the empty landing. Reload and turn off Search last sightings to keep him on the far bank."}
 const FOLIO_SCOUT={"id":"folio_upper_ink","title":"The hidden ink well","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering"],
  "rules":"The Unwritten Road · Sera is just outside sight of the upper ink well. Oren is four tiles west of it.",
@@ -383,7 +387,7 @@ static func choices(game) -> Array:
   if has_rewrite_well(game):setups.push_front(FOLIO_REWRITE)
   if has_printers_proof(game):setups.push_front(FOLIO_PROOF)
   return setups
- return SETUPS+[GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT] if has_greywood_rain(game) else SETUPS
+ return SETUPS+[GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT,GREYWOOD_ENEMY_SEARCH] if has_greywood_rain(game) else SETUPS
 
 static func has_greywood_rain(game) -> bool:
  var index: int=GREYWOOD_RAIN.chapter
@@ -584,8 +588,8 @@ static func has_endpaper_seam(game) -> bool:
  return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT]+SETUPS).filter(func(setup):return setup.id==id)
- var creek_study=id in [GREYWOOD_RAIN.id,GREYWOOD_ENEMY_SCOUT.id]
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT,GREYWOOD_ENEMY_SEARCH]+SETUPS).filter(func(setup):return setup.id==id)
+ var creek_study=id in [GREYWOOD_RAIN.id,GREYWOOD_ENEMY_SCOUT.id,GREYWOOD_ENEMY_SEARCH.id]
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
@@ -2182,9 +2186,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=GREYWOOD_RAIN_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
-  if id==GREYWOOD_ENEMY_SCOUT.id:
+  if id in [GREYWOOD_ENEMY_SCOUT.id,GREYWOOD_ENEMY_SEARCH.id]:
    game.turn=int(game.info().rain.first)
    game.at(Vector2i(27,8)).ai="pursue"
+  if id==GREYWOOD_ENEMY_SEARCH.id:
+   game.turn-=1
+   game.phase="enemy"
+   game.next_player_turn()
+   game.FieldAssists.place(game,game.at(GREYWOOD_RAIN_COMPANY.sera),Vector2i(20,8))
   game.scouting_reports.clear()
   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)

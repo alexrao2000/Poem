@@ -346,7 +346,18 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
   if best.position!=here:
    best.alert=true
    return best
- if foes.is_empty():return idle
+ if foes.is_empty():
+  if sight!=null and game.Fog.enemy_search(game) and unit.get("ai","")=="pursue":
+   var last_seen=game.enemy_contacts.filter(func(tile):return not sight.has(tile))
+   if not last_seen.is_empty():
+    var field=_reverse_field(game,unit,last_seen,occupants)
+    var nearest=field.get(here,INF)+flood_risk.get(here,0)
+    for position in free:
+     var distance=field.get(position,INF)+flood_risk.get(position,0)
+     if distance<nearest:best.position=position;nearest=distance
+    if best.position!=here:
+     return {"position":best.position,"action":"wait","target":"","alert":true,"search":true}
+  return idle
  var pursuit=_pursuit(game,unit,foes,free,options,occupants)
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle

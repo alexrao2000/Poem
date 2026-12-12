@@ -428,6 +428,17 @@ static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,
 static func enemy_scouting(game) -> bool:
  return game.trials.flags.enemy_scouting and active(game)
 
+static func enemy_search(game) -> bool:
+ return game.trials.flags.enemy_search and enemy_scouting(game)
+
+static func record_enemy_contacts(game):
+ game.enemy_contacts.clear()
+ if not enemy_search(game):return
+ var seen=enemy_sight(game)
+ for ally in game.living("player"):
+  var point=game.pos(ally)
+  if seen.has(point) and point not in game.enemy_contacts:game.enemy_contacts.append(point)
+
 static func enemy_sight(game) -> Dictionary:
  var result={}
  var bounds=game.board_size()
@@ -452,11 +463,10 @@ static func hand_lantern_preview(game,unit: Dictionary) -> Array:
  var wall_at=Callable() if unit.get("airborne",false) else ground_sight_filter(game)
  return newly_lit(game.pos(unit),game.board_size(),sight(game),standing_sight(game,unit)+HAND_BONUS,wall_at)
 
-static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
- var points=data.get("staff_lights",[])
+static func valid_fog_points(points,stage: String,level: Dictionary) -> bool:
  if not points is Array:return false
  if points.is_empty():return true
- if data.stage!="battle" or not supports_fog(level):return false
+ if stage!="battle" or not supports_fog(level):return false
  var map: Array=level.map
  if points.size()>map.size()*map[0].length():return false
  var seen={}

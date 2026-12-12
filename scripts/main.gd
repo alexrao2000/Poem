@@ -4958,6 +4958,7 @@ func end_turn(resuming=false):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path,false,passed)
+		if choice.get("search",false) and seen.has(attack_tile):show_notice(e.name+" checks the last sighting.").name="EnemySearching"
 		if choice.get("escaped_commander",false):
 			refresh_pieces();highlight();update_side()
 			show_notice(e.name+" escaped through "+game.Withdrawal.order(game).name+".",3.0).name="CommanderWithdrawn"

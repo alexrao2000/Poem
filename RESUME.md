@@ -6,6 +6,8 @@ Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
 
+- **Search the last sighting at Greywood.** With the optional search rule on, the Creek watch walks to Sera’s previous square at (22, 8). When the rule is off he holds at (27, 8). Sera has already slipped west in both positions. [Compare the rule off at left and on at right](build/review/enemy-search/hold-or-search.jpg), [watch the search](build/review/enemy-search/tracks-in-the-rain.mp4), or import the [search position](build/review/enemy-search/tracks-in-the-rain.txt) and [the comparison](build/review/enemy-search/the-watch-holds.txt).
+
 - **Name landmarks like the Ravine waylamp.** **Site name** follows the tile scene through draft transfer and appears on the tactical terrain card once the site is in sight. A concealed site still needs its clue. [Compare the event editor and the tactical tile](build/review/site-names/ravine-waylamp-name.jpg).
 
 - **Jump to a chapter’s tile events.** Choose **Tile events** at the top of Battle or Story. Battle opens the event under the grid cursor when present. **Show on map** takes you back to its tile. [See the waylamp round trip at compact width](build/review/tile-event-navigation/return-to-the-waylamp.jpg).
