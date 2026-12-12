@@ -198,6 +198,7 @@ const INK = Color("e8e0cb")
 const SAVE = "user://campaign.json"
 var save_path=SAVE
 var debug_session=DebugSession.new()
+var debug_setup_chronicle="The Roads Between"
 var campaign_draft
 const CampaignDraftLibrary=preload("res://scripts/campaign_draft_library.gd")
 var campaign_draft_library=CampaignDraftLibrary.new()
@@ -1764,13 +1765,17 @@ func carry_valley_company(previous):
 	game.formation_order=previous.formation_order.duplicate()
 	if game.deployed.is_empty():game.deployed=available.slice(0,count)
 
-func close_campaign_preview():
-	if campaign_preview.is_empty():return
+func restore_campaign_before_preview() -> Dictionary:
 	var context=campaign_preview
 	campaign_preview={}
 	game=context.game;story=context.story;debug_session=context.debug
 	save_failed=context.save_failed
 	select_score_theme()
+	return context
+
+func close_campaign_preview():
+	if campaign_preview.is_empty():return
+	var context=restore_campaign_before_preview()
 	if context.return=="route":
 		make_map();show_campaign_route()
 	elif context.return=="title":show_title()
@@ -8482,6 +8487,7 @@ func show_options(return_to: String):
 	debugging.toggled.connect(func(value):
 		if value:debug_session.begin(game,options_return,preferences.values.character_models=="revised")
 		else:
+			if campaign_preview.get("debug_catalog",false):restore_campaign_before_preview()
 			options_return=debug_session.end(game)
 			if options_return=="battle":make_map()
 		show_options(options_return))
@@ -8938,11 +8944,25 @@ func restart_campaign_attempt():
 	if game.trials.restart(game):persist_campaign("camp",true,"retreat")
 	show_camp()
 
-func show_debug_experiments():
+func show_debug_experiments(query=""):
 	if not debug_session.active:return
 	screen="debug_experiments";reset_ui()
 	var frame=menu_panel(840)
 	label_in(frame,"Experiment setups",36,GOLD)
+	var edition={}
+	var names=["The Roads Between","Poem","The Binder’s Folio"]
+	var selector: OptionButton
+	if debug_session.return_screen=="title" and campaign_preview.is_empty():
+		selector=OptionButton.new()
+		selector.name="ExperimentChronicle"
+		selector.custom_minimum_size.y=36
+		selector.fit_to_longest_item=false
+		for title in names:selector.add_item(title)
+		selector.select(names.find(debug_setup_chronicle))
+		selector.tooltip_text="Choose the chronicle to use in the temporary sandbox."
+		frame.add_child(selector)
+		edition=title_chronicles().get(debug_setup_chronicle,{})
+	var source=game if edition.is_empty() else Rules.new(edition.content)
 	var search_row=HBoxContainer.new()
 	search_row.add_theme_constant_override("separation",8)
 	frame.add_child(search_row)
@@ -8970,23 +8990,18 @@ func show_debug_experiments():
 	var rule_names={}
 	for setting in CampaignSettings.SWITCHES:rule_names[setting.key]=setting.name
 	var entries=[]
-	for setup in preload("res://scripts/debug_experiments.gd").choices(game):
+	var catalogs=preload("res://scripts/debug_experiments.gd")
+	for setup in catalogs.choices(source):
+		var chapter_index=catalogs.chapter_for(source,setup)
+		if chapter_index>=source.authored_chapters.size():continue
 		var title=label_in(panel,setup.title,26,GOLD)
 		var rules=label_in(panel,setup.rules,17)
 		var steps=label_in(panel,setup.steps,18)
-		var start=button_in(panel,"Start · "+setup.title,func():
-			if debug_session.start_experiment(game,setup.id):
-				var stage=setup.get("stage","battle")
-				if stage=="camp":show_camp()
-				else:make_map();show_battle()
-				persist_campaign(stage,true,"experiment:"+setup.id)
-			else:show_notice("This setup needs its original campaign chapter and recruits.")
-		)
+		var start=button_in(panel,"Start · "+setup.title,start_debug_setup.bind(setup,edition))
 		start.name="StartExperiment_"+setup.id
-		var fields=[setup.id,setup.title,setup.rules,setup.steps,"Chapter %d %02d"%[setup.chapter+1,setup.chapter+1]]
-		if setup.chapter<game.authored_chapters.size():
-			var chapter=game.authored_chapters[setup.chapter]
-			fields.append_array([chapter.get("place",""),chapter.get("title","")])
+		var chapter=source.authored_chapters[chapter_index]
+		var fields=[setup.id,setup.title,setup.rules,setup.steps,"Chapter %d %02d"%[chapter_index+1,chapter_index+1],
+			chapter.get("place",""),chapter.get("title","")]
 		for key in setup.flags:
 			fields.append(key)
 			fields.append(rule_names.get(key,""))
@@ -9002,9 +9017,34 @@ func show_debug_experiments():
 		count.text="%d setup%s"%[found,"" if found==1 else "s"]
 		no_results.visible=found==0
 		scroll.set_deferred("scroll_vertical",0)
+	search.text=query
 	search.text_changed.connect(filter)
-	filter.call("")
+	filter.call(query)
+	if selector!=null:
+		selector.item_selected.connect(func(index):
+			debug_setup_chronicle=names[index]
+			show_debug_experiments(search.text)
+			ui.find_child("ExperimentChronicle",true,false).grab_focus())
 	button_in(frame,"Return to debug tools",func():show_debug_tools(options_return))
+
+func start_debug_setup(setup: Dictionary,edition: Dictionary):
+	if not debug_session.active:return
+	var experiment=game if edition.is_empty() else Rules.new(edition.content)
+	if not debug_session.start_experiment(experiment,setup.id):
+		show_notice("This setup needs its original campaign chapter and recruits.")
+		return
+	var stage=setup.get("stage","battle")
+	if experiment!=game:
+		var previous=debug_session
+		enter_campaign_preview(experiment,edition.story,title_campaign_path(edition),"title")
+		campaign_preview.debug_catalog=true
+		debug_session.begin(game,"title")
+		debug_session.combat_seed=previous.combat_seed
+		for flag in DebugSession.MODEL_FLAGS:debug_session.set(flag,previous.get(flag))
+		select_score_theme()
+	if stage=="camp":show_camp()
+	else:make_map();show_battle()
+	persist_campaign(stage,true,"experiment:"+setup.id)
 
 func show_debug_dialogue(selection: Dictionary={}):
 	if not debug_session.active:return

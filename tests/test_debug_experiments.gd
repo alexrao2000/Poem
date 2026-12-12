@@ -296,6 +296,49 @@ func run():
  await verify_aqueduct(app,disk)
  app.show_options("battle");app.ui.find_child("DebugMode",true,false).button_pressed=false
  assert(not app.debug_session.active and app.game.save_data("camp")==live and FileAccess.get_file_as_string(app.save_path)==disk)
+ await verify_title_chronicles(app,disk)
+ for suffix in ["",".bak",".debug",".debug.bak"]:DirAccess.remove_absolute(app.save_path+suffix)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve deterministic experiment starters, five-seed rescue/bleed-out branches, matched Warden and Ranger replacement paths, recoverable late retry, carrier badge triage, four-size menus, separate saves, traces and exact campaign restoration")
  quit()
+
+
+func verify_title_chronicles(app,disk: String):
+ app.show_title()
+ app.show_options("title")
+ var original=app.game
+ var checkpoint=canonical(original.save_data("camp"))
+ app.ui.find_child("DebugMode",true,false).button_pressed=true
+ app.debug_session.set_combat_seed(app.game,567)
+ app.debug_session.set_revised_models(true)
+ app.show_debug_experiments()
+ var scope=app.ui.find_child("ExperimentChronicle",true,false)
+ assert(scope.text=="The Roads Between" and app.game==original)
+ var field=app.ui.find_child("ExperimentSearch",true,false)
+ field.text="leave three lines";field.text_changed.emit(field.text)
+ assert(app.ui.find_child("StartExperiment_steps_clerks_entrance",true,false).visible)
+ scope.select(2);scope.item_selected.emit(2)
+ assert(app.ui.find_child("ExperimentSearch",true,false).text=="leave three lines")
+ assert(app.ui.find_child("NoExperimentSetups",true,false).visible)
+ assert(app.game==original and FileAccess.get_file_as_string(app.save_path)==disk)
+ scope=app.ui.find_child("ExperimentChronicle",true,false)
+ scope.select(0);scope.item_selected.emit(0)
+ app.ui.find_child("StartExperiment_steps_clerks_entrance",true,false).pressed.emit()
+ await process_frame
+ assert(app.game!=original and app.game.info().place=="Charter Steps")
+ assert(app.debug_session.active and app.debug_session.revised_knight and app.debug_session.combat_seed==567)
+ assert(app.campaign_save_path()==app.roads_between_save_path()+".debug")
+ assert(FileAccess.file_exists(app.campaign_save_path()) and not FileAccess.file_exists(app.roads_between_save_path()))
+ assert(FileAccess.get_file_as_string(app.save_path)==disk)
+ for _scene in range(6):
+  if app.screen!="dialogue":break
+  app.dialogue_stage.skip_button.pressed.emit()
+  await process_frame
+ assert(app.screen=="camp")
+ app.show_options("camp")
+ app.ui.find_child("DebugMode",true,false).button_pressed=false
+ assert(app.game==original and not app.debug_session.active and app.campaign_preview.is_empty())
+ assert(canonical(app.game.save_data("camp"))==checkpoint and FileAccess.get_file_as_string(app.save_path)==disk)
+ DirAccess.remove_absolute(app.roads_between_save_path()+".debug")
+ DirAccess.remove_absolute(app.roads_between_save_path()+".debug.bak")
+ print("PASS: title Debug searches both editions, launches Charter Steps in its own slot, keeps the requested seed and models, and restores the original campaign")

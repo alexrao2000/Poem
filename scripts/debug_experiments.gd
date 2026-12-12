@@ -621,6 +621,11 @@ static func has_endpaper_seam(game) -> bool:
  var approach=game.forward_approach(game.content.chapters[FOLIO_SEAM.chapter],[token],token)
  return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
 
+static func chapter_for(game,setup: Dictionary) -> int:
+ if setup.id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
+  return 11
+ return int(setup.chapter)
+
 static func start(game,id: String,seed_value: int) -> bool:
  var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_SEAL,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_PROOF,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN,GREYWOOD_ENEMY_SCOUT,GREYWOOD_ENEMY_SEARCH]+SETUPS).filter(func(setup):return setup.id==id)
  var creek_study=id in [GREYWOOD_RAIN.id,GREYWOOD_ENEMY_SCOUT.id,GREYWOOD_ENEMY_SEARCH.id]
@@ -657,8 +662,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(entry):return entry.id=="upper_ink" and entry.has("floodgate") and game.Winch.point(entry.position)==Vector2i(13,8)):return false
   if not level.enemies.any(func(unit):return unit.name=="Red ink keeper"):return false
   if id=="folio_wall_sight" and (level.map.size()<15 or level.map[0].length()<13 or level.map[13][11]!="#" or not level.enemies.any(func(unit):return unit.name=="Page cutter")):return false
- if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
-  setup=setup.merged({"chapter":11},true)
+ var setup_chapter=chapter_for(game,setup)
+ if setup_chapter!=setup.chapter:setup=setup.merged({"chapter":setup_chapter},true)
  if game.content.chapters.size()<=setup.chapter:return false
  if id in ["needle_catwalk_fog","needle_nightfall"]:
   var level: Dictionary=game.content.chapters[setup.chapter]

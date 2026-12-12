@@ -2,6 +2,8 @@
 
 These are independent switches on the new-campaign screen and in Options. Fresh settings start off; existing saves retain their chosen switches. Permadeath remains a separate toggle. Debug mode creates a temporary sandbox with a different save slot; disabling it restores the original live campaign. Use **Open debug tools** to load a chapter, make a selected ally fall, heal/revive units, or test the real retreat path.
 
+From the title screen, open **Options → Debug mode → Open debug tools → Choose an experiment setup**. The chronicle selector opens built-in positions from The Roads Between, Poem, and The Binder’s Folio. The same search carries across the selection. Each setup saves in its chronicle’s Debug slot. Turn off Debug in Options to return to the title and your campaign.
+
 Before **Begin the chronicle**, choose any combination of the experiment switches and permadeath. The screen starts with the current rule choices, including selections made in title Options. Editing this screen is a draft: cancelling changes no chosen rules or save file. Beginning creates a fresh company with those switches, clearing earlier casualties, credits, pressure and other consequences. The first deployment saves the selected configuration. Starting inside Debug still uses only its separate slot.
 
 Debug opens with campaign controls first. The fixed **Campaign experiments** and **Character studies** buttons jump between sections and move keyboard focus to the first control. Model comparisons and rig previews remain available below the campaign tools.
