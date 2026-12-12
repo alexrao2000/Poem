@@ -1700,7 +1700,7 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
 func battle_landscape(parent,center,context={}):
  if parent.has_meta("greywood_deck"):parent.remove_meta("greywood_deck")
  if parent.has_meta("arrow_landing_y"):parent.remove_meta("arrow_landing_y")
- if parent.has_meta("arrow_ground_check"):parent.remove_meta("arrow_ground_check")
+ if parent.has_meta("arena_soft_ground"):parent.remove_meta("arena_soft_ground")
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
   cylinders.clear();cylinder_environment=theme
@@ -1788,9 +1788,8 @@ func battle_landscape(parent,center,context={}):
   if context.has("cinderford_ground"):
    var world_center=parent.to_global(center) if parent.is_inside_tree() else center
    paint=MapGround.neighborhood_material(context.cinderford_ground,world_center,atlas)
-   if parent.has_meta("arrow_landing_y"):
-    var origin=paint.get_shader_parameter("control_origin")
-    parent.set_meta("arrow_ground_check",MapGround.soft_neighborhood_floor.bind(context.cinderford_ground,origin))
+   var origin=paint.get_shader_parameter("control_origin")
+   parent.set_meta("arena_soft_ground",MapGround.soft_neighborhood_floor.bind(context.cinderford_ground,origin))
   if context.has("ravine_neighborhood"):
    paint=MapGround.neighborhood_material(context.ravine_neighborhood,center,atlas)
   if setting=="night_beacon":

@@ -151,11 +151,11 @@ func check_valley_backdrop(scenery,world: Node3D,game):
   var paint=arena.get_node("ArenaGround").material_override
   var weights: ImageTexture=paint.get_shader_parameter("surface_weights")
   assert(weights.get_image().get_pixelv(roadside)==Ground.WEIGHTS[1])
-  var can_land: Callable=arena.get_meta("arrow_ground_check")
+  var can_land: Callable=arena.get_meta("arena_soft_ground")
   assert(can_land.call(Vector3(45,0,8)) and not can_land.call(Vector3(45,0,8-3*side)))
   for node in arena.get_children():node.free()
   scenery.battle_landscape(arena,Vector3(35,0,0),{"environment":"village","terrain":"."})
-  assert(not arena.has_meta("arrow_ground_check"))
+  assert(not arena.has_meta("arena_soft_ground"))
   arena.free()
  var generic=Node3D.new();root.add_child(generic)
  scenery.battle_landscape(generic,Vector3.ZERO,{"environment":"village"})

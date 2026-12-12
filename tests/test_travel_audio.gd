@@ -10,6 +10,13 @@ var followed: Node3D
 var dust_contacts=[]
 var map_contacts=[]
 
+class ContactProbe extends Node3D:
+ signal travel_contact(index: int)
+ var travel_direction=Vector3.RIGHT
+
+ func ground_contact_position() -> Vector3:
+  return global_position
+
 func watch_map_dust(node):
  if not node is Dust:return
  await process_frame
@@ -178,10 +185,41 @@ func run():
   assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"Arena contacts do not change campaign outcomes")
  await verify_table_contacts(app)
  await verify_snow_contacts(app)
+ await verify_cinderford_contacts(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: eight original contacts, 84 matching terrain/chapter surfaces, real movement timing, planted final step, mounted map/harbor arena cues, grounded dust/wood suppression, muted visual contacts, isolated voices, volume/mute and unchanged simulation/score")
  print("PASS: Harbor matches the sail phases of each shown boat during quay and pier cutaways and retains omitted sails")
  quit()
+
+func verify_cinderford_contacts(app):
+ app.game=Draft.Rules.new()
+ app.game.start_battle()
+ for node in app.stage.get_children():node.free()
+ var context=app.scenery.combat_context(app.game,{"x":8,"y":5},{"x":11,"y":5})
+ var saved=app.game.save_data("battle").duplicate(true)
+ var center=Vector3(35,0,0)
+ app.scenery.battle_landscape(app.stage,center,context)
+ app.stage.show()
+ app.preferences.values.effects=.5;app.apply_audio_preferences()
+ var families: Array[String]=[]
+ var record=func(family):families.append(family)
+ app.travel_audio.step_played.connect(record)
+ var fighter=ContactProbe.new();app.stage.add_child(fighter)
+ app.bind_combat_steps(fighter,app.game.living("player")[0],context.terrain,context.environment)
+ var meadow=center
+ var road=center+Vector3(0,0,-3)
+ for point in [meadow,road]:
+  fighter.global_position=point
+  fighter.travel_contact.emit(families.size())
+ assert(families==["foot_soft","foot_hard"])
+ var accents=app.stage.get_children().filter(func(node):return node is Dust)
+ assert(accents.map(func(node):return node.global_position)==[meadow,road])
+ assert(accents[0].tint.a>accents[1].tint.a)
+ assert(app.game.save_data("battle")==saved)
+ app.travel_audio.step_played.disconnect(record)
+ app.stage.hide()
+ await process_frame
+ print("PASS: Cinderford's rendered grass and cobbles choose different sounds and dust at the actual contact points")
 
 func verify_table_contacts(app):
  var draft=Draft.new();draft.load_poem_template(true)

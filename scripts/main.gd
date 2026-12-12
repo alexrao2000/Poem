@@ -6185,6 +6185,7 @@ func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: Strin
 	var mounted=game.Riding.mounted(unit)
 	var snow=snow_contact(unit,game.pos(unit))
 	var deck: Rect2=stage.get_meta("greywood_deck",Rect2())
+	var soft_ground: Callable=stage.get_meta("arena_soft_ground",Callable())
 	combatant.travel_contact.connect(func(index):
 		if not stage.visible or skip_combat:return
 		var detailed_contact=combatant.has_method("ground_contact_position")
@@ -6193,6 +6194,8 @@ func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: Strin
 		if deck.has_area():
 			var contact=stage.to_local(point)
 			ground="=" if deck.has_point(Vector2(contact.x,contact.z)) else "p"
+		elif soft_ground.is_valid():
+			ground="." if soft_ground.call(point) else "p"
 		travel_audio.step(ground,"Rider" if mounted else "",index,setting,snow)
 		if detailed_contact:
 			preload("res://scripts/combat_dust.gd").spawn(stage,point,combatant.travel_direction,mounted,travel_audio.surface_for(ground,setting,snow),index))
@@ -6449,7 +6452,7 @@ func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TI
 func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null,flight_time=PROJECTILE_FLIGHT_TIME) -> bool:
 	var visual=CombatProjectile.new();stage.add_child(visual)
 	visual.miss_floor=stage.get_meta("arrow_landing_y",INF)
-	visual.soft_ground_at=stage.get_meta("arrow_ground_check",Callable())
+	visual.soft_ground_at=stage.get_meta("arena_soft_ground",Callable())
 	var completed=await combat_wait(visual.launch(from,to,kind,flight_time,spell,appearance,miss,source))
 	if is_instance_valid(visual) and (not completed or not visual.settling):visual.queue_free()
 	return completed
