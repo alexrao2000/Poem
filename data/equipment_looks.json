@@ -15,6 +15,15 @@
     "grip": "354355",
     "accent": "c5ad7f"
   },
+  "practice_sabre": {
+    "kind": "sword",
+    "width": 0.74,
+    "blunt": true,
+    "guard": "swept",
+    "steel": "b9b4a8",
+    "grip": "4b5550",
+    "accent": "b79451"
+  },
   "tempered_sword": {
     "kind": "sword",
     "width": 1.3,

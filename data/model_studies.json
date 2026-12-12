@@ -79,6 +79,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",
@@ -192,6 +193,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",
@@ -479,6 +481,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",
@@ -592,6 +595,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",
@@ -1756,6 +1760,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",
@@ -1862,6 +1867,7 @@
     "supported_items": [
       "iron_sword",
       "dueling_sword",
+      "practice_sabre",
       "tempered_sword",
       "estoc",
       "lamplight_blade",

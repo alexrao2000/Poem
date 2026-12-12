@@ -1159,7 +1159,7 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
 func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1,vengeance=-1,followup_shift=0) -> Dictionary:
-	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
+	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a,b) else {}
 	var cost=int(art.get("cost",0))
 	if vengeance<0:
 		vengeance=Skills.vengeance_bonus(self,a) if not use_art and not use_encircle and a.team!=b.team else 0
@@ -1261,6 +1261,10 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.second_wind=true
 	if art.get("drive_back",false):form.drive_landing=CombatArts.drive_landing(self,a,b)
 	if art.get("disarm",false):form.disarm_on_hit=Conditions.can_disarm(self,b)
+	if art.get("spare",false):
+		form.damage=mini(form.damage,int(b.hp)-1)
+		form.crit=0
+		form.spares=true
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
@@ -1332,7 +1336,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lunge=false) -> Array:
 	var discord=a.team=="enemy" and a.team==b.team and Conditions.has(self,a,"disoriented")
 	if a.team!=phase or a.acted or not can_attack(a,b,discord): return []
-	if use_art and not CombatArts.ready(self,a):return []
+	if use_art and not CombatArts.ready(self,a,b):return []
 	if use_lunge and (use_art or use_encircle or not Lunge.available(self,a,b)):return []
 	var f=forecast(a,b,use_art,not discord,discord,use_encircle)
 	var vengeance=int(f.get("vengeance",0))

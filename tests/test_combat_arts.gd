@@ -46,8 +46,48 @@ func run():
  await check_lunge()
  await check_drive_back()
  check_disarming_blow()
+ check_spare()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
+
+func check_spare():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var edition=draft.compile()
+ var game=Rules.new(edition.content)
+ var flags=edition.settings.merged({"surrender":true,"combat_arts":true,"convoy":true,"durability":true,"support_strikes":true},true)
+ Draft.prepare_playtest(game,flags,2,103,0)
+ var recruit=game.roster.filter(func(unit):return unit.id=="lyra")[0]
+ recruit.pow+=12
+ assert(game.Supply.withdraw(game,recruit,-1,{"id":"practice_sabre"}) and game.equip(recruit,"practice_sabre"))
+ game.start_battle()
+ var point=Vector2i(34,18)
+ var keeper=game.at(point);keeper.hp=16
+ var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ game.FieldAssists.place(game,lyra,point+Vector2i.LEFT)
+ game.FieldAssists.place(game,oren,point+Vector2i.UP)
+ game.Fog.record_scouting(game)
+ var previous=game.save_data("battle").duplicate(true)
+ var forecast=game.forecast(lyra,keeper,true)
+ assert(forecast.spares and forecast.hit_count==1 and forecast.crit==0 and forecast.damage==15 and forecast.counter and forecast.art_cost==2)
+ assert(game.forecast(lyra,keeper).damage>=keeper.hp and not forecast.has("support"))
+ assert(not game.Surrender.can_accept(game,oren,keeper))
+ for ineligible in [{"hp":1},{"boss":true},{"parley_id":"guest"}]:
+  assert(not game.CombatArts.ready(game,lyra,keeper.merged(ineligible,true)))
+ game.trials.flags.surrender=false
+ assert(game.CombatArts.for_unit(game,lyra).name=="Slip the Guard")
+ game.trials.flags.surrender=true
+ var events=game.combat(lyra,keeper,true)
+ assert(events[0].combat_art=="Check the Blade" and events[0].hit and events[0].damage==forecast.damage and not events[0].crit)
+ assert(keeper.hp==1 and events.any(func(event):return event.actor==keeper.id) and game.Wear.remaining(game,lyra,game.item_for(lyra))==11)
+ assert(lyra.acted and game.Surrender.can_accept(game,oren,keeper))
+ assert(game.Surrender.accept(game,oren,keeper,game.Surrender.PASS))
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.at(point)==null)
+ assert(restored.restore_save(previous)=="battle")
+ var ordinary=restored.combat(restored.at(point+Vector2i.LEFT),restored.at(point))
+ assert(ordinary[0].hit and ordinary[0].remaining==0)
+ print("PASS: Check the Blade spends one sword use and 2 HP, stops at 1 HP, allows counters, and leaves safe conduct for the second ally")
 
 func check_disarming_blow():
  var draft=Draft.new();draft.load_roads_between_template()

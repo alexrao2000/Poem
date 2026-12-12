@@ -4,6 +4,7 @@ const FieldAssists=preload("res://scripts/field_assists.gd")
 const NO_LANDING=Vector2i(-1,-1)
 const DRIVE_BACK={"name":"Drive Back","cost":4,"might":2,"hit":10,"crit":0,"drive_back":true}
 const DISARM={"name":"Disarming Blow","cost":4,"might":0,"hit":15,"crit":0,"disarm":true}
+const CHECK_BLADE={"name":"Check the Blade","cost":2,"might":0,"hit":12,"crit":0,"spare":true}
 const FORMS={
  "sword":{"name":"Slip the Guard","cost":3,"might":1,"hit":20,"crit":10},
  "lance":{"name":"Set the Point","cost":4,"might":4,"hit":15,"crit":0},
@@ -21,10 +22,12 @@ static func for_unit(game,unit: Dictionary) -> Dictionary:
  if unit.team=="player":
   if not game.trials.flags.combat_arts:return {}
   if weapon_art=="drive_back":return DRIVE_BACK
+  if weapon_art=="check_blade" and game.trials.flags.surrender:return CHECK_BLADE
  return FORMS.get(unit.weapon,{})
 
-static func ready(game,unit: Dictionary) -> bool:
+static func ready(game,unit: Dictionary,foe: Dictionary={}) -> bool:
  var form=for_unit(game,unit)
+ if form.get("spare",false) and not foe.is_empty() and (not game.Surrender.eligible(foe) or foe.hp<2):return false
  return not form.is_empty() and game.can_act(unit) and unit.hp>form.cost+game.casting_cost(game.item_for(unit)) and game.Wear.usable(game,unit) and not game.Conditions.disarmed(game,unit)
 
 static func drive_landing(game,actor: Dictionary,foe: Dictionary) -> Vector2i:

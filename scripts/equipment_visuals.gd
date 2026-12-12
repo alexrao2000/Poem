@@ -25,7 +25,9 @@ static func blade(item: String) -> Mesh:
  var look=profiles[item];var shape: Mesh
  if look.kind=="sword":
   var width=float(look.width)
-  shape=Blades.pointed([Vector3(-.235,.048*width,.018),Vector3(-.29,.065*width,.022),Vector3(-.91,.035*width,.014)],-1.075)
+  var sections=[Vector3(-.235,.048*width,.018),Vector3(-.29,.065*width,.022),Vector3(-.91,.035*width,.014)]
+  if look.get("blunt",false):sections.append(Vector3(-1.065,.027*width,.010))
+  shape=Blades.pointed(sections,-1.075)
  elif look.kind=="lance":shape=Blades.spear(-1.34,-1.43,-1.62,look.width)
  elif look.shape=="hammer":shape=Blades.hammer()
  elif look.shape=="hatchet":shape=Blades.hatchet()

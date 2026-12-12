@@ -56,7 +56,9 @@ def main():
   p=looks[item['id']];kind=p['kind'];v=Vector(40 if kind in ['sword','lance','axe','staff'] else 0)
   steel='#'+p['steel'];grip='#'+p['grip'];accent='#'+p['accent']
   if kind=='sword':
-   half=3.5*p['width'];v.shape([(24,3),(24-half,11),(24-half,29),(24+half,29),(24+half,11)],steel)
+   half=3.5*p['width']
+   tip=[(24+half*.54,4),(24-half*.54,4)] if p.get('blunt') else [(24,3)]
+   v.shape(tip+[(24-half,11),(24-half,29),(24+half,29),(24+half,11)],steel)
    v.shape([(24,5),(24,27)],None,LIGHT,.9,False);v.rect(21.8,30,4.4,11,grip)
    for y in [33,36,39]:v.shape([(22.5,y),(25.5,y)],None,accent,.75,False)
    v.shape([(21,42),(24,45),(27,42),(26,40),(22,40)],accent)

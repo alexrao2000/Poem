@@ -12,6 +12,7 @@ const TEXTURES={
 const ITEM_TEXTURES={
  "iron_sword":preload("res://assets/ui/items/iron_sword.svg"),
  "dueling_sword":preload("res://assets/ui/items/dueling_sword.svg"),
+ "practice_sabre":preload("res://assets/ui/items/practice_sabre.svg"),
  "tempered_sword":preload("res://assets/ui/items/tempered_sword.svg"),
  "iron_lance":preload("res://assets/ui/items/iron_lance.svg"),
  "light_lance":preload("res://assets/ui/items/light_lance.svg"),

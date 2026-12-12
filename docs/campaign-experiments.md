@@ -852,6 +852,7 @@ In the attack forecast, select the art to see the fighter’s HP after payment, 
 | --- | --- | ---: | --- |
 | Sword | Slip the Guard | 3 | +1 might, +20 hit, +10 critical |
 | Hookguard sword | Disarming Blow | 4 | +15 hit, disables a surviving foe’s physical weapon after the exchange |
+| Practice sabre | Check the Blade | 2 | +12 hit, stops at 1 HP, no critical |
 | Lance | Set the Point | 4 | +4 might, +15 hit |
 | Kiln pike | Drive Back | 4 | +2 might, +10 hit, pushes a surviving foe |
 | Axe | Split the Beam | 5 | +7 might, −10 hit |
@@ -863,6 +864,8 @@ Each art uses the equipped weapon’s reach. An ordinary attack can still be bet
 The Kiln pike is available in camp at Chapter 17. With **Supply convoy and trading** enabled, withdraw the copy from the convoy before equipping it. Equip it with **HP-cost combat arts** on to learn **Drive Back**. A damaging hit moves the foe one square directly away from the pike after counters if both fighters survive. Amber marks the landing. A blocked, occupied or unscouted landing leaves the foe in place. Commanders, anchored foes and flyers hold their positions. The strike still costs its usual HP and weapon use and foregoes mounted retreat. Knights and Riders keep their fitted outfits with the pike. Try **Make room at the kiln** in Debug. Strike the door guard with Sable, then send Meret through the square he leaves open.
 
 Turn on **Disarming blows** to use **Disarming Blow** with the Hookguard sword, available from Chapter 6. It spends four HP on one strike. A damaging hit disables a surviving target’s physical attacks and counters after the exchange, through the end of their next phase. The target keeps their current counter and can still move on their turn. Commanders and spell users are immune. A Mending staff’s **Restore** can clear the condition earlier. Campaign authors can give a commander a Hookguard sword to use with **Commander combat arts**. Choose **Catch the guard’s weapon** in Debug to try Lyra’s attack and restore Oren in the same phase.
+
+The Practice sabre is available from Chapter 2. Equip it with **HP-cost combat arts** and **Field surrender** enabled. **Check the Blade** makes one strike against an eligible enemy with at least 2 HP. The defender can still counter. To grant safe conduct after the exchange, use a second ready ally while both allies are adjacent to the wounded foe.
 
 ## Spell exertion
 

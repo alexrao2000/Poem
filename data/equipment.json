@@ -30,6 +30,22 @@
     "description": "Accurate and keen, with lighter strikes."
   },
   {
+    "id": "practice_sabre",
+    "name": "Practice sabre",
+    "kind": "sword",
+    "might": 2,
+    "hit": 8,
+    "crit": 0,
+    "weight": 0,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 1,
+    "heal": 0,
+    "uses": 12,
+    "combat_art": "check_blade",
+    "description": "A light sparring sword. With Combat arts and Field surrender enabled, Check the Blade spends 2 HP on a strike that cannot finish an eligible foe."
+  },
+  {
     "id": "tempered_sword",
     "name": "Tempered sword",
     "kind": "sword",

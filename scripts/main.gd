@@ -2639,7 +2639,8 @@ func update_side(presentation_sight=null):
 			track.name="TrackEnemyRange";track.tooltip_text="Keep this enemy’s range on the map while choosing allies. Purple marks weapons. Blue seals mark hostile staves."
 		if target!=null:
 			var form=game.CombatArts.for_unit(game,selected)
-			if not game.CombatArts.ready(game,selected):attack_with_art=false
+			var art_ready=game.CombatArts.ready(game,selected,target)
+			if not art_ready:attack_with_art=false
 			var flankers=game.Encircle.flankers(game,selected,target)
 			if flankers.is_empty():attack_with_encircle=false
 			var can_lunge=game.Lunge.available(game,selected,target)
@@ -2716,12 +2717,15 @@ func update_side(presentation_sight=null):
 				label_in(side,text,16,GOLD)
 			if not form.is_empty():
 				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
-				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
+				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not art_ready)
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
 				if form.get("drive_back",false):
 					select_art.tooltip_text+=" A damaging blow pushes the foe one tile after counters if both fighters stand. Forfeits mounted retreat."
 				if form.get("disarm",false):
 					select_art.tooltip_text+=" A damaging hit disarms a surviving fighter after the exchange, through their next phase. Commanders and spell users keep their weapons."
+				if form.get("spare",false):
+					select_art.tooltip_text="One strike with +12 hit. Stops at 1 HP against an enemy who can surrender. A surviving foe can counter."
+					if f.get("spares",false):label_in(side,"The strike leaves the foe alive.",15,GOLD).name="SpareForecast"
 				if f.has("drive_landing"):
 					var drive_text="No clear landing · Strike only" if f.drive_landing==game.CombatArts.NO_LANDING else "Damaging blow · Drive foe to the amber tile"
 					label_in(side,drive_text,15,GOLD).name="DriveBackForecast"
@@ -2744,7 +2748,7 @@ func update_side(presentation_sight=null):
 			var confirm=InterfaceSkin.primary(button_in(attack_controls,command,player_attack,busy))
 			if attack_controls!=side:
 				confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-				confirm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;confirm.tooltip_text=confirm.text
+				confirm.tooltip_text=command;confirm.text="Confirm"
 				var change=button_in(attack_controls,"Weapon [X]",cycle_attack_weapon.bind(1),busy)
 				change.name="CycleAttackWeapon";change.tooltip_text="Next carried weapon [X] · Previous [Y]"
 		if not scout_targets.is_empty():
@@ -4714,7 +4718,7 @@ func tonic():
 		busy=true;play_sfx("heal");update_side();await map_heal_feedback(unit,unit,unit.hp-old_hp);busy=false;finish_action()
 
 func toggle_attack_art():
-	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected):return
+	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected,target):return
 	attack_with_encircle=false;attack_with_lunge=false;attack_with_art=not attack_with_art;highlight();update_side()
 
 func toggle_attack_encircle():
