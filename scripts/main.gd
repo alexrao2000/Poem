@@ -642,6 +642,7 @@ func make_map(change_score=true,presentation_sight=null):
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	world.set_meta("scheduled_rain",game.Rain.active(game))
 	world.set_meta("scheduled_snow",game.Snow.active(game))
+	world.set_meta("nightfall",game.Fog.nightfall(game))
 	world.set_meta("ink_blotting",game.trials.flags.ink_blotting)
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
@@ -1435,6 +1436,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("e79ab2bb24dd5ce834211113ab0f616206dcb9aa2cd4916b1b0611902b07d95e")
 		roads_between_template.content.prior_charter_signatures.push_front("efd42b651a78bfb1a5e2d67a63d4bf10fbace7fc314d0294c1c8242d905cc755")
 		roads_between_template.content.prior_charter_signatures.push_front("a6fe917e3585f02969b1a3fd649ebf83c6893004bf48611312dfbbc244bec10a")
+		roads_between_template.content.prior_charter_signatures.push_front("6a79aedbe863c49eebb68519eaa087b7deda157d50c16bf0e408f911cfa0bad3")
 		roads_between_template.content.prior_charter_signatures.push_front("43149ce1fa9d7a663a1d00ce7f72f54ecbca39d1cb4839dfbce708b8a2783762")
 		roads_between_template.content.prior_charter_signatures.push_front("82bdb49ea5f03e67e5fa58fc9f567602ec6348fdb0d6e3d90753f0dd03750647")
 		roads_between_template.content.prior_charter_signatures.push_front("2017690ac1abd58b2d80e4b1c12f518089ba20a2630869a86f19978625522e03")
@@ -1844,6 +1846,9 @@ func show_camp():
 	if not rain.is_empty():label_in(briefing,rain,17,GOLD).name="RainBrief"
 	var snow=game.Snow.briefing(game)
 	if not snow.is_empty():label_in(briefing,snow,17,GOLD).name="SnowBrief"
+	var nightfall=game.Fog.nightfall_turn(game)
+	if nightfall>0:
+		label_in(briefing,"Night falls on turn %d. Scouts see one tile less. Signal lamps keep their range."%nightfall,17,GOLD).name="NightfallBrief"
 	if game.trials.flags.hard_campaign and not game.info().get("hard_brief","").is_empty():
 		label_in(briefing,game.info().hard_brief,17,GOLD).name="HardFormationBrief"
 	var limit_hint="Select up to %d %s."%[deployment_limit,"ally" if deployment_limit==1 else "allies"]
@@ -2660,6 +2665,9 @@ func update_battle_phase_plate():
 	var phase_text="TURN %d  /  %s"%[game.turn,"LOCAL ALLIES" if game.phase==game.Watch.TEAM else game.phase.to_upper()]
 	var weather=game.Snow.headline(game)
 	if weather.is_empty():weather=game.Rain.headline(game)
+	var nightfall=game.Fog.nightfall_turn(game)
+	if nightfall>0 and (weather.is_empty() or game.turn==nightfall):
+		weather="Nightfall" if game.turn>=nightfall else "Nightfall on turn %d"%nightfall
 	if not weather.is_empty():phase_text+="\n"+weather.to_upper()
 	var notices=[]
 	if debug_session.active:notices.append("DEBUG")
@@ -4156,7 +4164,7 @@ func rebuild_terrain_map(keep_inspection=false,presentation_sight=null):
 	if keep_inspection:cursor_visible=inspected
 
 func sync_field_weather():
-	if world.get_meta("scheduled_rain",false)==game.Rain.active(game) and world.get_meta("scheduled_snow",false)==game.Snow.active(game):return
+	if world.get_meta("scheduled_rain",false)==game.Rain.active(game) and world.get_meta("scheduled_snow",false)==game.Snow.active(game) and world.get_meta("nightfall",false)==game.Fog.nightfall(game):return
 	var before=world.get_node_or_null("AmbientDrift")
 	var elapsed: float=before.elapsed if before!=null else 0.0
 	var kind: String=before.kind if before!=null else ""
@@ -4843,6 +4851,7 @@ func add_phase_light_command():
 	var shadow: Array=preview.shadow.filter(func(tile):return tile not in spans)
 	if banks.is_empty():banks.append(shadow[shadow.size()>>1])
 	var title="Bank light fades next turn" if not preview.dimming.is_empty() else "Light fades next turn"
+	if preview.nightfall:title="Nightfall next turn"
 	if not preview.due.is_empty():
 		if not spans.is_empty():title="Ink fades next turn"
 		elif holders.is_empty():title="Review drying ink"
@@ -6618,7 +6627,8 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mi
 	var old=lighting_state()
 	var next=default_lighting.duplicate()
 	var active_setting=setting if not setting.is_empty() else game.info().get("field_setting","")
-	var night_cover=theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
+	var nightfall=theme!="valley_table" and game.Fog.nightfall(game)
+	var night_cover=nightfall or theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
 	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
 	next.clouds=Color(.78,.86,.92,.42) if harbor_mist else CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
 	var palette_setting="harbor_mist" if harbor_mist else setting
@@ -6627,6 +6637,11 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mi
 	if not palette.is_empty():
 		next.color=Color(palette.sun);next.energy=palette.energy;next.ambient=palette.ambient
 		next.top=Color(palette.top);next.horizon=Color(palette.horizon);next.ground=next.horizon
+	if nightfall:
+		next.color=next.color.lerp(Color("a9c4f1"),.78)
+		next.energy*=.58;next.ambient*=.84
+		next.top=next.top.lerp(Color("182943"),.74)
+		next.horizon=next.horizon.lerp(Color("536a8a"),.72);next.ground=next.horizon
 	# Clear map air can use the same WebGL depth-fog shaders as the arena.
 	var reuse_depth_fog=OS.has_feature("web")
 	next.fog={

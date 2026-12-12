@@ -238,6 +238,8 @@ The story workspace edits the chapter name, location, briefing, opening, and clo
 
 Choose **Company → Recruit arrivals…** to find a recruit by name, class, or arrival. Enter a chapter number to see the planned joins, battlefield talks, and recruitment sites for that chapter. Search `legacy` for arrivals that depend on permanent losses. In **The Roads Between**, search `Linnet` to see the early talk with Meret at Pale Weir and the scheduled arrival at Scribe’s Close. Selecting a result opens that recruit’s record while keeping the editor on the current chapter.
 
+On a battlefield with fog support, choose **Schedule nightfall** in Battle and set its first turn. Enable **Nightfall** and **Fog and scouting** under Rules. To compare the company’s coverage before and after dark, enable the starting sight preview and change **Sight on turn**.
+
 Use the **High ground** brush on plain, path or hill tiles to paint raised terrain. Marks appear in the editor, and the **High ground** rules switch raises those tiles and applies uphill and downhill combat effects in battle. The brush is available on battlefield maps.
 
 Use **Schedule a field hazard** to place a flood surge or steam vent. Set the first enemy phase, the interval and the HP loss, then mark passable squares with **Hazard tiles**. For a flood surge, **Current direction** can carry a grounded fighter one tile to a clear, passable landing. A tile scene can stop the bursts. **Flood surges** and **Steam vents** are independent campaign switches. To move the first burst based on an earlier battlefield event, set **Alternate first hazard phase** on one opening consequence under **Story**. The hazard keeps its interval and damage.

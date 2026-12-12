@@ -51,6 +51,7 @@ func run():
  verify_ridge_sight(built.content)
  verify_authored_lamp()
  verify_needle_fog(built)
+ await verify_needle_nightfall(built)
  verify_wall_sight()
  verify_enemy_scouting()
  verify_creek_watch(built.content)
@@ -60,6 +61,52 @@ func run():
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_needle_nightfall(built: Dictionary):
+ var game=Rules.new(built.content)
+ assert(Debug.start(game,"needle_nightfall",10741))
+ assert(game.turn==3 and game.Fog.nightfall_turn(game)==4 and not game.Fog.nightfall(game))
+ var actor=game.living("player")[0]
+ var scout=game.living("enemy")[0]
+ var day=game.Fog.standing_sight(game,actor)
+ var enemy_day=game.Fog.standing_sight(game,scout)
+ var daylight=game.Fog.sight(game)
+ var forecast=game.Fog.phase_light_preview(game)
+ assert(forecast.nightfall and not forecast.shadow.is_empty())
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ app.game=game;app.make_map();app.show_battle()
+ var sun=app.sunlight.light_energy
+ assert(app.side.has_node("ReviewFieldLight") and app.side.get_node("ReviewFieldLight").text=="Nightfall next turn")
+ var report=game.export_code("battle")
+ game.next_player_turn();app.show_battle()
+ assert(game.Fog.nightfall(game) and app.world.get_meta("nightfall") and app.sunlight.light_energy<sun*.75)
+ assert(game.Fog.standing_sight(game,actor)==day-1 and game.Fog.standing_sight(game,scout)==enemy_day-1)
+ var night=game.Fog.sight(game)
+ assert(forecast.shadow==daylight.keys().filter(func(tile):return not night.has(tile)))
+ var restored=Rules.new(built.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.Fog.sight(restored)==night)
+ assert(restored.Fog.nightfall(restored) and restored.import_code(report)=="battle")
+ assert(not restored.Fog.nightfall(restored) and restored.Fog.sight(restored)==daylight)
+ var lamp=restored.site_events_at(Vector2i(7,2))[0]
+ assert(restored.wait_unit(restored.at(Vector2i(7,2))) and restored.complete_site_scene(lamp).lit)
+ restored.next_player_turn()
+ var lens={}
+ restored.Fog.light_radius(lens,restored.Fog.signal_center(lamp),restored.Fog.signal_radius(lamp),restored.board_size())
+ var lit=restored.Fog.sight(restored)
+ assert(lens.keys().all(func(tile):return lit.has(tile)))
+ restored.trials.flags.fog=false
+ assert(not restored.Fog.nightfall(restored) and restored.Fog.standing_sight(restored,restored.living("player")[0])==day)
+ var prior=Draft.new();prior.load_roads_between_template()
+ var previous_needle=prior.data.chapters[prior.index_for("needle")].level
+ assert(previous_needle.erase("nightfall_turn") and prior.save_signature()=="6a79aedbe863c49eebb68519eaa087b7deda157d50c16bf0e408f911cfa0bad3")
+ var older=Rules.new(prior.compile().content)
+ assert(Debug.start(older,"needle_catwalk_fog",10741))
+ var migrated=Rules.new(app.roads_between_campaign().content)
+ assert(migrated.import_code(older.export_code("battle"))=="battle" and migrated.layout_signature()==older.layout_signature())
+ assert(migrated.Fog.nightfall_turn(migrated)==0 and migrated.Fog.sight(migrated)==older.Fog.sight(older))
+ await Shutdown.dispose(app)
+ print("PASS: the Needle Weir sunset preview matches the turn-four fog, dims battlefield light, preserves the shutter beam, and saves both sides of the transition")
 
 func verify_site_names(content: Dictionary):
  var game=Rules.new(content)

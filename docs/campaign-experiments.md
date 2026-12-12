@@ -374,6 +374,12 @@ Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three
 
 Try **Rain on the Bent Mile** in Debug. Bram’s quickest route from the fork to the toll gap takes the paved road in rain. In clear weather, the direct field crossing costs four movement. The campaign editor can set the first rainy turn and the duration for a battlefield. [Intelligent Systems’ Blazing Blade weather Q&A](https://www.nintendo.co.jp/n08/ae7j/qanda/page18.html)
 
+## Nightfall
+
+With **Nightfall** and **Fog and scouting** enabled, Needle Weir darkens at the start of turn four. Scouts on either side see one tile less. Signal lamps and temporary staff light keep their usual reach. Take the catwalk before dark or spend an action opening its lamp to keep the far boards visible.
+
+In Debug, choose **Before the water goes dark**. Use **Nightfall next turn** to see the expected fog at the company’s current positions. End the phase to see the map and its arenas take on the cooler light. Save transfers keep the turn and rule setting.
+
 ## Snowdrifts
 
 Enable **Snowdrifts** at Windscar Pass. Snow fills the upper stair on turns two through four. Entering each drift costs one extra movement for either army, including riders on the ground. Reedwing riders fly over it at their ordinary cost. The route across the pass takes 11 movement from Bram’s fork through the upper stair in clear weather and 13 via the sheltered sheep track in snow. Ground cover and the six-turn defense remain the same.

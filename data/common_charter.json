@@ -234,6 +234,7 @@
         "presentation": "battlefield",
         "route_position": [0.354167, 0.53125],
         "fog_enabled": true,
+        "nightfall_turn": 4,
         "route_note": "The catwalks guard the eastern winch. A separate service road runs down to the lockhouses.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
         "tactical_brief": "Open the shutter at the west end of the upper catwalk to see the marksman. Sable can speak to the north rider from turn three with field talks. The tailrace road goes around the southern guard. The Lowwater provisions put down a side plank and light its east rail for Neri.",

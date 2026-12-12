@@ -202,6 +202,7 @@ const SETUPS=[
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
  {"id":"needle_catwalk_fog","title":"A lantern on the catwalk","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","tactical_rewind"],"rules":"Needle Weir · Oren is beside the shutter. A bow covers the boards across the water.","steps":"Have Oren wait at the shutter to light the catwalk and reveal the marksman. Compare Sera’s hand lantern or recall the phase to try the crossing in fog."},
+ {"id":"needle_nightfall","title":"Before the water goes dark","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","nightfall","scouting_reports","tactical_rewind"],"rules":"The Needle Weir catwalk is still in daylight. Oren has reached its only shutter lamp.","steps":"Review Nightfall next turn to find the ground scouts will lose. End the phase with the shutter closed, or have Oren wait first to light the boards."},
  {"id":"bent_carters_yard","title":"Neri’s ribbon on the wicket","chapter":15,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","supply_raids","hard_campaign","tactical_rewind"],"rules":"Neri reached the lockhouse with Ada’s ferry book. A carter let him through the wicket behind the flour shed. Sable and Meret are in slots five and six.","steps":"Open Positions and choose Carters’ yard. Have Sable secure the flour shed while Meret moves beside Kit. Keep the rest of the company on the main toll road."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"bent_emergency_evacuation","title":"One more trip to the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation","emergency_evacuation","death_legacies","reset_pressure","hard_campaign","tactical_rewind"],"rules":"Sable is at the drovers’ cut. The others have left, and Ivo is down between her and the Southfold guard.","steps":"Select Sable and review the withdrawal. Leave now and accept Ivo’s loss, or return north one tile to carry him back. Keeping the gate open gives the guard another enemy phase."},
@@ -646,9 +647,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
- if id=="needle_catwalk_fog":
+ if id in ["needle_catwalk_fog","needle_nightfall"]:
   var level: Dictionary=game.content.chapters[setup.chapter]
   if level.place!="Needle Weir" or level.deployment<NEEDLE_SCOUTS.size():return false
+  if id=="needle_nightfall" and not level.has("nightfall_turn"):return false
   if not NEEDLE_SCOUTS.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
   if not NEEDLE_SCOUTS.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
@@ -1450,7 +1452,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
  if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_SEAL.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id,FOLIO_PROOF.id,FOLIO_RUBBING.id]:game.deployed.assign(COVER_COMPANY.keys())
- if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
+ if id in ["needle_catwalk_fog","needle_nightfall"]:game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -1931,9 +1933,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.scouted_ground.clear();game.scouting_reports.clear()
   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
- elif id=="needle_catwalk_fog":
+ elif id in ["needle_catwalk_fog","needle_nightfall"]:
   for unit in game.living("player"):
    var tile=NEEDLE_SCOUTS[unit.id];unit.x=tile.x;unit.y=tile.y
+  if id=="needle_nightfall":game.turn=int(game.info().nightfall_turn)-1
   game.rewind.begin_phase(game)
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}

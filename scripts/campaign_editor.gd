@@ -270,6 +270,7 @@ func build_battle(panel: VBoxContainer):
  build_flood_controls(panel,layout)
  build_rain_controls(panel,layout)
  build_snow_controls(panel,layout)
+ build_nightfall_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   var current=grid.board_size()
@@ -366,7 +367,7 @@ func build_battle(panel: VBoxContainer):
   sight_weather_turn=int(turn);refresh_starting_sight(not play_buttons[1].disabled))
  weather_turn.name="EditorEnemySightTurn"
  weather_turn.tooltip_text="Apply the scheduled weather for this turn to the starting placements."
- field_label(sight_weather_row,"Weather on turn",weather_turn)
+ field_label(sight_weather_row,"Sight on turn",weather_turn)
  var ink_row=row(panel)
  ink_access_button=CheckButton.new();ink_access_button.name="EditorInkAccess"
  ink_access_button.text="Ink well access";ink_access_button.button_pressed=ink_access_enabled
@@ -493,6 +494,19 @@ func build_snow_controls(panel: VBoxContainer,layout: Dictionary):
   changed())
  guide.name="EditorSnowBrief";field_label(form,"Briefing note",guide)
  add_weather_sight_control(panel,snow,"Snow shortens scouting range","EditorSnowSight")
+
+func build_nightfall_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.presentation=="valley_table":return
+ var toggle=CheckButton.new();toggle.name="EditorScheduleNightfall";toggle.text="Schedule nightfall"
+ toggle.button_pressed=layout.has("nightfall_turn");panel.add_child(toggle)
+ toggle.tooltip_text="Enable Nightfall and Fog and scouting in Rules to use this schedule."
+ toggle.toggled.connect(func(enabled):
+  if enabled:layout.nightfall_turn=4
+  else:layout.erase("nightfall_turn")
+  changed();rebuild())
+ if not layout.has("nightfall_turn"):return
+ var first=spin(layout.nightfall_turn,2,99,func(value):layout.nightfall_turn=int(value);changed())
+ first.name="EditorNightfallTurn";field_label(row(panel),"First night turn",first)
 
 func add_weather_sight_control(panel: VBoxContainer,schedule: Dictionary,label: String,control_name: String):
  var shroud=CheckButton.new();shroud.name=control_name;shroud.text=label
@@ -4802,8 +4816,9 @@ func refresh_starting_sight(selected_ready: bool):
  var settings=draft.data.settings
  var rain_shroud=settings.get("forecast_rain",false) and level().get("rain",{}).get("shrouds_sight",false)
  var snow_shroud=settings.get("forecast_snow",false) and level().get("snow",{}).get("shrouds_sight",false)
+ var nightfall=settings.get("nightfall",false) and level().has("nightfall_turn")
  var preview=sight_preview_enabled or enemy_sight_enabled
- sight_weather_row.visible=supported and selected_ready and preview and (rain_shroud or snow_shroud)
+ sight_weather_row.visible=supported and selected_ready and preview and (rain_shroud or snow_shroud or nightfall)
  var sight={};var enemy_sight={}
  if supported and selected_ready and preview:
   var compiled=draft.compile(false)

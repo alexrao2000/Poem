@@ -36,6 +36,13 @@ static var ridge_fog: ShaderMaterial
 static func active(game) -> bool:
  return game.trials.flags.fog and supports_fog(game.info())
 
+static func nightfall_turn(game) -> int:
+ return int(game.info().get("nightfall_turn",0)) if active(game) and game.trials.flags.nightfall else 0
+
+static func nightfall(game,at_turn: int=0) -> bool:
+ var first=nightfall_turn(game)
+ return first>0 and (game.turn if at_turn==0 else at_turn)>=first
+
 static func relay_sites(level: Dictionary) -> Array:
  if level.get("objective")!="survive":return []
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_relay",false))
@@ -351,7 +358,8 @@ static func phase_light_preview(game) -> Dictionary:
  var fading=due.filter(func(site):return game.Winch.ink_can_fade(game,site))
  var dimming=bank_lights_due(game,game.turn+1).filter(func(site):return site not in fading)
  var limited=active(game)
- var sees_changes=limited and (not fading.is_empty() or not dimming.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false)))
+ var sunset=nightfall_turn(game)==game.turn+1
+ var sees_changes=limited and (sunset or not fading.is_empty() or not dimming.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false)))
  var current=sight(game) if limited and (not due.is_empty() or sees_changes) else {}
  var holds=[]
  for site in due:
@@ -364,7 +372,7 @@ static func phase_light_preview(game) -> Dictionary:
  if sees_changes:
   var remaining=sight(game,null,false,fading)
   shadow=current.keys().filter(func(tile):return not remaining.has(tile))
- return {"due":due,"fading":fading,"dimming":dimming,"shadow":shadow,"holds":holds}
+ return {"due":due,"fading":fading,"dimming":dimming,"shadow":shadow,"holds":holds,"nightfall":sunset}
 
 static func ink_road_blockers(game,visible_span: Array) -> Dictionary:
  var blockers={}
@@ -411,17 +419,17 @@ static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
  var opened=sight(game,game.Winch.point(site.opens_tile))
  return opened.keys().filter(func(tile):return not seen.has(tile))
 
-static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1)) -> int:
+static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1),at_turn: int=0) -> int:
  if game.Paper.is_runner(unit):return game.Paper.SIGHT
  if tile.x<0:tile=game.pos(unit)
  var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))
  if unit.job=="Ranger":radius+=RANGER_BONUS
  if not unit.get("airborne",false) and game.high_ground(tile):radius+=1
- if game.Rain.shrouds_sight(game) or game.Snow.shrouds_sight(game):radius-=1
+ if game.Rain.shrouds_sight(game) or game.Snow.shrouds_sight(game) or nightfall(game,at_turn):radius-=1
  return radius
 
 static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,bounds: Vector2i,wall_at: Callable,include_temporary=true):
- var radius=standing_sight(game,unit,tile)
+ var radius=standing_sight(game,unit,tile,game.turn+1 if not include_temporary else 0)
  if include_temporary and unit.get("lantern_raised",false):radius+=HAND_BONUS
  light_radius(result,tile,radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
 

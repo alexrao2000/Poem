@@ -59,6 +59,7 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	previous_draft.data.chapters[previous_draft.index_for("needle")].level.erase("nightfall_turn")
 	assert(previous_draft.data.bonds.pop_back().id==SIGNAL_BOOK and previous_draft.save_signature()==PRIOR_SIGNAL_BOOK_SIGNATURE)
 	verify_signal_book(app,previous_draft.compile().content)
 	assert(previous_draft.data.bonds.pop_back().id==RESCUE_LINE)

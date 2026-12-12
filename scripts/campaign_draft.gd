@@ -43,7 +43,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","snow","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","snow","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -1248,6 +1248,8 @@ func map_structure_problem(level: Dictionary) -> String:
    var coord=Vector2i(pair[0],pair[1])
    if marked.has(coord):return "Mark each hazard tile once."
    marked[coord]=true
+ if level.has("nightfall_turn") and (level.presentation=="valley_table" or not integer(level.nightfall_turn,2,99)):
+  return "Schedule nightfall between turns 2 and 99 on a battlefield map."
  if level.has("rain"):
   var rain=level.rain
   if level.presentation=="valley_table" or not rain is Dictionary or not integer(rain.get("first"),1,99) or not integer(rain.get("length"),1,6):
