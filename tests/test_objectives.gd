@@ -270,6 +270,42 @@ func verify_deployment_routes(app,viewport: SubViewport):
  picker.select(0);picker.item_selected.emit(0)
  assert(not legend.visible and editor.grid.deployment_costs.is_empty())
  print("PASS: deployment routes compare class terrain, flying over water, indoor footing and opening weather without editing the draft")
+ await verify_forward_approach_preview(app)
+
+func verify_forward_approach_preview(app):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var index=draft.index_for("witness")
+ assert(index>=0)
+ var lane=draft.data.chapters[index].outcomes.filter(func(beat):return beat.get("approach",{}).get("name","")=="Binders’ lane")[0]
+ lane.seen=false
+ var before=draft.encode()
+ var main=draft.deployment_routes(index,"Vanguard")
+ var lane_condition=[main.approaches[1].token,false]
+ var alternative=draft.deployment_routes(index,"Vanguard",lane_condition)
+ var east=Vector2i(25,11)
+ assert(main.approaches.map(func(approach):return approach.name)==["Lockkeepers’ landing","Binders’ lane"])
+ assert(alternative.approach.name=="Binders’ lane" and alternative.costs[east]==0 and main.costs.get(east,-1)!=0)
+ assert(alternative.positions.slice(0,4)==main.positions.slice(0,4))
+ assert(draft.deployment_routes(index,"Vanguard",[lane_condition[0],true]).positions==main.positions)
+ app.campaign_draft=draft;app.campaign_editor_chapter=index;app.show_campaign_editor("title")
+ await process_frame
+ var editor=app.campaign_editor
+ var profile=editor.find_child("EditorDeploymentRoutes",true,false)
+ var approach=editor.find_child("EditorDeploymentApproach",true,false)
+ var legend=editor.find_child("EditorDeploymentRouteLegend",true,false)
+ assert(not approach.is_visible_in_tree())
+ profile.select(1);profile.item_selected.emit(1)
+ assert(approach.is_visible_in_tree() and approach.item_count==3)
+ approach.select(2);approach.item_selected.emit(2)
+ editor.grid.tile_inspected.emit(east)
+ assert(editor.grid.deployment_preview_slots==alternative.positions)
+ assert("Gold slots moved" in legend.text and legend.text.ends_with("Deployment slot 5"))
+ approach.select(0);approach.item_selected.emit(0)
+ assert(editor.grid.deployment_preview_slots==main.positions and not "Gold slots moved" in legend.text)
+ editor.select_chapter(0)
+ assert(not editor.find_child("EditorDeploymentApproach",true,false).is_visible_in_tree())
+ assert(draft.encode()==before and not draft.dirty and not editor.dirty)
+ print("PASS: campaign authors can compare a two-slot conditional approach with the main road without changing the draft")
 
 func verify_standard_flags(app):
  var draft=Draft.new();draft.load_second_watch_template()

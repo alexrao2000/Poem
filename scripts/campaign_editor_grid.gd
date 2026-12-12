@@ -44,6 +44,7 @@ var ink_road_light: Dictionary
 var ink_road_valid=false
 var deployment_costs: Dictionary
 var deployment_allowance=0
+var deployment_preview_slots: Array
 var zoom_level=1
 var pan=Vector2.ZERO
 
@@ -138,10 +139,11 @@ func show_ink_road(route: Array[Vector2i],light: Dictionary,valid: bool):
  ink_road=route;ink_road_light=light;ink_road_valid=valid
  queue_redraw()
 
-func show_deployment_routes(costs: Dictionary,allowance: int) -> bool:
- if deployment_costs==costs and deployment_allowance==allowance:return false
+func show_deployment_routes(costs: Dictionary,allowance: int,positions: Array) -> bool:
+ if deployment_costs==costs and deployment_allowance==allowance and deployment_preview_slots==positions:return false
  deployment_costs=costs
  deployment_allowance=allowance
+ deployment_preview_slots=positions
  queue_redraw()
  return true
 
@@ -250,8 +252,10 @@ func _draw():
    draw_rect(square,Color("c26f51"),false,2)
    draw_line(square.position,square.end,Color("c26f51"),2,true)
  draw_ink_road(rect,cell)
- for index in level.deployment_positions.size():
-  draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
+ var starts=level.deployment_positions if deployment_preview_slots.is_empty() else deployment_preview_slots
+ for index in starts.size():
+  var moved=Rules.Winch.point(starts[index])!=Rules.Winch.point(level.deployment_positions[index])
+  draw_token(starts[index],str(index+1),Color("8b5a2e") if moved else Color("294f70"))
  for index in level.enemies.size():
   var symbol="C" if index==0 or level.enemies[index].get("co_commander",false) else str(level.enemies[index].job).left(1)
   draw_token(level.enemies[index].position,symbol,Color("803c40"))

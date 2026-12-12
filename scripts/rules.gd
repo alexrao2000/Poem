@@ -537,9 +537,12 @@ func deployment_slots(use_formation=true) -> Array:
 		if id not in slots:slots[slots.find("")]=id
 	return slots
 
-static func forward_approaches(level: Dictionary,seen: Array) -> Array:
+static func authored_approaches(level: Dictionary) -> Array:
 	var authored=[level.get("forward_approach",{})]+level.get("additional_approaches",[])
-	return authored.filter(func(approach):return not approach.is_empty() and (approach.token in seen)==approach.seen)
+	return authored.filter(func(approach):return not approach.is_empty())
+
+static func forward_approaches(level: Dictionary,seen: Array) -> Array:
+	return authored_approaches(level).filter(func(approach):return (approach.token in seen)==approach.seen)
 
 static func forward_approach(level: Dictionary,seen: Array,token="") -> Dictionary:
 	for approach in forward_approaches(level,seen):

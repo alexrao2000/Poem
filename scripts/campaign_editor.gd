@@ -85,6 +85,9 @@ var ink_road_id=""
 var ink_road_options=[]
 var deployment_route_profile="Off"
 var deployment_route_picker: OptionButton
+var deployment_approach_row: HBoxContainer
+var deployment_approach_picker: OptionButton
+var deployment_approach_condition: Array
 var deployment_route_legend: Label
 var deployment_route_summary=""
 var terrain_changed=false
@@ -425,6 +428,17 @@ func build_battle(panel: VBoxContainer):
  deployment_route_picker.clip_text=true;deployment_route_picker.fit_to_longest_item=false
  deployment_route_picker.tooltip_text="Show terrain routes from the nearest deployment slot at the start of the chapter."
  field_label(route_row,"Deployment Routes",deployment_route_picker)
+ deployment_approach_row=row(panel)
+ deployment_approach_picker=OptionButton.new()
+ deployment_approach_picker.name="EditorDeploymentApproach"
+ deployment_approach_picker.custom_minimum_size.y=42
+ deployment_approach_picker.clip_text=true;deployment_approach_picker.fit_to_longest_item=false
+ deployment_approach_picker.tooltip_text="Preview the selected approach as if its opening story condition were met."
+ deployment_approach_picker.item_selected.connect(func(index):
+  deployment_approach_condition=deployment_approach_picker.get_item_metadata(index)
+  refresh_deployment_routes(not play_buttons[1].disabled))
+ field_label(deployment_approach_row,"Starting Approach",deployment_approach_picker)
+ deployment_approach_row.hide()
  deployment_route_legend=heading(panel,"",15)
  deployment_route_legend.name="EditorDeploymentRouteLegend"
  deployment_route_legend.visible=false
@@ -449,7 +463,9 @@ func build_battle(panel: VBoxContainer):
   inspected.visible=grid.deployment_costs.is_empty()
   if not inspected.visible:
    var cost=int(grid.deployment_costs.get(point,-1))
-   if cost==0:inspected.text+=" · Deployment slot"
+   if cost==0:
+    var slot=grid.deployment_preview_slots.map(Draft.Rules.Winch.point).find(point)+1
+    inspected.text+=" · Deployment slot %d"%slot
    elif cost>0:inspected.text+=" · %d movement from deployment"%cost
    else:inspected.text+=" · No route from deployment"
    deployment_route_legend.text=deployment_route_summary+" · "+inspected.text
@@ -4417,6 +4433,7 @@ func select_chapter(index: int):
  selected_scene=0
  selected_site_scene=0
  ink_road_id=""
+ deployment_approach_condition=[]
  draft_selection_changed.emit(draft_key,selected)
  rebuild()
 
@@ -5058,12 +5075,28 @@ func refresh_ink_road():
 func refresh_deployment_routes(selected_ready: bool):
  deployment_route_picker.disabled=not selected_ready
  var active=selected_ready and deployment_route_profile!="Off"
- var routes=draft.deployment_routes(selected,deployment_route_profile) if active else {}
+ var routes=draft.deployment_routes(selected,deployment_route_profile,deployment_approach_condition) if active else {}
+ var approaches=routes.get("approaches",[])
+ deployment_approach_row.visible=not approaches.is_empty()
+ if deployment_approach_row.visible:
+  deployment_approach_picker.clear()
+  deployment_approach_picker.add_item("Main road")
+  deployment_approach_picker.set_item_metadata(0,[])
+  var picked=0
+  for approach in approaches:
+   var condition=[approach.token,approach.seen]
+   deployment_approach_picker.add_item(approach.name)
+   var index=deployment_approach_picker.item_count-1
+   deployment_approach_picker.set_item_metadata(index,condition)
+   if condition==deployment_approach_condition:picked=index
+  deployment_approach_picker.select(picked)
+  deployment_approach_condition=deployment_approach_picker.get_item_metadata(picked)
  deployment_route_legend.visible=not routes.is_empty()
  if deployment_route_legend.visible:
   var movement="Dismounted" if routes.dismounted else "One move"
   deployment_route_summary="Blue reach · %s (%d movement)"%[movement,routes.allowance]
- var changed_preview=grid.show_deployment_routes(routes.get("costs",{}),int(routes.get("allowance",0)))
+  if not routes.approach.is_empty():deployment_route_summary+=" · Gold slots moved"
+ var changed_preview=grid.show_deployment_routes(routes.get("costs",{}),int(routes.get("allowance",0)),routes.get("positions",[]))
  if changed_preview or deployment_route_legend.visible:grid.tile_inspected.emit(grid.cursor)
 
 func page(book: TabContainer,title: String) -> VBoxContainer:
