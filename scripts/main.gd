@@ -1590,6 +1590,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("62df6f94fd8adc86eafadf17852bab5587d7d1483d4b10d56f5039afad854cbc")
 		binders_folio_template.content.prior_charter_signatures.push_front("8f15de7fa097bc1897164ecd1986b1f1f36ee2c5e5f51d0acd13c3e242869679")
 		binders_folio_template.content.prior_charter_signatures.push_front("6e00637f2bfecf54e9557f608b575cbbc45fae97b7d4912d2bc9f993fd5f6407")
+		binders_folio_template.content.prior_charter_signatures.push_front("98f1814e03d1ad658f29d3c2c54faaf5e311761c8cf41c45221fe3f4bb6fa331")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -6818,7 +6819,7 @@ func dialogue_speaker_name(id: String) -> String:
 	var speaker=game.roster.filter(func(u):return u.id==id)
 	if not speaker.is_empty():return speaker[0].name
 	var commander=Commanders.speaker_name(id)
-	return commander if not commander.is_empty() else id.capitalize()
+	return Commanders.speaker_profiles[commander].get("dialogue_name",commander) if not commander.is_empty() else id.capitalize()
 
 func show_dialogue_history():
 	if screen!="dialogue" or dialogue_stage.history!=null:return

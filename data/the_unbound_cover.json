@@ -497,7 +497,10 @@
       "event": "@safe_conduct_loose_leaf_keeper",
       "seen": true,
       "lines": [
-        {"speaker": "narrator", "painting": "folio_inn", "text": "The innkeeper asks for the keeper’s name. He flattens the pass with both hands and writes Miro. Then he moves his chair beside the door to meet the others as they come in."}
+        {"speaker": "narrator", "painting": "folio_inn", "text": "The innkeeper asks for the keeper’s name. He flattens the pass with both hands and writes Miro. Then he moves his chair beside the door to meet the others as they come in."},
+        {"speaker": "loose_leaf_keeper", "painting": "folio_inn", "text": "The Binder had me rule a line after every name so nobody could add a word. I kept nudging the ruler to the right."},
+        {"speaker": "lyra", "painting": "folio_inn", "text": "How much room did you save?"},
+        {"speaker": "loose_leaf_keeper", "painting": "folio_inn", "text": "A finger’s width, most days. This time I’ll pass the sheet round. They can take up as much room as they like."}
       ]
     },
     {

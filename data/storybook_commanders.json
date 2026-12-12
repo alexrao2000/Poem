@@ -33,6 +33,7 @@
   },
   "Loose-leaf keeper": {
     "id": "loose_leaf_keeper",
+    "dialogue_name": "Miro",
     "job": "Duelist",
     "field_character": true,
     "fitted_study": true,

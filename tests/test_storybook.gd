@@ -1057,6 +1057,8 @@ func check_loose_leaf_terms(draft,edition: Dictionary):
   assert(game.result()=="victory" and game.finish_chapter())
   var ending=Rules.Outcomes.lines(edition.story,COVER,"closing",game.story_seen)
   assert(ending.any(func(line):return "writes Miro" in line.text)==safe_conduct)
+  var miro=ending.filter(func(line):return line.speaker=="loose_leaf_keeper")
+  assert(miro.size()==(2 if safe_conduct else 0) and miro.all(func(line):return line.painting=="folio_inn"))
   assert(game.convoy.get("stored",[]).any(func(kit):return kit.id=="dueling_sword")!=safe_conduct)
  print("PASS: the Loose-leaf keeper’s pass reports the Hard reserve and changes the ending, impounding keeps his blade, and saves and recall preserve both choices")
 
