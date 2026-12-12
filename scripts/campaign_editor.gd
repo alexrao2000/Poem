@@ -3374,6 +3374,61 @@ func add_site_route_picker(panel: VBoxContainer,layout: Dictionary,scene: Dictio
  for index in routes.size():field.set_item_text(index+1,routes.values()[index])
  field_label(row(panel),"Route pin",field)
 
+func show_recruit_arrivals():
+ var company=draft.data.recruits
+ var people={}
+ for index in company.size():people[company[index].id]=index
+ var arrivals=[]
+ var listed={}
+ var add=func(id: String,at: int,timing: String,location: String):
+  if not people.has(id):return
+  var index=people[id]
+  var recruit=company[index]
+  var when="%02d · "%[at+1] if at>=0 else ""
+  var label="%s%s · %s"%[when,recruit.name,timing]
+  arrivals.append({"label":label,"value":index,"chapter":at,"keywords":"%s %s %s %s"%[label,recruit.job,id,location]})
+  listed[id]=true
+ for index in draft.data.chapters.size():
+  var record=draft.data.chapters[index]
+  var layout=record.level
+  var location="%s %s"%[layout.title,layout.get("place","")]
+  for person in company:
+   if person.chapter!=record.key:continue
+   var timing="Opening deployment" if index==0 and person.id in draft.data.opening_company else "Chapter arrival"
+   add.call(person.id,index,timing,location)
+  for site in layout.get("site_scenes",[]):
+   if site.has("recruit"):
+    var point=draft.site_position(index,site)
+    var name=site.get("name","").strip_edges()
+    var timing="Visit tile %d, %d"%point if name.is_empty() else "Visit "+name
+    add.call(site.recruit,index,timing,location)
+  for enemy in layout.enemies+layout.hard_enemies:
+   if not enemy.has("parley"):continue
+   var talk=enemy.parley
+   var caller=company[people[talk.speaker]].name if people.has(talk.speaker) else "Any ally"
+   var timing="Talk with %s"%caller
+   if enemy in layout.hard_enemies:timing+=" · Hard only"
+   add.call(talk.recruit,index,timing,location+" field talk "+enemy.get("name",""))
+ for legacy in draft.data.get("legacy_arrivals",draft.default_legacy_arrivals()):
+  var timing="After %d permanent loss%s"%[legacy.losses,"" if legacy.losses==1 else "es"]
+  if not legacy.job.is_empty():timing+=" · Fallen %s"%legacy.job
+  add.call(legacy.id,-1,timing,"legacy reserve")
+ for person in company:
+  if not listed.has(person.id):add.call(person.id,-1,"Reserve · No arrival order","")
+ var find=func(query: String) -> Array:
+  if query.is_valid_int():return arrivals.filter(func(entry):return entry.chapter==int(query)-1 and entry.chapter>=0)
+  var words=query.to_lower().split(" ",false)
+  return arrivals.filter(func(entry):return Settings.matches_search(entry.keywords,words))
+ var jump=func(index: int):
+  selected_person=index
+  rebuild()
+  find_child("EditorRecruit",true,false).grab_focus.call_deferred()
+ show_editor_search({
+  "dialog":"EditorRecruitArrivalSearch","title":"Recruit arrivals","confirm":"Open recruit",
+  "hint":"Name, class, chapter, or arrival","field":"EditorRecruitArrivalQuery","list":"EditorRecruitArrivalMatches",
+  "empty":"No matching recruit arrivals.",
+ },find,jump)
+
 func build_company(panel: VBoxContainer):
  var company=draft.data.recruits
  selected_person=clampi(selected_person,0,company.size()-1)
@@ -3392,7 +3447,10 @@ func build_company(panel: VBoxContainer):
   rebuild())
  picker.name="EditorRecruit";picker.fit_to_longest_item=false;picker.clip_text=true
  for index in company.size():picker.set_item_text(index,company[index].name+" · "+company[index].id)
- panel.add_child(picker)
+ var selection=row(panel)
+ picker.size_flags_horizontal=SIZE_EXPAND_FILL;selection.add_child(picker)
+ var recruit_search=action(selection,"Recruit arrivals…",show_recruit_arrivals)
+ recruit_search.name="EditorFindRecruitArrivals";recruit_search.size_flags_horizontal=SIZE_SHRINK_END
  var profile=row(panel)
  var portrait=TextureRect.new()
  portrait.name="EditorRecruitPortrait";portrait.custom_minimum_size=Vector2(96,112)

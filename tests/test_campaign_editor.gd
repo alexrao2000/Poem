@@ -1196,6 +1196,10 @@ func verify_editor_dialog_layout(app):
   controls(app,"Preview deployment").pressed.emit()
   await verify_dialog_bounds(editor,"EditorDeploymentPreview",["EditorDeploymentIssue"])
   editor.level().deployment_positions=deployments
+  tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Company",true,false))
+  await process_frame
+  editor.find_child("EditorFindRecruitArrivals",true,false).pressed.emit()
+  await verify_dialog_bounds(editor,"EditorRecruitArrivalSearch",["EditorRecruitArrivalQuery","EditorRecruitArrivalMatches"])
   tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
   await process_frame
   editor.find_child("EditorChapterDialogue_openingLossOptions",true,false).pressed.emit()
@@ -1913,11 +1917,43 @@ func verify_loss_playtest(app,ordinary_path: String):
  for frame in 4:await process_frame
  print("PASS: editor casualty setup records prior permanent losses and Aster’s arrival, resumes its own save, and restores focus and scroll")
 
+func verify_recruit_arrival_search(editor):
+ var before=editor.draft.encode()
+ var dirty=editor.dirty
+ var chapter=editor.selected
+ editor.book.current_tab=editor.book.get_tab_idx_from_control(editor.find_child("Company",true,false))
+ await process_frame
+ editor.find_child("EditorFindRecruitArrivals",true,false).pressed.emit()
+ var dialog=editor.get_node("EditorRecruitArrivalSearch")
+ var search=dialog.find_child("EditorRecruitArrivalQuery",true,false)
+ var results=dialog.find_child("EditorRecruitArrivalMatches",true,false)
+ assert(search.has_focus())
+ search.text_changed.emit("  linnet  ")
+ assert(results.item_count==2)
+ assert(results.get_item_text(0)=="20 · Linnet · Talk with Meret")
+ assert(results.get_item_text(1)=="22 · Linnet · Chapter arrival")
+ search.text_changed.emit("pale weir meret warden")
+ assert(results.item_count==1 and results.get_item_text(0).begins_with("20 · Linnet"))
+ search.text_changed.emit("legacy faye")
+ assert(results.item_count==1 and results.get_item_text(0)=="Faye · After 1 permanent loss")
+ search.text_changed.emit("99")
+ assert(results.item_count==0 and dialog.get_ok_button().disabled)
+ search.text_changed.emit("20")
+ assert(results.item_count==1 and results.get_item_text(0).begins_with("20 · Linnet"))
+ search.text_submitted.emit("20")
+ await process_frame;await process_frame
+ assert(not editor.has_node("EditorRecruitArrivalSearch"))
+ var pick=editor.find_child("EditorRecruit",true,false) as OptionButton
+ assert(pick.has_focus() and pick.get_item_metadata(pick.selected)=="recruit_linnet")
+ assert(editor.selected==chapter and editor.draft.encode()==before and editor.dirty==dirty)
+ print("PASS: recruit arrival search distinguishes earlier field talks, scheduled joins and legacy arrivals, and opens the person’s dossier without editing the campaign")
+
 func verify_earlier_events_playtest(app):
  var editor=app.campaign_editor
  editor.draft.load_roads_between_template()
  var index=editor.draft.index_for("chapter_12")
  editor.select_chapter(index)
+ await verify_recruit_arrival_search(editor)
  var tabs=editor.find_child("CampaignEditorTabs",true,false)
  tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
  await process_frame

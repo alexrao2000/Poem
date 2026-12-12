@@ -2,7 +2,9 @@
 
 ## Active checkpoint · 2026-12-12
 
-Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
+Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares identical browser and macOS resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
+
+- **Find Linnet’s two arrivals.** In the campaign editor, copy **The Roads Between**, open **Company → Recruit arrivals…**, and search for Linnet. The list shows Meret’s field talk at Pale Weir and the scheduled arrival at Scribe’s Close. Press Enter to open Linnet’s record. I verified the flow at 720 pixels wide and checked chapter filtering, legacy arrivals and draft preservation. [See the search and record](build/review/editor-recruit-arrival-finder/find-linnet.jpg).
 
 - **Look past the charcoal road at West Beacon.** The close-up adds a painted night valley with distant village lights. The signal opens its shutters far enough to see the wick inside. I lit the lantern with Ivo, played Tem’s three-tile exchange and returned to the tactical map in the browser. Five focused suites passed. [See the west ridge and lamp](build/review/west-beacon-valley/above-the-charcoal-road.jpg) or [import before lighting the lamp](build/review/beacon-charcoal-road/the-pale-side-of-the-stones.txt).
 
