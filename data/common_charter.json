@@ -1452,7 +1452,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
+        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place. With Battlefield conversations on, send Meret to speak with the infirmarian on the lower towpath.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1501,7 +1501,14 @@
           {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
           {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember", "patrol_route": [[11, 13], [14, 13], [13, 9], [11, 10]]},
-          {"position": [30, 15], "job": "Ranger", "ai": "sentry", "name": "Tailrace lookout", "item": "longbow"}
+          {"position": [30, 15], "job": "Ranger", "ai": "sentry", "name": "Tailrace lookout", "item": "longbow"},
+          {"position": [13, 14], "job": "Warden", "ai": "sentry", "name": "Lower lock infirmarian", "item": "field_staff",
+            "parley": {"recruit": "recruit_linnet", "speaker": "recruit_meret", "lines": [
+              {"speaker": "recruit_meret", "text": "I saw your lamp from the cart road. How many beds have you got down here?"},
+              {"speaker": "recruit_linnet", "text": "Five boards and two blankets. The surveyor says to write his men in first. I put down their names in the order they came out of the water."},
+              {"speaker": "recruit_meret", "text": "I brought a dry cart. Put the book on the seat and show me which beds we can move."},
+              {"speaker": "recruit_linnet", "text": "Start by the gauge. He keeps asking for his boots. Tell him they’re on the board beside him, and we’ll bring those too."}
+            ]}}
         ],
         "hard_enemies": [
           {"position": [13, 9], "job": "Rider", "ai": "sentry", "name": "Stone road escort", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy", "arrival_site": "middle_lock_lamp", "arrival_on_schedule": true},
@@ -2024,6 +2031,10 @@
             {"speaker": "lyra", "text": "Ask Nessa which side she needs us on. Keep the rest of us at the writing room."}
           ]
         },
+        {"at": "opening", "chapter": "pale_weir", "event": "@talk_recruit_linnet", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The man from the gauge house brings his boots in under the reading bench. They leave a pair of pale rings where the clerk needs to set the first copy."},
+          {"speaker": "recruit_linnet", "text": "Let him keep the place. Set the paper on my book. He’s heard what a man’s name sounds like on the wrong list.", "when_absent": [{"speaker": "narrator", "text": "The clerk sets the paper across two old medicine registers. The man from the gauge house keeps his place at the bench."}]}
+        ]},
         {"at": "opening", "chapter": "beacon", "event": "@signal_relay", "seen": true, "bridge": [17, 9], "lines": [
           {"speaker": "narrator", "text": "The abbey ferryman ties a strip from the charcoal lamp to the guide rope. A single plank spans the ditch. The ferryman has been waiting so he can take the clerk across first."},
           {"speaker": "recruit_linnet", "text": "Leave it there when we’re through. The clerk will have to read the ferry clause on both sides.", "when_absent": [{"speaker": "lyra", "text": "Leave the plank for the witnesses. Put a lamp at each end."}]}

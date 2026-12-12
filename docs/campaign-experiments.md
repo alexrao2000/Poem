@@ -704,6 +704,8 @@ At Crown Approach, Rhea and Elian need to meet at the **Stable arch** (8, 5). Pu
 
 Enable **Battlefield conversations** before deployment in *The Roads Between*. In chapter 15, keep Sable near the north road when the mounted courier arrives on enemy turn three. In chapter 21, take Tem to the beacon guard. A speech bubble marks the opponent. Select the named ally on an adjacent tile and choose **Talk**. The opponent joins on that square with their remaining health proportion and both units spend their actions. Killing a prospective recruit can cost the company that person permanently when permadeath is enabled. Surviving recruits who never spoke still have their later scheduled arrival.
 
+At Pale Weir in chapter 20, take Meret to the lower towpath and choose **Talk to Linnet**. Before joining, Linnet treats the Ward’s wounded. After joining, Linnet can take up their Vigil staff for the company on the following player phase. The patient register appears in the opening at Scribe’s Close. Try **A book by the gauge** in Debug to start beside Linnet and use Phase Recall to replay the conversation.
+
 The quay and mill bridge remember those conversations. In the campaign editor, choose a noncommander under **Encounters**, pick the future recruit and their speaker, and write their exchange. The opponent and recruit must share a class. A campaign can use the recruitment as a condition in its story editor.
 
 ## Mounted retreat

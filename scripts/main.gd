@@ -1239,13 +1239,19 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
 		var pale_index=draft.index_for("pale_weir")
 		var pale_level=roads_between_template.content.chapters[pale_index]
+		var old_pale_enemies=pale_level.enemies.filter(func(enemy):return enemy.get("parley",{}).get("recruit","")!="recruit_linnet")
+		var before_infirmarian="7ad6ea0445b8f277e603222d8edaebf4e793d09003a89f877940b3d81ece418d"
+		var pale_earlier_brief=pale_level.tactical_brief.trim_suffix(" With Battlefield conversations on, send Meret to speak with the infirmarian on the lower towpath.")
+		var pale_earlier_formation={"enemies":old_pale_enemies,"enemy_count":old_pale_enemies.size()}
+		roads_between_template.content.battle_revisions[before_infirmarian]={
+			"chapter":pale_index,"fields":pale_earlier_formation.merged({"tactical_brief":pale_earlier_brief})}
 		var before_lamp_alarm="10ea6383f94edf14d7b68e02cba601a663388c9da2e191211544eb7580f1817b"
 		var old_pale_reserves=pale_level.hard_enemies.duplicate(true)
 		for enemy in old_pale_reserves:
 			if enemy.get("arrival_site","")!="middle_lock_lamp":continue
 			enemy.erase("arrival_site")
 			enemy.erase("arrival_on_schedule")
-		var old_pale_brief=pale_level.tactical_brief.replace(
+		var old_pale_brief=pale_earlier_brief.replace(
 			"In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early.",
 			"In fog, light the Middle lock lamp to scout the sluice mage before crossing. The scales ledger opens the northern causeway and lights its lamp.").replace(
 			"Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing.",
@@ -1257,7 +1263,7 @@ func roads_between_campaign() -> Dictionary:
 				{"speaker":"narrator","text":"The lock hand shades the lamp as {visitor} opens the riverward shutter. Across the channel, a man in a slate coat raises his book into the beam."},
 				{"speaker":"lyra","text":"There’s the mage. Show the next company where the light ends before they step onto that bridge."}]
 		roads_between_template.content.battle_revisions[before_lamp_alarm]={
-			"chapter":pale_index,"fields":{"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":old_pale_brief}}
+			"chapter":pale_index,"fields":pale_earlier_formation.merged({"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":old_pale_brief})}
 		var still_flood=pale_level.flood.duplicate(true)
 		still_flood.erase("current")
 		var still_brief=old_pale_brief.replace(
@@ -1265,8 +1271,8 @@ func roads_between_campaign() -> Dictionary:
 			"With Flood surges on, set the spillway brake before the east tailrace floods on enemy phases four and six.")
 		var before_current="fb0b6663285cfc14f3b23cdee2831a0f68cf10720e78cfabf60617ccc7170de7"
 		for signature in [before_current]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_current,[]):
-			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":{
-				"flood":still_flood,"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":still_brief}}
+			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":pale_earlier_formation.merged({
+				"flood":still_flood,"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":still_brief})}
 		var mill_index=draft.index_for("mill")
 		var mill_level=roads_between_template.content.chapters[mill_index]
 		var old_mill_enemies=mill_level.enemies.duplicate(true)
@@ -1569,6 +1575,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("af8221b095b155a6f1def0683880d7320e2db623b0487fd730bba58312588362")
 		roads_between_template.content.prior_charter_signatures.push_front("93e5f117446e121a7f0dc5289ca3d958ff6b7ae55911e75e198180b307f1283b")
 		roads_between_template.content.prior_charter_signatures.push_front("6374ed3b350da1b65613b4d000635ee450db7fe8b157f02109aeade05d1abe27")
+		roads_between_template.content.prior_charter_signatures.push_front("b09e3a75ac898c8394c50deb20fe84814560ec6787f13aab23a2dba02536c257")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
