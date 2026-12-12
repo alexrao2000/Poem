@@ -13,6 +13,8 @@ const TEM_DURATION=1.02
 const SABLE_CLIP="SableGathersHerShield"
 const SABLE_DURATION=1.06
 const ARDEN_CLIP="ArdenSetsHisFeet"
+const JORY_CLIP="JoryCollectsHisMare"
+const JORY_DURATION=.96
 const DURATIONS={"recruit_meret":.98,"recruit_linnet":1.04}
 const RANGER_WEIGHT=[
  [0.0,Vector3.ZERO],[.20,Vector3(.018,-.041,.016)],[.42,Vector3(.054,-.10,.005)],
@@ -133,12 +135,7 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
     Pose.turn(rig,chest,Basis.from_euler(Vector3(.20 if meret else .075,-.11 if meret else .32,-.15 if meret else .17)*lean))
     Pose.turn(rig,neck,Basis.from_euler(Vector3(-.11,.02 if meret else .12,.06)*lean))
     reach_with_free_hand(rig,arm,left,chest,fingers,progress,meret)
-  for entry in tracks:
-   var bone=entry.bone
-   match entry.type:
-    Pose.POS:clip.position_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_position(bone))
-    Pose.ROT:clip.rotation_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_rotation(bone))
-    Pose.SCL:clip.scale_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_scale(bone))
+  write_tracks(rig,clip,tracks,progress*duration)
  var estoc=sword and rig.has_node("EstocArm")
  if ranger or estoc:
   var carry=clip.add_track(Animation.TYPE_VALUE)
@@ -157,6 +154,54 @@ static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Di
  if player.get_animation_library("").add_animation(clip_name,clip)!=OK:return "Could not add the infantry recovery."
  poses.revive={"clip":clip_name,"from":0.0,"to":duration,"duration":duration}
  return ""
+
+static func install_mounted(player: AnimationPlayer,rig: Skeleton3D,poses: Dictionary) -> String:
+ var fall=player.get_animation(poses.down.clip)
+ fall.loop_mode=Animation.LOOP_NONE
+ var idle=player.get_animation(poses.idle.clip)
+ var chest=rig.find_bone("spine_02")
+ var neck=rig.find_bone("neck_01")
+ if chest<0 or neck<0:return "Mounted recovery needs the fitted torso and head."
+ var clip=Animation.new();clip.length=JORY_DURATION
+ var tracks=make_tracks(rig,clip,fall,idle)
+ var original=local_poses(rig)
+ var wounded=sample(rig,original,fall,tracks,0,poses.down.to)
+ var ready=sample(rig,original,idle,tracks,1,poses.idle.from)
+ var values={}
+ var channels={
+  "slump":"Armature/Skeleton3D/WeaponHand/Grip:slump",
+  "carry":"Armature/Skeleton3D/WeaponHand/Grip:recovery_carry",
+  "brace":"../Mount:brace",
+ }
+ for key in channels:
+  values[key]=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(values[key],NodePath(channels[key]))
+ var frames=ceili(JORY_DURATION*75)
+ for frame in range(frames+1):
+  var progress=float(frame)/frames
+  var up=smoothstep(.18,.97,progress)
+  var gather=smoothstep(.08,.35,progress)*(1.0-smoothstep(.52,.98,progress))
+  var time=progress*JORY_DURATION
+  blend(rig,wounded,ready,up)
+  Pose.turn(rig,chest,Basis.from_euler(Vector3(.12,.15,.08)*gather))
+  Pose.turn(rig,neck,Basis.from_euler(Vector3(.23,-.21,-.055)*gather))
+  write_tracks(rig,clip,tracks,time)
+  clip.track_insert_key(values.slump,time,1.0-up)
+  clip.track_insert_key(values.carry,time,smoothstep(.30,.93,progress))
+  clip.track_insert_key(values.brace,time,Vector3(.067,-.041,-.022)*gather)
+ apply(rig,original)
+ rig.force_update_all_bone_transforms()
+ if player.get_animation_library("").add_animation(JORY_CLIP,clip)!=OK:return "Could not add Jory’s mounted recovery."
+ poses.revive={"clip":JORY_CLIP,"from":0.0,"to":JORY_DURATION,"duration":JORY_DURATION}
+ return ""
+
+static func write_tracks(rig: Skeleton3D,clip: Animation,tracks: Array,time: float):
+ for entry in tracks:
+  var bone=entry.bone
+  match entry.type:
+   Pose.POS:clip.position_track_insert_key(entry.key,time,rig.get_bone_pose_position(bone))
+   Pose.ROT:clip.rotation_track_insert_key(entry.key,time,rig.get_bone_pose_rotation(bone))
+   Pose.SCL:clip.scale_track_insert_key(entry.key,time,rig.get_bone_pose_scale(bone))
 
 static func make_tracks(rig: Skeleton3D,clip: Animation,fall: Animation,ready: Animation) -> Array:
  var tracks=[]

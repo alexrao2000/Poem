@@ -419,19 +419,24 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
 
-func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false):
+func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false,mounted_recipient=false):
  if movement and movement.is_valid():movement.kill()
  var frame=staff_detail(caster,recipient,true)
+ var toward_caster=-1.0 if recipient.x>=caster.x else 1.0
+ if mounted_recipient:
+  var center=recipient+Vector3.UP*1.43
+  frame={"focus":center,"anchor":center+Vector3(toward_caster*1.91,.63,5.16),"lens":45.0}
  subject_coverage=Vector2(0,1)
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  if rise_time>0.0:
-  var low=Vector3.UP*.43
+  var low=Vector3.UP*(.13 if mounted_recipient else .43)
   anchor-=low;focus-=low
   # Reversed falls and authored recoveries both end with a standing patient.
-  var lift=Vector3.UP*.19
+  var lift=Vector3.UP*(.12 if mounted_recipient else .19)
   frame.focus+=lift;frame.anchor+=lift
-  if authored_rise:
-   var toward_caster=-1.0 if recipient.x>=caster.x else 1.0
+  if authored_rise and mounted_recipient:
+   frame.anchor=frame.focus+Vector3(toward_caster*2.70,.65,4.82)
+  elif authored_rise:
    frame.anchor=frame.focus+Vector3(toward_caster*sin(.82)*3.48,.49,cos(.82)*3.48)
    lens=44.0
   movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

@@ -5867,6 +5867,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var invocation=event.get("staff_art","")
 			var binding=invocation==CombatHeal.RESISTED or invocation in game.Conditions.BASE_ACCURACY
 			var revived=event.get("revived",false)
+			var recipient=b if who==actor else a
 			var authored_rise=revived and whom is ImportedFighter and whom.poses.has("revive")
 			var rise_time=whom.poses.revive.get("duration",.45) if authored_rise else .45
 			var warding=invocation==CombatHeal.WARD
@@ -5893,7 +5894,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				recovery.amount.font_size=42
 			if detail or authored_rise:
 				recovery.arrived.connect(func():
-					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise)
+					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise,game.Riding.mounted(recipient))
 					if treatment or warding or not repair.is_empty():
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
@@ -5902,7 +5903,6 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if revived:recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
-			var recipient=b if who==actor else a
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))

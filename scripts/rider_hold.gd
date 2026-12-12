@@ -50,6 +50,8 @@ func fit_limb(limb: Array[int],desired: Transform3D,pole: Vector3):
  aim(limb[0],desired.basis)
 
 func target_pose() -> Transform3D:
+ if lance.rider_pose=="revive":
+  return clear_floor(wounded_carry().interpolate_with(super(),lance.recovery_carry))
  if lance.rider_pose!="down" and lance.holding:
   var grip=super()
   var finish=smoothstep(0,1,lance.rider_finish)
@@ -75,11 +77,16 @@ func target_pose() -> Transform3D:
   grip.origin+=Vector3(-.074,-.066,-.063)*lance.couch
   grip.basis=Basis(Vector3.RIGHT,-.19*lance.couch)*grip.basis
   return clear_floor(grip)
+ return clear_floor(wounded_carry())
+
+func wounded_carry() -> Transform3D:
  var shoulder=rig.get_bone_global_pose(right_chain[2]).origin
  var up=Vector3(0,.72,.69).normalized();var carry=Transform3D(Basis(Vector3.RIGHT,up.cross(Vector3.RIGHT),up),shoulder+Vector3(-.02,-.28,.18))
  var forward=Vector3(-1,.03,.2).normalized();var x=Vector3.UP.cross(forward).normalized()
  var fallen=Transform3D(Basis(x,forward.cross(x),forward),shoulder+Vector3(-.20,-.25,.05))
- return clear_floor(carry.interpolate_with(fallen,smoothstep(0,1,lance.slump)))
+ return carry.interpolate_with(fallen,smoothstep(0,1,lance.slump))
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
+ if lance.rider_pose=="revive":
+  return Vector3(-1,-.4,0).normalized().slerp(super(desired,upper,elbow).normalized(),lance.recovery_carry)
  return Vector3(-1,-.4,0) if not lance.holding else super(desired,upper,elbow)

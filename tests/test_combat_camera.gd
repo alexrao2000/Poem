@@ -723,8 +723,17 @@ func verify_charter_treatment():
    return_shot.pause();return_shot.custom_step(.21);director.apply_frame()
    assert(director.subject_coverage.is_equal_approx(Vector2.ONE))
    assert(projects_inside(view,healer.socket_position("projectile"),dimensions))
+   director.establish(healer.position,patient.position,true,true)
+   director.cut_to_staff_seal(healer.position,patient.position,.96,true,true)
+   director.movement.pause()
+   for step in 25:
+    director.movement.custom_step(0.0 if step==0 else .04);director.apply_frame()
+    assert(director.subject_coverage==Vector2(0,1) and view.position.z>0)
+    for offset in [Vector3(-1.26,.08,0),Vector3(1.26,.08,0),Vector3(0,2.91,0)]:
+     assert(projects_inside(view,patient.position+offset,dimensions),"Mounted treatment retains the hooves and the rider's head through the rise")
+    assert(view.unproject_position(patient.position).y<dimensions.y*.86)
  director.stop();viewport.free()
- print("PASS: both Charter treatment angles enlarge the healer, keep the staff crown in view, show the recipient from seal to face, and restore the wide shot at desktop and portrait sizes")
+ print("PASS: both Charter treatment angles keep the staff crown in view, frame standing and mounted recipients from floor to face, and restore the wide shot at desktop and portrait sizes")
 
 func actor_height(view: Camera3D,position: Vector3) -> float:
  return view.unproject_position(position).y-view.unproject_position(position+Vector3.UP*1.82).y

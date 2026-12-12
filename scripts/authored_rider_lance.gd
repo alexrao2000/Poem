@@ -39,6 +39,7 @@ var couch=0.0
 var outside_guard=0.0
 var recoil=0.0
 var rider_finish=0.0
+var recovery_carry=0.0
 var rider_pose="idle"
 func arm_driver() -> Script:return preload("res://scripts/rider_hold.gd")
 func configure_animations(player: AnimationPlayer) -> String:
@@ -134,7 +135,7 @@ func install_elian_recoil(player: AnimationPlayer,poses: Dictionary) -> String:
  return ""
 
 func combat_pose(key: String):
- super("evade" if key=="evade_recover" else key);slump=0.0;rider_pose=key
+ super("evade" if key=="evade_recover" else key);slump=0.0;rider_pose=key;recovery_carry=0.0
  if key not in ["strike","recover"]:couch=0.0
  if key not in ["braced_hit","hit_recover"]:recoil=0.0
  if key!="victory_flourish":rider_finish=0.0
