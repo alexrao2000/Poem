@@ -162,6 +162,14 @@ func verify_abbey_arcade():
   context.terrain=terrain
   var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,center,context)
   var arcade=stage.get_node("AbbeyArcade")
+  var fanlights=arcade.find_children("AbbeyFanlight*","MeshInstance3D",false,false)
+  assert(fanlights.size()==2 and absf(fanlights[0].position.x)==6.0)
+  var field_window=map.get_node("AbbeyCourtWall/AbbeyFanlight")
+  for window in fanlights:
+   assert(window.mesh==field_window.mesh and window.material_override==field_window.material_override)
+   var frame=window.transform*window.mesh.get_aabb()
+   assert(frame.position.y>=3.149 and frame.end.y<4.8)
+   assert(window.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
   var garden=stage.get_node("AbbeyGardenLawn")
   var staged_trees=stage.find_children("AbbeyGardenTree*","Node3D",false,false)
   assert(staged_trees.size()==mapped_trees.size() and garden.position.y<center.y)
@@ -287,8 +295,10 @@ func verify_abbey_court_wall():
  var backs=wall.find_children("CourtWallBacking*","MeshInstance3D",false,false)
  var piers=wall.find_children("CourtArchPier*","MeshInstance3D",false,false)
  var recesses=wall.find_children("CourtAlcove*","MeshInstance3D",false,false)
+ var fanlights=wall.find_children("AbbeyFanlight*","MeshInstance3D",false,false)
  var rows=game.info().map
  assert(arches.size()==5 and backs.size()==rows[1].count("#") and piers.size()==10 and recesses.size()==5)
+ assert(fanlights.size()==arches.size() and fanlights[0].mesh.get_aabb().position.y>=0)
  var surface=arches[0].mesh
  for stone in wall.get_children():
   var bounds=stone.global_transform*stone.mesh.get_aabb()
@@ -301,7 +311,7 @@ func verify_abbey_court_wall():
   assert(is_equal_approx(arch.global_position.x,x+.5) and rows[1][x]=="#" and rows[1][x+1]=="#")
  var original=wall.get_child_count()
  var result=scenery.batcher.combine(field)
- assert(original==backs.size()*3+arches.size()*6 and result.batches<result.sources,"The repeated courses, piers and arches batch with the rest of the map")
+ assert(original==backs.size()*3+arches.size()*6+fanlights.size() and result.batches<result.sources,"The repeated courses, piers and arches batch with the rest of the map")
  field.free()
  print("PASS: five seated blind arches and continuous north wall keep all Hallow Abbey footing inside blocked tiles")
 

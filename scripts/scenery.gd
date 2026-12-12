@@ -42,6 +42,7 @@ const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
 const AbbeyInfirmary=preload("res://scripts/abbey_infirmary.gd")
+const AbbeyFanlight=preload("res://scripts/abbey_fanlight.gd")
 const CrownApproach=preload("res://scripts/crown_approach_scenery.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Storybook=preload("res://scripts/storybook_field.gd")
@@ -1253,6 +1254,7 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if is_finite(tollhouse_x):context.tollhouse_x=tollhouse_x
  if theme=="abbey":
   var known_abbey=not earlier_site.is_empty()
+  context.hallow_fanlights=source.get("place","")=="Hallow Abbey" and (not tabletop or known_abbey)
   var mosaic=known_abbey if tabletop else tile=="p" and midpoint.distance_to(Vector2(AbbeyMosaic.MAP_SITE.x,AbbeyMosaic.MAP_SITE.z))<=3.0
   var vigil=known_abbey if tabletop else midpoint.distance_to(Vector2(AbbeyVigil.MAP_SITE.x,AbbeyVigil.MAP_SITE.z))<=6.0
   if mosaic:
@@ -1425,7 +1427,7 @@ func arena_split_piers(parent: Node3D,center: Vector3):
    block(pier,post,Vector3(.30,.98,.30),detail_material(3)).name="DockEndPile"
    block(pier,post+Vector3.UP*.45,Vector3(.33,.07,.33),Color("454742")).name="DockPileBand"
 
-func abbey_arcade(parent: Node3D,anchor: Vector3):
+func abbey_arcade(parent: Node3D,anchor: Vector3,fanlights=false):
  var arcade=Node3D.new();arcade.name="AbbeyArcade";arcade.position=anchor
  parent.add_child(arcade)
  var stone=detail_material(3)
@@ -1437,6 +1439,8 @@ func abbey_arcade(parent: Node3D,anchor: Vector3):
   block(arcade,Vector3(x,3.04,0),Vector3(.71,.25,.78),Color("99998a")).name="ArcadeCapital"
   block(arcade,Vector3(x,3.17,0),Vector3(.82,.12,.92),stone).name="ArcadeAbacus"
   if x<12:arch_span(arcade,Vector3(x+2,3.15,0),1.6,.42,.82)
+ if fanlights:
+  for x in [-6.0,6.0]:AbbeyFanlight.build(self,arcade,Vector3(x,3.15,.34),1.61)
  block(arcade,Vector3(0,5.23,0),Vector3(25.6,.34,.82),stone).name="ArcadeCoping"
  block(arcade,Vector3(0,5.43,0),Vector3(25.8,.10,1.06),Color("b7b3a0")).name="ArcadeCornice"
 
@@ -1459,6 +1463,8 @@ func abbey_court_wall(parent: Node3D,game):
   mesh(aisle,abbey_alcove(),Vector3(center,.38,.201),Vector3.ONE,inset).name="CourtAlcove"
   var span=arch_span(aisle,Vector3(center,.38,.225),ABBEY_ALCOVE_RADIUS,.13,.14)
   span.name="CourtBlindArch";span.material_override=trim
+  if game.info().get("place","")=="Hallow Abbey":
+   AbbeyFanlight.build(self,aisle,Vector3(center,.38,.215),ABBEY_ALCOVE_RADIUS+.004)
   for side in [-1,1]:
    var foot=center+side*.456
    block(aisle,Vector3(foot,.238,.227),Vector3(.13,.285,.147),trim).name="CourtArchPier"
@@ -2008,7 +2014,7 @@ func battle_landscape(parent,center,context={}):
   ground(parent,center+Vector3(0,-.025,-55.6),Vector2(170,88),0).name="AbbeyGardenLawn"
   abbey_grove(parent,center+Vector3(0,-.025,-14.6),1.85,2.24)
   var arcade_anchor=center+Vector3(0,0,-9.7)
-  abbey_arcade(parent,arcade_anchor)
+  abbey_arcade(parent,arcade_anchor,context.get("hallow_fanlights",false))
   if setting==ReadingDesks.SETTING:ReadingDesks.cloister(self,parent,arcade_anchor)
   abbey_belfry(parent,center+Vector3(belfry_lateral,0,-6.5),1.35)
   AbbeyVigil.build(self,parent,center+Vector3(belfry_lateral-signf(belfry_lateral)*3.78,0,-5.3),

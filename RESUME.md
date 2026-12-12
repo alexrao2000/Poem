@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **Look up at Hallow Abbey’s fanlights.** Muted glass and dark leading share one mesh between the courtyard’s blind arches and two high bays in the arena. I checked the openings below them during Rook’s exchange with the Black pennant and returned to the map. Three architecture, batching, and lighting suites passed. [See the fanlight above the courtyard](build/review/abbey-fanlights/court-fanlight.jpg).
+
 - **Preview a battlefield crop.** When **Resize map** would shrink a board, the editor marks removed terrain in red and counts marked locations outside the new edge. At 720 pixels wide, I previewed Cinderford going from 30 × 20 to 20 × 12, canceled, then confirmed in a scratch draft. The editor and menu suites passed, including crop bounds and terrain undo. [See the crop preview](build/review/editor-crop-preview/cinderford-crop.jpg).
 
 - **Try Wounded movement.** In Debug, choose **One pace short of the bridge**. With 8 of 32 HP, Oren can reach the west bank. Ivo heals him to 20 HP and he can immediately take the bridge. The rule is optional and also reduces a mounted retreat after a wounding counter. Movement, mounted retreat, Debug, and campaign settings suites passed. [Compare Oren’s range before and after the heal](build/review/wounded-movement/one-pace-short.jpg).
