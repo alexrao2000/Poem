@@ -285,7 +285,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory","flood-rush","draw_watchtower"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","folio-clasp","victory","flood-rush","draw_watchtower"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -5964,8 +5964,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var finish_line=fallen.name+" · NEEDS RESCUE" if rescuable else unit.name+(" — "+line if not line.is_empty() else "")
 			caption.show_line(finish_line,"rescue" if rescuable else "finish")
 			var settle_camera=Callable()
+			if folio_cut and fallen.get("boss",false) and game.result()=="victory":
+				if scenery.Storybook.set_clasp_open(stage,true,.48)!=null:play_sfx("folio-clasp")
 			if escapes_as_ink:
-				scenery.Storybook.set_clasp_open(stage,true,.48)
 				director.shot(whom.position,who.position,"finish",false,false,.24)
 			else:
 				var show_pair=rescuable or not map_defeat.is_empty()
@@ -9662,6 +9663,9 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if not event.hit:play_sfx("swing")
 		elif event.get("far_guard",false) or event.has("backfire_target"):play_sfx("guard")
 		else:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
+		if event.hit and event.remaining<=0 and unit.get("boss",false) and world.has_node("BinderClasp") and game.result()=="victory":
+			scenery.Storybook.set_clasp_open(world,true)
+			play_sfx("folio-clasp")
 		var fade=create_tween().set_parallel(true);fade.tween_property(text_label,"position:y",text_label.position.y-24,.24);fade.tween_property(text_label,"modulate:a",0.0,.24)
 		await fade.finished
 		if reaction and reaction.is_valid() and reaction.is_running():await reaction.finished

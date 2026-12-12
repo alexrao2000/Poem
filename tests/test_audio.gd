@@ -28,6 +28,9 @@ func run():
  assert(app.sfx_streams.guard.get_length()>.2 and app.sfx_streams.guard.get_length()<.23,"Guard is a short distinct steel accent")
  assert(app.sfx_streams.cutin.get_length()>.31 and app.sfx_streams.cutin.get_length()<.33,"Portrait cue ends before the strike resumes")
  assert(app.sfx_streams.levelup.get_length()>.71 and app.sfx_streams.levelup.get_length()<.73,"Level-up bell ends within the stat reveal")
+ var latch=app.sfx_streams["folio-clasp"]
+ assert(latch is AudioStreamWAV and latch.stereo and latch.mix_rate==22050)
+ assert(latch.loop_mode==AudioStreamWAV.LOOP_DISABLED and is_equal_approx(latch.get_length(),.42))
  await verify_themes(app)
  await verify_authored_themes(app)
  await verify_chapter_exchange(app,1,"standard","reed_crossing",Vector2i(5,2),Vector2i(6,2))

@@ -289,6 +289,31 @@ def render_folio_fold():
     return np.rint(stereo * gate[:, None] * 32767).astype("<i2")
 
 
+def render_folio_clasp():
+    """A heavy latch slips, then the released cover rustles."""
+    time = np.arange(round(.42 * RATE)) / RATE
+    random = np.random.default_rng(44862)
+    wood = band_noise(random, 100, 595)[:len(time)]
+    leather = band_noise(random, 320, 1480)[:len(time)]
+    edge = band_noise(random, 1540, 5300)[:len(time)]
+    stroke = .065 * wood * np.exp(-((time - .047) / .026) ** 2)
+    crease = .092 * leather * np.exp(-((time - .133) / .057) ** 2)
+    latch_time = np.maximum(time - .081, 0)
+    latch_attack = np.minimum(latch_time * 560, 1)
+    snap = np.zeros(len(time))
+    for pitch, gain, ring in [(376, .24, .028), (928, .18, .047), (1718, .12, .050), (2921, .065, .026)]:
+        snap += gain * np.sin(2 * np.pi * pitch * latch_time) * np.exp(-latch_time / ring)
+    snap *= latch_attack
+    snap += .117 * edge * np.exp(-((time - .083) / .0056) ** 2)
+    paper = edge * (.077 * np.exp(-((time - .211) / .052) ** 2)
+                    + .029 * np.exp(-((time - .319) / .033) ** 2))
+    center = stroke + crease + snap + paper
+    side = .18 * paper + .09 * crease
+    gate = np.minimum(1, time / .013) * np.minimum(1, (time[-1] - time) / .038)
+    stereo = np.stack((center - side, center + side), axis=-1) * gate[:, None]
+    return np.rint(stereo * 32767).astype("<i2")
+
+
 def render_mill_round():
     """A two-part field call, with a lower voice answering one beat later."""
     score = np.zeros((int(RATE * 2.45), 2))
@@ -330,6 +355,7 @@ def main():
     write_audio(destination / "valley-approach.wav", render_table_approach())
     write_audio(destination / "folio-stroke.wav", render_folio_stroke())
     write_audio(destination / "folio-fold.wav", render_folio_fold())
+    write_audio(destination / "folio-clasp.wav", render_folio_clasp())
 
 
 if __name__ == "__main__":
