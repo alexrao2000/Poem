@@ -517,6 +517,8 @@ func landscape(parent,game):
    if site.id=="washhouse_shutter" and site.has("opens_tile"):washhouse_cell=game.Winch.point(site.opens_tile)
  var breakwater_site=HarborBreakwater.map_site(board)
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
+ var cinderford_stream=theme=="village" and field_setting=="standard" and game.info().get("place","")=="Cinderford"
+ var ferry_cut=CinderfordStream.ferry_cut_row(game) if theme=="village" and mill.is_empty() else -1
  var water_theme="lowwater" if lowwater else UnlockedMill.SETTING if not mill.is_empty() else theme
  if field_setting=="print_room":water_theme="archive"
  var harbor_mist=has_harbor_mist(game)
@@ -555,7 +557,7 @@ func landscape(parent,game):
  if lowwater:
   LowwaterCamp.edge_reaches(self,parent,game,MAP_WATER_LEVEL)
  elif theme=="village" and mill.is_empty():
-  CinderfordStream.build(self,parent,game,extent,MAP_WATER_LEVEL)
+  CinderfordStream.build(self,parent,game,extent,MAP_WATER_LEVEL,ferry_cut,cinderford_stream)
  elif theme=="river":
   var water=water_material(theme)
   var river=plane_shape(Vector2(2,extent))
@@ -569,6 +571,8 @@ func landscape(parent,game):
    if raised:ridge_edges(parent,game,point,ridge_stone)
    if t in ["~","="]:
     var water=quay_water if quay_has_brazier else water_material(water_theme)
+    if cinderford_stream:
+     water=CinderfordStream.water_paint(self,CinderfordStream.bank_mask(game,point,board,ferry_cut))
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"
     if t=="~" and not mill.is_empty():
      UnlockedMill.water_edge(self,parent,game,point,p)
@@ -1812,7 +1816,8 @@ func battle_landscape(parent,center,context={}):
     KingsroadHoist.build(self,parent,bank_center+Vector3(-3.68,0,ROAD_CANAL_NEAR+.69),1.48,1.02)
     KingsroadHoist.build_landing(self,parent,bank_center+Vector3(-5.02,0,ROAD_CANAL_NEAR),1.18)
   elif mill_race:UnlockedMill.arena_race(self,parent,center,paint)
-  elif village_stream_direction!=0:CinderfordStream.arena(self,parent,center,paint,village_stream_direction)
+  elif village_stream_direction!=0:
+   CinderfordStream.arena(self,parent,center,paint,village_stream_direction,context.get("cinderford_valley",false))
   elif harbor_estuary:HarborCoast.arena_inner_shore(self,parent,center,paint,harbor_water)
   else:ground(parent,center,Vector2(70,70),0,paint).name="ArenaGround"
  elif not (harbor_estuary and wooden_floor):

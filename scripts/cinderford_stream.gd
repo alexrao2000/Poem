@@ -16,6 +16,10 @@ const ARENA_FAR_BANK = -6.85
 const ARENA_WATER_LEVEL = -.12
 const BRIDGE_HALF_CHANNEL = 4.25
 const BRIDGE_BANK_CLEARANCE = 7.60
+const LONG_BANKS = 0b00000011
+const CROSS_BANKS = 0b00001100
+const SHORE_NEIGHBORS = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN,
+ Vector2i(-1,-1), Vector2i(1,-1), Vector2i(-1,1), Vector2i(1,1)]
 static var cached_length = 0.0
 static var meshes: Dictionary = {}
 
@@ -43,7 +47,7 @@ static func bridge_arena(scenery,parent: Node3D,center: Vector3):
     "height":.33+.05*cos(z),"yaw":z})
    reed.name="CinderfordBridgeReed"
  var water=scenery.mesh(parent,scenery.plane_shape(Vector2(BRIDGE_HALF_CHANNEL*2,70)),
-  center+Vector3(0,-.225,0),Vector3.ONE,scenery.water_material("village"))
+  center+Vector3(0,-.225,0),Vector3.ONE,water_paint(scenery,LONG_BANKS))
  water.name="CinderfordBridgeWater"
  water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -90,30 +94,56 @@ static func shape(length: float,direction: int,shore: int,water_level: float,pro
  meshes[key] = result
  return result
 
-static func build(scenery,parent: Node3D,game,extent: float,water_level: float):
+static func build(scenery,parent: Node3D,game,extent: float,water_level: float,cut_row: int,shallows: bool):
  var stream = Node3D.new()
  stream.name = "CinderfordStream"
  parent.add_child(stream)
  var board = game.board_size()
  for direction: int in [-1,1]:
   if not open_end(game,direction):continue
-  add_reach(scenery,stream,Vector3(0,0,edge(board,direction)),extent*.53,direction,water_level)
- var cut_row=ferry_cut_row(game)
+  add_reach(scenery,stream,Vector3(0,0,edge(board,direction)),extent*.53,direction,water_level,shallows)
  if cut_row>=0:
   var ferry_cut=Node3D.new()
   ferry_cut.name="FerryCut"
   ferry_cut.position=Vector3(board.x-.5,0,cut_row+CHANNEL_COLUMN)
   ferry_cut.rotation.y=PI/2
   stream.add_child(ferry_cut)
-  add_reach(scenery,ferry_cut,Vector3.ZERO,extent*.53,1,water_level)
+  add_reach(scenery,ferry_cut,Vector3.ZERO,extent*.53,1,water_level,shallows)
 
 static func ferry_cut_row(game) -> int:
  if not game.info().get("site_scenes",[]).any(func(site):return site.id=="ferry_slate"):return -1
  return game.info().map.find_custom(func(row):
   return row.ends_with("~") and row.right(6).replace("~","").replace("=","").is_empty())
 
-static func add_reach(scenery,stream: Node3D,origin: Vector3,length: float,direction: int,water_level: float):
- var water=scenery.mesh(stream,shape(length,direction,0,water_level),origin,Vector3.ONE,scenery.water_material("village"))
+static func wet_neighbor(game,point: Vector2i,board: Vector2i,cut_row: int) -> bool:
+ if point.x>=board.x:return cut_row>=0 and point.y==cut_row
+ if point.y<0 or point.y>=board.y:
+  return point.x==CHANNEL_COLUMN and open_end(game,-1 if point.y<0 else 1)
+ return game.terrain(point) in ["~","="]
+
+static func bank_mask(game,point: Vector2i,board: Vector2i,cut_row: int) -> int:
+ var banks=0
+ for index in SHORE_NEIGHBORS.size():
+  if not wet_neighbor(game,point+SHORE_NEIGHBORS[index],board,cut_row):
+   banks|=1<<index
+ return banks
+
+static func water_paint(scenery,banks: int,flow_direction: int=0) -> ShaderMaterial:
+ var water=scenery.water_material("village",flow_direction)
+ if banks==0:return water
+ var key="cinderford_shallows_%d_%d"%[banks,flow_direction]
+ if not scenery.materials.has(key):
+  water=water.duplicate() as ShaderMaterial
+  var flags=PackedFloat32Array()
+  for bit in SHORE_NEIGHBORS.size():flags.append(float((banks>>bit)&1))
+  water.set_shader_parameter("bank_edges",Vector4(flags[0],flags[1],flags[2],flags[3]))
+  water.set_shader_parameter("bank_corners",Vector4(flags[4],flags[5],flags[6],flags[7]))
+  scenery.materials[key]=water
+ return scenery.materials[key]
+
+static func add_reach(scenery,stream: Node3D,origin: Vector3,length: float,direction: int,water_level: float,shallows: bool):
+ var paint=water_paint(scenery,LONG_BANKS) if shallows else scenery.water_material("village")
+ var water=scenery.mesh(stream,shape(length,direction,0,water_level),origin,Vector3.ONE,paint)
  water.name="StreamReach"
  water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  for shore in [-1,1]:
@@ -155,14 +185,15 @@ static func borders_exchange(game,a: Dictionary,b: Dictionary) -> bool:
   if game.terrain(Vector2i(CHANNEL_COLUMN,row))=="~":return true
  return false
 
-static func arena(scenery,parent: Node3D,center: Vector3,paint: Material,flow_direction: int,theme: String="village"):
+static func arena(scenery,parent: Node3D,center: Vector3,paint: Material,flow_direction: int,shallows: bool):
  var near_length = 35.0-ARENA_NEAR_BANK
  var far_length = 35.0+ARENA_FAR_BANK
  scenery.ground(parent,center+Vector3(0,0,(35+ARENA_NEAR_BANK)*.5),Vector2(70,near_length),0,paint).name="ArenaGround"
  scenery.ground(parent,center+Vector3(0,0,(ARENA_FAR_BANK-35)*.5),Vector2(70,far_length),0,paint).name="CinderfordFarBank"
  var channel = scenery.plane_shape(Vector2(70,ARENA_NEAR_BANK-ARENA_FAR_BANK))
  var midpoint = (ARENA_NEAR_BANK+ARENA_FAR_BANK)*.5
- var water = scenery.mesh(parent,channel,center+Vector3(0,ARENA_WATER_LEVEL,midpoint),Vector3.ONE,scenery.water_material(theme,flow_direction))
+ var current=water_paint(scenery,CROSS_BANKS,flow_direction) if shallows else scenery.water_material("village",flow_direction)
+ var water = scenery.mesh(parent,channel,center+Vector3(0,ARENA_WATER_LEVEL,midpoint),Vector3.ONE,current)
  water.name="CinderfordArenaStream"
  water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  for edge in [ARENA_NEAR_BANK,ARENA_FAR_BANK]:

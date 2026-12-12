@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout.
 
+- **See the shallows at Cinderford.** Pebbles and silt show through along the banks of the stream, including the ferry cut and the reaches beyond the tactical grid. Bridges retain their existing waterline. I played Lyra’s exchange on the upper bridge through the return to the map. Four terrain and presentation suites passed. [See the upper bridge in both views](build/review/cinderford-shallows/shallows-at-the-upper-bridge.jpg).
+
 - **See the woven turn ribbons.** The phase lettering scales to stay between its ornaments, including the longer local ally announcement and the Folio version. I checked an enemy phase at 720 pixels wide and returned to player control on turn two. The phases, presentation, and storybook suites passed. [See the Cinderford ribbon](build/review/phase-ribbon-layout/enemy-phase-at-cinderford.jpg).
 
 - **See the Drowned Archive’s timber floor.** The map and arena share oak grain, staggered joints, and a worn finish on the planks. I checked Jory’s exchange with the Upper Gallery reader through the return to the map. The workrooms, batching, and chapter-lighting suites passed. [See the floor in both views](build/review/archive-timber-floor/the-gallery-floor.jpg).

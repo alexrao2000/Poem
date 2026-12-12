@@ -135,6 +135,7 @@ func check_valley_backdrop(scenery,world: Node3D,game):
    var channel=arena.get_node("CinderfordBridgeWater")
    var water_width=channel.mesh.size.x
    assert(channel.position.y<-.15 and is_equal_approx(water_width,Scenery.CinderfordStream.BRIDGE_HALF_CHANNEL*2))
+   assert(channel.material_override.get_shader_parameter("bank_edges")==Vector4(1,1,0,0))
    for site in arena.get_children().filter(func(node):return str(node.name).begins_with("ArenaLandmark") or str(node.name).begins_with("ArenaTree") or node.name in ["CinderfordMill","CinderfordMarketStall"]):
     assert(absf(site.position.x-35.0)>water_width*.5)
   arena.free()

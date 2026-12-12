@@ -994,7 +994,9 @@ func verify_water_styles():
   var planks=map.find_children("BridgePlank*","MeshInstance3D",true,false)
   assert(planks.size()==crossings*7 and planks.all(func(node):return node.material_override==deck),"Every tactical bridge uses the painted deck wood swatch")
   for node in markers:
-   assert(node.material_override==expected and is_equal_approx(node.position.y,-.07),"Map tiles share water material while retaining their physical level")
+   assert(is_equal_approx(node.position.y,-.07),"Water keeps its physical level")
+   if game.info().place=="Cinderford":assert(node.material_override.shader==expected.shader)
+   else:assert(node.material_override==expected,"Ordinary map tiles share their palette material")
   wet_cells+=markers.size()
   map.free()
   var samples=[]
@@ -1154,12 +1156,26 @@ func verify_cinderford_stream():
  ferry_seam.sort()
  assert(ferry_seam.size()==2 and is_equal_approx(ferry_seam[0],14.5) and is_equal_approx(ferry_seam[1],15.5),
   "The east reach joins both edges of the ferry cut")
+ var lengthwise=CinderfordStream.water_paint(scenery,CinderfordStream.LONG_BANKS)
+ assert(ferry.material_override==lengthwise)
+ assert(scenery.water_material("village").get_shader_parameter("bank_edges") in [null,Vector4.ZERO])
  for tile in map_water:
   assert(is_equal_approx(tile.position.y,Scenery.MAP_WATER_LEVEL))
-  assert(tile.material_override==scenery.water_material("village"))
+  var bank_edges=tile.material_override.get_shader_parameter("bank_edges")
+  var x=roundi(tile.position.x)
+  var row=roundi(tile.position.z)
+  if x==7 and row!=15:assert(bank_edges==Vector4(1,1,0,0),"Bridges and both open mouths carry the same banks")
+  if x>7 and row==15:assert(bank_edges==Vector4(0,0,1,1),"The east branch has no seam at its off-board outlet")
+  if x==7 and row==15:
+   assert(bank_edges==Vector4(1,0,0,0),"The ferry joins the main channel without a false bank")
+   assert(tile.material_override.get_shader_parameter("bank_corners")==Vector4.ONE)
+  var arrays=tile.mesh.get_mesh_arrays()
+  for i in arrays[Mesh.ARRAY_VERTEX].size():
+   var vertex=arrays[Mesh.ARRAY_VERTEX][i]
+   assert(arrays[Mesh.ARRAY_TEX_UV][i].is_equal_approx(Vector2(vertex.x+.5,vertex.z+.5)))
  for reach in reaches:
   var direction=-1 if reach.position.z<0 else 1
-  assert(reach.material_override==scenery.water_material("village"))
+  assert(reach.material_override==lengthwise)
   assert(reach.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
   var points=reach.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
   var z=CinderfordStream.edge(board,direction)
@@ -1237,9 +1253,10 @@ func verify_cinderford_streamside():
    assert(is_equal_approx(water.position.y,CinderfordStream.ARENA_WATER_LEVEL)
     and water.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
    var map_water=scenery.water_material("village")
-   assert(water.material_override==scenery.water_material("village",direction))
+   assert(water.material_override==CinderfordStream.water_paint(scenery,CinderfordStream.CROSS_BANKS,direction))
    assert(water.material_override!=map_water and water.material_override.shader==map_water.shader)
    assert(water.material_override.get_shader_parameter("flow_direction")==Vector2.RIGHT*direction)
+   assert(water.material_override.get_shader_parameter("bank_edges")==Vector4(0,0,1,1))
    var edges=stage.find_children("CinderfordBankStone*","MeshInstance3D",false,false)
    assert(edges.size()==2)
    var walls: Array[AABB]=[]
