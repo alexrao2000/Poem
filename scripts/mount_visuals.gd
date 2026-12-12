@@ -27,6 +27,7 @@ const PALETTES={
  "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
  "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
 }
+const MANES={"recruit_jory":"swept","bram":"roached","una":"button_braids","elian":"running_braid"}
 static var painted_coat: StandardMaterial3D
 static var painted_hair: StandardMaterial3D
 static var body_coats={}
@@ -41,6 +42,7 @@ static func company_mount_id(unit: Dictionary) -> String:
 static func build(painter,actor,id,cloth_color,gold,leather):
  var colors=palette(id);actor.set_meta("mount_appearance",colors)
  var coat=Color(colors.coat);var mane=Color(colors.mane);var muzzle=Color(colors.muzzle)
+ var hair_style=MANES.get(id,"loose")
  var geo=painter.geo
  if painted_coat==null:
   painted_coat=StandardMaterial3D.new()
@@ -72,8 +74,8 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   var keeper=geo.block(head,cheek.lerp(bit,.5),Vector3(.014,cheek.distance_to(bit)+.008,.012),bridle_leather)
   keeper.quaternion=Quaternion(Vector3.UP,(bit-cheek).normalized());keeper.name="BitKeeper"+suffix
  var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,bridle_leather);bridle.name="FittedBridle"
- geo.mesh(horse,Hair.mesh("crest",mane),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseMane"
- geo.mesh(head,Hair.mesh("forelock",mane),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseForelock"
+ geo.mesh(horse,Hair.mesh("crest",mane,hair_style),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseMane"
+ geo.mesh(head,Hair.mesh("forelock",mane,hair_style),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseForelock"
  var blanket=geo.material(cloth_color).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
  var thread=geo.material(gold).duplicate();thread.cull_mode=BaseMaterial3D.CULL_DISABLED
  thread.set_meta("no_character_outline",true)

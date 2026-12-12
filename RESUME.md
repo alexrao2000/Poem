@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result.
 
+- **Compare the company’s four manes at Mill Gate.** Jory’s mare has a side-swept mane, Bram’s has a cropped crest, Una’s wears button braids, and Elian’s wears a running braid. I checked each on the combat model in the browser. The mesh, stride, and outfit checks passed individually. Grouped runs sometimes report one resource at Godot shutdown, which I reproduced on the previous exported build. [See Jory, Bram, Una, and Elian](build/review/mounted-mane-silhouettes/four-manes-at-mill-gate.jpg).
+
 - **Open the Binder’s cover.** The final blow unfastens the brass clasp, releasing three written slips as the Binder falls back into ink. I checked the animation in the browser and matched the final page placement in both arena directions and on the tactical page. Three storybook, batching, and defeat suites passed. [See the last strike and the loose slips](build/review/folio-pages-release/the-clasp-lets-go.jpg) or [import before the final strike](build/review/folio-pages-release/before-the-cover-opens.txt).
 
 - **See Lyra and Bram leave tracks at Windscar.** Snowy arena steps leave shallow boot or hoof impressions under the existing powder. I checked Lyra’s sword approach and Bram’s lance exchange in the browser. The contact checks cover both footprints, their fade, and cleanup when the camera returns to the map. [See both approaches](build/review/snow-contact-prints/tracks-at-windscar.jpg) or [import Lyra’s position before the strike](build/review/snow-contact-prints/lyra-in-the-snow.txt).

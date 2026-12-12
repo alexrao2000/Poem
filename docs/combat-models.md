@@ -368,6 +368,8 @@ Debug source viewers now include `rider_female` (Una) and `rider_male` (Bram), w
 
 Private pelvis tracks keep the seat at 1.61 m above the nominal floor. Melee preparation follows the lance with a 0.68-radian torso lean, allowing infantry-height contact without stretching the elbow; the head retains its facing. Thrown attacks retain the fitted overhead raise and weapon snapshot. `RiderDown` uses a seated upper-body slump and relaxed sideways lance while keeping the rein hand and feet supported. These are original pose adjustments over the supplied selected source clips; the licensed meshes and shared clips remain unchanged.
 
+Jory’s mare has a long, side-swept mane. Bram’s horse has a short roached crest, Una’s has tied button braids, and Elian’s wears a running braid. The shaded locks follow the fitted neck and share the existing mane material. The individual silhouettes appear in both mounted combat model sets.
+
 Dense checks cover 1,290 seated poses per body, horse-body/neck clearance, full geometry floor clearance, fourteen-bone continuity, exact melee targets and fitted projectile release. Separate gait checks cover 771 support samples per body plus native/direct attachment agreement and actual distance-based contacts. Camera tests include horse, head, armor and lance at both attack distances, both directions, foot/mounted opponents and three sizes. The victory shot uses 1.65 distance padding to keep the hooves above the combat HUD. Isolated software asset studies supplement these checks; they are not GPU gameplay review.
 
 

@@ -67,6 +67,20 @@ func run():
   verify_closed(hair)
   var pigments=hair.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
   assert(hair==Hair.mesh(part,muzzle) and pigments[0]!=pigments[15],"Fitted mounts share shaded tapered locks by hair color")
+ var crest_shapes={}
+ for style in Mount.MANES.values():
+  var styled=Hair.mesh("crest",muzzle,style)
+  verify_closed(styled)
+  assert(styled==Hair.mesh("crest",muzzle,style) and styled not in crest_shapes.values())
+  assert(styled.get_aabb().size.x<.68 and styled.get_aabb().end.y<.88,"Each crest stays above the saddle and below the ear silhouette")
+  var locks=styled.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var visible=0
+  for point in locks:
+   if absf(point.x)>Clearance.surface_width(point)+.006:visible+=1
+  assert(visible>locks.size()*.25,"A distinct mane stays visible beyond the sculpted neck")
+  crest_shapes[style]=styled
+ assert(crest_shapes.swept.get_aabb().end.x>absf(crest_shapes.swept.get_aabb().position.x)+.07)
+ assert(crest_shapes.roached.get_aabb().size.x<.18 and crest_shapes.roached.get_aabb().end.y>.77)
  verify_closed(Head.ear(base,muzzle))
  for lower in [false,true]:
   var fore=Body.limb(lower,Color.WHITE,Color.GRAY)
@@ -122,6 +136,10 @@ func run():
   var head=actor.bones.HorseHead
   assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
   assert(head.has_node("HorseForelock") and actor.bones.Horse.has_node("HorseMane") and actor.bones.HorseTail.has_node("TailHair"))
+  var identity=Mount.company_mount_id(unit)
+  var style=Mount.MANES.get(identity,"loose")
+  var mane=Color(Mount.palette(identity).mane)
+  assert(actor.bones.Horse.get_node("HorseMane").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==Hair.mesh("crest",mane,style).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
   assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
   for side in [-1,1]:
    var suffix="Left" if side<0 else "Right"
