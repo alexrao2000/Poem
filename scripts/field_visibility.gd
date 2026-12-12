@@ -417,7 +417,7 @@ static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1))
  var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))
  if unit.job=="Ranger":radius+=RANGER_BONUS
  if not unit.get("airborne",false) and game.high_ground(tile):radius+=1
- if game.Rain.shrouds_sight(game):radius-=1
+ if game.Rain.shrouds_sight(game) or game.Snow.shrouds_sight(game):radius-=1
  return radius
 
 static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,bounds: Vector2i,wall_at: Callable,include_temporary=true):

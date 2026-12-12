@@ -64,8 +64,8 @@ var sight_preview_enabled=false
 var sight_preview_button: CheckButton
 var enemy_sight_enabled=false
 var enemy_sight_button: CheckButton
-var enemy_sight_turn=1
-var enemy_sight_weather: HBoxContainer
+var sight_weather_turn=1
+var sight_weather_row: HBoxContainer
 var base_sight: SpinBox
 var base_sight_label: Label
 var signal_coverage_picker: OptionButton
@@ -335,12 +335,12 @@ func build_battle(panel: VBoxContainer):
  signal_coverage_picker.item_selected.connect(func(index):
   signal_coverage_id=signal_coverage_picker.get_item_metadata(index)
   refresh_signal_coverage())
- enemy_sight_weather=row(coverage_controls)
- var weather_turn=spin(enemy_sight_turn,1,99,func(turn):
-  enemy_sight_turn=int(turn);refresh_starting_sight(not play_buttons[1].disabled))
+ sight_weather_row=row(coverage_controls)
+ var weather_turn=spin(sight_weather_turn,1,99,func(turn):
+  sight_weather_turn=int(turn);refresh_starting_sight(not play_buttons[1].disabled))
  weather_turn.name="EditorEnemySightTurn"
  weather_turn.tooltip_text="Apply the scheduled weather for this turn to the starting placements."
- field_label(enemy_sight_weather,"Weather on turn",weather_turn)
+ field_label(sight_weather_row,"Weather on turn",weather_turn)
  var ink_row=row(panel)
  ink_access_button=CheckButton.new();ink_access_button.name="EditorInkAccess"
  ink_access_button.text="Ink well access";ink_access_button.button_pressed=ink_access_enabled
@@ -439,13 +439,7 @@ func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
  first_turn.name="EditorFirstRain";field_label(form,"First rainy turn",first_turn)
  var duration=spin(rain.length,1,6,func(value):rain.length=int(value);changed())
  duration.name="EditorRainLength";field_label(form,"Turns of rain",duration)
- var shroud=CheckButton.new();shroud.name="EditorStormSight";shroud.text="Rain shortens scouting range"
- shroud.button_pressed=rain.get("shrouds_sight",false);panel.add_child(shroud)
- shroud.tooltip_text="With fog active, each unit sees one tile less during the storm. Signal lamps and staff light keep their range."
- shroud.toggled.connect(func(enabled):
-  if enabled:rain.shrouds_sight=true
-  else:rain.erase("shrouds_sight")
-  changed())
+ add_weather_sight_control(panel,rain,"Rain shortens scouting range","EditorStormSight")
 
 func build_snow_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table" or layout.has("rain"):return
@@ -468,6 +462,16 @@ func build_snow_controls(panel: VBoxContainer,layout: Dictionary):
   else:snow.brief=value
   changed())
  guide.name="EditorSnowBrief";field_label(form,"Briefing note",guide)
+ add_weather_sight_control(panel,snow,"Snow shortens scouting range","EditorSnowSight")
+
+func add_weather_sight_control(panel: VBoxContainer,schedule: Dictionary,label: String,control_name: String):
+ var shroud=CheckButton.new();shroud.name=control_name;shroud.text=label
+ shroud.button_pressed=schedule.get("shrouds_sight",false);panel.add_child(shroud)
+ shroud.tooltip_text="With fog active, each scout sees one tile less during the storm. Signal lamps and staff light keep their range."
+ shroud.toggled.connect(func(enabled):
+  if enabled:schedule.shrouds_sight=true
+  else:schedule.erase("shrouds_sight")
+  changed())
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
  var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a dispatch"
@@ -4319,17 +4323,20 @@ func refresh_starting_sight(selected_ready: bool):
  sight_preview_button.disabled=not selected_ready
  enemy_sight_button.visible=supported
  enemy_sight_button.disabled=not selected_ready
- var shortens_sight=level().get("rain",{}).get("shrouds_sight",false) and draft.data.settings.get("forecast_rain",false)
- enemy_sight_weather.visible=supported and selected_ready and enemy_sight_enabled and shortens_sight
+ var settings=draft.data.settings
+ var rain_shroud=settings.get("forecast_rain",false) and level().get("rain",{}).get("shrouds_sight",false)
+ var snow_shroud=settings.get("forecast_snow",false) and level().get("snow",{}).get("shrouds_sight",false)
+ var preview=sight_preview_enabled or enemy_sight_enabled
+ sight_weather_row.visible=supported and selected_ready and preview and (rain_shroud or snow_shroud)
  var sight={};var enemy_sight={}
- if supported and selected_ready and (sight_preview_enabled or enemy_sight_enabled):
+ if supported and selected_ready and preview:
   var compiled=draft.compile(false)
   var game=Draft.Rules.new(compiled.content)
   Draft.prepare_playtest(game,compiled.settings,selected,0,0)
   game.trials.flags.fog=true
   game.start_battle()
+  if sight_weather_row.visible:game.turn=sight_weather_turn
   if enemy_sight_enabled:
-   game.turn=enemy_sight_turn
    enemy_sight=game.Fog.enemy_sight(game)
   else:
    sight=game.Fog.sight(game)
@@ -4344,7 +4351,7 @@ func refresh_signal_coverage():
    if site.get("signal_light",false):signals[site.id]=site
  var signal_row=signal_coverage_picker.get_parent()
  signal_row.visible=not signals.is_empty()
- signal_row.get_parent().visible=signal_row.visible or enemy_sight_weather.visible
+ signal_row.get_parent().visible=signal_row.visible or sight_weather_row.visible
  var options=[["","Off"]]
  for key in signals:
   var site=signals[key]

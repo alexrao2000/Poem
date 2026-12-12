@@ -1,10 +1,12 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-11
+## Active checkpoint · 2026-12-12
 
 Use feature branches in the existing Poem checkout.
 
 Keep the current Web and macOS exports. Stage preview exports, extracted app copies, and browser frame sequences in a temporary directory and remove the directory after verification. Copy the replay save, comparison still, or finished clip worth keeping into `build/review/`. Keep source artwork and documented review links. Rebuild an older release from its Git commit when needed.
+
+- **Try shorter sight in snowfall.** Enable **Snow shortens scouting range** in Battle. **Weather on turn** previews either formation before and during the storm. In the Windscar sample, allied sight falls from 49 to 35 tiles and enemy sight from 257 to 190. [Import the Windscar draft](build/review/snow-scouting/windscar-in-snow.campaign.json), [compare enemy sight](build/review/snow-scouting/windscar-clear-and-snow.jpg), or [see the allied preview at 900 pixels](build/review/snow-scouting/company-sight-compact.jpg).
 
 - **Read the orders at Greywood’s lamp shelter.** A slate roof covers the written order, its seal and the stone that holds it down. The high and low lamp ledges are distinct, so the signal in the scene carries into the close-up. [See the lamp behind Sera](build/review/greywood-lamp-shelter/lamp-and-orders.jpg), [watch the exchange](build/review/greywood-lamp-shelter/the-low-window.mp4), or [import the same position](build/review/greywood-lamp-shelter/lowered-lamp.txt).
 

@@ -1790,6 +1790,8 @@ func layout_data() -> Array:
 	if not standards.is_empty():result.append(standards)
 	var rain=info().get("rain",{})
 	if rain.get("shrouds_sight",false):result.append({"rain":rain})
+	var snow=info().get("snow",{})
+	if snow.get("shrouds_sight",false):result.append({"snow":snow})
 	var reflectors=Fog.reflectors(info())
 	if not reflectors.is_empty():
 		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})

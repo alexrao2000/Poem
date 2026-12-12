@@ -351,3 +351,5 @@ Choose an **Appearance** from the fitted looks available for the enemy’s class
 ## Snowfall
 
 Enable **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrifts**, set the first snowy turn and duration, and add an optional briefing note. The **Snowdrifts** brush marks the plain, hill and forest tiles that cost one extra movement when the snow comes in. Right-click or press Backspace to remove a mark. Clear an existing rain schedule before adding snow to the same battlefield.
+
+Enable **Snow shortens scouting range** to reduce ordinary unit sight by one tile while the snow falls. Signal lamps and staff light keep their full range. Above the map grid, choose **Starting sight** or **Enemy sight**, then set **Weather on turn** to preview the corresponding formation in clear weather or snow.

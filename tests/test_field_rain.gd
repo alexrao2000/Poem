@@ -143,13 +143,44 @@ func verify_snow(app,canon: Dictionary):
  var host=VBoxContainer.new();root.add_child(host)
  editor.draft=draft;editor.build_snow_controls(host,level)
  host.find_child("EditorFirstSnow",true,false).value=3
+ host.find_child("EditorSnowSight",true,false).button_pressed=true
  var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty())
- assert(reopened.compile().content.chapters[index].snow.first==3)
+ var compiled=reopened.compile()
+ assert(compiled.content.chapters[index].snow.first==3 and compiled.content.chapters[index].snow.shrouds_sight)
+ verify_snow_scouting(compiled.content)
  level.snow.tiles.append([0,0]);assert(draft.playtest_problem(index).contains("plain, hill, or forest"))
  level.snow.tiles.pop_back()
  level.snow.tiles.append(level.snow.tiles[0]);assert(draft.playtest_problem(index).contains("once"))
  host.free();editor.free()
  print("PASS: Windscar’s alternate route, equal AI and player drift costs, flight, exact save, arena snowfall, geometry, and draft schedule")
+
+func verify_snow_scouting(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Drills.start(game,"windscar_snow",67) and game.turn==3)
+ game.trials.flags.fog=true
+ game.trials.flags.enemy_scouting=true
+ var storm_sight=game.Fog.sight(game)
+ var storm_enemy_sight=game.Fog.enemy_sight(game)
+ assert(game.Snow.shrouds_sight(game) and game.Snow.headline(game).contains("Shorter sight"))
+ assert(game.Snow.briefing(game).contains("Signal lamps keep their full range"))
+ var radius=game.Fog.standing_sight(game,bram(game))
+ game.rewind.begin_phase(game)
+ var saved=game.export_code("battle")
+ var restored=Rules.new(content)
+ assert(restored.import_code(saved)=="battle" and restored.Fog.sight(restored)==storm_sight)
+ assert(restored.Fog.enemy_sight(restored)==storm_enemy_sight)
+ game.turn=2
+ var clear=game.Fog.sight(game)
+ var enemy_clear=game.Fog.enemy_sight(game)
+ assert(clear.size()>storm_sight.size() and enemy_clear.size()>storm_enemy_sight.size())
+ assert(storm_sight.keys().all(func(tile):return clear.has(tile)))
+ assert(storm_enemy_sight.keys().all(func(tile):return enemy_clear.has(tile)))
+ assert(game.Fog.standing_sight(game,bram(game))==radius+1)
+ game.turn=6
+ assert(game.Fog.sight(game)==clear and game.Fog.enemy_sight(game)==enemy_clear)
+ game.turn=3;game.trials.flags.forecast_snow=false
+ assert(game.Fog.sight(game)==clear and game.Fog.enemy_sight(game)==enemy_clear)
+ print("PASS: authored snow shortens both armies’ sight during its schedule, transfers through draft and battle saves, and clears afterward")
 
 func verify_weather_dialogue(canon: Dictionary):
  var game=Rules.new(canon.content)

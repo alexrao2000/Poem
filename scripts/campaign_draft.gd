@@ -1227,6 +1227,7 @@ func map_structure_problem(level: Dictionary) -> String:
   if level.has("rain"):return "Schedule either rain or snow on this battlefield."
   if level.presentation=="valley_table" or not snow is Dictionary or not integer(snow.get("first"),1,99) or not integer(snow.get("length"),1,6):
    return "Set the snow’s first turn and duration on a battlefield map."
+  if not snow.get("shrouds_sight",false) is bool:return "Choose whether snow shortens scouting range."
   if not valid_text(snow.get("brief",""),360):return "Keep the snow briefing to 360 characters."
   if not snow.get("tiles") is Array or snow.tiles.size()>Rules.Snow.MAX_TILES:return "Mark up to 128 snowdrift tiles."
   var marked={}
