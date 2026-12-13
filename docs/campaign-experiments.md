@@ -608,6 +608,12 @@ Enable **Long sight** for player Sharpshooters or prepare it on one Sharpshooter
 
 Open **A shot from the bend** in Debug to try Tem's four-tile longbow shot at West Beacon. The Ladder lookout cannot counter from that distance. Move one tile east and the normal three-tile forecast recovers the accuracy and shows the lookout's counter. Phase recall lets you try the other choice.
 
+## Bow Accuracy at Range
+
+With **Bow Accuracy at Range** enabled, bow attacks and counters lose 9 Hit for each tile beyond two, to a minimum of 5 Hit. At an extra tile reached by Long sight, the forecast uses the larger penalty. Two-tile shots keep their original odds.
+
+Start **A shot from the bend** in Debug and move Tem one tile east. With the experiment enabled, Tem and the Ladder lookout each lose 9 Hit in the three-tile forecast.
+
 ## Last ward
 
 Enable **Last ward** for Wardens on both sides, or teach it to an individual Warden with **Assign combat skills**. Once per battle, a weapon hit that would take a Warden from 2 or more HP to zero leaves them at 1 HP. Follow-ups can still take them down. Healing preserves the spent charge, and a new battle restores it. Terrain damage and status effects bypass the ward.

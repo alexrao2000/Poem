@@ -19,6 +19,7 @@ func run():
  assert(Debug.start(game,"beacon_long_sight",14017))
  var tem=game.at(BEND);var lookout=game.at(LOOKOUT)
  var state=game.save_data("battle").duplicate(true)
+ verify_bow_range_accuracy(content,state)
  var rng=game.rng.state
  assert(tem.promotion=="sharpshooter" and lookout.name=="Ladder lookout")
  assert(game.Fog.known(game,LOOKOUT) and game.distance(tem,lookout)==4 and game.valid_save(state))
@@ -101,6 +102,34 @@ func run():
  await Shutdown.dispose(app)
  print("PASS: Long sight projects only from a held position, survives transfer, charges normal wear, preserves ordinary assists and flies four tiles in a full exchange")
  quit()
+
+func verify_bow_range_accuracy(content: Dictionary,state: Dictionary):
+ var game=Rules.new(content)
+ assert(game.restore_save(state)=="battle")
+ var tem=game.at(BEND);var lookout=game.at(LOOKOUT)
+ var long_sight=game.forecast(tem,lookout)
+ game.trials.flags.bow_range_accuracy=true
+ assert(game.forecast(tem,lookout)==long_sight,"Four-tile Long sight already has the larger penalty")
+ assert(game.move_unit(tem,BEND+Vector2i.RIGHT))
+ var baseline=Rules.new(content)
+ assert(baseline.restore_save(state)=="battle" and baseline.move_unit(baseline.at(BEND),BEND+Vector2i.RIGHT))
+ var base_tem=baseline.at(BEND+Vector2i.RIGHT);var base_lookout=baseline.at(LOOKOUT)
+ for pair in [[tem,lookout,base_tem,base_lookout],[lookout,tem,base_lookout,base_tem]]:
+  var normal=baseline.forecast(pair[2],pair[3])
+  var penalized=game.forecast(pair[0],pair[1])
+  assert(penalized.bow_range_penalty==9 and penalized.hit==normal.hit-9)
+  assert(penalized.damage==normal.damage and penalized.counter==normal.counter and penalized.hit_count==normal.hit_count)
+  var adjacent=game.forecast(pair[0],pair[1],false,true,false,false,2)
+  assert(adjacent==baseline.forecast(pair[2],pair[3],false,true,false,false,2))
+  var distant=game.forecast(pair[0],pair[1],false,true,false,false,4)
+  assert(distant.bow_range_penalty==18 and distant.hit==normal.hit-18)
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.trials.flags.bow_range_accuracy)
+ var old=state.duplicate(true)
+ old.trials.flags.erase("bow_range_accuracy")
+ old.rewind.opening.trials.flags.erase("bow_range_accuracy")
+ assert(restored.restore_save(old)=="battle" and not restored.trials.flags.bow_range_accuracy)
+ print("PASS: long-range bow penalties apply to both armies, spare two-tile shots, respect Long sight and restore from old and new saves")
 
 func verify_support(game):
  var tem=game.at(BEND);var lookout=game.at(LOOKOUT)

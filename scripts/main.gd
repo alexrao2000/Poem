@@ -2903,6 +2903,11 @@ func update_side(presentation_sight=null):
 				label_in(side,"Measured guard · No follow-ups",15,GOLD).name="MeasuredGuardForecast"
 			if f.has("long_sight"):
 				label_in(side,"Long sight · %d tiles · −%d Hit"%[f.long_sight,game.Skills.LONG_SIGHT_HIT_PENALTY],15,GOLD).name="LongSightForecast"
+			var range_notes: PackedStringArray=[]
+			if f.has("bow_range_penalty"):range_notes.append("Attack −%d Hit"%f.bow_range_penalty)
+			if f.counter and counter.has("bow_range_penalty"):range_notes.append("Counter −%d Hit"%counter.bow_range_penalty)
+			if not range_notes.is_empty():
+				label_in(side,"Range · "+" · ".join(range_notes),15,GOLD).name="BowRangeForecast"
 			if f.get("second_wind",false):
 				label_in(side,"Second wind · Act again on defeat",15,GOLD).name="SecondWindForecast"
 			elif selected.has("second_wind_from"):

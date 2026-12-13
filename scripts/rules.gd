@@ -38,6 +38,7 @@ const AllyReserves=preload("res://scripts/ally_reserves.gd")
 const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
+const BOW_RANGE_HIT_PER_TILE=9
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
 const TERRAIN_RECOVERY_PERCENT=20
@@ -1350,9 +1351,16 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.seam_chance=Skills.SEAM_CHANCE
 	if charge>0:form.charge_speed=charge
 	if commanded:form.command_hit=Command.HIT
+	var long_sight_penalty=0
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
-		form.hit-=Skills.LONG_SIGHT_HIT_PENALTY
+		long_sight_penalty=Skills.LONG_SIGHT_HIT_PENALTY
+	form.hit-=long_sight_penalty
+	if trials.flags.bow_range_accuracy and a.weapon=="bow" and effective_range>2:
+		var range_penalty=clampi((effective_range-2)*BOW_RANGE_HIT_PER_TILE-long_sight_penalty,0,int(form.hit)-5)
+		if range_penalty>0:
+			form.bow_range_penalty=range_penalty
+			form.hit-=range_penalty
 	if a.team==phase and strike_range<0 and opening>0 and Conditions.heavy_weapon(self,item):
 		form.heavy_recovery=Conditions.RECOVERY_DEFENSE
 	if triangle_reversed:form.triangle_reversed=true
