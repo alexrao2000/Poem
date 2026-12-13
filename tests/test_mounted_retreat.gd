@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -182,7 +183,8 @@ func verify_indoor_dismount(draft):
 
 func verify_dismount():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-dismount-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("dismount","POEM_RETREAT_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  app.preferences.values.auto_end=false
  var compiled=app.roads_between_campaign()
@@ -198,6 +200,14 @@ func verify_dismount():
  game.trials.flags.dismount=true
  assert(not game.Riding.can_change(game,rider.merged({"airborne":true},true)))
  app.make_map();app.selected=rider;app.show_battle()
+ rider.acted=true;rider.canto_steps=3
+ var reachable=game.Canto.destinations(game,rider)
+ var tile=reachable.keys().filter(func(point):return point!=game.pos(rider))[0]
+ app.preview_route(tile)
+ assert(app.terrain_card.route_cost.text=="Canto · %d/3 movement"%reachable[tile])
+ rider.acted=false;rider.erase("canto_steps")
+ app.highlight()
+ assert(not app.terrain_card.route_cost.visible)
  var button=app.ui.find_child("ChangeRiderStance",true,false)
  assert(button!=null and button.text=="Dismount")
  button.pressed.emit()
@@ -251,7 +261,7 @@ func verify_dismount():
  assert(infantry.get_meta("source_model","").contains("study_enemy_rider_foot") and infantry.model.get_node_or_null("Mount")==null)
  infantry.queue_free()
  await verify_retreat_presentation(app,compiled)
- await preload("helpers/game_shutdown.gd").dispose(app)
+ await Shutdown.dispose(app)
  print("PASS: Rider stance action, brush travel and anti-cavalry, fitted models on foot, active map sprite, suspended save, remount after disabling and fresh deployment")
 
 func verify_retreat_presentation(app,compiled: Dictionary):

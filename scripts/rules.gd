@@ -1026,6 +1026,11 @@ func path_from_costs(unit: Dictionary,destination: Vector2i,costs: Dictionary) -
 		path.push_front(previous);point=previous
 	return path
 
+func path_cost(unit: Dictionary,path: Array) -> int:
+	var cost=0
+	for point in path.slice(1):cost+=travel_cost(unit,terrain(point),point)
+	return cost
+
 func slip_crossings(unit: Dictionary,path: Array) -> Array:
 	if path.size()<3 or not Skills.can_slip_through(self,unit):return []
 	var limited=Fog.active(self)
@@ -1055,9 +1060,7 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 			while path.size()>1 and occupied.has(path.back()):path.pop_back()
 			passed=passed.filter(func(tile):return tile in path)
 			break
-	var cost=0
-	for point in path.slice(1):cost+=travel_cost(unit,terrain(point),point)
-	commit_movement(unit,path.back(),cost,Skills.mount_can_charge(self,unit) and Skills.straight_run(path))
+	commit_movement(unit,path.back(),path_cost(unit,path),Skills.mount_can_charge(self,unit) and Skills.straight_run(path))
 	if stopped:unit.acted=true
 	var march={"path":path,"stopped":stopped}
 	if not held_by.is_empty():march.held_by=held_by

@@ -2448,9 +2448,7 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 	elif threats==1:parts.append("1 enemy can attack here")
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
 	if path.size()>1:
-		var cost=0
-		for step in path.slice(1):cost+=game.travel_cost(selected,game.terrain(step),step)
-		parts.append("%s uses %d of %d movement"%[selected.name,cost,game.movement_allowance(selected)])
+		parts.append("%s uses %d of %d movement"%[selected.name,game.path_cost(selected,path),game.movement_allowance(selected)])
 	return " · ".join(parts)
 
 func mission_brief(chapter: Dictionary) -> String:
@@ -3831,6 +3829,7 @@ func highlight(presentation_sight=null):
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	if is_instance_valid(terrain_card):
 		terrain_card.set_scouting_preview(0);terrain_card.set_command_preview("")
+		terrain_card.set_route_preview(0,0)
 	for n in markers.get_children():
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
@@ -8917,7 +8916,9 @@ func preview_route(destination: Vector2i):
 	if destination==last_hover and (ink_command or not card_ready or terrain_card.tile==destination):return
 	if screen=="battle" and not ink_command and card_ready:
 		terrain_card.inspect(game,destination,selected)
-	elif card_ready:terrain_card.set_command_preview("")
+	elif card_ready:
+		terrain_card.set_command_preview("")
+		terrain_card.set_route_preview(0,0)
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
@@ -8952,8 +8953,10 @@ func preview_route(destination: Vector2i):
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			scenery.Storybook.preview_crossings(route_preview,crossings,map_height)
 	if selected==null:return
-	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
-	var probe=selection_can_move() and game.Fog.can_probe(game,selected)
+	var preparing_move=selection_can_move()
+	var retreating=not preparing_move and game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)
+	if not preparing_move and not retreating:return
+	var probe=preparing_move and game.Fog.can_probe(game,selected)
 	var path=game.movement_path(selected,destination,probe)
 	if path.size()<2:return
 	if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
@@ -8973,13 +8976,18 @@ func preview_route(destination: Vector2i):
 			terrain_card.set_scouting_preview(scouting.lit.size(),scouting.shadow.size(),uncertain,landings)
 	if game.Command.leads(game,selected):game.Command.draw(route_preview,game,selected,destination,map_height,true)
 	var note=game.Command.move_note(game,selected,destination,uncertain)
-	if not uncertain and selection_can_move() and game.Skills.mount_can_charge(game,selected) and game.Skills.straight_run(path):
+	if not uncertain and preparing_move and game.Skills.mount_can_charge(game,selected) and game.Skills.straight_run(path):
 		var ahead=game.Skills.charge_ahead(path.front(),destination)
 		var foe=game.at(ahead) if game.Fog.known(game,ahead) else null
 		if foe!=null and not game.friendly(selected,foe) and game.in_weapon_range(selected,1):
 			MapOverlay.tiles(route_preview,[ahead],Color(.87,.60,.29,.58),.047,"CavalryChargeTarget",map_height)
 			note="Charge "+foe.name+" · +4 speed for follow-ups"
-	if card_ready:terrain_card.set_command_preview(note)
+	if card_ready:
+		terrain_card.set_command_preview(note)
+		if not uncertain and not ink_command:
+			var allowance=game.movement_allowance(selected)
+			if retreating:allowance=mini(allowance,game.Canto.remaining_budget(game,selected))
+			terrain_card.set_route_preview(game.path_cost(selected,path),allowance,retreating)
 
 func apply_audio_preferences():
 	interface_audio.player.volume_db=preferences.volume_db("effects")

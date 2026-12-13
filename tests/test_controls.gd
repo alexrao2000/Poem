@@ -266,7 +266,7 @@ func run():
  assert(app.game.pos(unit)==moved and app.origin==undo_origin,"Opening and closing the menu preserves an uncommitted move")
  app.cancel_selection();assert(app.game.pos(unit)==Vector2i(8,4),"Undo still works after resuming from the menu")
  app.busy=true;app.show_battle_menu();assert(app.screen=="battle" and app.battle_menu==null,"Menu cannot interrupt an action")
- app.busy=false;app.settings_path="/private/tmp/poem-controls-settings.json"
+ app.busy=false;app.settings_path=Shutdown.fixture_save("controls-settings","POEM_CONTROLS_TEST_WORKSPACE")
  for command in ["Save","Transfer code","Options / audio","War council (restart map)"]:
   app.show_battle_menu()
   var button=app.battle_menu.find_children("*","Button",true,false).filter(func(value):return value.text==command)[0]

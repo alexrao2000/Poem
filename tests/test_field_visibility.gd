@@ -801,6 +801,7 @@ func verify_advance_into_fog(app):
  var shadow=app.route_preview.get_node("MovementFogPreview").mesh.get_aabb()
  var shadow_label=app.terrain_card.returning_fog.text
  assert(caption.begins_with("If reached · ") and app.terrain_card.scouting.visible)
+ assert(not app.terrain_card.route_cost.visible)
  assert(not app.unit_nodes[patrol.id].visible)
  patrol.y=2
  app.preview_route(Vector2i(-1,-1))
@@ -809,6 +810,7 @@ func verify_advance_into_fog(app):
  assert(app.route_preview.get_node("MovementFogPreview").mesh.get_aabb()==shadow)
  assert(app.terrain_card.returning_fog.text==shadow_label)
  assert(app.terrain_card.scouting.text==caption)
+ assert(not app.terrain_card.route_cost.visible)
  patrol.y=1
  app.cursor_visible=true;app.cursor_tile=target
  app.activate_map_cursor()

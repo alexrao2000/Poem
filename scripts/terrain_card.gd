@@ -15,6 +15,7 @@ var dialogue: Label
 var survey: Label
 var scouting: Label
 var returning_fog: Label
+var route_cost: Label
 var command: Label
 var attack_warning: Label
 var staff_warning: Label
@@ -60,6 +61,9 @@ func configure(parent: Control):
  returning_fog=Label.new();returning_fog.name="TerrainReturningFog";returning_fog.hide()
  returning_fog.add_theme_font_size_override("font_size",13);returning_fog.add_theme_color_override("font_color",Color("623f77"))
  column.add_child(returning_fog)
+ route_cost=Label.new();route_cost.name="TerrainRouteCost";route_cost.hide()
+ route_cost.add_theme_font_size_override("font_size",13);route_cost.add_theme_color_override("font_color",Color("335f81"))
+ column.add_child(route_cost)
  command=Label.new();command.name="TerrainCommandPreview";command.hide()
  command.add_theme_font_size_override("font_size",13);command.add_theme_color_override("font_color",Color("35655b"))
  column.add_child(command)
@@ -78,7 +82,14 @@ func configure(parent: Control):
  last_sighting.add_theme_font_size_override("font_size",14);last_sighting.add_theme_color_override("font_color",Color("76522f"))
  last_sighting.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(last_sighting)
  last_sighting.size.x=recovery.size.x
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,attack_warning,staff_warning,recovery,last_sighting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,route_cost,command,attack_warning,staff_warning,recovery,last_sighting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+
+func set_route_preview(cost: int,allowance: int,retreating=false):
+ var message="" if cost<=0 else "%s · %d/%d movement"%["Canto" if retreating else "Route",cost,allowance]
+ var changed=route_cost.text!=message
+ route_cost.text=message
+ route_cost.visible=cost>0
+ if changed:reset_size()
 
 func set_command_preview(message: String):
  var changed=command.text!=message
@@ -163,6 +174,7 @@ func inspect(game,point: Vector2i,selected=null):
  update_staff_warning()
  set_scouting_preview(0)
  set_command_preview("")
+ set_route_preview(0,0)
  signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:
