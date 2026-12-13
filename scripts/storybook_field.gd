@@ -25,6 +25,7 @@ const COURT_OFFSET=.9
 const DOOR_LEAN=-.38
 const CLASP_CLOSED=.38
 const CLASP_OPEN=-1.05
+const LOOSE_NAMES="loose_names"
 const INK_FADE_TIME=.64
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
@@ -138,6 +139,10 @@ static func build(scenery,parent: Node3D,game):
    var shelter=Winch.point(site.escort.shelter)
    fixture=folded_shelter(scenery,parent,shelter,site.id,Surface.height_at(game,shelter))
    tile=shelter
+  elif site.id==LOOSE_NAMES and has_clasp(game.info()):
+   var at=Vector3(tile.x-.13,Surface.height_at(game,tile)+.018,tile.y-.24)
+   fixture=pinned_names(scenery,parent,at,1.0,game.site_scene_seen(site))
+   fixture.set_meta("leaf_site",site.id)
   elif not site.lines.is_empty() and not site.has("escort") and not site.has("opens_tile") and not site.get("refill_tonics",false):
    fixture=marginal_note(scenery,parent,tile,site.id,Surface.height_at(game,tile))
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
@@ -238,6 +243,62 @@ static func refresh_sites(parent: Node3D,game,presentation_sight=null):
    var clue=fixture.get_meta("ink_clue","")
    var discovered=clue.is_empty() or game.site_scene_token({"id":clue}) in game.story_seen
    fixture.visible=discovered and (not limited or seen.has(fixture.get_meta("scouting_tile")))
+  if fixture.has_meta("leaf_site"):
+   fixture.get_node("PaperLeaf").visible=not game.site_scene_seen({"id":fixture.get_meta("leaf_site")})
+
+static func pinned_names(scenery,parent: Node3D,at: Vector3,extent: float,collected: bool) -> Node3D:
+ var stand=Node3D.new();stand.name="LooseNamesStand";parent.add_child(stand)
+ stand.position=at;stand.scale=Vector3.ONE*extent
+ stand.rotation.y=-.24
+ stand.set_meta("dynamic",true)
+ var wood=Color("725059")
+ for side in [-1.0,1.0]:
+  scenery.block(stand,Vector3(side*.24,.033,-.025),Vector3(.14,.058,.36),wood.darkened(.19))
+  var leg=scenery.block(stand,Vector3(side*.24,.128,-.076),Vector3(.078,.23,.071),wood.darkened(.12))
+  leg.rotation.x=-.33
+ var back=Node3D.new();back.name="NoticeBoard";stand.add_child(back)
+ back.position=Vector3(0,.23,0)
+ back.rotation.x=-.16
+ for slat in 3:
+  scenery.block(back,Vector3(0,-.037+.160*slat,0),Vector3(.62,.156,.058),wood.lightened(.019*slat))
+ scenery.block(back,Vector3(0,.365,.026),Vector3(.65,.026,.055),wood.lightened(.24))
+ scenery.block(back,Vector3(0,-.118,.047),Vector3(.62,.029,.083),wood.lightened(.14))
+
+ var leaf=Node3D.new();leaf.name="PaperLeaf";stand.add_child(leaf)
+ leaf.transform=back.transform
+ leaf.visible=not collected
+ var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var edge=PackedVector2Array([
+  Vector2(-.23,-.085),Vector2(.20,-.072),Vector2(.224,.085),Vector2(.149,.106),
+  Vector2(.213,.153),Vector2(.218,.308),Vector2(-.20,.301),Vector2(-.226,.071)])
+ var indices=Geometry2D.triangulate_polygon(edge)
+ for index in range(0,indices.size(),3):
+  var a=edge[indices[index]];var b=edge[indices[index+1]];var c=edge[indices[index+2]]
+  triangle(paper,Vector3(a.x,a.y,.042),Vector3(b.x,b.y,.042),Vector3(c.x,c.y,.042),Color("f5dbae"))
+ for row in 5:
+  var y=.229-.057*row
+  var right=.15 if row!=2 else .109
+  triangle(paper,Vector3(-.166,y,.044),Vector3(right,y-.005,.044),Vector3(-.164,y-.017,.044),INK)
+  triangle(paper,Vector3(-.164,y-.017,.044),Vector3(right,y-.005,.044),Vector3(right,y-.014,.044),INK)
+  if row in [1,2,4]:
+   triangle(paper,Vector3(-.183,y-.023,.045),Vector3(right+.02,y+.009,.045),Vector3(right+.02,y+.026,.045),Color("a54250"))
+ ink_mesh(scenery,leaf,paper,"CrossedOutNames")
+ var pin=scenery.cylinder(back,Vector3(.003,.276,.050),.034,.022,GOLD_INK,.017)
+ pin.rotation.x=PI*.5
+ return stand
+
+static func nearby_names(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var level=game.info()
+ if not has_clasp(level):return {}
+ for site in level.site_scenes:
+  if site.id!=LOOSE_NAMES:continue
+  var tile=Winch.point(site.position)
+  var offset=Vector2(tile)-midpoint
+  if offset.length_squared()>12.25 or not game.Fog.known(game,tile):return {}
+  var lateral=offset.dot(axis)
+  var side=-1.0 if lateral<0.0 else 1.0
+  return {"x":clampf(absf(lateral)*2.2,2.9,6.4)*side,"collected":game.site_scene_seen(site)}
+ return {}
 
 static func marginal_note(scenery,parent: Node3D,tile: Vector2i,id: String,height: float) -> Node3D:
  var mount=Node3D.new();mount.name="MarginalNote_"+id;parent.add_child(mount)
@@ -1019,7 +1080,7 @@ static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable)
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF,door={}):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF,door={},names={}):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
@@ -1066,6 +1127,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  else:
   stronghold_court(scenery,parent,center,gate_side,is_finite(clasp_x))
  if not door.is_empty():arena_door(scenery,parent,center+Vector3(door.x,.018,-9.4 if ink_bridge else -5.75),door)
+ if not names.is_empty():
+  pinned_names(scenery,parent,center+Vector3(names.x,.018,-4.5),2.45,names.collected)
  if crossing.get("promised",false):
   ink_inscription(parent,crossing.name,center+Vector3(0,.023,-1.40),5.6)
  else:
