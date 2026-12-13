@@ -233,8 +233,10 @@ func inspect(game,point: Vector2i,selected=null):
  if game.Evac.active(game):
   for gate in game.info().exits:
    if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
+ var withdrawal={}
  if known and game.Withdrawal.pending(game) and point==game.Withdrawal.exit_tile(game):
-  place.text="%s · Commander exit"%game.Withdrawal.order(game).name
+  withdrawal=game.Withdrawal.order(game)
+  place.text="%s · Exit"%withdrawal.name
  if known:
   for site in game.Civilians.detained(game):
    if point!=game.Civilians.position(game,site):continue
@@ -499,6 +501,10 @@ func inspect(game,point: Vector2i,selected=null):
     dialogue.text=raid.chest.name.capitalize()+(" · contents stolen" if state=="carried" else " · taken off the field");dialogue.show()
    elif game.trials.flags.chest_raids and point==Vector2i(raid.position[0],raid.position[1]) and game.Raids.pending(game,raid):
     dialogue.text="%s · raid from enemy phase %d"%[raid.chest.name.capitalize(),game.Raids.raid_turn(game,raid)];dialogue.show()
+ if not withdrawal.is_empty():
+  var guard=game.at(point)
+  dialogue.text="From enemy phase %d\n%s"%[int(withdrawal.turn),"Held by "+guard.name if guard!=null and guard.team=="player" else "Hold the exit to block withdrawal"]
+  dialogue.show()
  if game.Courier.pending(game):
   if point==game.Courier.destination(game):
    standard.text="Receiving station · "+game.info().dispatch.name;standard.show()

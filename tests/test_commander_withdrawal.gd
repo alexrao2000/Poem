@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 const EXIT=Vector2i(18,0)
 
 func _initialize():call_deferred("run")
@@ -63,5 +64,50 @@ func run():
  assert(game.result()=="defeat")
  game.start_battle()
  assert(not game.Withdrawal.escaped(game) and not game.Withdrawal.commander(game).is_empty())
+ await verify_field_map(content)
  print("PASS: Pell attacks a held exit, escapes a clear stair, and advances either branch’s reserve. Transfer, retry and a required interception preserve the outcome.")
  quit()
+
+func verify_field_map(content: Dictionary):
+ var game=prepare(content)
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ app.game=game;app.make_map();app.show_battle()
+ if not is_instance_valid(app.field_map):app.toggle_field_map()
+ await process_frame
+ var chart=app.field_map
+ var pell=game.Withdrawal.commander(game)
+ assert(chart.withdrawal=={"exit":EXIT,"name":"Records stair","turn":4,"commander":game.pos(pell)})
+ assert(chart._get_tooltip(chart.chart_point(Vector2(EXIT),chart.chart_rect())).contains("Hold this square"))
+ assert(chart._get_tooltip(chart.chart_point(Vector2(game.pos(pell)),chart.chart_rect())).contains("Records stair"))
+ var saved=game.save_data("battle").duplicate(true)
+ var zoom=app.camera.size
+ chart.tile_pressed.emit(EXIT)
+ assert(app.terrain_card.tile==EXIT and app.terrain_card.dialogue.text.contains("From enemy phase 4"))
+ assert(game.save_data("battle")==saved and app.camera.size==zoom)
+ var sable=game.at(Vector2i(19,0))
+ sable.x=EXIT.x;sable.y=EXIT.y
+ app.terrain_card.inspect(game,EXIT)
+ assert(app.terrain_card.dialogue.text.ends_with("Held by Sable"))
+
+ game.info().fog_enabled=true;game.trials.flags.fog=true;game.trials.flags.fog_walls=false
+ var count=0
+ for ally in game.living("player"):
+  ally.x=2;ally.y=2+count;count+=1
+ sable.x=18;sable.y=5
+ chart.refresh(game)
+ assert(game.Fog.known(game,game.pos(pell)) and not game.Fog.known(game,EXIT))
+ assert(chart.withdrawal.is_empty())
+ app.terrain_card.inspect(game,EXIT)
+ assert(not app.terrain_card.place.text.contains("Records stair") and not app.terrain_card.dialogue.text.contains("From enemy phase"))
+ sable.y=0;pell.y=5
+ chart.refresh(game)
+ assert(not game.Fog.known(game,game.pos(pell)) and game.Fog.known(game,EXIT))
+ assert(chart.withdrawal.exit==EXIT and not chart.withdrawal.has("commander"))
+ game.units.erase(pell)
+ chart.refresh(game)
+ assert(chart.withdrawal.is_empty())
+ await Shutdown.dispose(app)
+ await process_frame
+ print("PASS: the field map centers the stair at the current zoom and filters both ends of the withdrawal through fog")

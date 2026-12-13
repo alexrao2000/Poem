@@ -27,6 +27,7 @@ var watch: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
 var chest_carriers: Dictionary={}
 var raid_exits: Dictionary={}
+var withdrawal: Dictionary={}
 var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
@@ -98,6 +99,15 @@ func refresh(game):
  enemies.clear()
  chest_carriers.clear()
  raid_exits=game.Raids.visible_exits(game,seen)
+ withdrawal.clear()
+ if game.Withdrawal.pending(game):
+  var exit=game.Withdrawal.exit_tile(game)
+  if not limited or seen.has(exit):
+   var order=game.Withdrawal.order(game)
+   withdrawal={"exit":exit,"name":order.name,"turn":int(order.turn)}
+   var commander=game.Withdrawal.commander(game)
+   var position=game.pos(commander)
+   if not limited or seen.has(position):withdrawal.commander=position
  var raids=game.trials.flags.treasure and game.trials.flags.chest_raids
  for unit in game.Fog.enemies(game,seen):
   var tile: Vector2i=game.pos(unit)
@@ -118,6 +128,7 @@ func refresh(game):
  if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
  if not chest_carriers.is_empty():tooltip_text+=" Gold diamonds mark chest carriers."
  if not raid_exits.is_empty():tooltip_text+=" Orange outlines mark raid exits."
+ if not withdrawal.is_empty():tooltip_text+=" An orange arch marks the commander's exit."
  sites.clear()
  ink_paths.clear()
  remembered_ink.clear()
@@ -218,6 +229,10 @@ func tile_at(point: Vector2) -> Vector2i:
 
 func _get_tooltip(point: Vector2) -> String:
  var tile=tile_at(point)
+ if not withdrawal.is_empty():
+  if tile==withdrawal.exit:return "%s · From enemy phase %d\nHold this square to block withdrawal."%[withdrawal.name,withdrawal.turn]
+  if withdrawal.has("commander") and tile==withdrawal.commander:
+   return "Withdraws through %s from enemy phase %d."%[withdrawal.name,withdrawal.turn]
  if chest_carriers.has(tile):
   var carrier=chest_carriers[tile]
   var label="Carrying the %s · Click to center"%carrier.chest
@@ -248,10 +263,11 @@ func _draw():
   draw_arc(landing,3.1,0,TAU,16,INK_STROKE,1.25,true)
  var raid=chest_carriers.get(hover_tile,{})
  if raid.has("exit"):
-  var carrier=chart_point(Vector2(hover_tile),area)
-  var landing=chart_point(Vector2(raid.exit),area)
-  draw_dashed_line(carrier,landing,DARK,3.0,4.0)
-  draw_dashed_line(carrier,landing,CHEST,1.25,4.0)
+  draw_destination(hover_tile,raid.exit,area,CHEST)
+ if withdrawal.has("commander"):
+  var inspected=focus_tile if has_focus() else hover_tile
+  if inspected==withdrawal.commander or inspected==withdrawal.exit:
+   draw_destination(withdrawal.commander,withdrawal.exit,area,RAID_EXIT)
  var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
  for point in remembered_ink:
   var center=chart_point(Vector2(point),area)
@@ -277,6 +293,11 @@ func _draw():
   var gate=Rect2(center-Vector2.ONE*3.6,Vector2.ONE*7.2)
   draw_rect(gate,DARK,false,2.4)
   draw_rect(gate,RAID_EXIT,false,1.15)
+ if not withdrawal.is_empty():
+  var center=chart_point(Vector2(withdrawal.exit),area)
+  var arch=PackedVector2Array([center+Vector2(-4,4),center+Vector2(-4,-1),center+Vector2(0,-5),center+Vector2(4,-1),center+Vector2(4,4)])
+  draw_polyline(arch,DARK,2.85,true)
+  draw_polyline(arch,RAID_EXIT,1.35,true)
  for point in enemies:
   var center=chart_point(Vector2(point),area)
   for layer in [3.8,2.6]:
@@ -307,6 +328,13 @@ func _draw():
   var focus=Rect2(chart_point(Vector2(focus_tile),area)-span*.5,span)
   draw_rect(focus,DARK,false,2.8)
   draw_rect(focus,INK_STROKE,false,1.3)
+
+func draw_destination(start: Vector2i,finish: Vector2i,area: Rect2,color: Color):
+ if start==finish:return
+ var origin=chart_point(Vector2(start),area)
+ var landing=chart_point(Vector2(finish),area)
+ draw_dashed_line(origin,landing,DARK,3.0,4.0)
+ draw_dashed_line(origin,landing,color,1.25,4.0)
 
 func draw_camera(area: Rect2):
  var frame: Rect2=navigation.camera.get_viewport().get_visible_rect()

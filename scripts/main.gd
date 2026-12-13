@@ -626,7 +626,9 @@ func add_field_map():
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
 		if field_map.ink_paths.has(tile) or field_map.sites.get(tile) in ["dry_well","ink_press"]:preview_route(tile)
-		elif game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches or field_map.raid_exits.has(tile):terrain_card.inspect(game,tile,selected))
+		elif (game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game)
+			or tile in field_map.reserve_approaches or field_map.raid_exits.has(tile) or tile==field_map.withdrawal.get("exit")):
+			terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
