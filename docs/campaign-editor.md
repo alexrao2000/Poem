@@ -60,6 +60,8 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 
 In **Encounters**, select a commander, soldier, or Hard-only reserve and choose **Preview 3D model**. The viewer uses the draft’s equipment, appearance, portrait, and map sprite. Select an action to see how the enemy wields the weapon. **Return to editor** restores the same encounter.
 
+With **Reedwing riders** enabled in **Rules**, a Rider marked **Reedwing patrol** previews the flying mount and its animated winged map sprite.
+
 In **Battle**, choose **Find on map** to locate a deployment tile, enemy, tile event, standard, defense position, or exit on the current chapter’s board. You can also enter a tile’s coordinates, such as `24, 12`. Choose **Show on map** to move the grid cursor there and keep the current zoom.
 
 Choose a class under **Battle → Deployment Routes** to see how far one move reaches from the starting formation. Blue tiles are reachable in one move from at least one deployment slot. Inspect any tile for the lowest movement cost from deployment, or to see that it has no route. This terrain preview includes the draft’s class terrain costs, indoor dismount, and weather on turn one. Try **Reedwing** to outline a flying route across water. Unit positions and fog do not limit the preview.

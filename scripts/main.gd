@@ -7991,8 +7991,6 @@ func show_supply_combination(unit: Dictionary,slot: int,donor: Dictionary,previe
 	button_in(panel,"Return to convoy",show_convoy.bind(unit)).grab_focus()
 
 func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
-	if unit.get("wing_mount",false) and unit in game.roster:
-		unit=unit.duplicate();game.Flight.deploy(game,unit,true)
 	if model_choice=="current":return {"actor":fighters.build(stage,model_identity(unit),position),"available":true}
 	if model_choice=="revised":
 		var visual=model_identity(unit)
@@ -8018,6 +8016,8 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if model_spec.has("study_enemy_class"):actor_data.team="enemy"
 	elif not model_spec.is_empty():actor_data.team="player"
 	else:actor_data.team=unit.get("team","player")
+	if unit.get("wing_mount",false) and unit in game.roster:
+		game.Flight.deploy(game,actor_data,true)
 	var can_preview_stance=model_spec.is_empty() and unit.get("job","")=="Rider" and not unit.get("wing_mount",false) and not unit.get("airborne",false)
 	if can_preview_stance and on_foot_override!=null:
 		if on_foot_override:actor_data.dismounted=true

@@ -7,6 +7,7 @@ const TACTICAL_PIXEL_SIZE=1.0/48.0
 const Paper=preload("res://scripts/paper_runner.gd")
 const Lantern=preload("res://scripts/night_signal.gd")
 const Drift=preload("res://scripts/ambient_drift.gd")
+const Pinions=preload("res://scripts/reedwing_pinions.gd")
 const CONTACT_SIZE=Vector2(.58,.40)
 const HEALTH_COLORS=[Color("e87c63"),Color("f2c45e"),Color("acd86b")]
 const RESCUE_BADGES=[
@@ -75,9 +76,9 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
  marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  if unit.get("airborne",false):
   pinions=Sprite3D.new();pinions.name="ReedwingPinions"
-  pinions.texture=preload("res://assets/sprites/reedwing-pinions.png");pinions.hframes=3;pinions.vframes=3
+  pinions.texture=Pinions.TEXTURE;pinions.hframes=Pinions.COLUMNS;pinions.vframes=Pinions.ROWS
   pinions.billboard=BaseMaterial3D.BILLBOARD_ENABLED;pinions.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-  pinions.pixel_size=.022;pinions.render_priority=1;pinions.no_depth_test=true
+  pinions.pixel_size=Pinions.PIXEL_SIZE;pinions.render_priority=1;pinions.no_depth_test=true
   pinions.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(pinions);update_pinions()
  rest_pose(facing)
  if downed:show_rescue_countdown(unit.get("bleed_turns",2))
@@ -364,10 +365,8 @@ func _process(dt):
 
 func update_pinions():
  pinions.visible=flying
- var dir=2 if player.facing=="north" else 1 if player.facing in ["east","west"] else 0
- var beat=[0,1,2,1][int(clock*6)%4]
- pinions.frame=dir*3+beat;pinions.flip_h=player.facing=="west"
- pinions.position=Vector3(0,sprite.position.y+.37,0);pinions.modulate=sprite.modulate
+ pinions.frame=Pinions.frame(player.facing,clock);pinions.flip_h=player.facing=="west"
+ pinions.position=Vector3(0,sprite.position.y+Pinions.BACK_HEIGHT,0);pinions.modulate=sprite.modulate
 
 func update_frame():
  super.update_frame()

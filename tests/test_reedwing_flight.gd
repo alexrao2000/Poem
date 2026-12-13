@@ -75,7 +75,9 @@ func run():
 	game.Courier.drop_on_fall(game,rider)
 	assert(game.dispatch.has("ground") and game.terrain(game.Courier.position(game)) not in ["~","#"])
 	var app=load("res://main.tscn").instantiate();app.settings_path=""
-	app.save_path=OS.get_temp_dir().path_join("poem-flight-%d.json"%Time.get_ticks_usec())
+	var scratch=OS.get_environment("POEM_FLIGHT_TEST_WORKSPACE")
+	if scratch.is_empty():scratch=OS.get_temp_dir()
+	app.save_path=scratch.path_join("poem-flight-%d.json"%Time.get_ticks_usec())
 	root.add_child(app);await process_frame
 	Setups.start(game,"salt_wings",72);rider=member(game.units,"bram")
 	app.game=game;app.make_map();app.show_battle();var piece=app.unit_nodes.bram
@@ -102,11 +104,18 @@ func run():
 		var review=app.make_preview_fighter(rider,Vector3.ZERO,style)
 		assert(review.available and review.actor.find_child("ReedwingPlumage",true,false)!=null)
 		review.actor.queue_free()
-	app.show_dossier(member(game.roster,"bram"))
+	var saddled=member(game.roster,"bram")
+	app.show_model_view(saddled);await process_frame
+	var swatch=app.ui.find_child("PreviewMapSprite",true,false)
+	assert(app.preview_actor.find_child("ReedwingPlumage",true,false)!=null and swatch.pinion_frame>=0)
+	assert(not saddled.has("airborne") and Rect2(Vector2.ZERO,swatch.size).encloses(swatch.fit_rect(swatch.pinion_bounds)))
+	var beat=swatch.pinion_frame;swatch._process(.18);assert(swatch.pinion_frame!=beat)
+	app.close_model_view();await process_frame
 	var choice=app.ui.find_child("ReedwingSaddle",true,false);assert(choice.text.ends_with("Reedwing"))
 	choice.pressed.emit();assert(not member(game.roster,"bram").has("wing_mount"))
+	draft.data.settings.reedwings=true
+	app.campaign_draft=draft;app.campaign_editor_chapter=14
 	app.show_campaign_editor("title");var editor=app.campaign_editor
-	editor.draft=draft;editor.selected=14
 	var layout=draft.data.chapters[14].level;var patrols=layout.enemies+layout.hard_enemies
 	editor.selected_enemy=patrols.find_custom(func(entry_data):return entry_data.get("wing_mount",false))
 	editor.rebuild();var tabs=editor.find_child("CampaignEditorTabs",true,false)
@@ -114,6 +123,10 @@ func run():
 	var setting=editor.find_child("EditorReedwing",true,false);assert(setting!=null and setting.button_pressed)
 	setting.button_pressed=false;assert(not patrols[editor.selected_enemy].has("wing_mount"))
 	setting.button_pressed=true;assert(draft.playtest_problem().is_empty())
+	editor.find_child("EditorEnemyModel",true,false).pressed.emit();await process_frame
+	assert(app.preview_unit.name=="Granite courier" and app.preview_unit.airborne)
+	assert(app.ui.find_child("PreviewMapSprite",true,false).pinion_frame>=0)
+	app.close_model_view();await process_frame
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
 	print("PASS: flight movement, save and deployment, water threats, bow might, map wing poses, tucked approach and ground clearance during contact or defeat on both arena rigs")
 	quit()
