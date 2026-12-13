@@ -461,6 +461,8 @@ GODOT_BIN=/path/to/godot scripts/build_local.sh iris_palette face_blink authored
 
 This replaces the full test run with those suites. If you already ran the relevant source suites, use `scripts/build_local.sh --export-only`. Both forms import assets, check the combat model catalog, run the browser loader and packed-resource checks, and verify the archives before replacing the ZIPs. On macOS the script also checks the application signature. Omit suite names for the complete regression, or use `--help` for command usage.
 
+Each checkout runs one export at a time. The next run clears abandoned release staging after the previous export processes exit.
+
 | Output | Purpose |
 | --- | --- |
 | `build/web/` | Browser files to serve locally |

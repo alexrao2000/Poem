@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Reclaim interrupted local releases.** The build command clears staging once its previous export processes have stopped. I tested a killed parent with a live exporter, then ran a real `--export-only` build over an abandoned stage. Both archives passed validation, and the stage was removed after publishing the local packages. `python3 tests/test_stage_local_release.py` covers interruption, competing export processes and preservation of unrecognized paths.
+
 - **Find a reported reserve on the map.** The Granary surgeon’s report moved the cursor to the Night watch’s approach at (14, 8). The terrain card showed enemy phase four at both desktop and 720-pixel widths. Three focused suites passed, including marking a reported approach in fog without revealing its surroundings and clearing the mark when the reserve arrives. [See the reported approach](build/review/reported-reserve-approaches/night-watch-approach.jpg).
 
 - **Watch a soldier leave under safe conduct.** At the Warm Granary, I had Meret accept the surgeon’s terms, watched the surgeon leave, and opened the resulting report for the Night watch on enemy phase four. Two focused suites passed, including saving before playback and skipping the departure with Tab. [Watch the surgeon leave](build/review/surrender-departure/the-surgeons-departure.mp4).
