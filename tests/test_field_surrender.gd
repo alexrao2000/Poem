@@ -152,6 +152,7 @@ func check_commands(content):
  app.game.start_battle();app.game.action_saves=true;app.preferences.values.auto_end=false
  var foe=app.game.units.filter(func(u):return u.name=="Hedgerow bow")[0]
  app.selected=surround(app.game,foe);app.make_map();app.show_battle()
+ assert(not app.markers.has_node("CrossingReserveApproaches"))
  var offer=app.side.find_children("*","Button",true,false).filter(func(b):return b.text=="Offer terms to "+foe.name)
  assert(offer.size()==1);offer[0].pressed.emit()
  assert(app.screen=="surrender")
@@ -176,7 +177,23 @@ func check_commands(content):
  var wave=app.game.Surrender.reports(app.game)[0]
  var report=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text==app.game.Surrender.report_line(wave))
  assert(report.size()==1);report[0].pressed.emit()
- assert(app.screen=="battle" and app.cursor_tile==app.game.pos(wave.unit))
+ var approach=app.game.pos(wave.unit)
+ assert(app.screen=="battle" and app.cursor_tile==approach)
+ assert(app.markers.has_node("CrossingReserveApproaches") and wave.unit.name in app.terrain_card.dialogue.text)
+ var level=app.game.info();var fog_authored=level.get("fog_enabled")
+ level.fog_enabled=true;app.game.trials.flags.fog=true
+ var company=app.game.living("player")
+ for index in company.size():app.game.FieldAssists.place(app.game,company[index],Vector2i(27+index,8))
+ var sight=app.game.Fog.sight(app.game)
+ assert(not sight.has(approach))
+ app.highlight();app.terrain_card.inspect(app.game,approach)
+ assert(app.markers.has_node("CrossingReserveApproaches") and app.game.Fog.sight(app.game)==sight)
+ assert("Unscouted" in app.terrain_card.detail.text and wave.unit.name in app.terrain_card.dialogue.text)
+ app.game.turn=wave.turn;app.game.phase=wave.phase;app.game.bring_in_enemy_waves();app.highlight()
+ app.terrain_card.inspect(app.game,approach)
+ assert(not app.markers.has_node("CrossingReserveApproaches") and not app.terrain_card.dialogue.visible)
+ if fog_authored==null:level.erase("fog_enabled")
+ else:level.fog_enabled=fog_authored
  app.game=Rules.new(content)
  assert(Debug.start(app.game,"kiln_surgeon_pass",583143))
  foe=app.game.at(Vector2i(12,4));app.selected=app.game.at(Vector2i(13,4))

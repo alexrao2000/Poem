@@ -3828,11 +3828,13 @@ func highlight(presentation_sight=null):
 	var approaches=game.reserve_landings().keys()
 	for tile in game.ReserveOrders.diverted_approaches(game):
 		if tile not in approaches:approaches.append(tile)
-	if not approaches.is_empty():
-		if game.Fog.active(game):
-			var seen=game.Fog.sight(game)
-			approaches=approaches.filter(func(point):return seen.has(point))
-		MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
+	if not approaches.is_empty() and game.Fog.active(game):
+		var seen=game.Fog.sight(game)
+		approaches=approaches.filter(func(point):return seen.has(point))
+	for wave in game.Surrender.reports(game):
+		var tile=game.pos(wave.unit)
+		if tile not in approaches:approaches.append(tile)
+	MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
 	MapOverlay.summon_marks(markers,game.Summons.marks(game).keys(),map_height)
 	var raid_exits=game.Raids.visible_exits(game,presentation_sight)
 	if not raid_exits.is_empty():MapOverlay.tiles(markers,raid_exits.keys(),Color(.80,.34,.18,.45),.035,"RaidExit",map_height)

@@ -51,13 +51,16 @@ static func next_report(game) -> Dictionary:
    next=wave;earliest=when
  return next
 
-static func report_line(wave: Dictionary,game=null) -> String:
+static func report_arrival(wave: Dictionary,game=null) -> String:
  var when="crossing or enemy phase %d"%wave.turn if wave.get("arrival_on_schedule",false) else "next enemy phase" if wave.has("arrival_site") else "when the standards are held" if wave.get("arrive_on_defense",false) else "%s phase, turn %d"%[str(wave.phase).capitalize(),int(wave.turn)]
  if game!=null and wave.get("arrival_on_schedule",false) and game.reserve_signal(game.info(),wave.arrival_site):
   if game.reserve_site_triggered(wave):when="next enemy phase"
   elif game.Fog.active(game):when="shutter signal or enemy phase %d"%wave.turn
   else:when="enemy phase %d"%wave.turn
- return "%s · %s · approach (%d, %d)"%[wave.unit.name,when,wave.unit.x,wave.unit.y]
+ return when
+
+static func report_line(wave: Dictionary,game=null) -> String:
+ return "%s · %s · approach (%d, %d)"%[wave.unit.name,report_arrival(wave,game),wave.unit.x,wave.unit.y]
 
 static func reports(game) -> Array:
  var lines=[]

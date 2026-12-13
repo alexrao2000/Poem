@@ -218,6 +218,7 @@ func inspect(game,point: Vector2i,selected=null):
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
+ var reserves=game.Surrender.reports(game).filter(func(wave):return game.pos(wave.unit)==point)
  var labels: Array=places.get(point,[]).duplicate()
  if symbol=="=":
   for title in crossing_names.get(point,[]):
@@ -429,7 +430,7 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+warning
    dialogue.show()
   var approaching=game.reserve_landings().get(point,"")
-  if not approaching.is_empty():
+  if not approaching.is_empty() and reserves.is_empty():
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+approaching+"\nReinforcement approach"
    dialogue.show()
   var diversion=game.ReserveOrders.diverted_approaches(game).get(point,{})
@@ -503,4 +504,10 @@ func inspect(game,point: Vector2i,selected=null):
    standard.text="Receiving station · "+game.info().dispatch.name;standard.show()
   elif point==game.Courier.position(game):
    standard.text="Dispatch · "+game.info().dispatch.name;standard.show()
+ if not reserves.is_empty():
+  var notes=PackedStringArray([dialogue.text]) if dialogue.visible else PackedStringArray()
+  for wave in reserves:
+   var arrival=game.Surrender.report_arrival(wave,game)
+   notes.append("Reserve · %s\n%s"%[wave.unit.name,arrival.left(1).to_upper()+arrival.substr(1)])
+  dialogue.text="\n".join(notes);dialogue.show()
  if had_place!=place.visible or had_standard!=standard.visible or had_dialogue!=dialogue.visible:reset_size()
