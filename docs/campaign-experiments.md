@@ -75,7 +75,7 @@ In the Common Charter, a fighter can spend their action at the raiders’ ferry 
 
 With **Weapon and staff durability** switched on, a specialty melee weapon starts with 18 uses, magic and ranged weapons with 12, and staves with 8. Each attempted strike costs one use, including counterattacks and misses. A successful staff action costs one use. The last use can stop a follow-up or leave a fighter unable to counter again that phase. Both armies draw their unlimited basic gear when their next phase begins.
 
-The 3D attack shows **Spent** beside an exhausted weapon. A sword, axe or lance sheds a few chips if its final close-range strike makes contact. The map reports the spent item when the exchange ends.
+The 3D scene shows **Spent** beside an exhausted weapon or staff. A sword, axe or lance sheds a few chips if its final close-range strike makes contact. A staff’s crystal dims after its final treatment reaches the recipient. The map reports the spent item when the exchange ends.
 
 In an attack forecast, **Last use if reached** names the numbered strikes that would exhaust their weapons. A miss still spends the use. The weapon keeps that use if the exchange ends before that strike.
 

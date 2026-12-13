@@ -20,6 +20,18 @@ static func resolve(kind: String,item: String) -> String:
 static func staff_core(item: String) -> Color:
  return Color(profiles[resolve("staff",item)].core)
 
+static func dim_spent_staff(fighter: Node3D):
+ var crystal=fighter.find_child("StaffCrystal",true,false) as MeshInstance3D
+ if crystal==null:return
+ var glowing=crystal.get_active_material(0) as StandardMaterial3D
+ if glowing==null:return
+ # Treat only this staff as spent. Gear previews and other fighters share art.
+ var dimmed=glowing.duplicate() as StandardMaterial3D
+ crystal.material_override=dimmed
+ var drain=crystal.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+ drain.tween_property(dimmed,"emission_energy_multiplier",0.0,.32)
+ drain.tween_property(dimmed,"albedo_color",glowing.albedo_color.darkened(.46),.32)
+
 static func blade(item: String) -> Mesh:
  if shapes.has(item):return shapes[item]
  var look=profiles[item];var shape: Mesh

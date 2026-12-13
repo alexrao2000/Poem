@@ -976,7 +976,36 @@ func verify_rivet_staff():
  await motion.finished
  await process_frame
  assert(not is_instance_valid(effect))
+ assert(Drills.start(game,"rivet_staff",73))
+ caster=member(game,"ivo");lyra=member(game,"lyra")
+ app.preferences.values.combat="all"
+ app.make_map();app.show_battle()
+ app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit();await process_frame
+ app.ui.find_child("Repair_lyra_tempered_sword",true,false).pressed.emit()
+ assert(saved.load_game(app.save_path)=="battle" and member(saved,"ivo").weapon_uses[gear.id]==0)
+ assert(member(saved,"lyra").weapon_uses.tempered_sword==5)
+ var original: StandardMaterial3D
+ var saw_spent=false;var saw_dim=false
+ deadline=Time.get_ticks_msec()+9000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  var hud=app.ui.get_node_or_null("CombatHUD")
+  var crystal=app.stage.find_child("StaffCrystal",true,false) as MeshInstance3D
+  if hud==null or crystal==null:continue
+  var material=crystal.get_active_material(0) as StandardMaterial3D
+  if original==null:original=material
+  if not hud.records.ivo.weapon.text.begins_with("Spent · "):
+   assert(material==original and material.emission_energy_multiplier>0)
+   continue
+  saw_spent=true
+  if material!=original:
+   assert(original.emission_energy_multiplier>0)
+   if material.emission_energy_multiplier<.02:saw_dim=true
+ assert(not app.busy and saw_spent and saw_dim and not app.stage.visible)
+ assert(game.Wear.remaining(game,caster,gear)==0 and lyra.weapon_uses.tempered_sword==5)
  await Shutdown.dispose(app)
+ print("PASS: Rivet’s final treatment saves first, then marks the HUD and dims only the spent staff crystal")
  print("PASS: Mend gear repairs equipped or packed equipment, costs its charge and action, caps at full uses, keeps the pack copy and saves before playback")
 
 func verify_lantern_staff():

@@ -6373,6 +6373,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
+			var staff_spent=event.has("broken")
+			if staff_spent:banner.mark_spent(event.actor)
 			if invocation=="Sleep":whom.set_sleeping(true)
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))
@@ -6385,12 +6387,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var follow_through: Tween
 			if who is ImportedFighter and who.poses.has("cast_recover"):
 				follow_through=who.pose("cast_recover",who.poses.cast_recover.get("duration",.54))
-			var show_follow_through=detail and treatment and not revived
+			var show_follow_through=detail and (treatment or staff_spent) and not revived
 			if show_follow_through:
 				if not await combat_pause(.23):
 					if is_instance_valid(recovery):recovery.queue_free()
 					break
 				director.shot(who.position,whom.position,"treatment_recovery",true,false,.22)
+			if staff_spent:fighters.EquipmentVisuals.dim_spent_staff(who)
 			if not await combat_wait(healing_motion):
 				if is_instance_valid(recovery):recovery.queue_free()
 				break
