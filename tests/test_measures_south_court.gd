@@ -60,7 +60,40 @@ func run():
  print("PASS: House of Measures has a southern approach to both standards and the receiving desk, still requires a full enemy phase, and keeps the clerk’s watch list through a save")
  verify_delivery_yard(edition,draft)
  verify_combat_wicket(edition)
+ verify_records_stair(edition)
  quit()
+
+func verify_records_stair(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"measures_records_stair",Rules.DEFAULT_COMBAT_SEED))
+ var exit=game.Withdrawal.exit_tile(game)
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ var stair=map.get_node("RecordsStair")
+ assert(Vector2i(int(stair.position.x),int(stair.position.z))==exit)
+ assert(stair.get_node("StoneTread0").global_position.z<-.35)
+ assert(stair.get_node("StoneTread4").global_position.y>stair.get_node("StoneTread0").global_position.y+.4)
+ assert(stair.get_node("StairArch").global_position.z<-1.5 and game.terrain(exit)==".")
+ var pell=game.Withdrawal.commander(game)
+ var sable=game.at(Vector2i(19,0))
+ var close=scenery.combat_context(game,pell,sable)
+ var reverse=scenery.combat_context(game,pell,sable,-1.0)
+ assert(close.has("measures_stair_x") and is_equal_approx(close.measures_stair_x,-reverse.measures_stair_x))
+ assert(not scenery.combat_context(game,{"x":12,"y":8},{"x":12,"y":9}).has("measures_stair_x"))
+ var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,close)
+ assert(arena.get_node("RecordsStair").position.is_equal_approx(Vector3(close.measures_stair_x,0,-5.7)))
+ assert(arena.has_node("RecordsStair/StairArch"))
+ map.free();arena.free()
+ game.info().fog_enabled=true;game.trials.flags.fog=true
+ var authored_exit=Vector2i(game.board_size().x-1,6)
+ game.info().commander_withdrawal.exit=[authored_exit.x,authored_exit.y]
+ var draft_map=Node3D.new();root.add_child(draft_map);scenery.landscape(draft_map,game)
+ stair=draft_map.get_node("RecordsStair")
+ var arch=stair.get_node("StairArch")
+ assert(arch.global_position.x>authored_exit.x+1.5 and is_equal_approx(arch.global_position.z,float(authored_exit.y)))
+ assert(arch.material_override.get_shader_parameter("field_scenery_fog"))
+ draft_map.free()
+ print("PASS: the Records stair follows the authored exit and fog, and nearby combat shows it from either side")
 
 func verify_combat_wicket(edition: Dictionary):
  var game=Rules.new(edition.content)

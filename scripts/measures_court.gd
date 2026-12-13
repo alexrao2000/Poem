@@ -9,6 +9,7 @@ const PAPER=Color("dfcfaa")
 const SLATE=Color("515e69")
 const Fortification=preload("res://scripts/fortification.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
+const FieldScenerySight=preload("res://scripts/field_scenery_sight.gd")
 const WALL_OFFSETS=[Vector2i.LEFT,Vector2i(-1,-1),Vector2i(1,-1),Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
 
 static func station_tiles(game) -> Dictionary:
@@ -121,6 +122,37 @@ static func map_records(scenery,parent: Node3D,game):
  var at=Vector3(site.x-.25,MapSurface.height_at(game,site),site.y-.18)
  copying_desk(scenery,parent,at,.56,-.25)
 
+static func stair_site(level: Dictionary) -> Vector2i:
+ var exit=level.get("commander_withdrawal",{}).get("exit",[])
+ return Vector2i(exit[0],exit[1]) if exit.size()==2 else Vector2i(-1,-1)
+
+static func map_stair(scenery,parent: Node3D,game):
+ var tile=stair_site(game.info())
+ if tile.x<0:return
+ var outward=MapSurface.edge_step(tile,game.board_size())
+ records_stair(scenery,parent,Vector3(tile.x,MapSurface.height_at(game,tile),tile.y),.84,atan2(-outward.x,-outward.y))
+
+static func records_stair(scenery,parent: Node3D,at: Vector3,size: float,yaw: float):
+ var stair=Node3D.new();stair.name="RecordsStair";parent.add_child(stair)
+ stair.position=at;stair.scale=Vector3.ONE*size;stair.rotation.y=yaw
+ var stone=Fortification.wall_paint(Color("8f9185"))
+ var limestone=Fortification.wall_paint(Color("b0a895"))
+ var sight=parent.get_meta(FieldScenerySight.FIELD_META,false)
+ if sight:stone=sight.paint(stone);limestone=sight.paint(limestone)
+ for step in 5:
+  var top=.045+step*.13
+  var z=-.53-step*.30
+  scenery.block(stair,Vector3(0,(top-.10)*.5,z),Vector3(1.20,top+.10,.302),stone).name="StoneRiser%d"%step
+  scenery.block(stair,Vector3(0,top-.019,z),Vector3(1.24,.038,.306),limestone).name="StoneTread%d"%step
+ scenery.block(stair,Vector3(0,.236,-2.04),Vector3(1.24,.658,.35),stone).name="StairLanding"
+ for side in [-1,1]:
+  scenery.block(stair,Vector3(side*.59,.94,-2.00),Vector3(.22,.76,.36),stone)
+  scenery.block(stair,Vector3(side*.59,1.31,-2.00),Vector3(.27,.085,.43),limestone)
+  scenery.block(stair,Vector3(side*.67,.13,-.85),Vector3(.16,.29,.22),stone)
+  scenery.timber_span(stair,Vector3(side*.67,.27,-.78),Vector3(side*.67,.77,-2.00),Vector2(.15,.11),limestone)
+ var arch=scenery.arch_span(stair,Vector3(0,1.32,-2.00),.48,.18,.32)
+ arch.name="StairArch";arch.material_override=limestone
+
 static func border_wall(scenery,parent: Node3D,at: Vector3,vertical: bool):
  var course=Node3D.new();course.name="SealYardBoundary";parent.add_child(course,true)
  course.position=at
@@ -230,6 +262,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
   office(scenery,parent,center+Vector3(5.7,0,seal_distance),1.66,.18,true)
  if not wicket.is_empty():
   arena_wicket(scenery,parent,center+Vector3(wicket.x,0,-5.3),wicket.open)
+ if context.has("measures_stair_x"):
+  records_stair(scenery,parent,center+Vector3(context.measures_stair_x,0,-5.7),1.55,.12)
  if south_court and not delivery_yard:
   var desk=Vector3(-2.4,0,-5.8) if wicket.is_empty() else Vector3(-3.6,0,-8.3)
   copying_desk(scenery,parent,center+desk,1.57,.12)

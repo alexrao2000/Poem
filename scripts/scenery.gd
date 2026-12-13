@@ -527,7 +527,9 @@ func landscape(parent,game,dynamic_objectives=false):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
    barriers[game.Barriers.point(site)]=site
  ReadingDesks.fixtures(self,parent,game)
- if field_setting==MeasuresCourt.SETTING:MeasuresCourt.map_records(self,parent,game)
+ if field_setting==MeasuresCourt.SETTING:
+  MeasuresCourt.map_records(self,parent,game)
+  MeasuresCourt.map_stair(self,parent,game)
  if field_setting=="grain_yard":
   for cell in KilnYard.delivery_points(game):
    KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
@@ -1194,6 +1196,10 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   var offset=Vector2(wicket)-midpoint
   if not tabletop and wicket.x>=0 and offset.length_squared()<=12.25:
    context.measures_wicket={"x":clampf(offset.dot(axis)*1.65,-4.5,4.5),"open":game.terrain(wicket)!="#"}
+  var stair=MeasuresCourt.stair_site(game.info())
+  var retreat=Vector2(stair)-midpoint
+  if not tabletop and stair.x>=0 and retreat.length_squared()<=6.25:
+   context.measures_stair_x=clampf(retreat.dot(axis)*1.65,-4.5,4.5)
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_weir=settlement.x>=0

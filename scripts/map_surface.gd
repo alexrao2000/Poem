@@ -11,6 +11,11 @@ static func height_for(tile: String) -> float:
 static func height_at(game,point: Vector2i) -> float:
  return RIDGE_HEIGHT if game.high_ground(point) else height_for(game.terrain(point))
 
+static func edge_step(point: Vector2i,bounds: Vector2i) -> Vector2i:
+ if point.x==0:return Vector2i.LEFT
+ if point.x==bounds.x-1:return Vector2i.RIGHT
+ return Vector2i.UP if point.y==0 else Vector2i.DOWN
+
 # Test the few distinct walkable levels, choosing the first visible tile surface.
 # A flat-plane projection slips across cell edges on raised bridges and shrines.
 static func tile_at_ray(origin: Vector3,direction: Vector3,bounds: Vector2i,height: Callable):

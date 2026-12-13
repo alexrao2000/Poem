@@ -4877,8 +4877,7 @@ func withdraw_unit(leave_wounded=false):
 	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
 
 func present_edge_departure(actor: MapUnit,tile: Vector2i):
-	var board=game.board_size()
-	var step=Vector2i.LEFT if tile.x==0 else Vector2i.RIGHT if tile.x==board.x-1 else Vector2i.UP if tile.y==0 else Vector2i.DOWN
+	var step=MapSurface.edge_step(tile,game.board_size())
 	var outward=Vector3(step.x,0,step.y)
 	battle_hint.text="Tab · Skip withdrawal";arrange_battle_hint()
 	await animate_map_departure(actor,step,actor.position+outward*.78)
