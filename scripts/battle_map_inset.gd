@@ -14,6 +14,7 @@ const RAID_EXIT=Color("f6a566")
 const REPORT=Color("d7ad78")
 const OBJECTIVE=Color("ffd278")
 const INK_STROKE=Color("ffe6a4")
+const STEPS={KEY_UP:Vector2i.UP,KEY_RIGHT:Vector2i.RIGHT,KEY_DOWN:Vector2i.DOWN,KEY_LEFT:Vector2i.LEFT}
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
  "signal":Color("e8bb66"),"lit_signal":Color("fff1ad"),"holding":Color("f0aa68"),
  "ink_well":Color("d6beec"),"dry_well":Color("9f95a3"),"paper_door":Color("f5cf9b"),"ink_press":Color("96ded4")}
@@ -32,6 +33,7 @@ var sites: Dictionary={}
 var ink_paths: Dictionary={}
 var remembered_ink: Dictionary={}
 var hover_tile=Vector2i(-1,-1)
+var focus_tile=Vector2i.ZERO
 var reserve_approaches: Array=[]
 var view: Dictionary={}
 
@@ -40,9 +42,32 @@ func arrange(navigator):
  name="FieldMapChart"
  custom_minimum_size=Vector2(190,132)
  mouse_filter=Control.MOUSE_FILTER_STOP
+ focus_mode=Control.FOCUS_ALL
  texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
  resized.connect(queue_redraw)
  mouse_exited.connect(clear_hover)
+ focus_entered.connect(start_navigation)
+ focus_exited.connect(queue_redraw)
+
+func start_navigation():
+ if navigation==null or dimensions==Vector2i.ZERO:return
+ var center=navigation.ground_at(navigation.camera.get_viewport().get_visible_rect().get_center())
+ if center!=null:focus_tile=Vector2i(roundi(center.x),roundi(center.z)).clamp(Vector2i.ZERO,dimensions-Vector2i.ONE)
+ queue_redraw()
+
+func navigate(key: int,repeating=false) -> bool:
+ if not has_focus() or not is_visible_in_tree() or dimensions==Vector2i.ZERO:return false
+ if STEPS.has(key):
+  focus_tile=(focus_tile+STEPS[key]).clamp(Vector2i.ZERO,dimensions-Vector2i.ONE)
+  queue_redraw()
+  return true
+ if key in [KEY_ENTER,KEY_KP_ENTER]:
+  if not repeating:tile_pressed.emit(focus_tile)
+  return true
+ if key==KEY_ESCAPE:
+  if not repeating:release_focus()
+  return true
+ return false
 
 func refresh(game):
  dimensions=game.board_size()
@@ -85,7 +110,7 @@ func refresh(game):
    if raid_exits.has(exit):chest_carriers[tile].exit=exit
  reports=game.Fog.unconfirmed_reports(game,seen)
  reserve_approaches=game.ReserveOrders.diverted_approaches(game).keys()
- tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
+ tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center, or press Shift+I to use the keyboard."
  if limited:tooltip_text+="\nDim terrain was scouted earlier. Blank terrain is unexplored."
  if not watch.is_empty():tooltip_text+=" Green circles show local companies."
  if game.Fog.reports_active(game):
@@ -182,6 +207,7 @@ func _gui_input(event):
  if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed:return
  var tile=tile_at(event.position)
  if tile.x<0:return
+ release_focus()
  tile_pressed.emit(tile)
  accept_event()
 
@@ -276,6 +302,11 @@ func _draw():
   draw_colored_polygon(banner,OBJECTIVE)
   banner.append(top)
   draw_polyline(banner,DARK,.8,true)
+ if has_focus():
+  var span=(area.size/Vector2(dimensions)).max(Vector2(8,8))
+  var focus=Rect2(chart_point(Vector2(focus_tile),area)-span*.5,span)
+  draw_rect(focus,DARK,false,2.8)
+  draw_rect(focus,INK_STROKE,false,1.3)
 
 func draw_camera(area: Rect2):
  var frame: Rect2=navigation.camera.get_viewport().get_visible_rect()

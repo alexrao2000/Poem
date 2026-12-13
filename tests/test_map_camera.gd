@@ -281,6 +281,23 @@ func verify_unit_focus(app,viewport: SubViewport):
  var panned=nav.capture_view()
  viewport.size=Vector2i(860,710);await process_frame;await process_frame
  assert(nav.capture_view()==panned and chart.view.viewport.size==Vector2(860,710))
+ var shortcut=InputEventKey.new();shortcut.keycode=KEY_I;shortcut.shift_pressed=true;shortcut.pressed=true
+ app._input(shortcut)
+ assert(chart.has_focus() and app.battle_hint.text.contains("Enter: center"))
+ var chart_start=chart.focus_tile;var field_cursor=app.cursor_tile
+ var step=InputEventKey.new();step.keycode=KEY_LEFT;step.pressed=true;app._input(step)
+ assert(chart.focus_tile==chart_start+Vector2i.LEFT and nav.capture_view()==panned and app.cursor_tile==field_cursor)
+ step.keycode=KEY_ENTER;app._input(step)
+ assert(app.camera.size==panned.size and app.camera.unproject_position(app.map_position(chart.focus_tile)).distance_to(nav.safe_rect().get_center())<1.0)
+ var pad=InputEventJoypadButton.new();pad.pressed=true;pad.button_index=JOY_BUTTON_DPAD_RIGHT
+ app._input(pad)
+ assert(chart.focus_tile==chart_start and app.battle_hint.text.contains("A: center"))
+ pad.button_index=JOY_BUTTON_A;app._input(pad)
+ assert(app.camera.unproject_position(app.map_position(chart_start)).distance_to(nav.safe_rect().get_center())<1.0)
+ pad.button_index=JOY_BUTTON_B;app._input(pad)
+ assert(not chart.has_focus() and chart.visible and app.selected==null and game.save_data("battle")==saved)
+ app._input(shortcut);step.keycode=KEY_ESCAPE;app._input(step)
+ assert(not chart.has_focus() and chart.visible)
  var keeper=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
  keeper.x=7;keeper.y=10
  app.refresh_pieces();app.highlight()
@@ -312,7 +329,7 @@ func verify_unit_focus(app,viewport: SubViewport):
  assert(chart.enemies==game.Fog.enemies(game).map(game.pos))
  app._input(key)
  assert(app.field_map==null and not app.field_map_enabled)
- print("PASS: the field map shows mission objectives, checks fog for enemies and sites, and lets the player pan without changing the battle")
+ print("PASS: the field map filters fog and lets mouse, keyboard and controller center it without changing the battle or zoom")
  print("PASS: Focus unit enlarges and centers the company leader at three widths, and Overview restores the exact map")
 
 func resized_combat_return():

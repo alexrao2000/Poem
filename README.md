@@ -123,7 +123,7 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 Large battlefields open on the deployed company by default. Set **Opening map view** in Options to always frame the company or open on the overview when starting or continuing a battle. Press **Shift+F** to frame the company again. **F** focuses the selected unit or the company leader and fits both fighters when a forecast is open. **Home** shows the whole battlefield. The camera commands are available from **Menu [M]**.
 
-Press **I** for the field map. It outlines the camera’s view and marks the allies and enemies in sight. Click a square on the chart to pan there at the current zoom.
+Press **I** for the field map. It outlines the camera’s view and marks the allies and enemies in sight. Click a square on the chart to pan there at the current zoom. **Shift+I** focuses the chart. Use the arrow keys to choose a square, **Enter** to center it, and **Escape** to return focus to the battlefield. With a controller, open the field map from the battle menu and use the D-pad, **A**, and **B**.
 
 Enable **Scouting reports** under **Options → Campaign** to record last sightings in fog battles. A hollow amber diamond marks the last reported square. Select it on the chart to see the turn it was scouted.
 
@@ -216,6 +216,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Fit the whole battlefield | Home |
 | Frame your standing company | Shift+F |
 | Toggle the field map | I |
+| Focus the field map | Shift+I |
 | Skip an ink-road or paper-fold escape animation, chapter card, phase announcement, combat scene, or casualty card | Tab |
 | Play combat animation at double speed | Hold Shift, or click **Fast ×2** to toggle |
 | Inspect 3D combat at half speed in Debug mode | Hold Z |

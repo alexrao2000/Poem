@@ -620,6 +620,8 @@ func add_field_map():
 	panel.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,10,10))
 	panel.visible=not busy and target==null
 	field_map=BattleMapInset.new();field_map.arrange(map_navigation);panel.add_child(field_map)
+	field_map.focus_entered.connect(update_battle_hint)
+	field_map.focus_exited.connect(update_battle_hint)
 	field_map.tile_pressed.connect(func(tile: Vector2i):
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
@@ -3510,6 +3512,8 @@ func update_battle_hint():
 				battle_hint.text=battle_hint.text.replace("Enter: ","A ").replace("Enter a","Choose a").replace("Esc: ","B ").replace("T track · R all","Y Orders · X Ranges")
 				if target==null and scout_targets.is_empty() and not drop_mode and not battle_hint.text.contains("Y Orders"):
 					battle_hint.text=battle_hint.text.replace(" · B undo"," · Y Orders").replace(" · B deselect"," · Y Orders")
+		if is_instance_valid(field_map) and field_map.has_focus():
+			battle_hint.text="D-pad: chart · A: center · B: return" if battle_input_controller else "Arrows: chart · Enter: center · Esc: return"
 	arrange_battle_hint()
 
 func arrange_battle_side():
@@ -3581,7 +3585,10 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	var focus=button_in(views,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
 	var company=button_in(views,"Company [Shift+F]",func():close_battle_menu();focus_map_company());company.name="FocusMapCompany"
 	var overview=button_in(views,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
-	var inset=button_in(views,("Hide map" if field_map_enabled else "Field map")+" [I]",func():close_battle_menu();toggle_field_map());inset.name="ToggleFieldMap"
+	var inset=button_in(views,("Hide map" if field_map_enabled else "Field map")+" [I]",func():
+		close_battle_menu();toggle_field_map()
+		if battle_input_controller and is_instance_valid(field_map):field_map.grab_focus())
+	inset.name="ToggleFieldMap";inset.tooltip_text="Press Shift+I to move the chart cursor with the keyboard."
 	for command in [focus,company,overview,inset]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var save_row=HBoxContainer.new();commands.add_child(save_row)
 	button_in(save_row,"Save",func():close_battle_menu();save_with_feedback("battle")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3964,6 +3971,12 @@ func battle_controller_button(event: InputEventJoypadButton) -> bool:
 	if event.pressed and not battle_input_controller:
 		battle_input_controller=true
 		update_battle_hint()
+	if is_instance_valid(field_map) and field_map.has_focus():
+		var chart_key={JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN,
+			JOY_BUTTON_DPAD_LEFT:KEY_LEFT,JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT,JOY_BUTTON_A:KEY_ENTER,JOY_BUTTON_B:KEY_ESCAPE}.get(button)
+		if chart_key!=null:
+			if event.pressed:field_map.navigate(chart_key)
+			return true
 	if battle_orders_focused and (button==JOY_BUTTON_A or directions.has(button)):
 		if button==JOY_BUTTON_A:return false
 		if event.pressed:
@@ -4044,6 +4057,8 @@ func _input(event):
 	if screen=="battle_menu" and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_M]:
 		interface_audio.cue("back");close_battle_menu();get_viewport().set_input_as_handled();return
 	if screen=="battle" and not busy and game.phase=="player" and event is InputEventKey and event.pressed:
+		if is_instance_valid(field_map) and field_map.navigate(event.keycode,event.echo):
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_M and not event.echo:show_battle_menu();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_V and not event.echo and terrain_card.show_survey:
 			open_battle_atlas("OpenBattleAtlas");get_viewport().set_input_as_handled();return
@@ -4052,7 +4067,12 @@ func _input(event):
 			if event.shift_pressed:focus_map_company()
 			else:focus_map_unit()
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_I and not event.echo:toggle_field_map();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_I and not event.echo:
+			if event.shift_pressed:
+				if not field_map_enabled:toggle_field_map()
+				if is_instance_valid(field_map):field_map.grab_focus()
+			else:toggle_field_map()
+			get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_EQUAL,KEY_PLUS,KEY_MINUS]:
 			var anchor=camera.unproject_position(map_position(cursor_tile)) if cursor_visible else Vector2((ui.size.x-325)*.5,ui.size.y*.5)
 			map_navigation.zoom(-1 if event.keycode==KEY_MINUS else 1,anchor);get_viewport().set_input_as_handled();return

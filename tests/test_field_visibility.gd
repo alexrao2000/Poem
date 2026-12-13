@@ -449,7 +449,9 @@ func verify_folio_sites():
  var renderer=Scenery.new();renderer.landscape(field,game)
  var fixtures=field.get_children().filter(func(node):return node.has_meta("scouting_tile"))
  var well=fixtures.filter(func(node):return node.get_meta("scouting_tile")==point)[0]
- assert(fixtures.size()==5 and not well.visible and not field.get_node("MarginalLantern").visible)
+ var shelter=field.get_node("FoldedShelter_binding_shelter")
+ assert(fixtures.size()==6 and not well.visible and not field.get_node("MarginalLantern").visible)
+ assert(not shelter.visible and shelter.get_meta("scouting_tile")==Vector2i(17,18))
  assert(fixtures.any(func(node):return node.get_meta("scouting_tile")==Vector2i(7,10) and node.visible))
  assert(field.get_node("InkWell").visible,"The desk's decorative inkwell is always part of the scenery")
  var height_at=func(tile):return .08 if game.terrain(tile)=="=" else 0.0
