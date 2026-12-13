@@ -30,6 +30,7 @@ var downed=false
 var commander_insignia: Sprite3D
 var packed_gear_icon: Sprite3D
 var raid_chest_icon: Sprite3D
+var condition_marker: Label3D
 var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
@@ -135,10 +136,30 @@ func show_raid_chest(chest_name: String):
  raid_chest_icon.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
  raid_chest_icon.pixel_size=1.0/39.0
  var head=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y
- raid_chest_icon.position.y=maxf(head+.23,1.79 if has_node("StaffCondition") else 1.14)
+ raid_chest_icon.position.y=maxf(head+.23,1.14)
  raid_chest_icon.no_depth_test=true;raid_chest_icon.render_priority=4
  raid_chest_icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(raid_chest_icon)
+
+func show_conditions(text: String,tint: Color,font: Font):
+ condition_marker=Label3D.new();condition_marker.name="StaffCondition"
+ condition_marker.text=text;condition_marker.font=font;condition_marker.font_size=28;condition_marker.pixel_size=.0075
+ condition_marker.modulate=tint;condition_marker.outline_modulate=Color("202835");condition_marker.outline_size=9
+ condition_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;condition_marker.no_depth_test=true;condition_marker.render_priority=4
+ add_child(condition_marker)
+ update_condition_anchor()
+
+func update_condition_anchor():
+ var head=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y
+ var camera=get_viewport().get_camera_3d()
+ var up=(global_basis.inverse()*camera.global_basis.y).normalized() if camera!=null else Vector3.UP
+ var elevation=head+.23
+ for badge in [commander_insignia,raid_chest_icon,rescue_marker,carry_marker,shared_marker]:
+  if not is_instance_valid(badge):continue
+  var badge_height=(badge.position-sprite.position).dot(up)
+  var half_height=badge.texture.get_height()*badge.pixel_size*.5
+  elevation=maxf(elevation,badge_height+half_height+.17)
+ condition_marker.position=sprite.position+up*elevation
 
 func show_hand_lamp(scenery: RefCounted) -> void:
  hand_lamp=Node3D.new()
@@ -312,7 +333,7 @@ func set_tactical_details_visible(value: bool, draw_over_scenery=true):
  if pinions!=null:pinions.no_depth_test=draw_over_scenery
  health.visible=value
  ring.visible=value and selected and not departing and not transferring
- for icon in [commander_insignia,packed_gear_icon,raid_chest_icon,rescue_marker,carry_marker,shared_marker]:
+ for icon in [commander_insignia,packed_gear_icon,raid_chest_icon,rescue_marker,carry_marker,shared_marker,condition_marker]:
   if is_instance_valid(icon):icon.visible=value
 
 func set_cutaway_dim(value: float):
@@ -337,6 +358,7 @@ func _process(dt):
  refresh_tint(1.0 if downed else sprite.modulate.a)
  if pinions!=null:update_pinions()
  if hand_lamp!=null:update_hand_lamp()
+ if condition_marker!=null:update_condition_anchor()
  if departing:set_defeat_opacity(defeat_opacity);ring.hide()
  if transferring:apply_opacity(rescue_opacity);ring.hide()
 
@@ -500,6 +522,9 @@ func apply_opacity(value: float):
  if is_instance_valid(rescue_marker):rescue_marker.modulate.a=value
  if is_instance_valid(carry_marker):carry_marker.modulate.a=value
  if is_instance_valid(shared_marker):shared_marker.modulate.a=value
+ if is_instance_valid(condition_marker):
+  condition_marker.modulate.a=value
+  condition_marker.outline_modulate.a=value
 
 func screen_bounds(camera: Camera3D) -> Rect2:
  var foot=global_position+sprite.position

@@ -16,6 +16,8 @@ When Lyra uses **Slip the Guard**, she plants her rear boot, slips the front foo
 
 As the tactical camera pushes in, the first striker moves into a ready pose on the map. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. The pose holds through the aperture before the cut. The weapon release and damage play in the arena.
 
+Tactical condition labels follow their sprites and sit above carried-unit or chest badges. They hide with the health markers during the camera cut and return with the tactical view. Warping and rescues fade the label and its outline with the recipient.
+
 The opening follows the distance between the two 3D fighters. A longbow exchange opens across both piers early enough to see both stances while the tactical map still surrounds them. Close exchanges open across the shorter space between their fighters.
 
 The arena places weapon releases, contacts, and shield blocks on the side where they occur. Menu cues, map cues, and the Calm/Ablaze score keep their established mix. In a browser recording of Sera’s shot across Glass Harbor, the release favored the left channel by 1.06 dB and the hit favored the right by 2.25 dB.

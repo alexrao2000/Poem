@@ -722,8 +722,10 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 		var overextended=game.Conditions.recovery_penalty(game,u)>0
 		var pinned=u.get("pinned",false)
 		var weapon_condition=exposed or disarmed or overextended or pinned
+		if u.team=="enemy" and game.trials.flags.treasure and game.trials.flags.chest_raids:
+			var chest=game.Raids.carried_chest(game,u)
+			if not chest.is_empty():visual.show_raid_chest(chest.chest.name)
 		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or weapon_condition:
-			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
 			if frozen:marks.append("ICE")
@@ -736,15 +738,9 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 			if overextended:marks.append("OVEREXTENDED")
 			if disarmed:marks.append("DISARMED")
 			if pinned:marks.append("PINNED")
-			seal.text=" / ".join(marks)
-			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if weapon_condition else CombatHeal.invocation_tint(tint_art).lightened(.24)
-			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
-		if u.team=="enemy" and game.trials.flags.treasure and game.trials.flags.chest_raids:
-			var chest=game.Raids.carried_chest(game,u)
-			if not chest.is_empty():visual.show_raid_chest(chest.chest.name)
+			var tint=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if weapon_condition else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			visual.show_conditions(" / ".join(marks),tint,InterfaceSkin.display())
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
 		visual.visible=not limited or u.team!="enemy" or seen.has(tile)

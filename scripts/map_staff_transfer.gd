@@ -72,8 +72,6 @@ func animate(time: float):
   opacity=1.0-smoothstep(.22,.47,time) if time<.54 else smoothstep(.54,.82,time)
  if is_instance_valid(recipient):
   recipient.global_position=actor_point;recipient.set_rescue_opacity(opacity)
-  var conditions=recipient.get_node_or_null("StaffCondition") as Label3D
-  if conditions!=null:conditions.modulate.a=opacity
 
 func draw_thread(end: Vector3,alpha: float):
  for index in thread.size():

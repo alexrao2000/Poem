@@ -229,7 +229,24 @@ func verify_sleep():
  var deadline=Time.get_ticks_msec()+10000
  while app.busy and Time.get_ticks_msec()<deadline:await process_frame
  assert(not app.busy and game.Conditions.has(game,foe,"asleep"))
- assert(app.unit_nodes[foe.id].get_node("StaffCondition").text.contains("SLEEP"))
+ var figure=app.unit_nodes[foe.id]
+ var marker=figure.get_node("StaffCondition")
+ assert(marker.text=="SLEEP" and marker.is_visible_in_tree())
+ assert(app.camera.unproject_position(marker.global_position).y<figure.screen_bounds(app.camera).position.y)
+ var height: float=marker.position.y
+ figure.sprite.position.y+=.37
+ figure.update_condition_anchor()
+ assert(is_equal_approx(marker.position.y,height+.37))
+ figure.sprite.position.y-=.37
+ figure.update_condition_anchor()
+ var bystanders=app.prepare_tactical_cut([foe.id],.0)
+ assert(not marker.is_visible_in_tree())
+ for unit in app.unit_nodes.values():unit.set_tactical_details_visible(true)
+ app.dim_bystanders(.0,bystanders)
+ assert(marker.is_visible_in_tree())
+ figure.apply_opacity(.3)
+ assert(is_equal_approx(marker.modulate.a,.3) and is_equal_approx(marker.outline_modulate.a,.3))
+ figure.apply_opacity(1.0)
  assert(foe.hp==hp and game.rng.state==rng and game.Wear.remaining(game,caster,game.item_for(caster))==wear-1)
  assert(not game.forecast(leader,foe).counter and game.reachable(foe,null,25)=={game.pos(foe):0})
  assert(ActionRange.tiles(game,foe,game.reachable(foe)).is_empty() and Tactics.new().threatened_tiles(game,foe).is_empty())

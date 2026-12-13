@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Keep condition labels above the tactical sprites.** In the browser I put the Sun sworn to sleep at Crown Approach, then watched Lyra’s push from the map into a 3D strike for 3 damage. The label cleared for the push and returned when the tactical view settled. Four focused suites checked alignment, carried chest spacing, fades, and staff transfers. [See the map, push and strike](build/review/tactical-condition-presentation/sleep-through-the-cut.jpg).
+
 - **Read Pinning Shot on the field.** The map marks pinned targets, and their range legend describes attacks they can make from that square. I replayed **Hold the ladder** in the browser and saw the marker and stationary attack range after Tem dealt 16 damage. The focused checks covered fog, Phase Recall, and ordinary arrows. [See the Ladder lookout’s remaining reach](build/review/pinned-tactical-marker/the-lookout-holds.jpg).
 
 - **Compare arena approaches on the same tile.** **Preview arena** offers each side inside the board. At 720 pixels I changed the approach at Windscar (7, 2) from west to north with **Scheduled snow** on. The foreground drifts and the ruins moved with the approach. Escape returned to the editor. Two focused suites passed, including edge tiles and draft isolation. [Compare the two approaches](build/review/editor-arena-approach/two-approaches-at-windscar.jpg).

@@ -156,6 +156,14 @@ func check_chest_theft(compiled: Dictionary):
  assert(not badge.is_visible_in_tree())
  figure.set_tactical_details_visible(true)
  assert(badge.is_visible_in_tree())
+ porter.pinned=true
+ app.refresh_pieces()
+ figure=app.unit_nodes[porter.id]
+ badge=figure.get_node("RaidChestIcon")
+ var pinned=figure.get_node("StaffCondition")
+ assert(pinned.text=="PINNED" and pinned.is_visible_in_tree())
+ assert(app.camera.unproject_position(pinned.global_position).y<figure.marker_screen_bounds(badge,app.camera).position.y)
+ porter.erase("pinned")
  copy.info().fog_enabled=true;copy.trials.flags.fog=true
  app.refresh_pieces({})
  assert(not app.unit_nodes[porter.id].get_node("RaidChestIcon").is_visible_in_tree())
