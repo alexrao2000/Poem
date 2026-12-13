@@ -495,6 +495,8 @@ At Lowwater, cutting the ferry painter keeps the Dike raider away. Let the raide
 
 In the campaign editor, choose an enemy under **Encounters** and set **Recover on victory**. With the convoy and recovery rules on, any specialty item can serve as the reward. Use **Recovered enemy gear** as a condition in Story.
 
+Choose **Equipped specialty item** to recover the weapon or staff the enemy actually carried. Its remaining uses and smithwork go into the convoy, including a spent item after the enemy draws a basic spare. Baggage theft applies to marked spare items. In **Five arrows on the roof** at Mill Gate, the Roof marksman starts with five uses on his Watchtower bow. If he counters Sable once before falling, the victory record lists four uses.
+
 Enable **Steal enemy baggage** alongside **Locks, keys and theft**, **Recover enemy gear**, and **Supply convoy and trading**. A faster adjacent Duelist or Corsair can spend an action to put the marked spare into an open pack slot. An ally can trade for it during the same phase. The spare comes from the baggage, so the carrier keeps their equipped weapon. Victory records the recovery for the chapter’s story. Try **The raider’s spare** in Debug to have Nell take the Tether staff and hand it to Ivo at Lowwater.
 
 ## Mechanics backlog

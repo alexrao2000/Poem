@@ -48,12 +48,59 @@ func run():
 	verify_stretcher(app,game,draft)
 	verify_site_priority(app,compiled,draft)
 	await verify_late_lease(app,compiled,draft)
+	verify_issued_weapon(app,compiled,draft)
 	await Shutdown.dispose(app)
 	print("PASS: The Unlocked Mill uses its original bridge layout, turns the same wheel across both views, marks the dock crew’s saved release, and reopens the previous edition")
 	quit()
 
 func read_bell(app,presented: Array):
 	presented[0]=await app.present_site_scenes()
+
+func verify_issued_weapon(app,edition: Dictionary,draft):
+	var game=Rules.new(edition.content)
+	assert(Debug.start(game,"mill_issued_longbow",Rules.DEFAULT_COMBAT_SEED))
+	var marksman=game.at(Vector2i(9,1))
+	var sable=game.at(Debug.FAR_GUARD_COMPANY.recruit_sable)
+	assert(game.GearDrops.item_for(game,marksman).equipped_reward)
+	assert(game.GearDrops.field_rewards(game).is_empty())
+	game.trials.flags.baggage_theft=true
+	assert(game.GearDrops.stealable(game,sable,marksman).is_empty())
+	app.game=game;app.story=edition.story;app.make_map();app.show_battle()
+	app.click_tile(game.pos(marksman))
+	assert(app.side.get_node("EnemyPackedGear").text.contains("Watchtower bow · 5/"))
+	app.click_tile(game.pos(sable));app.click_tile(game.pos(marksman))
+	assert(app.side.get_node("ForecastPackedGear").text=="Recover weapon · Watchtower bow")
+	var opening=game.export_code("battle")
+	var exchange=game.combat(sable,marksman)
+	assert(game.result()=="victory" and game.GearDrops.field_rewards(game)==[{"id":"longbow","uses":4}],
+		str(exchange.map(func(strike):return [strike.actor,strike.damage]),game.result(),game.GearDrops.field_rewards(game)))
+	var restored=Rules.new(edition.content)
+	assert(restored.import_code(game.export_code("battle"))=="battle")
+	assert(restored.GearDrops.field_rewards(restored)==[{"id":"longbow","uses":4}])
+	var provost=restored.units.filter(func(unit):return unit.id=="enemy_0")[0]
+	provost.hp=provost.max_hp
+	assert(restored.rewind.use(restored) and restored.at(Vector2i(9,1)).weapon_uses.longbow==5)
+	assert(restored.GearDrops.field_rewards(restored).is_empty())
+	assert(restored.import_code(opening)=="battle")
+	var spent=restored.at(Vector2i(9,1))
+	spent.weapon_uses.longbow=0
+	restored.Wear.draw_spare(restored,spent)
+	assert(spent.item==restored.DEFAULT_ITEMS.bow)
+	spent.hp=0
+	assert(restored.GearDrops.field_rewards(restored)==[{"id":"longbow","uses":0}])
+	app.show_battle_result("victory")
+	assert(app.ui.find_child("RecoveredEnemyGear",true,false).text.contains("Watchtower bow · 4/"))
+	assert(game.finish_chapter() and game.convoy.stored==[{"id":"longbow","uses":4}])
+	var archer=game.roster.filter(func(unit):return unit.id=="sera")[0]
+	assert(game.Supply.withdraw(game,archer,0,game.convoy.stored[0]))
+	assert(archer.weapon_uses.longbow==4 and game.convoy.stored.is_empty())
+	var level=draft.data.chapters[draft.index_for("mill")].level
+	var entry=level.enemies.filter(func(enemy):return enemy.name=="Roof marksman")[0]
+	assert(Draft.new().decode(draft.encode()).is_empty())
+	entry.item=Rules.DEFAULT_ITEMS.bow
+	assert(not Draft.new().decode(draft.encode()).is_empty())
+	entry.item="longbow"
+	print("PASS: issued Watchtower bow retains actual wear through a counter, victory, transfer, Phase Recall and convoy withdrawal")
 
 func verify_site_priority(app,compiled: Dictionary,draft):
 	var game=Rules.new(compiled.content)

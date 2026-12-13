@@ -252,6 +252,7 @@ const SETUPS=[
  {"id":"mill_lamplight","title":"The edge of the lamplight","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","weapon_break","pavise","tactical_rewind"],"rules":"Arden carries the Lamplight blade. At two tiles its edge tests the Mill watch’s resistance. Up close it has the usual sword matchup and must get past his shield.","steps":"Select Arden and target the Mill watch two tiles east. Recall the phase and move Arden one tile closer to compare the ordinary cut. The watch can answer from either square."},
  {"id":"mill_measured_guard","title":"Hold the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["measured_guard","consecutive","durability","tactical_rewind"],"rules":"The Mill watch is holding his ground. Tem can fire both opening arrows, and the watch can still answer once. Farther south, the Grain cart rider is poised to attack Sable.","steps":"Select Tem and inspect the Mill watch two tiles east. End the player phase with Sable in place to see her hold the road. Toggle Measured guard off to compare both exchanges."},
  {"id":"mill_far_guard","title":"Hold beneath the roof","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["far_guard","durability","tactical_rewind"],"rules":"Bastion Sable is two tiles from both the Roof marksman and the Wheel house guard. Her shield softens either counter if she holds her ground.","steps":"Attack either foe with Sable’s javelin. Recall the phase, move two tiles west, and preview the same foe to see how moving changes their damage."},
+ {"id":"mill_issued_longbow","title":"Five arrows on the roof","chapter":22,"permadeath":false,"action_saves":true,"death_door":false,"flags":["convoy","enemy_gear","durability","tactical_rewind"],"rules":"The Roof marksman is the last enemy. His Watchtower bow has five uses left, and Sable is two tiles away.","steps":"Inspect his bow, then throw Sable’s javelin. If he counters, the recovered bow has one fewer use. Finish the chapter to find it in the convoy."},
  {"id":"mill_vengeance","title":"A cut before the bandage","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["vengeance","durability","tactical_rewind"],"rules":"Mara is at half HP and the wounded Mill watch is one tile east. Ivo can treat her from the road behind her.","steps":"Select Mara and inspect the watch. Recall the phase after attacking, then have Ivo heal Mara and compare her forecast. Aid now makes her safer, but the watch gets a chance to answer."},
  {"id":"mill_faultline","title":"A crack under the edge","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"The Faultline axe can finish the wounded Mill watch in one hit. Mara has 11 HP and a backfire can take 12.","steps":"Select Mara and attack the watch one tile east. Use Phase recall to try the same roll after Ivo treats her. Change the seed to see a different roll."},
  {"id":"mill_cavalry_charge","title":"Three strides on the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["cavalry_charge","tactical_rewind"],"rules":"Jory and the Mill watch are evenly matched for attack speed. Jory has a straight run of three squares up the mill road.","steps":"Ride three tiles east to (8, 6), then attack the watch directly ahead. Recall the phase and approach his south flank at (9, 7) to compare the same lance without a follow-up."},
@@ -1010,7 +1011,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="mill_second_wind" and not level.enemies.any(func(unit):return unit.name=="Mill watch"):return false
   if id=="mill_lamplight" and not level.enemies.any(func(unit):
    return unit.name=="Mill watch" and game.Winch.point(unit.position)==Vector2i(9,7) and unit.item=="javelin"):return false
- if id=="mill_far_guard":
+ if id in ["mill_far_guard","mill_issued_longbow"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<FAR_GUARD_COMPANY.size():return false
   if not FAR_GUARD_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -1018,7 +1019,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not FAR_GUARD_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
   if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in FAR_GUARD_COMPANY.values()):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Roof marksman" and game.Winch.point(enemy.position)==Vector2i(9,1)):return false
-  if not level.enemies.any(func(enemy):return enemy.name=="Wheel house guard" and game.Winch.point(enemy.position)==Vector2i(9,3)):return false
+  if id=="mill_far_guard" and not level.enemies.any(func(enemy):return enemy.name=="Wheel house guard" and game.Winch.point(enemy.position)==Vector2i(9,3)):return false
+  if id=="mill_issued_longbow" and not level.enemies.any(func(enemy):
+   return enemy.name=="Roof marksman" and enemy.get("item","")=="longbow" and enemy.get("packed_gear","")==game.GearDrops.EQUIPPED):return false
  if id in ["mill_vengeance","mill_faultline"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<MILL_VENGEANCE.size():return false
@@ -1742,11 +1745,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var jory=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
   if jory.level<20:game.award_xp(jory,(20-int(jory.level))*100-int(jory.xp))
   if not game.promote(jory,"outrider") or not game.equip(jory,"light_lance"):return false
- if id=="mill_far_guard":
+ if id in ["mill_far_guard","mill_issued_longbow"]:
   game.deployed.assign(FAR_GUARD_COMPANY.keys())
   var sable=game.roster.filter(func(unit):return unit.id=="recruit_sable")[0]
   var level=game.promotion_options(sable).filter(func(path):return path.id=="bastion")[0].min_level
   if sable.level<level:game.award_xp(sable,(int(level)-int(sable.level))*100-int(sable.xp))
+  if id=="mill_issued_longbow" and not game.Supply.owns(game,sable,"javelin"):
+   if not game.Supply.withdraw(game,sable,-1,{"id":"javelin"}):return false
   if not game.promote(sable,"bastion") or not game.equip(sable,"javelin"):return false
  if id in ["mill_vengeance","mill_faultline"]:
   game.deployed.assign(MILL_VENGEANCE.keys())
@@ -2884,9 +2889,21 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
   game.rewind.begin_phase(game)
- elif id=="mill_far_guard":
+ elif id in ["mill_far_guard","mill_issued_longbow"]:
   for unit in game.living("player"):
    var tile=FAR_GUARD_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  if id=="mill_issued_longbow":
+   var marksman=game.at(Vector2i(9,1))
+   var sable=game.at(FAR_GUARD_COMPANY.recruit_sable)
+   for other in game.living("enemy"):
+    if other!=marksman:other.hp=0
+   game.enemy_waves.clear()
+   marksman.weapon_uses={"longbow":5}
+   marksman.speed=1
+   sable.speed=15
+   var damage=int(game.forecast(sable,marksman).damage)
+   marksman.hp=mini(marksman.max_hp,damage+1)
+   if not game.can_attack(sable,marksman) or not game.can_attack(marksman,sable):return false
   game.rewind.begin_phase(game)
  elif id in ["mill_vengeance","mill_faultline"]:
   for unit in game.living("player"):

@@ -1087,6 +1087,7 @@ func build_encounters():
  var job=choice(draft.templates.classes.keys(),enemy.job,func(value):
   if enemy.job==value:return
   enemy.job=value;enemy.erase("item");enemy.erase("wing_mount")
+  if enemy.get("packed_gear","")==Draft.Rules.GearDrops.EQUIPPED:enemy.erase("packed_gear")
   enemy.erase(Draft.Rules.Commanders.APPEARANCE)
   if value not in Draft.Rules.Treasure.THIEF_JOBS:enemy.erase("tonic_thief")
   if value=="Warden":enemy.erase("patrol_route")
@@ -1116,10 +1117,7 @@ func build_encounters():
   build_patrol_controls(layout,enemy)
  var gear=draft.gear_for(enemy.job)
  var equipment_ids=[""]+gear.map(func(item):return item.id)
- var gear_choice=choice(equipment_ids,enemy.get("item",""),func(value):
-  if value.is_empty():enemy.erase("item")
-  else:enemy.item=value
-  changed())
+ var gear_choice=choice(equipment_ids,enemy.get("item",""),Callable())
  gear_choice.name="EditorEncounterEquipment"
  gear_choice.set_item_text(0,"Class default")
  for index in gear.size():gear_choice.set_item_text(index+1,gear[index].name)
@@ -1158,13 +1156,25 @@ func build_encounters():
   look.tooltip_text="Choose an existing portrait, map sprite and combat outfit for this class."
   field_label(fields,"Appearance",look)
  var spares=draft.reward_gear()
- var packed=choice([""]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
+ var equipped=Draft.Rules.GearDrops.EQUIPPED
+ var packed=choice(["",equipped]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
   if value.is_empty():enemy.erase("packed_gear")
   else:enemy.packed_gear=value
   changed())
  packed.name="EditorEncounterPackedGear"
  packed.set_item_text(0,"No reward")
- for index in spares.size():packed.set_item_text(index+1,spares[index].name)
+ packed.set_item_text(1,"Equipped specialty item")
+ packed.set_item_disabled(1,not spares.any(func(item):return item.id==enemy.get("item","")))
+ for index in spares.size():packed.set_item_text(index+2,spares[index].name)
+ gear_choice.item_selected.connect(func(index):
+  var value: String=equipment_ids[index]
+  if value.is_empty():enemy.erase("item")
+  else:enemy.item=value
+  var specialty=spares.any(func(item):return item.id==value)
+  packed.set_item_disabled(1,not specialty)
+  if not specialty and enemy.get("packed_gear","")==equipped:
+   enemy.erase("packed_gear");packed.select(0)
+  changed())
  field_label(row(encounter_panel),"Recover on victory",packed)
  var strength=spin(int(enemy.get("level",0)),0,Draft.Rules.MAX_LEVEL,func(value):
   if value==0:enemy.erase("level")

@@ -1614,6 +1614,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f2622b83fe0007f6612193c60b944f7cd9ebf4ce08bf0a973bddcc79f97ed952")
 		roads_between_template.content.prior_charter_signatures.push_front("a61f46ca8fa8eda72c12f67ad73509396f6dfd3ae0550a08b5f8046b43844078")
 		roads_between_template.content.prior_charter_signatures.push_front("b4effef979d8b8154c995d26d6d93e649118cbd99c917cd7126feb72232bead9")
+		roads_between_template.content.prior_charter_signatures.push_front("b5399bee2f6199feaa6a695eec641dd2825696ad6f8fc41ba6da23d45975f921")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2803,7 +2804,9 @@ func update_side(presentation_sight=null):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
 			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
 			var packed=game.GearDrops.item_for(game,selected)
-			if not packed.is_empty():label_in(side,"Recover on victory · "+packed.name,16,GOLD).name="EnemyPackedGear"
+			if not packed.is_empty():
+				var recovered=game.Supply.item_label(game,game.Supply.record(selected,packed.id)) if packed.get("equipped_reward",false) else packed.name
+				label_in(side,"Recover on victory · "+recovered,16,GOLD).name="EnemyPackedGear"
 			var order=game.Raids.holder_order(game,selected)
 			if not order.is_empty():
 				var carrying=game.Raids.state(game,order)=="carried"
@@ -2875,7 +2878,9 @@ func update_side(presentation_sight=null):
 			if f.has("target_reserve"):
 				label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),f.target_reserve],15,GOLD).name="CommanderReserveForecast"
 			var prize=game.GearDrops.item_for(game,target)
-			if not prize.is_empty():label_in(side,"Packed gear · "+prize.name,15,GOLD).name="ForecastPackedGear"
+			if not prize.is_empty():
+				var label="Recover weapon · " if prize.get("equipped_reward",false) else "Packed gear · "
+				label_in(side,label+prize.name,15,GOLD).name="ForecastPackedGear"
 			var counter=game.counter_forecast(selected,target,f)
 			if f.elevation!=0:
 				var incline="Downhill · +%d hit · +%d damage"%[Rules.RIDGE_HIT,Rules.RIDGE_DAMAGE] if f.elevation>0 else "Uphill · −%d hit"%Rules.RIDGE_HIT

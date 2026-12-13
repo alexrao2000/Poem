@@ -1420,7 +1420,11 @@ func map_structure_problem(level: Dictionary) -> String:
    if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
-   if enemy.has("packed_gear") and not reward_gear().any(func(item):return item.id==enemy.packed_gear):
+   var reward: String=str(enemy.get("packed_gear",""))
+   if reward==Rules.GearDrops.EQUIPPED:
+    if not reward_gear().any(func(item):return item.id==enemy.get("item","")):
+     return "Assign a specialty weapon or staff to recover the enemy's equipped item."
+   elif enemy.has("packed_gear") and not reward_gear().any(func(item):return item.id==enemy.packed_gear):
     return "Choose a specialty item for recoverable enemy gear."
    if enemy.has(Rules.Pair.ENEMY_ESCORT):
     var escort=enemy[Rules.Pair.ENEMY_ESCORT]

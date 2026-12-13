@@ -1,9 +1,10 @@
 extends RefCounted
-## A marked foe carries a spare in the baggage. A defeated foe stays in the
-## battle save, so the convoy can award the spare exactly once on victory.
+## A marked foe leaves a spare or their issued gear on victory. Defeated foes
+## stay in the battle save, keeping the history of any equipment they used.
 
 const EVENT="@recovered_gear"
 const TAKEN="packed_gear_taken"
+const EQUIPPED="@equipped"
 
 static func enabled(game) -> bool:
  return game.trials.flags.enemy_gear and game.trials.flags.convoy
@@ -25,14 +26,20 @@ static func item_for(game,unit: Dictionary) -> Dictionary:
  var formation: Array=game.info().enemies+game.info().get("hard_enemies",[])
  if index<0 or index>=formation.size():return {}
  var entry: Dictionary=formation[index]
- if index>0 and entry.get("name",unit.name)!=unit.name:return {}
- return game.Supply.stock_item(game,entry.get("packed_gear",""))
+ var name: String=entry.get("name","")
+ if index>0 and not name.is_empty() and name!=unit.name:return {}
+ var reward: String=entry.get("packed_gear","")
+ if reward!=EQUIPPED:return game.Supply.stock_item(game,reward)
+ var id: String=entry.get("item","")
+ if unit.item!=id and not unit.get("weapon_uses",{}).has(id):return {}
+ var item: Dictionary=game.Supply.stock_item(game,id)
+ return {} if item.is_empty() else item.merged({"equipped_reward":true})
 
 static func stealable(game,actor: Dictionary,foe: Dictionary) -> Dictionary:
  if not game.trials.flags.baggage_theft or not game.Fog.known(game,game.pos(foe)):return {}
  if game.Paper.is_runner(actor) or game.at(game.pos(foe))!=foe:return {}
  var item=item_for(game,foe)
- if item.is_empty():return {}
+ if item.is_empty() or item.get("equipped_reward",false):return {}
  var pack=game.Supply.pack(game,actor)
  return item if pack.size()<game.Supply.CAPACITY and item.id not in pack else {}
 
@@ -52,7 +59,8 @@ static func field_rewards(game) -> Array[Dictionary]:
  for foe in game.units:
   if foe.team!="enemy" or foe.hp>0:continue
   var item=item_for(game,foe)
-  if not item.is_empty():rewards.append({"id":item.id})
+  if not item.is_empty():
+   rewards.append(game.Supply.record(foe,item.id) if item.get("equipped_reward",false) else {"id":item.id})
  return rewards
 
 static func victory_token(game) -> String:
