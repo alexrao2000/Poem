@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Inspect sleeping enemies without a misleading threat legend.** At Crown Approach, the Sun sworn’s card shows that Sleep prevents actions and counters. Two focused suites passed, including the return of his usual orders and threat information when he wakes.
+
 - **Recover storage after an interrupted browser preview.** On macOS and Linux, the next preview reclaims abandoned packs marked by the same checkout. Active previews hold their own lock. I force-stopped a disposable preview with a 248,591,084-byte pack, confirmed the next launch removed it and served the game, then verified normal shutdown cleared the replacement. `python3 tests/test_preview_local.py` checks active previews, unmarked directories, other checkouts and symlinks.
 
 - **Keep condition labels above the tactical sprites.** In the browser I put the Sun sworn to sleep at Crown Approach, then watched Lyra’s push from the map into a 3D strike for 3 damage. The label cleared for the push and returned when the tactical view settled. Four focused suites checked alignment, carried chest spacing, fades, and staff transfers. [See the map, push and strike](build/review/tactical-condition-presentation/sleep-through-the-cut.jpg).

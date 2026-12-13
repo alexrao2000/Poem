@@ -2834,6 +2834,7 @@ func update_side(presentation_sight=null):
 			if item.has("backfire") and target==null:
 				label_in(side,"%d%% backfire on hit · −%d HP"%[item.backfire,item.backfire_hp],15,GOLD).name="WeaponBackfireRisk"
 		if selected.team=="enemy":
+			var asleep=game.Conditions.has(game,selected,"asleep")
 			var anchor_attack=game.Anchors.bonus(game,selected)
 			if anchor_attack>0:
 				label_in(side,"Engine anchors · ATK +%d"%anchor_attack,15,GOLD).name="EngineAnchorPower"
@@ -2867,7 +2868,8 @@ func update_side(presentation_sight=null):
 				label_in(side,"Command press · %d/3 sections · +%d DEF/RES to captain"%[left,left*game.Press.ARMOR],17,GOLD)
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
-			if order.is_empty():label_in(side,intent,17,GOLD)
+			if asleep:label_in(side,"Sleep prevents actions and counters.",16,GOLD).name="EnemySleepIntent"
+			elif order.is_empty():label_in(side,intent,17,GOLD).name="EnemyIntent"
 			var reserve=game.commander_reserve(selected)
 			if reserve>0:label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),reserve],15,GOLD).name="CommanderReserve"
 			if presentation_sight==null and not busy:
@@ -2876,12 +2878,12 @@ func update_side(presentation_sight=null):
 					var legend="Gold diamonds mark patrol stops."
 					if true in stops.values():legend+=" The filled diamond marks the next stop."
 					label_in(side,legend,15).name="PatrolStopLegend"
-			if game.Treasure.enemy_thief(game,selected) and selected.get("held_tonics",0)==0:
+			if not asleep and game.Treasure.enemy_thief(game,selected) and selected.get("held_tonics",0)==0:
 				label_in(side,"Can steal a field tonic from a slower adjacent ally.",16,GOLD).name="TonicTheftIntent"
-			if game.Lunge.enemy_may_lunge(game,selected):
+			if not asleep and game.Lunge.enemy_may_lunge(game,selected):
 				label_in(side,"Can lunge for cover or a defended tile.",15,GOLD).name="EnemyLungeIntent"
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
-			if not game.Press.part(selected):
+			if not asleep and not game.Press.part(selected):
 				var art=tactics.hostile_staff_art(game,selected)
 				var stationary=game.movement_allowance(selected)==0
 				var range_note="Red tiles show attack reach from this square." if stationary else "Red: possible attacks after moving. Other units can block the route."
