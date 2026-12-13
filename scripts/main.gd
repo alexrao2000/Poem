@@ -10945,13 +10945,21 @@ func map_combat_feedback(events: Array,prior_sight=null):
 				flight=shot.fly(map_release_point(actor),map_contact_point(contact_actor),"magic" if event.has("edge_spell") else attacker.weapon,spell,fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
+		var paper_torn=event.hit and event.damage>0 and event.remaining<=0 and game.Paper.is_runner(unit)
+		var paper_scraps: Node3D
 		if contact_actor!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
 			var spell=combat_spell_visual(attackers[0],event) if not attackers.is_empty() else ""
 			contact.contact(map_contact_point(contact_actor),camera,event,"gale" if event.has("emplacement") and not windlass else spell)
 		if not covering.is_empty() and contact_actor!=null:
 			contact_actor.hp_ratio=float(event.guard_hp)/covering.max_hp;contact_actor.refresh_health()
-		if victim!=null:
+		if victim!=null and paper_torn:
+			if victim.visible and not skip_combat:
+				var tear=scenery.Storybook.tear_paper_runner(scenery,pieces,victim.sprite,camera.global_basis.orthonormalized())
+				paper_scraps=tear.node;reaction=tear.motion
+				play_sfx("folio-fold")
+			victim.hide()
+		elif victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)
 			else:victim.react(event.hit and event.damage>0,int(event.remaining))
 			victim.hp_ratio=clampf(float(event.remaining-event.get("reserve_health",0))/maxf(1,unit.max_hp),0,1);victim.refresh_health()
@@ -10985,8 +10993,13 @@ func map_combat_feedback(events: Array,prior_sight=null):
 			scenery.Storybook.set_clasp_open(world,true)
 			play_sfx("folio-clasp")
 		var fade=create_tween().set_parallel(true);fade.tween_property(text_label,"position:y",text_label.position.y-24,.24);fade.tween_property(text_label,"modulate:a",0.0,.24)
-		await fade.finished
-		if reaction and reaction.is_valid() and reaction.is_running():await reaction.finished
+		if paper_torn:
+			await combat_wait(fade)
+			if reaction!=null:await combat_wait(reaction)
+			if is_instance_valid(paper_scraps):paper_scraps.queue_free()
+		else:
+			await fade.finished
+			if reaction and reaction.is_valid() and reaction.is_running():await reaction.finished
 		text_label.queue_free()
 		if actor!=null:actor.finish_move()
 		if victim!=null and (event.remaining>0 or wounded):victim.finish_move()

@@ -495,6 +495,46 @@ static func unfold_paper_runner(scenery,parent: Node3D,point: Vector3,runner: No
  motion.parallel().tween_property(stock,"albedo_color:a",0.0,.21).set_delay(.13)
  return {"node":fold,"motion":motion}
 
+static func tear_paper_runner(scenery,parent: Node3D,sprite: Sprite3D,view: Basis) -> Dictionary:
+ # A billboard's culling bounds cover every viewing angle. Use its drawn rectangle.
+ var rect=sprite.get_item_rect()
+ var pixels=Vector2(sprite.scale.x,sprite.scale.y)*sprite.pixel_size
+ var size=rect.size*pixels
+ var center=rect.get_center()*pixels
+ var tear=Node3D.new()
+ tear.name="PaperRunnerTear";parent.add_child(tear)
+ tear.global_transform=Transform3D(view,sprite.global_position+view*Vector3(center.x,center.y,0))
+ var stock=StandardMaterial3D.new()
+ stock.albedo_texture=sprite.texture
+ stock.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ stock.cull_mode=BaseMaterial3D.CULL_DISABLED
+ stock.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+ stock.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ stock.no_depth_test=true;stock.render_priority=3
+ var seam=[Vector2(.46,0),Vector2(.53,.20),Vector2(.40,.36),Vector2(.56,.59),Vector2(.47,.76),Vector2(.54,1)]
+ var motion=tear.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD)
+ for side in [-1.0,1.0]:
+  var pivot=Vector2(side*.22,0)
+  var edge=0.0 if side<0 else 1.0
+  var mesh=SurfaceTool.new();mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for index in seam.size()-1:
+   var upper: Vector2=seam[index];var lower: Vector2=seam[index+1]
+   var outer_top=Vector2(edge,upper.y);var outer_bottom=Vector2(edge,lower.y)
+   for uv in [outer_top,upper,lower,outer_top,lower,outer_bottom]:
+    mesh.set_uv(Vector2(1.0-uv.x if sprite.flip_h else uv.x,uv.y))
+    var point=(Vector2(uv.x,1.0-uv.y)-Vector2(.5,.5)-pivot)*size
+    mesh.add_vertex(Vector3(point.x,point.y,0))
+  var scrap=scenery.mesh(tear,mesh.commit(),Vector3(pivot.x*size.x,0,0),Vector3.ONE,stock)
+  scrap.name="LeftScrap" if side<0 else "RightScrap"
+  scrap.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var drift=scrap.position+Vector3(side*.29,-.34,-.12)
+  motion.tween_property(scrap,"position:x",drift.x,.41).set_ease(Tween.EASE_OUT)
+  motion.tween_property(scrap,"position:y",drift.y,.41).set_ease(Tween.EASE_IN)
+  motion.tween_property(scrap,"position:z",drift.z,.41)
+  motion.tween_property(scrap,"rotation",Vector3(side*.71,side*.66,-side*.59),.41).set_ease(Tween.EASE_OUT)
+ motion.tween_property(stock,"albedo_color:a",0.0,.26).set_delay(.15)
+ return {"node":tear,"motion":motion}
+
 static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color,printed=false):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
  var up=Vector3(0,.41,-.16)

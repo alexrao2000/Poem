@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **See the page tear when a paper runner falls.** The Red ink keeper struck the scout in the compact browser build and its own sprite split along a jagged seam. The paper-runner and storybook checks verified a saved defeat before playback, the fitted scrap size, and Tab cleanup. [Watch the keeper cut the scout](build/review/paper-runner-torn/the-keeper-tears-the-runner.mp4).
+
 - **Watch Ivo fold a paper runner out of the Folio.** The camera moves in as four printed leaves lift from the page around the scout. In the compact browser build the scout stood up, moved to the inkwell, and painted east. The paper-runner and storybook suites checked that the save comes first, Tab settles the fold, and the prior tactical view returns. [Watch the fold](build/review/paper-runner-fold/ivo-folds-a-paper-runner.mp4).
 
 - **Load the browser’s backup soundtrack on demand.** The ordinary browser session played the synchronized Calm and Ablaze stems. With one FLAC deliberately unavailable in a separate local session, the packaged score played in the council, through the Music Room audition, and again on return. Three focused desktop suites and the Web score checks passed. [See the playback measurements](build/review/defer-browser-score-backup/score-fallback-check.txt).

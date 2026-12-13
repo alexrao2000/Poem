@@ -133,6 +133,38 @@ func verify_ui(app,content: Dictionary,skip: bool):
  assert(app.side.get_node("PaintInk_blotted_line").text=="Paint east")
  assert(app.side.get_node("PaintInk_grove_line").text=="Paint north")
 
+func verify_tear(app,content: Dictionary,skip: bool):
+ var game=prepare(content)
+ assert(game.Paper.fold(game,game.at(IVO),FOLD))
+ var keeper=game.at(KEEPER)
+ keeper.x=8;keeper.y=12
+ game.rng.seed=0
+ app.game=game;app.make_map();app.show_battle()
+ var check={"contact":false,"drift":false}
+ var observe=func():
+  var scraps=app.pieces.get_node_or_null("PaperRunnerTear")
+  if scraps==null:return
+  var scout=app.unit_nodes[game.Paper.ID]
+  var left=scraps.get_node("LeftScrap");var right=scraps.get_node("RightScrap")
+  if not check.contact:
+   check.contact=true
+   var saved=Rules.new(content)
+   assert(saved.load_game(app.save_path)=="battle" and saved.phase=="enemy")
+   assert(saved.units.any(func(unit):return saved.Paper.is_runner(unit) and unit.hp==0))
+   assert(not scout.visible and left.material_override.albedo_texture==scout.sprite.texture)
+   var height=scout.sprite.get_item_rect().size.y*scout.sprite.pixel_size*scout.sprite.scale.y
+   assert(is_equal_approx(left.get_aabb().size.y,height) and is_equal_approx(right.get_aabb().size.y,height))
+   if skip:
+    var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true
+    app._unhandled_input(tab)
+  if left.rotation.z>.30 and right.rotation.z<-.30:check.drift=true
+ process_frame.connect(observe)
+ await app.end_turn()
+ process_frame.disconnect(observe)
+ assert(check.contact and check.drift!=skip)
+ assert(not app.unit_nodes.has(game.Paper.ID) and not app.pieces.has_node("PaperRunnerTear"))
+ assert(game.trials.losses.is_empty() and game.trials.injuries.is_empty())
+
 func run():
  var draft=Draft.new();draft.load_binders_folio_template()
  var compiled=draft.compile()
@@ -147,8 +179,11 @@ func run():
  app.preferences.values.auto_end=false
  await verify_ui(app,compiled.content,false)
  await verify_ui(app,compiled.content,true)
+ await verify_tear(app,compiled.content,false)
+ await verify_tear(app,compiled.content,true)
  for suffix in ["",".bak",".tmp",".bak.tmp"]:
   if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
  print("PASS: the fold saves first, stands the scout up through four hinged leaves, and clears its props with or without Tab. The scout can paint the road.")
+ print("PASS: the keeper tears the sprite into two drifting pieces after the saved strike. Tab clears both and the company takes no permanent loss.")
  await Shutdown.dispose(app)
  quit()
