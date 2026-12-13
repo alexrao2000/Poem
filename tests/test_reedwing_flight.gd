@@ -87,9 +87,19 @@ func run():
 	app.stage.show()
 	var actor=app.make_fighter(rider,Vector3.ZERO)
 	var wings=actor.find_child("ReedwingPlumage",true,false);assert(wings!=null and wings.wings.size()==2)
-	assert(wings.wings[0].mesh.get_faces().size()==18*6*8*3 and wings.wings[0].mesh.get_aabb().size.x>1.3)
+	assert(wings.pinions.size()==2)
+	for index in 2:
+		var root_wing=wings.wings[index]
+		var wrist=wings.pinions[index]
+		assert(wrist.get_parent()==root_wing and wrist.material_override==root_wing.material_override)
+		var tip_bounds=wrist.mesh.get_aabb()
+		tip_bounds.position+=wrist.position
+		assert(root_wing.mesh.get_aabb().merge(tip_bounds).size.x>1.3)
+		assert(root_wing.mesh.get_faces().size()+wrist.mesh.get_faces().size()==23*6*8*3)
 	var first=wings.wings[0].rotation;wings.rig.elapsed+=.3;wings._process(.3);assert(wings.wings[0].rotation!=first)
+	var wrist=wings.pinions[0].rotation
 	check_airborne_pose(actor,wings)
+	assert(wings.pinions[0].rotation!=wrist and is_equal_approx(wings.pinions[0].rotation.z,-wings.pinions[1].rotation.z))
 	actor.queue_free()
 	var procedural=app.fighters.build(app.world,rider,Vector3.ZERO)
 	procedural.apply_constraints()
