@@ -7,10 +7,14 @@ const PERIOD=TAU*20.0
 const MAX_RING_SHAPES=12
 const MAX_CORE_SHAPES=6
 const SUN_SURFACE=preload("res://assets/art/sun-core-v1.png")
+const SUN_COLOR=Color("ffe3a0")
+const STARFALL_ENAMEL=preload("res://assets/shaders/starfall-enamel.gdshader")
+const StarfallChart=preload("res://scripts/starfall_chart.gd")
 static var rings={}
 static var cores={}
 static var gold: StandardMaterial3D
 static var pale: StandardMaterial3D
+static var enamel: ShaderMaterial
 var theme="observatory"
 var elapsed=0.0
 var outer: Node3D
@@ -18,7 +22,6 @@ var inner: Node3D
 var core: MeshInstance3D
 var core_material: StandardMaterial3D
 var conduit_light: StandardMaterial3D
-var core_color=Color.WHITE
 var feed_ratio=1.0
 
 func configure(kind: String,radius=1.1,core_radius=.55):
@@ -33,9 +36,9 @@ func configure(kind: String,radius=1.1,core_radius=.55):
   globe=SphereMesh.new();globe.radius=core_radius;globe.height=core_radius*2
   globe.radial_segments=24;globe.rings=12
   if cores.size()<MAX_CORE_SHAPES:cores[core_radius]=globe
- core_material=StandardMaterial3D.new();core_color=Color("ffe3a0") if theme=="engine" else Color("5b859c")
- core_material.albedo_color=core_color;core_material.roughness=.65
  if theme=="engine":
+  core_material=StandardMaterial3D.new()
+  core_material.albedo_color=SUN_COLOR;core_material.roughness=.65
   core_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   core_material.albedo_texture=SUN_SURFACE
   core_material.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -43,8 +46,26 @@ func configure(kind: String,radius=1.1,core_radius=.55):
   conduit_light.albedo_color=Color("cba16c")
   conduit_light.emission_enabled=true
   conduit_light.emission=Color("ffcb79")
- core=piece(self,globe,Vector3.ZERO,core_material)
+ core=piece(self,globe,Vector3.ZERO,core_material if theme=="engine" else enamel_finish())
  update_motion()
+
+static func enamel_finish() -> ShaderMaterial:
+ if enamel!=null:return enamel
+ var stars=PackedVector3Array()
+ for index in StarfallChart.STAR_SITES.size():
+  var point=StarfallChart.STAR_SITES[index]
+  stars.append(Vector3(point.x,point.y,.058 if index in StarfallChart.BRIGHT_STARS else .032))
+ var lines=PackedVector4Array()
+ for chain in StarfallChart.CONSTELLATIONS:
+  for index in range(chain.size()-1):
+   var first=StarfallChart.STAR_SITES[chain[index]]
+   var next=StarfallChart.STAR_SITES[chain[index+1]]
+   lines.append(Vector4(first.x,first.y,next.x,next.y))
+ enamel=ShaderMaterial.new()
+ enamel.shader=STARFALL_ENAMEL
+ enamel.set_shader_parameter("engraved_stars",stars)
+ enamel.set_shader_parameter("constellation_lines",lines)
+ return enamel
 
 func ring(radius: float,half_width: float,count: int) -> Node3D:
  var pivot=Node3D.new();add_child(pivot)
@@ -80,8 +101,10 @@ func update_motion():
   var breath=sin(angle*24)
   core.scale=Vector3.ONE*(1+breath*.02)
   core.rotation=Vector3(.13,angle*3.0,-.10)
-  core_material.albedo_color=core_color.lerp(Color.WHITE,.04+breath*.04).darkened((1.0-feed_ratio)*.56)
+  core_material.albedo_color=SUN_COLOR.lerp(Color.WHITE,.04+breath*.04).darkened((1.0-feed_ratio)*.56)
   conduit_light.emission_energy_multiplier=(.48+breath*.20)*lerpf(.10,1.0,feed_ratio)
+ else:
+  core.rotation=Vector3(.13,angle,-.24)
 
 func set_engine_feed(ratio: float):
  if theme!="engine" or is_equal_approx(feed_ratio,ratio):return

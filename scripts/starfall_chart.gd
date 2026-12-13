@@ -11,6 +11,7 @@ const STAR_SITES=[
  Vector2(.268,-.258),Vector2(-.55,-.24),Vector2(-.39,-.173),Vector2(.72,-.27),
 ]
 const CONSTELLATIONS=[[0,1,2,3,4], [5,6,7,8], [9,10,11,12]]
+const BRIGHT_STARS=[1,6,10,12]
 static var engravings: ArrayMesh
 
 static func build(scenery,parent: Node3D,point: Vector3,size: float):
@@ -46,7 +47,7 @@ static func star_chart() -> ArrayMesh:
   for index in range(constellation.size()-1):
    line(tool,STAR_SITES[constellation[index]],STAR_SITES[constellation[index+1]],.014,Color("a99570"),.001)
  for index in STAR_SITES.size():
-  var p=STAR_SITES[index];var radius=.031 if index in [1,6,10,12] else .017
+  var p=STAR_SITES[index];var radius=.031 if index in BRIGHT_STARS else .017
   face(tool,[p-Vector2(0,radius),p+Vector2(-radius*.73,0),p+Vector2(0,radius),p+Vector2(radius*.73,0)],Color("e2cc91"),.002)
  for index in range(-7,8):
   var p=Vector2(index*.104,-.385)

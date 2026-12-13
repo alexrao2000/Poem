@@ -26,7 +26,8 @@ func run():
     triangles+=(arrays[Mesh.ARRAY_INDEX].size() if arrays[Mesh.ARRAY_INDEX]!=null else arrays[Mesh.ARRAY_VERTEX].size())/3
     vertices.append({"mesh":mesh,"points":arrays[Mesh.ARRAY_VERTEX]})
    assert(triangles<4000)
-   var first=[orbit.outer.transform,orbit.inner.transform,orbit.core.transform,orbit.core_material.albedo_color]
+   var first=[orbit.outer.transform,orbit.inner.transform,orbit.core.transform]
+   var initial_color=orbit.core_material.albedo_color if theme=="engine" else Color.WHITE
    var glow=orbit.conduit_light.emission_energy_multiplier if theme=="engine" else 0.0
    for frame in 73:
     orbit.elapsed=Orbit.PERIOD*frame/72.0;orbit.update_motion()
@@ -37,20 +38,25 @@ func run():
     assert(orbit.core.scale.x>=.9799 and orbit.core.scale.x<=1.0201)
     if theme=="engine":assert(orbit.conduit_light.emission_energy_multiplier>=.27999 and orbit.conduit_light.emission_energy_multiplier<=.68001)
     samples+=1
-   assert(orbit.outer.transform.is_equal_approx(first[0]) and orbit.inner.transform.is_equal_approx(first[1]) and orbit.core.transform.is_equal_approx(first[2]) and orbit.core_material.albedo_color.is_equal_approx(first[3]),"A bounded clock loops without a pose or pulse discontinuity")
-   if theme=="engine":assert(is_equal_approx(orbit.conduit_light.emission_energy_multiplier,glow))
+   assert(orbit.outer.transform.is_equal_approx(first[0]) and orbit.inner.transform.is_equal_approx(first[1]) and orbit.core.transform.is_equal_approx(first[2]),"A bounded clock loops without a pose discontinuity")
+   if theme=="engine":
+    assert(is_equal_approx(orbit.conduit_light.emission_energy_multiplier,glow) and orbit.core_material.albedo_color.is_equal_approx(initial_color))
    orbit.elapsed=0;orbit.update_motion();orbit._process(1)
    assert(orbit.outer.transform!=first[0] and orbit.inner.transform!=first[1],"The rings move independently")
    if theme=="engine":
     assert(orbit.core_material.albedo_texture==Orbit.SUN_SURFACE and is_equal_approx(orbit.core.rotation.y,.15))
-   else:assert(orbit.core_material.albedo_texture==null)
-   var held=[orbit.elapsed,orbit.outer.transform,orbit.inner.transform,orbit.core_material.albedo_color]
+   else:
+    assert(is_equal_approx(orbit.core.rotation.y,.05))
+    verify_enamel(orbit.core.material_override)
+   var held=[orbit.elapsed,orbit.outer.transform,orbit.inner.transform,orbit.core.transform]
    host.hide();orbit._process(2)
-   assert([orbit.elapsed,orbit.outer.transform,orbit.inner.transform,orbit.core_material.albedo_color]==held)
+   assert([orbit.elapsed,orbit.outer.transform,orbit.inner.transform,orbit.core.transform]==held)
    host.show();orbit._process(.1);assert(orbit.elapsed>held[0])
    var neighbor=Orbit.new();host.add_child(neighbor);neighbor.configure(theme,radius,.55)
-   assert(neighbor.core_material!=orbit.core_material and neighbor.elapsed==0,"Each instance owns its pulse material and clock")
-   if theme=="engine":assert(neighbor.conduit_light!=orbit.conduit_light)
+   assert(neighbor.elapsed==0,"Each instance owns its clock")
+   if theme=="engine":
+    assert(neighbor.core_material!=orbit.core_material and neighbor.conduit_light!=orbit.conduit_light)
+   else:assert(neighbor.core.material_override==orbit.core.material_override)
    var nearby=neighbor.find_children("*","MeshInstance3D",true,false)
    for index in 3:assert(nearby[index].mesh==meshes[index].mesh and nearby[index]!=meshes[index])
    assert((neighbor.core.mesh==orbit.core.mesh)==(radius==1.1),"Identical core dimensions use one sphere")
@@ -152,6 +158,24 @@ func verify_sun_surface():
   seam+=absf(previous-first)
  assert(interior>10 and seam<interior/(width-1)*1.3,"The wrapping seam has the same contrast as adjacent pixels")
  print("PASS: mipmapped Sun Engine marbling wraps continuously around its core")
+
+func verify_enamel(material: ShaderMaterial):
+ assert(material.shader==Orbit.STARFALL_ENAMEL)
+ var stars: PackedVector3Array=material.get_shader_parameter("engraved_stars")
+ assert(stars.size()==16)
+ for index in stars.size():
+  var point=stars[index]
+  assert(Vector2(point.x,point.y).is_equal_approx(StarfallChart.STAR_SITES[index]))
+  assert((point.z>.05)==(index in StarfallChart.BRIGHT_STARS))
+ var lines: PackedVector4Array=material.get_shader_parameter("constellation_lines")
+ assert(lines.size()==10)
+ var line_index=0
+ for chain in StarfallChart.CONSTELLATIONS:
+  for segment in range(chain.size()-1):
+   var start=StarfallChart.STAR_SITES[chain[segment]]
+   var end=StarfallChart.STAR_SITES[chain[segment+1]]
+   assert(lines[line_index].is_equal_approx(Vector4(start.x,start.y,end.x,end.y)))
+   line_index+=1
 
 func verify_engine_vault(vault: Node3D,forward_limit: float):
  var coping=vault.find_children("VaultCoping*","MeshInstance3D",false,false)
@@ -359,7 +383,9 @@ func scenes():
    var arena_orbit=app.stage.find_child("ClockworkOrbit",true,false)
    assert(is_equal_approx(map_orbit.elapsed,arena_orbit.elapsed) and map_orbit.elapsed>10.0)
    assert(is_equal_approx(map_orbit.outer.rotation.y,arena_orbit.outer.rotation.y))
+   assert(map_orbit.core.rotation.is_equal_approx(arena_orbit.core.rotation))
    if chapter==8:
+    assert(map_orbit.core.material_override==arena_orbit.core.material_override)
     for landscape in [app.world,app.stage]:
      assert(landscape.has_node("StarfallChartLectern"))
      var faces=landscape.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==StarfallChart.Masonry.material())
@@ -367,7 +393,6 @@ func scenes():
       "The engraved slate appears in the batched tactical and combat landscapes")
    else:
     assert(is_equal_approx(map_orbit.conduit_light.emission_energy_multiplier,arena_orbit.conduit_light.emission_energy_multiplier))
-    assert(map_orbit.core.rotation.is_equal_approx(arena_orbit.core.rotation))
     assert(map_orbit.core_material.albedo_texture==arena_orbit.core_material.albedo_texture)
     for field in [[app.world,map_orbit],[app.stage,arena_orbit]]:
      var light=field[1].conduit_light
@@ -384,9 +409,9 @@ func scenes():
    var arena_orbit=app.stage.find_child("ClockworkOrbit",true,false)
    assert(is_equal_approx(map_orbit.elapsed,arena_orbit.elapsed) and arena_orbit.elapsed>transfers.entry)
    assert(map_orbit.inner.rotation.is_equal_approx(arena_orbit.inner.rotation))
+   assert(map_orbit.core.rotation.is_equal_approx(arena_orbit.core.rotation))
    if chapter==11:
     assert(is_equal_approx(map_orbit.conduit_light.emission_energy_multiplier,arena_orbit.conduit_light.emission_energy_multiplier))
-    assert(map_orbit.core.rotation.is_equal_approx(arena_orbit.core.rotation))
    transfers.returned=true
   app.world.visibility_changed.connect(on_entry)
   app.stage.visibility_changed.connect(on_return)
