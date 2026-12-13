@@ -67,6 +67,7 @@ for name in SUITES:
         "map_camera": ("POEM_CAMERA_TEST_WORKSPACE", "poem-camera-test-"),
         "mounted_retreat": ("POEM_RETREAT_TEST_WORKSPACE", "poem-retreat-test-"),
         "paper_runner": ("POEM_PAPER_RUNNER_TEST_WORKSPACE", "poem-paper-runner-test-"),
+        "preview_models": ("POEM_MODEL_PREVIEW_TEST_WORKSPACE", "poem-model-preview-test-"),
         "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),
         "reedwing_flight": ("POEM_FLIGHT_TEST_WORKSPACE", "poem-reedwing-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),

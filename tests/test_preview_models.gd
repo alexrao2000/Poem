@@ -18,7 +18,9 @@ func action_index(control,key):
  return -1
 func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-preview-models-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
+ var scratch=OS.get_environment("POEM_MODEL_PREVIEW_TEST_WORKSPACE")
+ assert(not scratch.is_empty(),"Run preview_models through scripts/test_local.py to isolate its save and settings files")
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=scratch.path_join("campaign.json");viewport.add_child(app);await process_frame
  app.settings_path=app.save_path+".settings";app.preferences.values.character_models="current";assert(app.preferences.save_file(app.settings_path))
  app.game.story_seen=["opening_0"];app.show_camp();assert(app.persist_campaign("camp"))
  var saved=canonical(app.game.save_data("camp"));var disk=FileAccess.get_file_as_string(app.save_path);var settings=FileAccess.get_file_as_string(app.settings_path);var preferences=app.preferences.values.duplicate(true)
