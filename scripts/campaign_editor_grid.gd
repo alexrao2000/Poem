@@ -36,6 +36,7 @@ var terrain_stamp: Array[String]=[]
 var terrain_fill: Dictionary
 var terrain_fill_symbol=""
 var patrol_points: Array
+var arrival_markers: Array
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
@@ -305,6 +306,7 @@ func _draw():
   var symbol="C" if index==0 or level.enemies[index].get("co_commander",false) else str(level.enemies[index].job).left(1)
   draw_token(level.enemies[index].position,symbol,Color("803c40"))
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
+ for marker in arrival_markers:draw_token(marker.position,marker.symbol,marker.color)
  var crew=drawbridge.get("crew",Vector2i(-1,-1))
  if bounds.has_point(crew):
   var center=rect.position+(Vector2(crew)+Vector2.ONE*.5)*cell

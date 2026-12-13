@@ -1437,7 +1437,25 @@ func verify_enemy_arrival_schedule(app):
  assert("Earlier event can change arrival to enemy phase 3 at tile 6, 4." in standard)
  assert("Light High lamp · Can arrive earlier after this event" in standard)
  assert("Arrives on the first enemy phase of the standard defense." in standard)
+ var swap=dialog.find_child("EditorArrivalMapToggle",true,false)
+ var board=dialog.find_child("EditorArrivalMap",true,false)
+ var wave=dialog.find_child("EditorArrivalWave",true,false)
+ var status=dialog.find_child("EditorArrivalMapStatus",true,false)
+ swap.pressed.emit();await process_frame
+ assert(board.is_visible_in_tree() and board.has_focus() and board.board_rect().has_area() and not list.is_visible_in_tree())
+ assert(board.arrival_markers.size()==4 and board.arrival_markers.all(func(marker):return not marker.hard))
+ for expected in [["Enemy phase 3",Vector2i(6,4),"↗","earlier event"],["Field triggers",Vector2i(5,3),"?","River levy"]]:
+  for index in wave.item_count:
+   if wave.get_item_text(index)==expected[0]:wave.select(index);wave.item_selected.emit(index);break
+  assert(board.arrival_markers.size()==1 and board.arrival_markers[0].symbol==expected[2])
+  board.tile_inspected.emit(expected[1])
+  assert(expected[3] in status.text)
  difficulty.select(1);difficulty.item_selected.emit(1)
+ assert(wave.get_item_text(wave.selected)=="Field triggers" and board.arrival_markers.size()==1)
+ wave.select(0);wave.item_selected.emit(0)
+ assert(board.arrival_markers.size()==5 and board.arrival_markers.any(func(marker):return marker.hard and marker.position==[6,3]))
+ swap.pressed.emit();await process_frame
+ assert(list.is_visible_in_tree() and not board.is_visible_in_tree())
  var hard=text_for_list.call()
  assert(hard.slice(0,3)==["Player phase 2","Hill watch · Tile 6, 3 · Hard only","Enemy phase 2"],str(hard))
  list.get_node("EditorScheduledEnemy_4").pressed.emit()
@@ -1456,7 +1474,7 @@ func verify_enemy_arrival_schedule(app):
  else:record.outcomes=original_outcomes
  editor.selected_enemy=previous_enemy;editor.arrival_schedule_hard=previous_hard
  tabs.current_tab=previous_tab
- print("PASS: arrival order follows player then enemy phase, explains field conditions and alternate routes, filters Hard, and opens the exact reserve without editing the draft")
+ print("PASS: the arrival list and map sort waves, reveal field and alternate positions, filter Hard, and open the exact reserve without editing the draft")
 
 func verify_map_search(app):
  var editor=app.campaign_editor

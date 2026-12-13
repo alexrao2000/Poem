@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Preview enemy arrivals by wave on the campaign editor map.** In **Encounters → Enemy arrivals**, choose **View on map**, then filter by phase or field trigger. In the 720-pixel browser I zoomed into Lowwater’s southern landing and inspected Marsh relief on Hard enemy phase five. The editor checks also covered alternate landings, the Standard filter, and the unchanged draft. [See the Lowwater wave](build/review/editor-enemy-wave-map/lowwater-enemy-phase-five.jpg).
+
 - **Place an allied reserve’s landing on the campaign editor map.** In **Encounters**, choose a recruit’s **Choose landing on map**. At 720 pixels I tried an impassable water tile, canceled, then used the keyboard to move Sable’s Lowwater landing to (13, 7). The campaign editor and allied reserve checks verified the preview, applied coordinates, and retention of the signal and arrival phase. [See Sable’s landing](build/review/editor-reserve-landing/choosing-sables-landing.jpg).
 
 - **See the page tear when a paper runner falls.** The Red ink keeper struck the scout in the compact browser build and its own sprite split along a jagged seam. The paper-runner and storybook checks verified a saved defeat before playback, the fitted scrap size, and Tab cleanup. [Watch the keeper cut the scout](build/review/paper-runner-torn/the-keeper-tears-the-runner.mp4).

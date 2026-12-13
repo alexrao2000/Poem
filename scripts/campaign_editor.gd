@@ -1654,6 +1654,7 @@ func show_enemy_arrivals():
  for outcome in chapter().get("outcomes",[]):
   if outcome.get("at","")=="opening" and outcome.has("reserve_route"):
    alternate[outcome.reserve_route.name]=outcome.reserve_route
+ var map_preview=build_enemy_arrival_map(layout,reserves,standard_count,alternate)
  var scroll=ScrollContainer.new();scroll.name="EditorArrivalList"
  scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  scroll.follow_focus=true
@@ -1699,13 +1700,88 @@ func show_enemy_arrivals():
     heading(list,"Earlier event can change arrival to %s at tile %d, %d."%[
      arrival_phase_label(schedule.phase,route.get("turn",schedule.turn)).to_lower(),route.position[0],route.position[1]],15)
   if previous==-1:heading(list,"No enemy reserves have an arrival order.",17)
+  map_preview.refresh.call()
  var difficulty=choice(["Standard","Hard"],"Hard" if arrival_schedule_hard else "Standard",refresh)
  difficulty.name="EditorArrivalDifficulty"
- field_label(row(panel),"Difficulty",difficulty)
- heading(panel,"Select a reserve to edit its orders.",15,false)
+ var controls=row(panel)
+ field_label(controls,"Difficulty",difficulty)
+ var swap=action(controls,"View on map",Callable());swap.name="EditorArrivalMapToggle"
+ var list_hint=heading(panel,"Select a reserve to edit its orders.",15,false)
  panel.add_child(scroll)
+ panel.add_child(map_preview.panel)
+ map_preview.panel.hide()
+ swap.pressed.connect(func():
+  var show_map=not map_preview.panel.visible
+  map_preview.panel.visible=show_map;scroll.visible=not show_map;list_hint.visible=not show_map
+  swap.text="View as list" if show_map else "View on map"
+  if show_map:map_preview.board.grab_focus())
  refresh.call(difficulty.get_item_metadata(difficulty.selected))
- popup_editor_dialog(dialog,Vector2i(536,424))
+ popup_editor_dialog(dialog,Vector2i(620,480));fit_editor_dialog(dialog,panel)
+
+func build_enemy_arrival_map(layout: Dictionary,reserves: Array,standard_count: int,alternate: Dictionary) -> Dictionary:
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);panel.size_flags_vertical=SIZE_EXPAND_FILL
+ var wave=OptionButton.new();wave.name="EditorArrivalWave";wave.custom_minimum_size.y=42
+ field_label(row(panel),"Wave",wave)
+ var board=Grid.new();board.name="EditorArrivalMap";board.size_flags_vertical=SIZE_EXPAND_FILL
+ add_grid_navigation(row(panel),board);panel.add_child(board)
+ var preview=layout.duplicate()
+ preview.enemies=layout.enemies.filter(func(enemy):return Draft.Rules.reinforcement_schedule(enemy,layout).is_empty())
+ var hard_opening=layout.hard_enemies.filter(func(enemy):return Draft.Rules.reinforcement_schedule(enemy,layout).is_empty())
+ board.configure(preview,grid.marks,grid.atlas)
+ board.paint_on_drag=false;board.custom_minimum_size.y=230
+ var legend="Numbers show arrival turns. ? marks a field trigger. ↗ marks an alternate route."
+ var status=heading(panel,legend,15);status.name="EditorArrivalMapStatus"
+ var plans=[]
+ for reserve in reserves:
+  var schedule=reserve.schedule
+  var enemy=reserve.enemy
+  var name=enemy.get("name","").strip_edges()
+  if name.is_empty():name=enemy.job
+  var hard=reserve.index>=standard_count
+  var triggered=reserve.order==UNSCHEDULED_ARRIVAL
+  var caption="Field triggers" if triggered else arrival_phase_label(schedule.phase,schedule.turn)
+  var condition=" · Hard only" if hard else ""
+  var timing="After a field trigger" if triggered else caption
+  if schedule.get("arrival_on_schedule",false):timing+=" or earlier after a field trigger"
+  plans.append({"order":reserve.order,"caption":caption,"position":enemy.position,"hard":hard,
+   "detail":name+" · "+timing+condition,"symbol":"?" if triggered else str(schedule.turn),"color":Color("745076" if hard else "923a49")})
+  if alternate.has(name):
+   var route=alternate[name]
+   var turn=int(route.get("turn",schedule.turn))
+   var phase=arrival_phase_label(schedule.phase,turn)
+   var order=(turn-1)*2+int(schedule.phase=="enemy")
+   plans.append({"order":order,"caption":phase,"position":route.position,"hard":hard,
+    "detail":name+" · "+phase+" after an earlier event"+condition,"symbol":"↗","color":Color("8c5a30")})
+ var update=func():
+  var selected_wave=wave.get_item_metadata(wave.selected)
+  board.arrival_markers=plans.filter(func(plan):
+   return (arrival_schedule_hard or not plan.hard) and (selected_wave<0 or plan.order==selected_wave))
+  preview.hard_enemies=hard_opening if arrival_schedule_hard else []
+  status.text="No reserve landings in this wave." if board.arrival_markers.is_empty() else legend
+  board.queue_redraw()
+ var inspect=func(tile: Vector2i):
+  var entries=board.arrival_markers.filter(func(plan):return Draft.Rules.Winch.point(plan.position)==tile)
+  if entries.is_empty():
+   status.text="No reserve landings in this wave." if board.arrival_markers.is_empty() else legend
+  else:
+   status.text=entries[0].detail
+   if entries.size()>1:status.text+=" · %d more here"%(entries.size()-1)
+ board.tile_inspected.connect(inspect)
+ board.pointer_left_tiles.connect(func():inspect.call(Vector2i(-1,-1)))
+ wave.item_selected.connect(func(_index):update.call())
+ var refresh=func():
+  var chosen=wave.get_item_metadata(wave.selected) if wave.selected>=0 else -1
+  var captions={}
+  for plan in plans:
+   if arrival_schedule_hard or not plan.hard:captions[plan.order]=plan.caption
+  var orders=captions.keys();orders.sort()
+  wave.clear()
+  wave.add_item("All reserves");wave.set_item_metadata(0,-1)
+  for order in orders:
+   wave.add_item(captions[order]);wave.set_item_metadata(wave.item_count-1,order)
+  wave.select(orders.find(chosen)+1)
+  update.call()
+ return {"panel":panel,"board":board,"refresh":refresh}
 
 func arrival_phase_label(phase: String,turn: int) -> String:
  return "%s phase %d"%["Enemy" if phase=="enemy" else "Player",turn]

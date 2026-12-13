@@ -264,6 +264,8 @@ Use Hard only on a selected enemy to move it between difficulty groups. Its posi
 
 Open **Encounters → Enemy arrivals** to read the reserve schedule in phase order. Choose **Hard** to include its additional troops. The list shows reserve tiles, signal and crossing triggers, standard defense, summoners, and changes from earlier events. Arrivals that depend entirely on a field event appear under **Field triggers**. Select a reserve to jump to its orders. The difficulty choice controls this list and can be changed without editing the draft.
 
+Choose **View on map** to check the landings against the opening deployment. **Wave** filters by phase or field trigger. A number shows the planned turn, `?` marks a field trigger, and an arrow marks an alternate route from an earlier event. Hover over a marker or move the keyboard cursor to it to read the reserve’s name and timing. **View as list** returns to the same difficulty.
+
 Set Retry deployment on an enemy who starts on the map to choose whether they advance as a raider. Class default uses the campaign’s usual raider classes. The commander stays at their deployment tile during retry preparation. Timed reinforcements enter on their assigned phase.
 
 Preview deployment compares the chapter’s initial enemies at pressure zero with a chosen pressure. The list includes positions, combat stats, and held tonics. It uses the authored chapter, its Hard settings, and a fresh company, with the same preparation rules as a playtest.
