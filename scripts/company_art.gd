@@ -214,6 +214,17 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="recruit_sable" and unit.job=="Knight" and str(unit.get("promotion","")).is_empty() and is_instance_valid(identity.armor):
   for plate in identity.armor.anchors:
    if plate.name!="KnightShield":plate.hide()
+ if id=="recruit_sable" and unit.job=="Knight":
+  var promoted_rim=rig.get_node_or_null("KnightShield/Plate/PromotionShieldRim")
+  var rim=promoted_rim if promoted_rim!=null else rig.get_node_or_null("KnightShield/Plate/ShieldTrim")
+  if rim!=null:
+   rim.mesh=preload("res://scripts/knight_shield.gd").heron_trim(promoted_rim!=null)
+   var gilding=rim.material_override.duplicate() as ShaderMaterial
+   gilding.set_shader_parameter("tint",Color("dec68b"))
+   gilding.set_shader_parameter("paint_average",Vector3(.55,.49,.38))
+   gilding.set_shader_parameter("fabric_detail",.10)
+   gilding.set_shader_parameter("metal",.20)
+   rim.material_override=gilding
  if id in ["recruit_meret","recruit_linnet"] and unit.job=="Warden" and str(unit.get("promotion","")).is_empty():
   identity.cloak.anchor.hide()
  if ((id=="recruit_tem" and unit.job=="Ranger") or (id=="recruit_arden" and unit.job=="Vanguard")) and str(unit.get("promotion","")).is_empty():

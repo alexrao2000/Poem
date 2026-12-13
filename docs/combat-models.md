@@ -62,6 +62,8 @@ When they survive a critical blow from a physical weapon, Meret lowers into a de
 
 Sable wears a folded watch scarf fastened by the heron from her portrait. Two fringed ends fall over the blue plates, and the outer end carries embroidered reeds. The Knight, Bastion and Sentinel use the fitted scarf in combat and on their map sprites. The Knight’s atlas leaves extra space around the spear at the same on-map scale.
 
+The same watch heron appears in gold on Sable’s combat shield. It follows the curved face through her guard, strike and recovery. The Knight keeps the narrow rim, and the Bastion’s broader rim carries the same mark.
+
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 On a critical javelin throw, Sable sinks behind her shield and draws the spear back over her shoulder. Both feet stay down as she drives her arm forward. The camera moves closer for the brace and opens the lane as the spear flies. She lifts the shield back into guard with an empty hand. The model viewer’s **Critical throw** plays the entire movement.

@@ -17,6 +17,7 @@ const Capes=preload("res://scripts/character_cape.gd")
 const MaraRecoil=preload("res://scripts/mara_axe_recoil.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const PreviewAction=preload("res://scripts/preview_action.gd")
+const Shield=preload("res://scripts/knight_shield.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
 const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
 var looks_seen={}
@@ -333,6 +334,17 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  if id=="recruit_sable":
+  var plate=rig.get_node("KnightShield/Plate")
+  var broad_rim=plate.has_node("PromotionShieldRim")
+  var crest=plate.get_node("PromotionShieldRim" if broad_rim else "ShieldTrim")
+  assert(plate.get_node("ShieldBody").mesh==Shield.body_mesh() and crest.mesh==Shield.heron_trim(broad_rim))
+  var old_rim=Shield.promotion_trim_mesh() if broad_rim else Shield.trim_mesh()
+  var rim_vertices=Shield.OUTLINE.size()*6
+  var old_vertices=old_rim.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var new_vertices=crest.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  assert(new_vertices.slice(0,rim_vertices)==old_vertices.slice(0,rim_vertices) and new_vertices.size()>rim_vertices+90)
+  assert(is_equal_approx(crest.material_override.get_shader_parameter("metal"),.20))
+  assert(crest.material_override!=layer.identity.armor.surfaces[1])
   check_sable_brace(actor,rig)
   check_sable_recoil(actor,rig)
   for critical in [false,true]:check_sable_throw(actor,rig,critical)
