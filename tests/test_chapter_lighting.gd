@@ -71,10 +71,37 @@ func run():
  assert(not layout.has("lighting") and not fields.is_visible_in_tree())
  assert(Lighting.resolve("harbor","lantern_quay",{"top":"invalid","energy":-4})==Lighting.SCENERY.lantern_quay)
  assert(Lighting.resolve("valley_table","",{"horizon":"804473"}).horizon=="804473")
+ await verify_scheduled_snow(app,draft,saved)
  await verify_harbor_mist(app)
  await Shutdown.dispose(app)
  print("PASS: chapter lighting overrides use shared defaults, fit at two editor widths, persist through draft export, appear in a real arena preview, and reset to the map’s preset")
  quit()
+
+func verify_scheduled_snow(app,draft,saved: Dictionary):
+ var editor=app.campaign_editor
+ editor.select_chapter(draft.index_for("chapter_07"))
+ var tile=Vector2i(9,2)
+ editor.grid.cursor=tile
+ var first_turn: int=editor.level().snow.first
+ var authored: String=draft.encode()
+ editor.find_child("EditorPreviewArena",true,false).pressed.emit()
+ await process_frame;await process_frame
+ assert(app.screen=="arena_preview")
+ assert(not app.stage.has_node("Snowdrift") and app.field_audio.requested_theme=="mountain")
+ var snow=app.ui.find_child("EditorPreviewScheduledSnow",true,false)
+ assert(not snow.button_pressed and root.get_visible_rect().encloses(snow.get_global_rect()))
+ assert(snow.tooltip_text=="Preview snow on turn %d."%first_turn)
+ snow.button_pressed=true;await process_frame
+ assert(app.stage.get_node("AmbientDrift").kind=="snow" and app.stage.has_node("Snowdrift"))
+ assert(app.field_audio.requested_theme=="snow")
+ assert(app.ui.get_node("CombatCaption").text.ends_with(" · Snow"))
+ snow.button_pressed=false;await process_frame
+ assert(not app.stage.has_node("Snowdrift") and app.field_audio.requested_theme=="mountain")
+ snow.button_pressed=true;await process_frame
+ app.close_model_view();await process_frame;await process_frame
+ assert(app.screen=="campaign_editor" and app.campaign_editor.grid.cursor==tile)
+ assert(draft.encode()==authored and app.game.save_data("camp")==saved)
+ print("PASS: Windscar editor preview toggles snow cover, drifts and storm ambience, then restores the selected tile and draft")
 
 func verify_harbor_mist(app):
  app.close_campaign_editor()
