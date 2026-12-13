@@ -970,6 +970,8 @@ func verify_enemy_group_switch(app):
  var foe=app.preview_unit
  assert(app.screen=="model" and foe.team=="enemy" and foe.id=="enemy_%d"%index)
  assert(foe.job==hard_copy.job and foe.item==hard_copy.get("item",Rules.DEFAULT_ITEMS[foe.weapon]))
+ assert(app.stage.get_meta("terrain")==hard.terrain(hard.pos(foe)))
+ assert(app.field_audio.requested_theme==app.stage.get_meta("environment"))
  assert(app.ui.find_child("PreviewMapSprite",true,false).visual_id=="enemy."+foe.job.to_lower())
  controls(app,"Return to editor [Esc]").pressed.emit()
  for frame in 4:await process_frame
@@ -977,6 +979,7 @@ func verify_enemy_group_switch(app):
  assert(app.screen=="campaign_editor" and editor.selected_enemy==index and editor.find_child("EditorEnemyHardOnly",true,false).button_pressed)
  assert(editor.find_child("EditorEnemyModel",true,false).has_focus() and editor.find_child("Encounters",true,false).scroll_vertical==scroll)
  assert(draft.encode()==before and app.game.save_data("camp")==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+ assert(app.field_audio.requested_theme.is_empty())
  print("PASS: preview a Hard-only enemy’s equipped model and return to the same encounter without touching saves or the draft")
 
 func verify_patrol_controls(app):

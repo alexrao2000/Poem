@@ -58,7 +58,7 @@ Legacy arrivals can give a recruit an early or reserve-only entry after a loss. 
 
 The map workspace combines a terrain brush with controls for deployment tiles, enemy placements, hard-mode reinforcements, and the objective. Authors can resize a board and choose its battlefield environment and score. Use Preview arena beside Environment to see and hear the close-up surroundings for the highlighted tile. The Encounters workspace assigns the commander, chapter-wide enemy levels, individual level overrides, classes, strategies, and compatible equipment. Set an enemy’s arrival turn and phase to bring them in as reinforcements. Arrivals use the nearest open passable tile if the marked tile is occupied. The editor identifies blocked tiles, overlapping placements, and missing objective markers before playtest. The runtime uses its regular tactical rules and two-stage combat presentation.
 
-In **Encounters**, select a commander, soldier, or Hard-only reserve and choose **Preview 3D model**. The viewer uses the draft’s equipment, appearance, portrait, and map sprite. Select an action to see how the enemy wields the weapon. **Return to editor** restores the same encounter.
+In **Encounters**, select a commander, soldier, or Hard-only reserve and choose **Preview 3D model**. The viewer places the enemy in the close-up terrain from their starting tile, with nearby landmarks and battlefield ambience. It uses the draft’s equipment, appearance, portrait, and map sprite. Select an action to see how the enemy wields the weapon. **Return to editor** restores the same encounter.
 
 With **Reedwing riders** enabled in **Rules**, a Rider marked **Reedwing patrol** previews the flying mount and its animated winged map sprite.
 

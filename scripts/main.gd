@@ -1002,14 +1002,16 @@ func editor_preview_state(panel_name: String,control_name: String) -> Dictionary
 func open_editor_recruit_preview(unit: Dictionary):
 	if screen!="campaign_editor":return
 	game.normalize_equipment(unit)
-	show_editor_model_preview(unit,campaign_editor.level(),"Company","EditorRecruitModel",game.item_for(unit))
+	var layout=campaign_editor.level()
+	var context={"environment":layout.environment,"field_setting":layout.get("field_setting","standard"),"lighting":layout.get("lighting",{}),"nightfall":false}
+	show_editor_model_preview(unit,context,"Company","EditorRecruitModel",game.item_for(unit))
 
 func open_editor_enemy_preview(chapter_index: int,enemy_index: int):
 	if screen!="campaign_editor":return
 	var compiled=campaign_draft.compile(false)
 	var preview_game=Rules.new(compiled.content)
 	preview_game.chapter=chapter_index
-	for flag in ["reedwings","indoor_dismount","field_talks"]:
+	for flag in ["reedwings","indoor_dismount","field_talks","fog","fog_walls","nightfall"]:
 		preview_game.trials.flags[flag]=compiled.settings.get(flag,false)
 	var layout=preview_game.info()
 	var placements=layout.enemies+layout.hard_enemies
@@ -1019,12 +1021,21 @@ func open_editor_enemy_preview(chapter_index: int,enemy_index: int):
 	var identity=unit.get("parley_id","")
 	unit.portrait_image=guest.get("portrait_image",compiled.content.get("recruit_portraits",{}).get(identity,""))
 	unit.sprite_image=compiled.content.get("recruit_map_sprites",{}).get(identity,"") if not identity.is_empty() else guest.get("sprite_image","")
-	show_editor_model_preview(unit,layout,"Encounters","EditorEnemyModel",preview_game.item_for(unit))
+	var tile=preview_game.pos(unit)
+	var origin=tile
+	var board=Rect2i(Vector2i.ZERO,preview_game.board_size())
+	for direction in [Vector2i.LEFT,Vector2i.DOWN,Vector2i.UP,Vector2i.RIGHT]:
+		var approach=tile+direction
+		if board.has_point(approach) and preview_game.terrain_profile(approach).move>0:
+			origin=approach;break
+	var context=scenery.combat_context(preview_game,{"x":origin.x,"y":origin.y},unit)
+	context.nightfall=preview_game.Fog.nightfall(preview_game)
+	show_editor_model_preview(unit,context,"Encounters","EditorEnemyModel",preview_game.item_for(unit))
 
-func show_editor_model_preview(unit: Dictionary,layout: Dictionary,panel: String,control: String,item: Dictionary):
+func show_editor_model_preview(unit: Dictionary,context: Dictionary,panel: String,control: String,item: Dictionary):
 	var view_state=editor_preview_state(panel,control)
 	var return_to=campaign_editor_return
-	var context={"environment":layout.environment,"field_setting":layout.get("field_setting","standard"),"lighting":layout.get("lighting",{}),"item":item}
+	context.item=item
 	show_model_view(unit,func():restore_editor_after_preview(return_to,view_state),{},"",context)
 
 func open_editor_arena_preview(chapter_index: int,tile: Vector2i,from_route: bool):
@@ -6950,11 +6961,11 @@ func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 	if setting.is_empty() and current:setting=chapter.get("field_setting","standard")
 	return BattlefieldLighting.resolve(theme,setting,chapter.get("lighting") if current else null)
 
-func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false,raining=false) -> Dictionary:
+func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false,raining=false,nightfall_override=null) -> Dictionary:
 	var old=lighting_state()
 	var next=default_lighting.duplicate()
 	var active_setting=setting if not setting.is_empty() else game.info().get("field_setting","")
-	var nightfall=theme!="valley_table" and game.Fog.nightfall(game)
+	var nightfall=theme!="valley_table" and (game.Fog.nightfall(game) if nightfall_override==null else nightfall_override)
 	var night_cover=nightfall or theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
 	var rain=raining and theme!="valley_table"
 	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover and not rain)
@@ -8004,13 +8015,14 @@ func prepare_stage_preview(context: Dictionary):
 	for child in stage.get_children():stage.remove_child(child);child.queue_free()
 	world.hide();pieces.hide();markers.hide();stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.show()
 	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"),
-		context.get("harbor_mist",false),context.get("scheduled_rain",false))
+		context.get("harbor_mist",false),context.get("scheduled_rain",false),context.get("nightfall"))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
 func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={},on_foot_override=null):
 	screen="model";preview_unit=unit;preview_return=on_close;reset_ui()
-	var theme=editor_context.get("environment",game.info().get("environment","village"))
-	prepare_stage_preview({"environment":theme,"field_setting":editor_context.get("field_setting",""),"lighting":editor_context.get("lighting")})
+	var context={"environment":game.info().get("environment","village")}.merged(editor_context,true)
+	prepare_stage_preview(context)
+	if context.has("terrain"):field_audio.select(FieldAudio.location_track(context))
 	var equipped_item=editor_context.get("item",game.item_for(unit))
 	var actor_data=unit.duplicate(true)
 	if model_spec.has("study_enemy_class"):actor_data.team="enemy"
