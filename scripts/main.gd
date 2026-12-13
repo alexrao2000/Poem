@@ -72,6 +72,7 @@ const SnowContactPrint=preload("res://scripts/snow_contact_print.gd")
 const CombatSupportMotion=preload("res://scripts/combat_support_motion.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const CombatTransition=preload("res://scripts/combat_transition.gd")
+const PhaseRecallVisual=preload("res://scripts/phase_recall_visual.gd")
 const ProgressReward=preload("res://scripts/progress_reward.gd")
 const ScoreDirector=preload("res://scripts/score_director.gd")
 const PhaseBanner=preload("res://scripts/phase_banner.gd")
@@ -3675,6 +3676,12 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		label_in(commands,"Return every fighter, item and order to the start of this player phase. You have %d of %d recalls left for this battle."%[game.rewind.LIMIT-game.rewind.spent,game.rewind.LIMIT],20)
 		button_in(commands,"Keep current orders",func():close_battle_menu();show_battle_menu()).grab_focus()
 		button_in(commands,"Spend one recall",recall_player_phase)
+		var fit_recall=func():
+			if not is_instance_valid(frame) or not frame.is_inside_tree():return
+			var height=frame.get_combined_minimum_size().y
+			frame.offset_top=-height*.5;frame.offset_bottom=height*.5
+		frame.minimum_size_changed.connect(fit_recall)
+		fit_recall.call_deferred()
 		return
 	if landmark_index:
 		build_landmark_index(commands)
@@ -3745,11 +3752,31 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		restart.focus_neighbor_left=restart.get_path_to(rally_preview)
 
 func recall_player_phase():
-	if not action_save_ready() or not game.rewind.use(game):return
+	if busy or not action_save_ready():return
+	var prior_units=game.units.duplicate()
+	if not game.rewind.use(game):return
 	close_battle_menu()
 	selected=null;target=null;origin=null;drop_mode=false
-	persist_campaign("battle",true,"phase recall")
-	await resume_saved_battle()
+	var committed=persist_campaign("battle",true,"phase recall")
+	var recall=PhaseRecallVisual.new()
+	if committed:recall.capture(prior_units,game.units,unit_nodes)
+	var company_view=map_navigation.at_company()
+	rebuild_terrain_map()
+	if company_view:map_navigation.company_view=map_navigation.capture_view()
+	show_battle()
+	if committed:
+		var left: int=game.rewind.LIMIT-game.rewind.spent
+		show_notice("Turn %d restored · %s"%[game.turn,"1 recall left" if left==1 else "No recalls left"]).name="PhaseRecallNotice"
+		if not recall.echoes.is_empty() or not recall.restored_ids.is_empty():
+			world.add_child(recall)
+			busy=true;skip_combat=false
+			play_sfx("phase")
+			await combat_wait(recall.play(unit_nodes,.65 if preferences.values.combat_speed=="fast" else 1.0))
+			world.remove_child(recall)
+			busy=false;skip_combat=false
+			refit_home_after_resize()
+	recall.queue_free()
+	await resume_battle_orders(false)
 
 func build_landmark_index(commands: VBoxContainer):
 	label_in(commands,"Landmarks",40,GOLD)
@@ -9455,12 +9482,15 @@ func retry_action_save():
 
 func resume_saved_battle():
 	make_map();show_battle()
+	await resume_battle_orders(true)
+
+func resume_battle_orders(frame_opening: bool):
 	if not await present_site_scenes():return
 	if await check_result(false):return
 	if game.phase!="player":
 		await end_turn(true)
 		return
-	frame_opening_map()
+	if frame_opening:frame_opening_map()
 	if not game.pending_phase_scenes().is_empty():
 		busy=true;await present_phase_scenes();busy=false;update_side()
 

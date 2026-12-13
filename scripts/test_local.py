@@ -65,6 +65,7 @@ for name in SUITES:
         "reedwing_flight": ("POEM_FLIGHT_TEST_WORKSPACE", "poem-reedwing-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
+        "tactical_rewind": ("POEM_RECALL_TEST_WORKSPACE", "poem-recall-test-"),
         "tide_bells": ("POEM_SIEGE_TEST_WORKSPACE", "poem-siege-test-"),
     }.get(name, (None, None))
     scratch_context = tempfile.TemporaryDirectory(prefix=scratch_prefix) if scratch_key else nullcontext()

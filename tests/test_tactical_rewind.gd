@@ -1,10 +1,13 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
+const Shutdown=preload("res://tests/helpers/game_shutdown.gd")
 
 func record(game) -> Dictionary:
 	return JSON.parse_string(JSON.stringify(game.save_data("battle")))
 
-func _initialize():
+func _initialize():call_deferred("run")
+
+func run():
 	var game=Rules.new()
 	game.start_battle()
 	assert(not game.save_data("battle").has("rewind"))
@@ -55,4 +58,46 @@ func _initialize():
 	resumed.begin_enemy_phase();resumed.next_player_turn();resumed.wait_unit(resumed.units[0])
 	assert(resumed.rewind.use(resumed) and resumed.trials.losses.has(ally.id))
 	print("PASS: limited phase recalls, exact resources and rolls, charge persistence, save validation, death’s door and irreversible legacies")
+	var app=load("res://main.tscn").instantiate();app.settings_path=""
+	root.add_child(app);await process_frame
+	await check_visual(app,false)
+	await check_visual(app,true)
+	await Shutdown.dispose(app)
 	quit()
+
+func check_visual(app,skip: bool):
+	var game=Rules.new()
+	game.trials.flags.tactical_rewind=true;game.action_saves=true
+	game.start_battle()
+	var ally=game.units[0]
+	var start=game.pos(ally)
+	assert(game.move_unit(ally,start+Vector2i.LEFT) and game.wait_unit(ally))
+	app.game=game
+	app.save_path=Shutdown.fixture_save("phase-recall","POEM_RECALL_TEST_WORKSPACE")
+	app.make_map();app.show_battle()
+	app.focus_map_company(0)
+	var camera_view=app.map_navigation.capture_view()
+	var old_x: float=app.unit_nodes[ally.id].sprite.global_position.x
+	app.show_battle_menu(false,true)
+	var confirm=app.battle_menu.find_children("*","Button",true,false).filter(func(b):return b.text=="Spend one recall")[0]
+	confirm.pressed.emit()
+	assert(app.busy and game.rewind.spent==1 and app.map_navigation.at_company())
+	var saved=Rules.new()
+	assert(saved.load_game(app.save_path)=="battle" and saved.rewind.spent==1 and saved.at(start).id==ally.id)
+	var visual=app.world.get_node("PhaseRecallVisual")
+	assert(visual.echoes.size()==1 and visual.restored_ids==[ally.id])
+	var echo=visual.echoes.keys()[0]
+	assert(is_equal_approx(echo.global_position.x,old_x) and echo.texture!=null)
+	assert(visual.has_node(ally.id+"_Echo_Ring"))
+	assert(visual.get_node(ally.id+"_Return").position.x==start.x)
+	assert(app.ui.has_node("PhaseRecallNotice"))
+	if skip:
+		var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true
+		app._input(tab)
+	var deadline=Time.get_ticks_msec()+3000
+	while app.busy and Time.get_ticks_msec()<deadline:await process_frame
+	assert(not app.busy and not app.world.has_node("PhaseRecallVisual"))
+	assert(app.map_navigation.capture_view()==camera_view and game.can_act(game.at(start)))
+	for suffix in ["",".bak",".tmp",".bak.tmp"]:
+		if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
+	print("PASS: recalled orders commit before the map shows the old sprite and restored tile%s."%(" with Skip" if skip else ""))
