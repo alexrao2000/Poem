@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Watch both fighters ready their weapons before the combat cut.** At Cinderford, both map sprites change stance as the camera moves in. Lyra deals 7 damage and returns after the Crown scout’s counter at 21 HP. The camera checks verify that the map poses emit no contact cues and that both sprites return to idle. Staff and arena lifecycle checks passed. [See the tactical approach, sword strike, and counter](build/review/two-sprite-combat-approach/lyra-and-the-crown-scout.jpg).
+
 - **Zoom the model viewer with the keyboard.** Use **+** and **−** to zoom and **Home** or **0** to fit. I zoomed Captain Strake in and out and restored the fitted view in the 720-pixel browser build. The camera and model suites passed, including the pointer gestures and the browser shortcut modifiers. The temporary comparison frames were discarded.
 
 - **Preview an enemy at their authored placement.** The campaign editor uses the encounter’s actual arena terrain, nearby landmarks, lighting, and ambience. At 720 pixels I watched the Post-house bow ready his weapon beside Starfall’s stone arch and returned to the same encounter. The focused editor, model, and lighting checks covered terrain and ambience in the preview and restoration of the untouched draft. [See the Post-house bow at Starfall](build/review/authored-enemy-arena-preview/the-post-house-bow.jpg).
