@@ -4870,13 +4870,13 @@ func withdraw_unit(leave_wounded=false):
 	var cut=world.get_node_or_null("MarginExit_"+gate.id)
 	var actor=unit_nodes.get(rider.id)
 	if is_instance_valid(cut) and is_instance_valid(actor):await present_margin_departure(cut,actor)
-	elif leave_wounded and is_instance_valid(actor):await present_emergency_departure(actor,game.pos(rider))
+	elif leave_wounded and is_instance_valid(actor):await present_edge_departure(actor,game.pos(rider))
 	else:play_sfx("select")
 	if leave_wounded:busy=false;skip_combat=false
 	finish_action()
 	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
 
-func present_emergency_departure(actor: MapUnit,tile: Vector2i):
+func present_edge_departure(actor: MapUnit,tile: Vector2i):
 	var board=game.board_size()
 	var step=Vector2i.LEFT if tile.x==0 else Vector2i.RIGHT if tile.x==board.x-1 else Vector2i.UP if tile.y==0 else Vector2i.DOWN
 	var outward=Vector3(step.x,0,step.y)
@@ -5473,6 +5473,12 @@ func end_turn(resuming=false):
 		else:await animate_map_move(e,path,false,passed)
 		if choice.get("search",false) and seen.has(attack_tile):show_notice(e.name+" checks the last sighting.").name="EnemySearching"
 		if choice.get("escaped_commander",false):
+			var departing=unit_nodes.get(e.id)
+			if is_instance_valid(departing) and (not night or seen.has(attack_tile)):
+				skip_combat=false
+				await frame_map_action([e])
+				await present_edge_departure(departing,attack_tile)
+				skip_combat=false
 			refresh_pieces();highlight();update_side()
 			show_notice(e.name+" escaped through "+game.Withdrawal.order(game).name+".",3.0).name="CommanderWithdrawn"
 			continue

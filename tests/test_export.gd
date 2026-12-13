@@ -95,7 +95,9 @@ func run():
  assert(wang is Texture2D and wang.get_size()==Vector2(576,1152) and wang.get_image().has_mipmaps(),"Release includes the padded natural-ground Wang atlas and mipmaps")
  var metadata=JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/score.json"))
  assert("CC0" in metadata.samples and metadata.frames==1568000,"Export uses the current orchestral arrangement")
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-export-test.json";root.add_child(app);await process_frame
+ var workspace=OS.get_environment("POEM_EXPORT_TEST_WORKSPACE")
+ if workspace.is_empty():workspace="/private/tmp"
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=workspace.path_join("poem-export-test.json");root.add_child(app);await process_frame
  app.show_campaign_rules()
  var standard_chronicle=app.ui.find_child("ChronicleChoice",true,false)
  assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")

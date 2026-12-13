@@ -65,6 +65,7 @@ func run():
  game.start_battle()
  assert(not game.Withdrawal.escaped(game) and not game.Withdrawal.commander(game).is_empty())
  await verify_field_map(content)
+ await verify_departure(content)
  print("PASS: Pell attacks a held exit, escapes a clear stair, and advances either branch’s reserve. Transfer, retry and a required interception preserve the outcome.")
  quit()
 
@@ -111,3 +112,47 @@ func verify_field_map(content: Dictionary):
  await Shutdown.dispose(app)
  await process_frame
  print("PASS: the field map centers the stair at the current zoom and filters both ends of the withdrawal through fog")
+
+func verify_departure(content: Dictionary):
+ var app=load("res://main.tscn").instantiate()
+ var workspace=OS.get_environment("POEM_WITHDRAWAL_TEST_WORKSPACE")
+ if workspace.is_empty():workspace="/private/tmp"
+ var save_path=workspace.path_join("poem-commander-departure-%d.json"%Time.get_ticks_usec())
+ app.settings_path="";app.save_path=save_path
+ root.add_child(app);await process_frame
+ for mode in ["visible","skip","fog"]:
+  var game=prepare(content.duplicate(true))
+  var pell=game.Withdrawal.commander(game)
+  for foe in game.living("enemy"):
+   if foe!=pell:foe.hp=0
+  if mode=="fog":
+   game.info().fog_enabled=true;game.trials.flags.fog=true
+   var column=2
+   for ally in game.living("player"):
+    ally.x=column;ally.y=10;column+=1
+   assert(not game.Fog.known(game,EXIT) and not game.Fog.known(game,game.pos(pell)))
+  app.game=game;app.make_map();app.show_battle()
+  var seen={"animation":false,"outward":false}
+  var observe=func():
+   var figure=app.unit_nodes.get(pell.id)
+   if not is_instance_valid(figure) or not figure.visible or figure.tactical_details_visible:return
+   assert(mode!="fog","Unscouted withdrawals leave no visible figure")
+   if not seen.animation:
+    seen.animation=true
+    var checkpoint=game.read_saved_data(save_path)
+    assert(game.Withdrawal.token(game.chapter) in checkpoint.story_seen and checkpoint.phase=="enemy")
+    assert(checkpoint.units.all(func(unit):return unit.id!=pell.id),"The escape is saved before the sprite leaves")
+    if mode=="skip":
+     var tab=InputEventKey.new();tab.pressed=true;tab.keycode=KEY_TAB
+     app._unhandled_input(tab)
+   if figure.position.z<-.15 and figure.player.facing=="north":seen.outward=true
+  process_frame.connect(observe)
+  await app.end_turn()
+  process_frame.disconnect(observe)
+  assert(seen.animation==(mode!="fog") and (mode!="visible" or seen.outward),"Withdrawal playback in %s: %s"%[mode,seen])
+  assert(game.Withdrawal.escaped(game) and not app.unit_nodes.has(pell.id) and not app.skip_combat)
+ await Shutdown.dispose(app)
+ for suffix in ["",".bak",".tmp",".bak.tmp"]:
+  if FileAccess.file_exists(save_path+suffix):DirAccess.remove_absolute(save_path+suffix)
+ await process_frame
+ print("PASS: the visible commander walks beyond the exit after the saved withdrawal. Tab skips the step, and fog hides it.")
