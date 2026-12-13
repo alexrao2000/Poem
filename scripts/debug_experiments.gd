@@ -333,6 +333,7 @@ const SETUPS=[
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
  {"id":"disarming_blow","title":"Catch the guard’s weapon","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["disarming_blows","durability","tactical_rewind"],"rules":"Lyra carries a Hookguard sword. A damaging Disarming Blow disables the standing guard’s weapon after the exchange. Oren starts disarmed, and Ivo can use Restore.","steps":"Attack one tile east with Lyra and choose Disarming Blow in the forecast. Then move Oren out of danger or have Ivo restore his weapon before the phase ends."},
  {"id":"rescue_load","title":"The weight of the shield","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["rescue_load","dismount"],"rules":"Oren has one phase left on the south walk. Lyra and Bram can both help. Ivo waits near the north crossing while enemy sentries hold their posts.","steps":"Compare the load shown for Lyra and mounted Bram before lifting Oren. Next player phase, trace the shortest path to Ivo. Start again with Rescue loads off to compare the standard two-move cost."},
+ {"id":"field_stabilize","title":"One more phase at the aqueduct","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["field_stabilize","rescue_load","tactical_rewind"],"rules":"Oren is bleeding on the south walk. Ivo has spent his action. Lyra or Bram can carry Oren or spend a tonic to keep him alive through this phase.","steps":"Select Lyra, then Oren. Stabilize him and end the phase. Next turn, bring Ivo from the north crossing and revive Oren before the dressing runs out."},
  {"id":"tether_staff","title":"Clear the ferry steps","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has borrowed a Tether staff. The east cloister guard can throw at the ferry steps. Tem is waiting with the ferry clause.","steps":"Draw the guard onto the square north of Ivo, then send Tem to read at the steps. Try the eastern arrival square to see which tiles the guard can still reach."},
  {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
  {"id":"training_seals","title":"Two seals at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["limited_promotions"],"rules":"Lyra, Oren, Sera and Ivo reach level ten together. The company has two training seals.","steps":"Open each company record and compare Advanced training paths. Spend the two seals on different roles or save one for another recruit. Restart the setup to try another pair."},
@@ -1312,7 +1313,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(site):return site.id=="wagon_barn" and game.Winch.point(site.position)==Vector2i(30,16)):return false
  if id in ["exposing_strikes","heavy_weapon_recovery"] and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="disarming_blow" and (game.content.chapters[setup.chapter].title!="Salt and Embers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
+ if id in ["rescue_load","field_stabilize"] and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="mill_gather":
@@ -1867,8 +1868,8 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="growth_study":
   game.deployed=["lyra","oren","sera","ivo"]
   game.run_id=game.Growth.identity_for_seed(seed_value)
- if id in ["rescue_load","aqueduct_sluice"]:
-  game.deployed=["lyra","oren" if id=="rescue_load" else "petra","bram","ivo"]
+ if id in ["rescue_load","field_stabilize","aqueduct_sluice"]:
+  game.deployed=["lyra","petra" if id=="aqueduct_sluice" else "oren","bram","ivo"]
   for member in game.roster:
    if member.id in game.deployed and member.level<10:game.award_xp(member,100*(10-int(member.level))-int(member.xp))
  if id=="aqueduct_retry":
@@ -3212,7 +3213,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if positions.has(unit.id):unit.x=positions[unit.id].x;unit.y=positions[unit.id].y
    if unit.id=="oren":unit.hp=0;game.DeathDoor.fall(game,unit);unit.bleed_turns=1
    elif unit.id=="ivo":unit.acted=true
- elif id=="rescue_load":
+ elif id in ["rescue_load","field_stabilize"]:
   var positions={"lyra":Vector2i(2,5),"oren":Vector2i(3,5),"bram":Vector2i(4,5),"ivo":Vector2i(1,2)}
   for enemy in game.living("enemy"):enemy.ai="guard"
   for unit in game.living("player"):
@@ -3221,6 +3222,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.id=="ivo":unit.acted=true
    elif unit.id=="oren":
     unit.hp=0;game.DeathDoor.fall(game,unit);unit.bleed_turns=1
+  if id=="field_stabilize":game.rewind.begin_phase(game)
  elif id=="legacy_recruits":
   var positions={"lyra":Vector2i(2,4),"ivo":Vector2i(1,3),"sera":Vector2i(3,3),"esme":Vector2i(2,3)}
   for unit in game.living("player"):

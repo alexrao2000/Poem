@@ -85,6 +85,7 @@ func run():
  assert(app.game.pos(sample.carrier)==point+Vector2i.LEFT and disk.load_game(app.save_path)=="battle" and disk.units.filter(func(unit):return unit.id==sample.carrier.id)[0].x==2)
  while app.busy:await process_frame
  await verify_rescue_load(app)
+ await verify_wound_stabilization(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: surrounded carrier release, shared-tile chooser, standing occupancy priority, blocked revival without action loss, adjacent recovery, same-tile rescue, safe carried healing, exact checkpoints and compact keyboard/click flows with permadeath on/off")
  quit()
@@ -133,3 +134,44 @@ func verify_rescue_load(app):
    saved_carrier=loaded.units.filter(func(unit):return unit.id=="lyra")[0]
    assert(loaded.movement_allowance(saved_carrier)==3 and loaded.reachable(saved_carrier).has(approach))
  print("PASS: two rescue loads in real triage, saved movement, mounted and dismounted penalties, a reachable healing route, paused bleeding, and the older two-move default")
+
+func verify_wound_stabilization(app):
+ var game=app.game
+ assert(Debug.start(game,"field_stabilize",31))
+ var ally=game.units.filter(func(unit):return unit.id=="lyra")[0]
+ var patient=game.units.filter(func(unit):return unit.id=="oren")[0]
+ var tile=game.pos(patient)
+ var aid=app.tactics.phase_aid_choices(game,[patient])[patient.id]
+ assert(aid.any(func(option):return option.ally==ally.id and option.action=="stabilize" and option.cost==0))
+ game.trials.flags.field_stabilize=false
+ assert(not Door.can_stabilize(game,ally,patient))
+ game.trials.flags.field_stabilize=true
+ app.make_map();app.show_battle();app.click_tile(game.pos(ally));app.click_tile(tile)
+ var command=app.ui.find_child("Stabilize_oren",true,false)
+ assert(app.screen=="triage" and command.text.contains("1 tonic"))
+ command.pressed.emit()
+ var saved=Rules.new()
+ assert(saved.load_game(app.save_path)=="battle" and saved.trials.flags.field_stabilize)
+ var saved_ally=saved.units.filter(func(unit):return unit.id=="lyra")[0]
+ var saved_patient=saved.units.filter(func(unit):return unit.id=="oren")[0]
+ assert(saved_ally.acted and saved_ally.potions==1)
+ assert(saved.pos(saved_patient)==tile and saved_patient.hp==0 and saved_patient.bleed_turns==2)
+ assert(saved_patient.get("carried_by","").is_empty() and Door.valid(saved_patient,1))
+ assert(not Door.valid(saved_patient.merged({Door.STABILIZED:false},true),1))
+ assert(saved.rewind.use(saved))
+ assert(saved.units.filter(func(unit):return unit.id=="lyra")[0].potions==2)
+ assert(saved.units.filter(func(unit):return unit.id=="oren")[0].bleed_turns==1)
+ await process_frame
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(Door.downed(patient) and patient.bleed_turns==1 and game.result()!="defeat")
+ assert(not Door.can_stabilize(game,ally,patient))
+ var healer=game.units.filter(func(unit):return unit.id=="ivo")[0]
+ healer.x=tile.x;healer.y=tile.y+1
+ assert(game.heal(healer,patient) and patient.acted and not patient.has(Door.STABILIZED))
+ patient.hp=0;Door.fall(game,patient);patient.bleed_turns=1
+ assert(Door.can_stabilize(game,ally,patient))
+ ally.potions=0
+ assert(not Door.can_stabilize(game,ally,patient))
+ game.begin_enemy_phase()
+ assert(not Door.downed(patient) and patient.hp==0 and not patient.has(Door.STABILIZED))
+ print("PASS: Stabilize spends one tonic and action, grants one phase in place, saves immediately, rewinds with the phase, and resets on revival")

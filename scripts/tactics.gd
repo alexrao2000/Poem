@@ -94,11 +94,13 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
     ally.x=tile.x;ally.y=tile.y
     probe.DeathDoor.synchronize(probe,ally)
     if not nearest.has("revive") and probe.can_heal(ally,patient):nearest.revive=tile
-    if not nearest.has("rescue") and probe.DeathDoor.can_rescue(probe,ally,patient):nearest.rescue=tile
+    if not nearest.has("rescue") and probe.DeathDoor.can_rescue(probe,ally,patient):
+     nearest.rescue=tile
+     if probe.DeathDoor.can_stabilize(probe,ally,patient):nearest.stabilize=tile
     if nearest.has("rescue") and (nearest.has("revive") or ally.weapon!="staff"):break
    ally.x=start.x;ally.y=start.y
    probe.DeathDoor.synchronize(probe,ally)
-   for action in ["revive","rescue"]:
+   for action in ["revive","rescue","stabilize"]:
     if not nearest.has(action):continue
     var tile=nearest[action]
     choices[patient.id].append({"ally":ally.id,"name":ally.name,"action":action,"tile":tile,"cost":steps[tile]})

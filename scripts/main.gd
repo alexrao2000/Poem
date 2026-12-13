@@ -3277,6 +3277,7 @@ func update_side(presentation_sight=null):
 			condition_help.append("Physical attacks and counters return after this unit’s next friendly phase. They can move. Restore can clear it sooner.")
 		if game.DeathDoor.downed(selected):
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
+			if selected.get(game.DeathDoor.STABILIZED,false):conditions.append("Dressed")
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
 		var passenger=game.DeathDoor.passenger(game,selected)
 		if passenger!=null and passenger.get("paired",false):
@@ -10324,6 +10325,11 @@ func show_triage(focus_patient: Dictionary={}):
 			var lift=button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
 			lift.tooltip_text="Spend this ally’s action to carry "+patient.name+"."
 			commands.append(lift)
+		if game.DeathDoor.can_stabilize(game,selected,patient):
+			var dress=button_in(panel,"Stabilize %s · 1 tonic"%patient.name,stabilize_ally.bind(patient))
+			dress.name="Stabilize_"+patient.id
+			dress.tooltip_text="Spend this action and one field tonic to give %s one more phase. They stay downed on their tile."%patient.name
+			commands.append(dress)
 		if revive:
 			var order="Heal partner " if patient.get("paired",false) else "Heal carried " if not patient.get("carried_by","").is_empty() else "Revive "
 			commands.append(button_in(panel,order+patient.name,func():heal_carried_ally(patient)))
@@ -10345,6 +10351,7 @@ func add_triage_patient(panel: VBoxContainer,patient: Dictionary):
 	var phases=int(patient.get("bleed_turns",0))
 	var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
 	var timing=remaining if patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
+	if patient.get(game.DeathDoor.STABILIZED,false):timing+=" · Dressed"
 	var row=HBoxContainer.new()
 	row.add_theme_constant_override("separation",12);panel.add_child(row)
 	var portrait=TextureRect.new();portrait.name="TriagePortrait";portrait.texture=portraits.get_unit_portrait(patient)
@@ -10440,6 +10447,14 @@ func rescue_ally(patient: Dictionary):
 	busy=true;skip_combat=false;show_battle()
 	await map_rescue_feedback(carrier,patient,departure,true)
 	busy=false;finish_action()
+
+func stabilize_ally(patient: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	if not game.DeathDoor.stabilize(game,selected,patient) or not checkpoint_action("stabilize"):return
+	play_sfx("guard")
+	show_battle()
+	show_notice("%s has one more phase to reach a healer."%patient.name)
+	await finish_action()
 
 func drop_ally(tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
