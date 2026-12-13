@@ -6328,7 +6328,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx("release_gale" if magic_edge else combat_release_sound(unit),release)
 			var flight_time=.38 if magic_edge else CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
-			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,camera_weapon)
+			var longbow_flight=unit.weapon=="bow" and range_tiles>=3 and not director.guard_active and not director.support_active and not director.crossing_active
+			var flight_shot="bow_flight" if longbow_flight else "release"
+			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,flight_shot,true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
 		if critical_stagger:

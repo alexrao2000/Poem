@@ -298,7 +298,7 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
  var bow_entry=ranged and phase=="wide" and archers_in_scene and subjects.any(func(subject):
   return is_instance_valid(subject) and subject.visible and subject.get("kind")=="bow" and subject.position.is_equal_approx(attacker))
- if (weapon=="bow" and phase in ["windup","release","impact"]) or bow_entry:
+ if (weapon=="bow" and phase in ["windup","release","bow_flight","impact"]) or bow_entry:
   var sighted_archer=company_fighter_at(attacker,"recruit_tem","bow")!=null
   var archer_on_left=defender.x>=attacker.x
   var along=1.0 if archer_on_left else -1.0
@@ -311,6 +311,7 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
    "wide":center=.42;angle=-.44
    "windup":center=.32;angle=-.56
    "release":center=.51;angle=-.16
+   "bow_flight":center=.62;angle=-.19
   if sighted_archer:
    if critical and phase=="windup":
     var detail=attacker+Vector3(along*.13,.98,0)
@@ -319,6 +320,7 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
     "wide":center=.43;angle=-.64
     "windup":center=.34;angle=-.79
     "release":center=.50;angle=-.38
+    "bow_flight":center=.60;angle=-.26
     "impact":center=.61;angle=-.18
   var aim=attacker.lerp(defender,center)+Vector3.UP*(1.19 if mounted else .93)
   return {"anchor":aim+Vector3(along*sin(angle)*radius,.68,cos(angle)*radius),"focus":aim,"lens":45.0}

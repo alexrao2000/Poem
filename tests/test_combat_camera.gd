@@ -656,6 +656,19 @@ func verify_ranged_preparation(weapon: String):
      assert(director.subject_coverage==Vector2.ONE and view.position.z>0)
      assert(clear.has_point(view.unproject_position(head)))
      assert(clear.has_point(view.unproject_position(target.position+Vector3.UP*(2.68 if mounted else 1.8))))
+     if weapon=="bow" and distance>=Director.archery_spacing(3):
+      var start_focus=director.focus
+      var flight=director.shot(fighter.position,target.position,"bow_flight",true,mounted,.48,"bow")
+      flight.pause()
+      for step in range(24):
+       flight.custom_step(.02);director.apply_frame()
+       assert(view.position.z>0 and director.subject_coverage==Vector2.ONE)
+       for figure in [fighter,target]:
+        assert(clear.has_point(view.unproject_position(figure.position)))
+        assert(clear.has_point(view.unproject_position(figure.position+Vector3.UP*(2.68 if mounted else 1.8))))
+      var along=signf(target.position.x-fighter.position.x)
+      assert((director.focus.x-start_focus.x)*along>distance*.29)
+      assert(view.unproject_position(target.position+Vector3.UP).distance_to(Vector2(size)*.5)<size.x*.24)
  director.stop();viewport.free()
  print("PASS: closer %s preparations in both directions at three resolutions, with the full flight lane restored on release"%weapon)
 
