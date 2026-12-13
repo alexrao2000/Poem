@@ -204,10 +204,59 @@ func run():
  await verify_table_contacts(app)
  await verify_snow_contacts(app)
  await verify_cinderford_contacts(app)
+ await verify_ink_contacts(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: eight original contacts, 84 matching terrain/chapter surfaces, real movement timing, planted final step, mounted map/harbor arena cues, grounded dust/wood suppression, muted visual contacts, isolated voices, volume/mute and unchanged simulation/score")
  print("PASS: Harbor matches the sail phases of each shown boat during quay and pier cutaways and retains omitted sails")
  quit()
+
+func verify_ink_contacts(app):
+ var edition=app.storybook_campaign()
+ var game=Draft.Rules.new(edition.content);app.game=game;app.story=edition.story
+ game.new_campaign();game.start_battle()
+ var road=game.info().site_scenes.filter(func(site):return site.id=="upper_ink")[0]
+ game.story_seen.append(game.site_scene_token(road))
+ var tile=game.Winch.water_span(road)[0]
+ assert(game.terrain(tile)=="=")
+ app.make_map();app.show_battle()
+ var saved=game.save_data("battle").duplicate(true)
+ var pigment=app.scenery.Storybook.road_pigment(road)
+ var foot=game.living("player")[0]
+ var families: Array[String]=[]
+ var record=func(family):families.append(family)
+ app.travel_audio.step_played.connect(record)
+ app.map_step_feedback(foot,tile,Vector2i.RIGHT,0)
+ var first=app.pieces.get_node("InkFootfall")
+ assert(first.material_override.get_shader_parameter("pigment")==pigment)
+ assert(first.global_position.is_equal_approx(app.map_position(tile)+Vector3.UP*.064))
+ assert(families==["foot_soft"] and is_equal_approx(first.scale.x,.74) and first.material_override.render_priority==2)
+ var flying=foot.duplicate();flying.airborne=true
+ app.map_step_feedback(flying,tile,Vector2i.RIGHT,0)
+ assert(families.size()==1 and app.pieces.find_children("InkFootfall*","MeshInstance3D",false,false).size()==1)
+
+ var center=Vector3(35,0,0)
+ var context=app.scenery.combat_context(game,{"x":tile.x,"y":tile.y},{"x":14,"y":8})
+ app.scenery.battle_landscape(app.stage,center,context)
+ app.stage.show();app.skip_combat=false
+ var fighter=ContactProbe.new();app.stage.add_child(fighter)
+ app.bind_combat_steps(fighter,foot,context.terrain,context.environment)
+ fighter.global_position=center
+ fighter.travel_contact.emit(0)
+ var second=app.stage.get_node("InkFootfall")
+ assert(second.mesh==first.mesh and second.material_override.get_shader_parameter("pigment")==pigment)
+ assert(second.global_position.is_equal_approx(center+Vector3.UP*.027) and families==["foot_soft","foot_soft"])
+ fighter.global_position=center+Vector3.BACK*3.0
+ fighter.travel_contact.emit(1)
+ assert(app.stage.find_children("InkFootfall*","MeshInstance3D",false,false).size()==1)
+ var timed=[weakref(first),weakref(second)]
+ await create_timer(.48).timeout;await process_frame
+ assert(timed.all(func(ripple):return ripple.get_ref()==null) and game.save_data("battle")==saved)
+ app.travel_audio.step_played.disconnect(record)
+ for node in app.stage.get_children():node.free()
+ app.scenery.battle_landscape(app.stage,center,{"field_setting":"storybook","terrain":"."})
+ assert(not app.stage.has_meta("arena_ink_road"))
+ app.stage.hide()
+ print("PASS: ink footsteps follow the painted pigment and lane, use soft contacts, and clear in both battle views")
 
 func verify_cinderford_contacts(app):
  app.game=Draft.Rules.new()

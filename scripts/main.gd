@@ -6780,11 +6780,20 @@ func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: Strin
 	var snow=snow_contact(unit,game.pos(unit))
 	var deck: Rect2=stage.get_meta("greywood_deck",Rect2())
 	var soft_ground: Callable=stage.get_meta("arena_soft_ground",Callable())
+	var ink_road: Dictionary=stage.get_meta("arena_ink_road",{})
 	combatant.travel_contact.connect(func(index):
 		if not stage.visible or skip_combat:return
 		var detailed_contact=combatant.has_method("ground_contact_position")
 		var point: Vector3=combatant.ground_contact_position() if detailed_contact else combatant.global_position
-		var ground=terrain
+		if not ink_road.is_empty():
+			var contact=stage.to_local(point)
+			if ink_road.area.has_point(Vector2(contact.x,contact.z)):
+				travel_audio.step(".","Rider" if mounted else "",index,scenery.Storybook.SETTING)
+				if detailed_contact:
+					contact.y=ink_road.height
+					scenery.Storybook.ink_footfall(stage,stage.to_global(contact),combatant.travel_direction,ink_road.pigment,1.16 if mounted else .92)
+				return
+		var ground=terrain if ink_road.is_empty() else "."
 		if deck.has_area():
 			var contact=stage.to_local(point)
 			ground="=" if deck.has_point(Vector2(contact.x,contact.z)) else "p"
@@ -8710,6 +8719,11 @@ func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 	if unit.get("airborne",false):return
 	var terrain=game.terrain(point);var theme=game.info().get("environment","village")
 	var on_horse=game.Riding.mounted(unit)
+	if terrain=="=" and game.info().get("field_setting","")==scenery.Storybook.SETTING:
+		var crossing=scenery.Storybook.ink_road_at(game,point)
+		travel_audio.step(".","Rider" if on_horse else "",index,scenery.Storybook.SETTING)
+		scenery.Storybook.ink_footfall(pieces,map_position(point),Vector3(direction.x,0,direction.y),crossing.get("pigment",scenery.Storybook.ROAD),.88 if on_horse else .74,.064)
+		return
 	var snow=snow_contact(unit,point)
 	travel_audio.step(terrain,"Rider" if on_horse else "",index,theme,snow)
 	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme,snow),index)

@@ -6,6 +6,7 @@ const Page=preload("res://assets/shaders/storybook-page.gdshader")
 const Gutter=preload("res://assets/shaders/storybook-gutter.gdshader")
 const Desk=preload("res://assets/shaders/storybook-desk.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
+const Footfall=preload("res://assets/shaders/storybook-footfall.gdshader")
 const River=preload("res://assets/shaders/storybook-river.gdshader")
 const Woodland=preload("res://assets/shaders/storybook-woodland.gdshader")
 const PrintedFold=preload("res://assets/shaders/storybook-printed-fold.gdshader")
@@ -28,8 +29,10 @@ const CLASP_OPEN=-1.05
 const LOOSE_NAMES="loose_names"
 const REFILL_SHELTERS=["binding_shelter","fold_shelter"]
 const INK_FADE_TIME=.64
+const INK_FOOTFALL_TIME=.41
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
+static var footfall_plane: PlaneMesh
 
 static func page_material(dimensions: Vector2,ruled: bool) -> ShaderMaterial:
  var material=ShaderMaterial.new();material.shader=Page
@@ -836,19 +839,36 @@ static func blot_stain(scenery,parent: Node3D,game,site: Dictionary,tile: Vector
  if site.has(Winch.DISCOVER_FROM):stain.set_meta("ink_clue",site[Winch.DISCOVER_FROM])
 
 static func arena_crossing(game,defender: Vector2i,attacker: Vector2i) -> Dictionary:
+ var crossing=ink_road_at(game,defender)
+ return ink_road_at(game,attacker) if crossing.is_empty() else crossing
+
+static func ink_road_at(game,tile: Vector2i) -> Dictionary:
+ if game.terrain(tile)!="=":return {}
  var sites=game.info().get("site_scenes",[])
- for tile in [defender,attacker]:
-  if game.terrain(tile)!="=":continue
-  for site in sites:
-   if not site.has("floodgate") or not Winch.deck_open(game.chapter,site,game.story_seen) or not Winch.spans_tile(site,tile):continue
-   var gilded=int(site.floodgate.get("light_radius",0))>0 and not Winch.ink_pressed(game.chapter,site,game.story_seen)
-   var deadline=int(game.bank_light_deadlines.get(site.id,0))
-   return {"id":site.id,"pigment":road_pigment(site),"sheltered":site.floodgate.get("sheltered",false),
-    "gilded":gilded,"lit":gilded and (deadline==0 or game.turn<deadline)}
-  var crossing=game.Outcomes.promised_bridge_at(game.info(),game.story_seen,tile)
-  if not crossing.is_empty():
-   return {"id":crossing.token,"pigment":ROAD,"gilded":true,"promised":true,"name":crossing.get("name","")}
+ for site in sites:
+  if not site.has("floodgate") or not Winch.deck_open(game.chapter,site,game.story_seen) or not Winch.spans_tile(site,tile):continue
+  var gilded=int(site.floodgate.get("light_radius",0))>0 and not Winch.ink_pressed(game.chapter,site,game.story_seen)
+  var deadline=int(game.bank_light_deadlines.get(site.id,0))
+  return {"id":site.id,"pigment":road_pigment(site),"sheltered":site.floodgate.get("sheltered",false),
+   "gilded":gilded,"lit":gilded and (deadline==0 or game.turn<deadline)}
+ var crossing=game.Outcomes.promised_bridge_at(game.info(),game.story_seen,tile)
+ if not crossing.is_empty():
+  return {"id":crossing.token,"pigment":ROAD,"gilded":true,"promised":true,"name":crossing.get("name","")}
  return {}
+
+static func ink_footfall(parent: Node3D,point: Vector3,direction: Vector3,pigment: Color,size: float,lift=.021):
+ if footfall_plane==null:
+  footfall_plane=PlaneMesh.new();footfall_plane.size=Vector2(1.0,.87)
+ var ink=ShaderMaterial.new();ink.shader=Footfall;ink.render_priority=2;ink.set_shader_parameter("pigment",pigment)
+ var ripple=MeshInstance3D.new();ripple.name="InkFootfall";ripple.mesh=footfall_plane;ripple.material_override=ink
+ ripple.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ parent.add_child(ripple,true)
+ ripple.global_position=point+Vector3.UP*lift
+ ripple.global_rotation.y=atan2(direction.x,direction.z)
+ ripple.scale=Vector3.ONE*size
+ var fade=ripple.create_tween()
+ fade.tween_method(func(amount: float):ink.set_shader_parameter("spread",amount),0.0,1.0,INK_FOOTFALL_TIME)
+ fade.tween_callback(ripple.queue_free)
 
 static func ink_inscription(parent: Node3D,text: String,point: Vector3,width: float,heading=0.0):
  if text.is_empty():return
@@ -1173,13 +1193,16 @@ static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,c
  var material=ShaderMaterial.new();material.shader=Lane
  var dimensions=Vector2(36.0,4.8) if ink_bridge else Vector2(29.0,5.3)
  var gilded=crossing.get("gilded",false)
+ var pigment=crossing.get("pigment",Color("a05b55") if ink_bridge else Color("bfa178"))
  material.set_shader_parameter("dimensions",dimensions)
- material.set_shader_parameter("pigment",crossing.get("pigment",Color("a05b55") if ink_bridge else Color("bfa178")))
+ material.set_shader_parameter("pigment",pigment)
  material.set_shader_parameter("edging",GOLD_INK if gilded else Color("e6b772") if ink_bridge else Color("9a7255"))
  material.set_shader_parameter("ink_road",ink_bridge)
  material.set_shader_parameter("gilded",gilded)
  material.set_shader_parameter("lit",crossing.get("lit",false))
  var at=center+Vector3(0,.006,0 if ink_bridge else -1.10)
+ if ink_bridge:
+  parent.set_meta("arena_ink_road",{"area":Rect2(Vector2(at.x,at.z)-dimensions*.5,dimensions),"height":at.y,"pigment":pigment})
  var lane=scenery.mesh(parent,scenery.plane_shape(dimensions),at,Vector3.ONE,material)
  lane.name="ArenaInkRoad" if ink_bridge else "ArenaPaperLane"
  lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

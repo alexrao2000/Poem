@@ -1832,7 +1832,7 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",unde
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
- for key in ["greywood_deck","arrow_landing_y","arena_soft_ground","arena_arrow_deck"]:
+ for key in ["greywood_deck","arrow_landing_y","arena_soft_ground","arena_arrow_deck","arena_ink_road"]:
   if parent.has_meta(key):parent.remove_meta(key)
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:

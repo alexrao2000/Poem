@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **See ink ripple under a fighter’s foot.** In The Unwritten Road, I walked Lyra across the upper ink road and attacked the Red ink keeper. Pigment rings appeared on the map and in the arena, then cleared on return. The travel and storybook suites checked pigment, sound, lane bounds, and cleanup. [See the same steps on the map and in close-up](build/review/folio-ink-footfalls/lyra-crosses-the-painted-road.jpg).
+
 - **Place a commander’s exit directly on the campaign editor map.** In **Encounters**, open **Choose exit on map**. I tried an interior square at 720 pixels, then used the keyboard to move the Records stair to (19, 0) and applied it. The editor and withdrawal suites verified the edge and reachability rules, Cancel, restored focus, and separate campaign saves. [See the picker and applied coordinates](build/review/editor-commander-exit/choosing-the-records-stair.jpg).
 
 - **See the stone Records stair on the board and in close combat.** I placed Sable at the foot of the stair. Pell hit her for 8, she struck back for 7, and she still held the stair on turn five. The close-up shows the same steps and arch. Three focused suites checked the authored exit position, fog, both camera directions and the withdrawal outcomes. [Compare the map approach with Sable’s counter](build/review/records-stair-landmark/the-fight-at-the-records-stair.jpg).
