@@ -27,6 +27,7 @@ const TacticalNotice=preload("res://scripts/tactical_notice.gd")
 const BattleMapInset=preload("res://scripts/battle_map_inset.gd")
 const MenuLayout=preload("res://scripts/menu_layout.gd")
 const BattleForecast=preload("res://scripts/battle_forecast.gd")
+const WindbreakFixture=preload("res://scripts/windbreak_fixture.gd")
 const CloudSky=preload("res://scripts/cloud_sky.gd")
 const FOG_FIELDS=["fog_enabled","fog_mode","fog_density","fog_depth_begin","fog_depth_end","fog_depth_curve","fog_light_color","fog_light_energy","fog_sky_affect"]
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
@@ -685,12 +686,15 @@ func make_map(change_score=true,presentation_sight=null):
 	world.set_meta("supply_raids",game.trials.flags.supply_raids)
 	game.Bells.fixtures(scenery,world,game)
 	game.Armory.fixtures(scenery,world,game)
+	WindbreakFixture.build(scenery,world,game,map_height)
 	refresh_pieces(presentation_sight)
 
 func refresh_pieces(presentation_sight=null,suppressed_art=""):
 	if world.has_node("BinderClasp"):scenery.Storybook.set_clasp_open(world,game.result()=="victory")
 	var limited=game.Fog.active(game)
 	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
+	var windbreak=world.get_node_or_null("WindbreakFixture")
+	if windbreak!=null:windbreak.refresh_sight(game,seen)
 	var previous=unit_nodes.duplicate()
 	for n in pieces.get_children():pieces.remove_child(n);n.queue_free()
 	sprites.clear();unit_nodes.clear()
@@ -2731,6 +2735,15 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 				await combat_wait(fold)
 				skip_combat=false
 		scenery.Storybook.refresh_tide_control(world,game)
+	if effects.get("sheltered_crosswind",false):
+		var windbreak=world.get_node_or_null("WindbreakFixture")
+		if windbreak!=null:
+			if windbreak.visible and (saved or not game.action_saves):
+				skip_combat=false;play_sfx("guard")
+				battle_hint.text="Tab · Skip windbreak";arrange_battle_hint()
+				await combat_wait(windbreak.raise_canvas())
+				skip_combat=false
+			windbreak.set_height(1.0)
 	if not saved and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()

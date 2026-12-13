@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Surface=preload("res://scripts/map_surface.gd")
+const WindbreakFixture=preload("res://scripts/windbreak_fixture.gd")
 
 func _initialize():call_deferred("run")
 
@@ -190,7 +191,7 @@ func run():
  check_quay_lamps(game,scenery)
  check_breakwater(game,edition.story,scenery)
  check_crosswinds(edition.content,scenery)
- check_windbreak(edition.content)
+ await check_windbreak(edition.content,scenery)
  world.queue_free();arena.queue_free();await process_frame
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
@@ -240,21 +241,43 @@ func check_crosswinds(content: Dictionary,scenery):
  print("PASS: Glass Harbor crosswinds change flight reach and Canto for both sides, preserve Phase Recall, hide unseen gusts, and round trip through campaign authoring")
  check_crosswind_arena(game,scenery)
 
-func check_windbreak(content: Dictionary):
+func check_windbreak(content: Dictionary,scenery):
  var game=Rules.new(content)
  assert(Debug.start(game,"harbor_crosswinds",Rules.DEFAULT_COMBAT_SEED))
  var site=game.site_events_at(Vector2i(4,6))[0]
  var vela=unit(game,"vela");var bram=unit(game,"bram")
+ var world=Node3D.new();root.add_child(world)
+ var height=func(tile):return Surface.height_at(game,tile)
+ WindbreakFixture.build(scenery,world,game,height)
+ var fixture=world.get_node("WindbreakFixture")
+ assert(fixture.point==Vector2i(4,6) and fixture.canvas.scale.y<.08)
+ assert(is_equal_approx(fixture.position.y,height.call(fixture.point)))
+ game.trials.flags.fog=true;fixture.refresh_sight(game,{})
+ assert(not fixture.visible)
+ fixture.refresh_sight(game,{fixture.point:true});assert(fixture.visible)
+ game.trials.flags.fog=false
  assert(site.id=="salt_pier_windbreak" and game.Crosswinds.active(game))
  assert(not game.reachable(bram).has(Vector2i(5,8)))
  assert(game.move_unit(vela,Vector2i(4,6)) and game.wait_unit(vela))
  assert(game.site_scene_lines(site)[1].speaker=="vela")
  assert(game.complete_site_scene(site).sheltered_crosswind)
  assert(not game.Crosswinds.active(game) and game.reachable(bram)[Vector2i(5,8)]==4 and not bram.acted)
+ var rise=fixture.raise_canvas()
+ await create_timer(.19).timeout
+ assert(rise.is_running() and fixture.canvas.scale.y>.045 and fixture.canvas.scale.y<1.0)
+ await rise.finished
+ assert(is_equal_approx(fixture.canvas.scale.y,1.0) and fixture.roller.position.y>.65)
+ fixture.free()
  var restored=Rules.new(content)
  assert(restored.import_code(game.export_code("battle"))=="battle")
  assert(restored.site_scene_seen(site) and restored.Crosswinds.visible_tiles(restored).is_empty())
+ WindbreakFixture.build(scenery,world,restored,height)
+ assert(is_equal_approx(world.get_node("WindbreakFixture").canvas.scale.y,1.0))
+ world.get_node("WindbreakFixture").free()
  assert(restored.rewind.use(restored) and restored.Crosswinds.active(restored) and not restored.site_scene_seen(site))
+ WindbreakFixture.build(scenery,world,restored,height)
+ assert(world.get_node("WindbreakFixture").canvas.scale.y<.08)
+ world.free()
  game.start_battle()
  assert(not game.site_scene_seen(site) and site in game.available_site_scenes())
  var draft=Draft.new();draft.load_roads_between_template()
