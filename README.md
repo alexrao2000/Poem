@@ -468,6 +468,16 @@ This replaces the full test run with those suites. If you already ran the releva
 | `build/native/Poem.zip` | macOS application archive |
 | `build/logs/` | Import, test, and export logs |
 
+### Preview data and gameplay changes in the browser
+
+After a successful browser build, export a temporary data pack using the existing loader, engine and score files. Import any changed assets in Godot first. Changes to the loading page, Web JavaScript or soundtrack need a fresh browser build.
+
+```sh
+GODOT_BIN=/path/to/godot python3 scripts/preview_local.py
+```
+
+Open `http://127.0.0.1:8061`. Use `--port` to select another port. Press **Ctrl+C** to stop the server and clear the temporary pack. The packaged builds stay available at their usual paths.
+
 ### Export individual targets
 
 With `godot` on your `PATH` and assets already imported:
