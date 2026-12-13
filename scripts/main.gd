@@ -5971,6 +5971,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.is_empty():release_prepared_fighters(prepared);return
 	var solo_art: String=events[0].get("solo_staff","")
 	var staff_transfer=events[0].get("staff_transfer",false)
+	var staff_exchange=events[0].has("healing")
 	var mirror_cast=solo_art==game.StaffArts.MIRROR_ART
 	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART,game.StaffArts.BRIAR_ART] or staff_transfer or mirror_cast
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
@@ -6030,10 +6031,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var preserve_map_frame=OS.has_feature("web") or (match_arena and DisplayServer.get_name()!="headless")
 	veil.conceal_framed(preserve_map_frame)
 	var chart_ink=ValleyBattle.grid_material(world)
+	if solo_art.is_empty() and not staff_exchange and not skip_combat:music_mix(true)
 	play_sfx("folio-fold" if folio_cut else "valley-approach" if chart_ink!=null else "approach")
 	var push_time=CombatTransition.APPROACH_SECONDS
 	var ready_sprites=[]
-	if solo_art.is_empty() and not events[0].has("healing"):
+	if solo_art.is_empty() and not staff_exchange:
 		for unit in [a,b]:
 			var visual=unit_nodes.get(unit.id)
 			if visual==null or not visual.is_visible_in_tree() or unit.weapon=="staff" or game.Conditions.has(game,unit,"asleep"):continue
@@ -6042,7 +6044,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			visual.pose_cut_ready(1.0,ready)
 			ready_sprites.append({"visual":visual,"pose":ready,"start":0.0 if unit.id==events[0].actor else -.33})
 	var heading=Vector3.ZERO
-	if combat_sprites.size()==2 and solo_art.is_empty() and not events[0].has("healing"):
+	if combat_sprites.size()==2 and solo_art.is_empty() and not staff_exchange:
 		heading=map_navigation.combat_heading(game.pos(b)-game.pos(a))
 	var push=map_navigation.approach_combat(focus,push_time,combat_sprites,heading)
 	for ready in ready_sprites:
@@ -6073,7 +6075,6 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	for n in stage.get_children():stage.remove_child(n);n.queue_free()
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
-	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
 	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
@@ -6126,7 +6127,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	entrance.play()
 	var reveal_height=1.25 if mounted else .95
 	if not skip_combat:
-		music_mix(true)
+		if staff_exchange:music_mix(true)
 		if folio_cut:scenery.Storybook.unfold_woodland(stage)
 	var reveal_focus=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)
 	if matched_cut:

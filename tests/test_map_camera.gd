@@ -659,6 +659,7 @@ func run():
    assert(veil.ink.is_equal_approx(wanted),"The fade follows the map or arena horizon while each owns the scene")
    checked_tint[0]=true
    if not handoff[0] and veil.progress>=.5 and veil.progress<=.62 and frame.encloses(nav.combat_bounds(subjects)):
+    assert(app.music_target==1.0 and app.score_director.arrangement_blend>.2,"Ablaze starts to rise while both sprites are still on the map")
     visible_before_cut[0]=true
     assert(veil.subject_bounds_source.call()==nav.combat_bounds(subjects))
     streaks_seen[0]=check_opening_streaks(app,veil,subjects,Vector2i(frame.size))>0
@@ -682,6 +683,7 @@ func run():
  process_frame.disconnect(observe_return)
  assert(restored[0] and checked_tint[0] and visible_before_cut[0] and streaks_seen[0],"Real cinematic finds the offscreen units, frames them with streaks, and restores the player's view")
  assert(held_pair[0],"The actual cinematic holds both enlarged sprites in the aperture before cutting to 3D")
+ assert(app.music_target==0.0,"The score is already returning to Calm when the map regains control")
  assert(map_cues.is_empty() and app.unit_nodes[a.id].player.state=="idle" and app.unit_nodes[b.id].player.state=="idle")
  check_details(app,true)
  await create_timer(.2).timeout

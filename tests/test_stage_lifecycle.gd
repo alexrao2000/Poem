@@ -104,10 +104,15 @@ func verify_forecast_preparation(app):
     if node is Imported:entered.append(node.get_instance_id())
    var early_skip=func(node):
     if mode=="skip" and node.name=="CombatPlayback":app.skip_combat=true
+   var observe_skip=func():
+    if mode=="skip" and app.ui.has_node("CombatTransition"):
+     assert(app.music_target==0.0,"Skipping before the approach never raises Ablaze")
    var expected=before.map(func(reference):return reference.get_ref().get_instance_id())
    app.stage.child_entered_tree.connect(observe)
    app.ui.child_entered_tree.connect(early_skip)
+   process_frame.connect(observe_skip)
    await app.player_attack()
+   process_frame.disconnect(observe_skip)
    if app.ui.child_entered_tree.is_connected(early_skip):app.ui.child_entered_tree.disconnect(early_skip)
    app.stage.child_entered_tree.disconnect(observe)
    assert(entered==expected if mode=="ready" else entered.is_empty(),"Confirm uses both prepared rigs, while Skip avoids opening the arena")
