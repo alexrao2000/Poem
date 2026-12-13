@@ -1043,6 +1043,7 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 	reset_ui()
 	var caption=CombatCaption.new();caption.configure(ui)
 	var coordinate=ValleyBattle.survey_mark(tile) if preview_game.info().presentation=="valley_table" else "%d, %d"%[tile.x,tile.y]
+	var rain_schedule: Dictionary=preview_game.info().get("rain",{})
 	var draw_arena=func(seen: bool):
 		if not condition.is_empty():preview_game.story_seen=[condition.token] if seen else []
 		var arena=scenery.combat_context(preview_game,{"x":neighbor.x,"y":neighbor.y},{"x":tile.x,"y":tile.y},1.0,not condition.is_empty())
@@ -1062,6 +1063,7 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 				if terrain_name.is_empty():terrain_name="Ink road"
 		var heading="%s · %s · %s"%[arena.environment.capitalize(),terrain_name,coordinate]
 		if not condition.is_empty():heading+=" · Event completed" if seen else " · Event missed"
+		if arena.get("scheduled_rain",false):heading+=" · Rain"
 		caption.show_line(heading,"finish")
 	var controls=HBoxContainer.new();controls.add_theme_constant_override("separation",12)
 	ui.add_child(controls)
@@ -1076,6 +1078,18 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 		controls.add_child(toggle);toggle.toggled.connect(draw_arena)
 		button_in(controls,"Play this state",func():
 			test_editor_outcome(preview_game.chapter,condition.token,toggle.button_pressed,view_state,"crossing")).name="EditorPlayCrossingState"
+	elif not rain_schedule.is_empty() and preview_game.info().presentation!="valley_table":
+		var weather=CheckButton.new();weather.name="EditorPreviewScheduledRain"
+		weather.text="Scheduled rain"
+		weather.tooltip_text="Preview the rain on turn %d."%rain_schedule.first
+		controls.add_child(weather)
+		weather.add_theme_stylebox_override("hover_pressed",ui.theme.get_stylebox("pressed","Button"))
+		weather.add_theme_color_override("font_hover_pressed_color",InterfaceSkin.INK)
+		interface_audio.watch(weather)
+		weather.toggled.connect(func(enabled):
+			preview_game.trials.flags.forecast_rain=enabled
+			preview_game.turn=int(rain_schedule.first) if enabled else 1
+			draw_arena.call(false))
 	draw_arena.call(condition.get("seen",false))
 	var back=button_in(controls,"Return to editor [Esc]",close_model_view)
 	back.name="EditorArenaReturn"

@@ -31,6 +31,8 @@ func run():
  sun.popup_closed.emit()
  var layout=draft.data.chapters[17].level
  assert(layout.lighting.sun=="cedff8" and is_equal_approx(layout.lighting.haze,.19))
+ layout.rain={"first":3,"length":2}
+ var authored=draft.encode()
  var copy=Draft.new()
  assert(copy.decode(draft.encode()).is_empty())
  assert(copy.compile().content.chapters[17].lighting.sun=="cedff8")
@@ -46,6 +48,18 @@ func run():
  var preview=app.lighting_state()
  assert(preview.color==Color("cedff8") and is_equal_approx(preview.fog.fog_density,.19))
  assert(preview.top==Color(Lighting.SCENERY.lantern_quay.top))
+ root.size=Vector2i(720,640);root.content_scale_size=root.size
+ await process_frame;await process_frame
+ var scheduled=app.ui.find_child("EditorPreviewScheduledRain",true,false)
+ assert(not scheduled.button_pressed and root.get_visible_rect().encloses(scheduled.get_global_rect()))
+ scheduled.button_pressed=true;await process_frame
+ assert(app.stage.get_node("AmbientDrift").kind=="rain" and app.field_audio.requested_theme=="rain")
+ var rain=app.lighting_state()
+ assert(rain.sky_cover!=preview.sky_cover and rain.energy<preview.energy)
+ assert(app.ui.get_node("CombatCaption").text.ends_with(" · Rain"))
+ scheduled.button_pressed=false;await process_frame
+ assert(app.lighting_state()==preview)
+ assert(draft.encode()==authored and app.game.save_data("camp")==saved)
  app.close_model_view();await process_frame;await process_frame
  assert(app.screen=="campaign_editor" and app.game.save_data("camp")==saved)
  assert(app.lighting_state().top==saved_light.top)
