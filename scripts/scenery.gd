@@ -715,10 +715,10 @@ func landscape(parent,game,dynamic_objectives=false):
   var site=Vector2(item.position[0],item.position[1])
   var position=Vector3(site.x,0,site.y)
   var vented=theme=="village" and item.kind=="house"
-  landmark(parent,position,item.kind,-1,Vector2.INF,vented)
+  if theme=="road" and item.kind=="tower":Fortification.kingsroad_tower(self,parent,position,site)
+  else:landmark(parent,position,item.kind,-1,Vector2.INF,vented)
   if theme=="observatory" and item.kind=="observatory" and site.y<=-1.0:
    StarfallTerrain.map_arcade(self,parent,position)
-  if theme=="road" and item.kind=="tower":Fortification.kingsroad_standard(self,parent,position,site)
   if vented:vents.append(ChimneySmoke.vent(position,HOUSE_SCALE,site))
  if theme=="river":
   var links=RiverChain.build(self,parent,Vector3(4.32,0,4.52),Vector3(6.68,0,4.52),.44,.25,.105)
@@ -2082,8 +2082,8 @@ func battle_landscape(parent,center,context={}):
   # Give the village roofline room below the top of the close-up camera.
   if vented:group.scale=Vector3.ONE*VILLAGE_HOUSE_BACKDROP_SCALE
   if item.kind=="camp":group.scale=Vector3.ONE*2.5
-  landmark(group,Vector3.ZERO,item.kind,item.get("roof_variant",0),map_site,vented)
-  if theme=="road" and item.kind=="tower" and map_site!=Vector2.INF:Fortification.kingsroad_standard(self,group,Vector3.ZERO,map_site)
+  if theme=="road" and item.kind=="tower" and map_site!=Vector2.INF:Fortification.kingsroad_tower(self,group,Vector3.ZERO,map_site)
+  else:landmark(group,Vector3.ZERO,item.kind,item.get("roof_variant",0),map_site,vented)
   if vented:vents.append(ChimneySmoke.vent(group.position,group.scale.x*HOUSE_SCALE,map_site))
  if theme=="road" and setting=="bent_mile":
   BentMileRoad.arena(self,parent,center,context.get("bent_mile_gate_x",INF),context.get("bent_mile_east_x",INF),context.get("bent_mile_tally_x",INF))

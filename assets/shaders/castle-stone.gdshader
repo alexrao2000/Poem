@@ -4,6 +4,7 @@ uniform sampler2D atlas_texture : source_color, filter_linear_mipmap, repeat_dis
 uniform vec4 tint : source_color;
 uniform vec2 apron_center = vec2(0.0);
 uniform vec2 apron_half_extent = vec2(0.0);
+uniform bool tower_courses = false;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -38,6 +39,14 @@ void fragment() {
  vec2 brick_faces = smoothstep(vec2(0.018), vec2(0.018) + footprint, edge);
  float joints = (1.0 - brick_faces.x * brick_faces.y) * (1.0 - smoothstep(0.15, 0.40, max(footprint.x, footprint.y)));
  vec3 stone = tint.rgb * (0.82 + 0.32 * grain) * (1.0 - joints * 0.24);
+ if (tower_courses) {
+  // The round tower has physical joints. Its UV retains the original course height.
+  float damp = (1.0 - smoothstep(0.18, 0.81, UV.y + (grain - 0.5) * 0.46)) * 0.72;
+  float streak = smoothstep(0.44, 0.78, grain) * smoothstep(0.23, 0.86, UV.y);
+  stone = tint.rgb * (0.70 + 0.49 * grain + 0.10 * COLOR.r);
+  stone = mix(stone, stone * vec3(0.57, 0.68, 0.63), damp);
+  stone = mix(stone, stone * vec3(1.19, 1.15, 1.06), streak * 0.58);
+ }
  if (apron_half_extent.x > 0.0) {
   vec2 beyond = max(abs(world_position.xz - apron_center) - apron_half_extent, vec2(0.0));
   float shadow = smoothstep(0.0, 8.0, length(beyond));

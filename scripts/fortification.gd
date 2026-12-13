@@ -1,11 +1,13 @@
 extends RefCounted
 const GateCloth=preload("res://scripts/wind_cloth.gd")
 const MAP_GATE_SITE=Vector3(7.92,0,4.5)
+const SOUTH_TOLL_TOWER=Vector2(8,7)
 const STONE_ATLAS=preload("res://assets/art/environment-atlas.png")
 ## Cached masonry courses and wedge battlements replace the plain tower drum.
 static var tower_mesh: ArrayMesh
 static var stone_material: StandardMaterial3D
 static var castle_paints: Dictionary={}
+static var toll_tower_paint: ShaderMaterial
 
 static func material() -> StandardMaterial3D:
  if stone_material==null:
@@ -66,6 +68,32 @@ static func tower() -> ArrayMesh:
   triangle(tool,Vector3(0,2.06,0),low_a,low_b,Vector3.DOWN,stone.darkened(.25))
   quad(tool,[low_a,high_a,high_b,low_b],Vector3(cos((a+b)*.5),0,sin((a+b)*.5)),stone.darkened(.20))
  tower_mesh=tool.commit();return tower_mesh
+
+static func kingsroad_tower(painter,parent: Node3D,position: Vector3,site: Vector2):
+ if toll_tower_paint==null:
+  toll_tower_paint=wall_paint(Color("a39d86")).duplicate()
+  toll_tower_paint.set_shader_parameter("tower_courses",true)
+ painter.mesh(parent,tower(),position,Vector3.ONE,toll_tower_paint).name="FortifiedTower"
+ var door=Node3D.new();door.name="KingsroadServiceEntry";door.position=position
+ door.rotation.y=PI-.88 if site.is_equal_approx(SOUTH_TOLL_TOWER) else -.88
+ parent.add_child(door,true)
+ var trim=wall_paint(Color("94917e"))
+ # Set the narrow door above the flared footing and away from the banner.
+ var arch=painter.arch_span(door,Vector3(0,.68,.547),.165,.045,.108)
+ arch.material_override=trim
+ for side in [-1,1]:
+  painter.block(door,Vector3(side*.188,.46,.546),Vector3(.047,.445,.108),trim).name="DoorJamb"
+ for board in range(6):
+  var x=(board-2.5)*.054
+  var top=.68+sqrt(.165*.165-x*x)
+  var wood=Color("554537").lightened(float((board*7)%5)*.023)
+  painter.block(door,Vector3(x,(top+.235)*.5,.546),Vector3(.052,top-.235,.074),wood).name="DoorBoard"
+ var iron=Color("424444")
+ for y in [.35,.60]:
+  painter.block(door,Vector3(-.024,y,.591),Vector3(.246,.035,.023),iron).name="DoorHinge"
+ painter.block(door,Vector3(.105,.46,.592),Vector3(.046,.049,.025),Color("b69760")).name="DoorLatch"
+ painter.block(door,Vector3(0,.228,.584),Vector3(.434,.055,.19),trim).name="DoorThreshold"
+ kingsroad_standard(painter,parent,position,site)
 
 static func kingsroad_standard(painter,parent: Node3D,position: Vector3,site: Vector2):
  var fixture=Node3D.new();fixture.name="KingsroadStandardFixture"

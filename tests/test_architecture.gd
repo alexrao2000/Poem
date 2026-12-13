@@ -2041,6 +2041,7 @@ func verify_towers():
  assert(count==7,"Every authored castle tower is covered")
 
 func verify_kingsroad_standards():
+ var masonry=preload("res://scripts/fortification.gd")
  var scenery=Scenery.new();scenery.batching_enabled=false
  var game=Rules.new();game.chapter=4;var state=game.save_data("camp")
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
@@ -2065,6 +2066,18 @@ func verify_kingsroad_standards():
    assert(rail_bounds.has_point(pin) and is_equal_approx(pin.y,rail.position.y))
   assert(pins>0)
  assert(mapped.size()==3 and mapped.has(Vector2(25,3)) and mapped[Vector2(8,2)].phase!=mapped[Vector2(8,7)].phase)
+ var doors=field.find_children("KingsroadServiceEntry*","Node3D",false,false)
+ assert(doors.size()==mapped.size())
+ for door in doors:
+  var site=Vector2(door.position.x,door.position.z)
+  assert(mapped.has(site))
+  assert((door.basis.z.z<0)==(site==masonry.SOUTH_TOLL_TOWER))
+  assert(door.find_children("DoorBoard*","MeshInstance3D",false,false).size()==6)
+  for child in door.get_children():
+   var footprint=child.transform*child.mesh.get_aabb()
+   assert(footprint.position.y>=.19)
+   assert(Vector2(maxf(absf(footprint.position.x),absf(footprint.end.x)),footprint.end.z).length()<.74)
+ assert(masonry.toll_tower_paint.get_shader_parameter("tower_courses") and not masonry.wall_paint(Color("a39d86")).get_shader_parameter("tower_courses"))
  var center=Vector3(35,0,0)
  var view=SubViewport.new();view.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(view)
  var camera=Camera3D.new();view.add_child(camera);camera.current=true
@@ -2073,6 +2086,9 @@ func verify_kingsroad_standards():
   var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,center,context)
   var staged=stage.find_children("KingsroadStandard","Node3D",true,false)
   assert(staged.size()==2)
+  for tower in stage.find_children("FortifiedTower","MeshInstance3D",true,false):
+   assert(tower.material_override==masonry.toll_tower_paint)
+   assert(tower.get_parent().has_node("KingsroadServiceEntry"))
   for banner in staged:
    banner.set_process(false)
    var source=mapped[banner.get_meta("tower_site")]
