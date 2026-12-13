@@ -20,6 +20,7 @@ const HarborSignal=preload("res://scripts/harbor_signal.gd")
 const HarborBreakwater=preload("res://scripts/harbor_breakwater.gd")
 const HarborCargoCrane=preload("res://scripts/harbor_cargo_crane.gd")
 const HarborCoast=preload("res://scripts/harbor_coast.gd")
+const WindbreakFixture=preload("res://scripts/windbreak_fixture.gd")
 const HarborGulls=preload("res://scripts/harbor_gulls.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
 const PassEscarpment=preload("res://scripts/pass_escarpment.gd")
@@ -1109,6 +1110,8 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   context.harbor_water_axis=axis
   context.harbor_water_center=midpoint
   if tile=="=":context.split_pier=harbor_channel_between(game,game.pos(a),point)
+  var windbreak=WindbreakFixture.arena_context(game,midpoint,axis)
+  if not windbreak.is_empty():context.windbreak=windbreak
  if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
  if theme=="mountain" and not tabletop and PassEscarpment.at_ravine(game.info(),midpoint):
   context.ravine_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
@@ -1381,6 +1384,7 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
   if original!=null and counterpart!=null:counterpart.seek_phase(original.phase)
   AbbeyVigil.transfer(source,destination)
  elif theme=="harbor":
+  WindbreakFixture.transfer(source,destination)
   var original_signal=source.get_node_or_null("MoleSignal/StormFlag")
   var arena_signal=destination.get_node_or_null("MoleSignal/StormFlag")
   if original_signal!=null and arena_signal!=null:arena_signal.seek_phase(original_signal.phase)
@@ -1998,6 +2002,7 @@ func battle_landscape(parent,center,context={}):
   var deck_center=parent.to_global(center) if parent.is_inside_tree() else center
   parent.set_meta("arrow_landing_y",deck_center.y)
   parent.set_meta("arena_arrow_deck",harbor_arrow_deck.bind(deck_center,split_pier))
+ if context.has("windbreak"):WindbreakFixture.arena(self,parent,center,context.windbreak,wooden_floor)
  if context.get("pale_feeder_beam",false):
   for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
  if context.has("pale_gauge_x"):

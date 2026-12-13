@@ -15,8 +15,9 @@ func run():
  var source_meshes={};var materials={}
  for theme in Drift.THEMES:
   for arena in [false,true]:
-   var a=Drift.new();host.add_child(a);a.configure(theme,Vector3(24,4,18),arena,17);a.set_process(false)
-   var b=Drift.new();host.add_child(b);b.configure(theme,Vector3(24,4,18),arena,17);b.set_process(false)
+   var wind=Scenery.CROSSWIND_DIRECTION if theme=="crosswinds" else Vector2.ZERO
+   var a=Drift.new();host.add_child(a);a.configure(theme,Vector3(24,4,18),arena,17,false,wind);a.set_process(false)
+   var b=Drift.new();host.add_child(b);b.configure(theme,Vector3(24,4,18),arena,17,false,wind);b.set_process(false)
    assert(a.states==b.states,"Chapter atmosphere has a reproducible local seed")
    var mesh=a.cloud.multimesh.mesh;var paint=a.cloud.material_override
    source_meshes[mesh]=true;materials[paint]=true
@@ -42,14 +43,17 @@ func run():
      var earlier=a.particle_position(state,.25)
      var later=a.particle_position(state,.75)
      assert(later.y<earlier.y and later.x>earlier.x and state.life>=2.4 and state.life<=4.5,"Snow falls slowly and moves with the wind")
-   elif theme=="mountain":
+   elif theme in ["mountain","crosswinds"]:
     assert(a.kind=="wind" and a.cloud.multimesh.instance_count==(24 if arena else 14))
     assert(a.cloud.material_override.albedo_texture!=null and a.cloud.multimesh.mesh is QuadMesh)
+    var direction=wind.normalized() if theme=="crosswinds" else Vector2.RIGHT
+    var life_scale=.56 if theme=="crosswinds" else 1.0
     for state in a.states:
      var earlier=a.particle_position(state,.25);var later=a.particle_position(state,.75)
-     assert(is_equal_approx(later.x-earlier.x,a.extent.x*.32))
+     var shift=Vector2(later.x-earlier.x,later.z-earlier.z)
+     assert(is_equal_approx(shift.dot(direction),a.extent.x*.32))
      assert(absf(later.y-earlier.y)<=.36001 and maxf(later.y,earlier.y)<=1.19)
-     assert(state.life>=3.6 and state.life<=5.6)
+     assert(state.life>=3.6*life_scale and state.life<=5.6*life_scale)
    elif theme=="road":assert(a.kind=="leaves" and a.cloud.multimesh.mesh is ArrayMesh)
    elif theme in ["furnace","engine"]:assert(a.kind=="embers" and a.cloud.material_override.blend_mode==BaseMaterial3D.BLEND_MODE_ADD)
    for state in a.states:
@@ -79,7 +83,8 @@ func run():
     if a.kind=="wind":
      var reach=basis.x.length()/basis.y.length()
      assert(reach>=7.4 and reach<=10.3,"Wind uses quiet horizontal wisps with a smoothly changing length")
-     assert(position.y<1.2 and buffer[offset+15]<=.27001)
+     var max_opacity=.48001 if theme=="crosswinds" else .27001
+     assert(position.y<1.2 and buffer[offset+15]<=max_opacity)
    host.hide();var elapsed=a.elapsed;var held=a.cloud.multimesh.buffer;a._process(1)
    assert(a.elapsed==elapsed and a.cloud.multimesh.buffer==held,"Hidden map/arena atmosphere suspends updates")
    host.show();a._process(.1);assert(a.elapsed>elapsed)
@@ -91,7 +96,7 @@ func run():
    if theme=="forest":verify_ripples(a,b)
    a.queue_free();b.queue_free();await process_frame
  assert(source_meshes.size()==3 and materials.size()==4,"Airborne weather shares three meshes and four immutable paints")
- print("PASS: all 26 airborne atmosphere configurations share three meshes and four materials with private instance buffers and stable paint and basis channels")
+ print("PASS: all %d airborne atmosphere configurations share three meshes and four materials with private instance buffers and stable paint and basis channels"%(Drift.THEMES.size()*2))
  assert(game.rng.state==rng and game.save_data("camp")==saved,"Atmosphere never consumes campaign RNG or modifies saves")
  var scenery=Scenery.new()
  for chapter in range(12):
@@ -109,7 +114,7 @@ func run():
  await verify_chimneys(scenery,host,game)
  host.queue_free();await process_frame
  print("PASS: all twelve battlefields share seeded particles and exact phases in both directions at three sampled times")
- print("PASS: seamless deterministic cloud panorama, cached cover, horizon/zenith continuity, theme contrast; 26 map/arena configurations, bounded rain and snow, low Windscar crosswind, deterministic motion, hidden suspension, fade loops and cleanup")
+ print("PASS: seamless clouds, theme contrast, bounded rain and snow, Windscar wisps, directed Harbor crosswinds, hidden suspension, fade loops and cleanup")
  quit()
 
 func verify_ripples(first,second):

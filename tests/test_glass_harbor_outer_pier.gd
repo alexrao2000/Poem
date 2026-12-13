@@ -256,6 +256,15 @@ func check_windbreak(content: Dictionary,scenery):
  assert(not fixture.visible)
  fixture.refresh_sight(game,{fixture.point:true});assert(fixture.visible)
  game.trials.flags.fog=false
+ var flight={"x":5,"y":8};var scout={"x":4,"y":7}
+ var context=scenery.combat_context(game,flight,scout)
+ assert(context.has("windbreak") and not context.windbreak.raised)
+ var reverse=scenery.combat_context(game,flight,scout,-1.0)
+ assert(is_equal_approx(context.windbreak.x,-reverse.windbreak.x))
+ assert(not scenery.combat_context(game,{"x":21,"y":10},{"x":18,"y":10}).has("windbreak"))
+ game.trials.flags.crosswinds=false
+ assert(not scenery.combat_context(game,flight,scout).has("windbreak"))
+ game.trials.flags.crosswinds=true
  assert(site.id=="salt_pier_windbreak" and game.Crosswinds.active(game))
  assert(not game.reachable(bram).has(Vector2i(5,8)))
  assert(game.move_unit(vela,Vector2i(4,6)) and game.wait_unit(vela))
@@ -267,6 +276,19 @@ func check_windbreak(content: Dictionary,scenery):
  assert(rise.is_running() and fixture.canvas.scale.y>.045 and fixture.canvas.scale.y<1.0)
  await rise.finished
  assert(is_equal_approx(fixture.canvas.scale.y,1.0) and fixture.roller.position.y>.65)
+ var stage=Node3D.new();root.add_child(stage)
+ context=scenery.combat_context(game,flight,scout)
+ assert(context.windbreak.raised and not context.has("crosswind"))
+ var center=Vector3(35,0,0)
+ scenery.battle_landscape(stage,center,context)
+ var arena_fixture=stage.get_node("WindbreakFixture")
+ assert(is_equal_approx(arena_fixture.canvas.scale.y,1.0))
+ var deck: Callable=stage.get_meta("arena_arrow_deck")
+ assert(deck.call(arena_fixture.global_position))
+ fixture.canvas.seek_phase(4.7)
+ scenery.transfer_environment_motion(world,stage,"harbor")
+ assert(is_equal_approx(arena_fixture.canvas.phase,fixture.canvas.phase))
+ stage.free()
  fixture.free()
  var restored=Rules.new(content)
  assert(restored.import_code(game.export_code("battle"))=="battle")

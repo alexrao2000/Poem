@@ -6,25 +6,60 @@ const HEIGHT=.78
 const POST_HEIGHT=1.56
 const RAISED_HEIGHT=1.13
 const RAISE_DURATION=.57
+const MAP_OFFSET=Vector2(.30,-.42)
+const MAP_HEADING=.36
+const ARENA_RADIUS=2.8
 
 var point: Vector2i
 var canvas: Node3D
 var roller: Node3D
 
-static func build(scenery,world: Node3D,game,elevation: Callable):
+static func linked_site(game) -> Dictionary:
  var key=game.Crosswinds.stop_scene(game.info())
- if key.is_empty() or not game.trials.flags.crosswinds:return
- var matches=game.info().get("site_scenes",[]).filter(func(site):return site.id==key)
- if matches.is_empty():return
- var site=matches[0]
+ if key.is_empty() or not game.trials.flags.crosswinds:return {}
+ for site in game.info().get("site_scenes",[]):
+  if site.id==key:return site
+ return {}
+
+static func build(scenery,world: Node3D,game,elevation: Callable):
+ var site=linked_site(game)
+ if site.is_empty():return
+ var tile=game.Winch.point(site.position)
+ var position=Vector3(tile.x+MAP_OFFSET.x,elevation.call(tile),tile.y+MAP_OFFSET.y)
+ var fixture=place(scenery,world,position,MAP_HEADING,1.0,game.site_scene_seen(site))
+ fixture.point=tile
+
+static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var site=linked_site(game)
+ if site.is_empty():return {}
+ var tile=game.Winch.point(site.position)
+ var offset=Vector2(tile)+MAP_OFFSET-midpoint
+ if offset.length_squared()>ARENA_RADIUS*ARENA_RADIUS:return {}
+ if game.Fog.active(game) and not game.Fog.sight(game).has(tile):return {}
+ var horizontal=offset.dot(axis)
+ if is_zero_approx(horizontal):horizontal=offset.cross(axis)
+ var side=-1.0 if horizontal<0.0 else 1.0
+ return {"x":side*clampf(absf(horizontal)*1.65+2.45,2.45,4.40),"raised":game.site_scene_seen(site)}
+
+static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary,deck: bool):
+ var depth=-1.86 if deck else -3.85
+ place(scenery,parent,center+Vector3(context.x,0,depth),-.16,1.35,context.raised)
+
+static func transfer(source: Node3D,destination: Node3D):
+ var original=source.get_node_or_null("WindbreakFixture")
+ var counterpart=destination.get_node_or_null("WindbreakFixture")
+ if original!=null and counterpart!=null:counterpart.canvas.seek_phase(original.canvas.phase)
+
+static func place(scenery,parent: Node3D,at: Vector3,heading: float,size: float,raised: bool):
  var fixture=preload("res://scripts/windbreak_fixture.gd").new()
  fixture.name="WindbreakFixture"
- fixture.point=game.Winch.point(site.position)
- world.add_child(fixture)
- fixture.position=Vector3(fixture.point.x+.30,elevation.call(fixture.point),fixture.point.y-.42)
- fixture.rotation.y=.36
+ fixture.position=at
+ fixture.rotation.y=heading
+ fixture.scale=Vector3.ONE*size
+ parent.add_child(fixture)
  fixture.construct(scenery)
- fixture.set_height(1.0 if game.site_scene_seen(site) else 0.0)
+ fixture.set_height(1.0 if raised else 0.0)
+ return fixture
 
 func construct(scenery):
  var timber=Color("6c513c")
