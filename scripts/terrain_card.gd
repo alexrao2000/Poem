@@ -510,6 +510,11 @@ func inspect(game,point: Vector2i,selected=null):
    standard.text="Receiving station · "+game.info().dispatch.name;standard.show()
   elif point==game.Courier.position(game):
    standard.text="Dispatch · "+game.info().dispatch.name;standard.show()
+ if known:
+  for entry in game.AllyReserves.pending(game):
+   if entry.tile!=point:continue
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+"%s · %s"%[entry.recruit.name,game.AllyReserves.status(game,entry)]
+   dialogue.show()
  if not reserves.is_empty():
   var notes=PackedStringArray([dialogue.text]) if dialogue.visible else PackedStringArray()
   for wave in reserves:

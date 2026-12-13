@@ -3808,8 +3808,17 @@ func highlight(presentation_sight=null):
 	if presentation_sight!=null:
 		if is_instance_valid(terrain_card):terrain_card.set_staff_reach({})
 		return
-	var relief_tiles=game.AllyReserves.pending(game).filter(func(entry):return game.Fog.known(game,entry.tile)).map(func(entry):return entry.tile)
+	var relief_tiles=[];var blocked_landings=[]
+	var reserves=game.AllyReserves.pending(game)
+	if not reserves.is_empty():
+		var occupied=game.AllyReserves.landing_occupants(game)
+		for entry in reserves:
+			if not game.Fog.known(game,entry.tile):continue
+			var issue=game.AllyReserves.landing_issue(game,entry.tile,occupied)
+			if issue.is_empty():relief_tiles.append(entry.tile)
+			else:blocked_landings.append(entry.tile)
 	MapOverlay.tiles(markers,relief_tiles,Color(.30,.66,.51,.56),.029,"AlliedLanding",map_height)
+	MapOverlay.tiles(markers,blocked_landings,Color(.89,.55,.24,.62),.029,"AlliedLandingBlocked",map_height)
 	if selected!=null and not busy and game.trials.flags.command_range:
 		var source=selected if game.Command.leads(game,selected) else game.Command.source_for(game,selected)
 		if not source.is_empty():game.Command.draw(markers,game,source,game.pos(source),map_height)
@@ -5655,10 +5664,16 @@ func play_local_watch() -> bool:
 func add_allied_reserve_orders():
 	for entry in game.AllyReserves.pending(game):
 		var visible=game.Fog.known(game,entry.tile)
-		var badge=button_in(side,entry.recruit.name+" · "+game.AllyReserves.status(game,entry),focus_map_point.bind(entry.tile),busy or not visible)
+		var state=game.AllyReserves.status(game,entry)
+		var badge=button_in(side,entry.recruit.name+" · "+state,focus_map_point.bind(entry.tile),busy or not visible)
 		badge.name="AlliedReserve_"+entry.recruit.id
 		var signal_id=entry.order.get("signal","")
 		badge.tooltip_text="Inspect this recruit’s landing." if signal_id.is_empty() else "Signal: "+signal_id.capitalize()+". Keep the landing clear."
+		if state==game.AllyReserves.OCCUPIED:
+			var holder=game.AllyReserves.landing_occupants(game)[entry.tile]
+			badge.tooltip_text="%s occupies the landing."%holder.name
+		elif state==game.AllyReserves.IMPASSABLE:
+			badge.tooltip_text="The recruit waits until the landing can be crossed."
 
 func present_fading_ink():
 	var sites=game.faded_ink_roads
@@ -5780,13 +5795,12 @@ func allied_landing_source(unit: Dictionary) -> Vector2i:
 		if order.recruit!=unit.id or not order.has("signal"):continue
 		for scene in game.info().get("site_scenes",[]):
 			if scene.id==order.signal:away_from=Vector2(tile)*2.0-Vector2(game.Winch.point(scene.position))
-	var occupied=game.occupied_tiles()
-	for site in game.Civilians.active(game):occupied[game.Civilians.position(game,site)]=true
+	var occupied=game.AllyReserves.landing_occupants(game)
 	var best=tile
 	var distance=-INF
 	for offset in tactics.DIRECTIONS:
 		var candidate=tile+offset
-		if occupied.has(candidate) or not game.Fog.known(game,candidate) or game.terrain_profile(candidate).move<=0:continue
+		if not game.Fog.known(game,candidate) or not game.AllyReserves.landing_issue(game,candidate,occupied).is_empty():continue
 		var separation=away_from.distance_squared_to(Vector2(candidate))
 		if separation>distance:best=candidate;distance=separation
 	return best

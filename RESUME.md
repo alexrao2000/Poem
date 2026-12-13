@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **See what is holding up an allied reserve.** In the compact Lowwater replay, Sable’s landing changed from amber and occupied to teal and scheduled for player phase two when Ivo moved south. The allied reserve and fog suites also checked impassable ground and an unseen blocker. [Compare the landing before and after the move](build/review/allied-landing-status/ivos-clear-landing.jpg).
+
 - **Watch Sable step onto the Lowwater landing.** Her saved arrival plays before her warning about riders on the levee. I selected her in the compact browser after the scene, with her throwing spear, 59 HP, and a full move available. The ally reserves and evacuation suites passed, including Tab and the saved player phase. [Watch Sable arrive](build/review/allied-reserve-entry/sable-steps-onto-the-landing.mp4).
 
 - **Read attack and counter directions on the battlefield.** The forecast connects the two visible sprites with a gold attack mark and a broken rose mark for a possible counter. At 720 pixels I followed Sera’s shot at Starfall and the Post-house bow’s reply. She dealt 1 damage, took 22, and returned at 2 HP. The forecast and map camera checks cover compact framing, dismissal, and return. [See Sera’s forecast](build/review/forecast-aim-trace/sera-lines-up-the-post-house-bow.jpg).

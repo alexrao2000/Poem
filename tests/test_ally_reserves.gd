@@ -36,7 +36,7 @@ func verify_rules(content: Dictionary):
  blocker.x=LANDING.x;blocker.y=LANDING.y
  next_phase(game)
  assert(game.at(LANDING)==blocker and game.last_ally_arrivals.is_empty())
- assert(game.AllyReserves.status(game,game.AllyReserves.pending(game)[0])=="Next clear phase")
+ assert(game.AllyReserves.status(game,game.AllyReserves.pending(game)[0])==game.AllyReserves.OCCUPIED)
  assert(game.move_unit(blocker,Vector2i(12,8)))
  game.trials.flags.sacrifice_cost=true
  game.trials.injuries[RECRUIT]=game.chapter
@@ -126,6 +126,41 @@ func verify_map(app,content: Dictionary,skip: bool):
  assert(restored.load_game(app.save_path)=="battle" and restored.at(LANDING).id==RECRUIT)
  print("PASS: Sable’s saved arrival stays hidden through the phase slate, then steps to the ready tile%s."%(" with Skip" if skip else ""))
 
+func verify_landing_status(app,content: Dictionary):
+ var game=prepare(content)
+ cut_painter(game)
+ var ivo=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ ivo.x=LANDING.x;ivo.y=LANDING.y
+ app.game=game;app.make_map();app.show_battle()
+ var badge=app.side.get_node("AlliedReserve_"+RECRUIT)
+ assert(badge.text=="Sable · Landing occupied" and "Ivo occupies" in badge.tooltip_text)
+ assert(app.markers.has_node("AlliedLandingBlocked") and not app.markers.has_node("AlliedLanding"))
+ badge.pressed.emit()
+ assert(app.cursor_tile==LANDING and "Landing occupied" in app.terrain_card.dialogue.text)
+ app.click_tile(LANDING);app.click_tile(Vector2i(12,8))
+ while app.busy:await process_frame
+ app.cancel_selection()
+ assert(game.pos(ivo)==Vector2i(12,8) and app.side.get_node("AlliedReserve_"+RECRUIT).text=="Sable · Player phase 2")
+ assert(app.markers.has_node("AlliedLanding") and not app.markers.has_node("AlliedLandingBlocked"))
+ var row=game.info().map[LANDING.y]
+ game.info().map[LANDING.y]=row.substr(0,LANDING.x)+"~"+row.substr(LANDING.x+1)
+ app.make_map();app.show_battle()
+ assert(app.side.get_node("AlliedReserve_"+RECRUIT).text=="Sable · Landing impassable")
+ assert(app.markers.has_node("AlliedLandingBlocked"))
+ game.info().map[LANDING.y]=row
+ game.info().fog_enabled=true;game.trials.flags.fog=true
+ var x=0
+ for ally in game.living("player"):
+  ally.x=x;ally.y=0;x+=1
+ var enemy=game.living("enemy")[0]
+ enemy.x=LANDING.x;enemy.y=LANDING.y
+ assert(not game.Fog.known(game,LANDING))
+ app.make_map();app.show_battle()
+ badge=app.side.get_node("AlliedReserve_"+RECRUIT)
+ assert(badge.disabled and badge.text=="Sable · Player phase 2" and enemy.name not in badge.tooltip_text)
+ assert(not app.markers.has_node("AlliedLanding") and not app.markers.has_node("AlliedLandingBlocked"))
+ print("PASS: scouted allied landings show occupancy, clearing and impassable ground while unscouted landings conceal the blocker.")
+
 func verify_editor(app):
  var draft=Draft.new();draft.load_roads_between_template()
  app.campaign_draft=draft
@@ -158,6 +193,7 @@ func run():
  verify_opening_and_updates(content)
  await verify_map(app,content,false)
  await verify_map(app,content,true)
+ await verify_landing_status(app,content)
  verify_editor(app)
  for suffix in ["",".bak",".tmp",".bak.tmp"]:
   if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
