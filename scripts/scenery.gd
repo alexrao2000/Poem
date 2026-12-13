@@ -1784,17 +1784,32 @@ func separate_village_houses(backdrop: Array) -> Array:
  farther.z=nearer.z-depth
  return [nearer,farther]
 
+func restrict_figure_fill(fill: Light3D,actors: Array):
+ var figure_layer=1<<19
+ for actor in actors:
+  for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
+ fill.light_cull_mask=figure_layer
+
+func light_model_preview(parent: Node3D,actor: Node3D):
+ var fill=OmniLight3D.new()
+ restrict_figure_fill(fill,[actor])
+ fill.name="ModelPreviewFill"
+ fill.light_color=Color("e8efff")
+ fill.light_energy=.93
+ fill.light_specular=.18
+ fill.omni_range=7.0
+ fill.omni_attenuation=.7
+ fill.position=actor.position+Vector3(-1.7,2.65,2.8)
+ parent.add_child(fill)
+
 func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",under_canopy=false):
  # A soft cross-light keeps silhouettes distinct in dark arenas and under the trees.
  # Other arena geometry stays under the chapter lighting.
  var coastal=theme=="harbor" and setting=="standard"
  if not under_canopy and not coastal and theme not in ["observatory","furnace"] and setting!="night_beacon":return
- var figure_layer=1<<19
- for actor in actors:
-  for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
  var fill=DirectionalLight3D.new()
+ restrict_figure_fill(fill,actors)
  fill.name="ArenaFigureFill"
- fill.light_cull_mask=figure_layer
  fill.light_color=Color("ffce9c" if theme=="furnace" else "c0d9ff")
  fill.light_energy=.25
  fill.rotation_degrees=Vector3(-26,28,0)

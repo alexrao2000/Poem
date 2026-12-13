@@ -62,6 +62,10 @@ func run():
   app.show_model_view(unit);await process_frame;await process_frame
   var framing=app.stage.get_node("PreviewCamera")
   assert(framing.actor==app.preview_actor and framing.camera==app.camera,"Real viewer owns the actual outfit and active camera")
+  var fill=app.stage.get_node("ModelPreviewFill") as OmniLight3D
+  var figure_meshes=app.preview_actor.find_children("*","GeometryInstance3D",true,false)
+  for mesh in app.stage.find_children("*","GeometryInstance3D",true,false):
+   assert(((mesh.layers & fill.light_cull_mask)!=0)==(mesh in figure_meshes),"The viewer fill reaches the outfit and leaves the battlefield backdrop on its own light")
   verify_gestures(app,framing)
   var selector=app.ui.find_child("PreviewAction",true,false)
   var actions=app.stage.get_node("PreviewActionPlayer")
@@ -94,6 +98,7 @@ func run():
   actions.play("advance");var interrupted=actions.current
   app.close_model_view();await process_frame
   assert(app.screen=="dossier" and not is_instance_valid(framing) and not is_instance_valid(actions) and not interrupted.is_valid(),"Closing preview destroys camera/action controllers and cancels pending poses")
+  assert(not is_instance_valid(fill),"The figure fill is removed with the model preview")
  await Shutdown.dispose(app);await process_frame
  print("PASS: ",looks," base/promoted outfits and ",samples," full-mesh preview layouts, stable rotation/action framing, bounded face-focused zoom, real drag/scroll/fit input, live expansion, actual action replay/cancellation and viewer lifecycle")
  quit()

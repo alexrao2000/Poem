@@ -8034,6 +8034,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 		if preview_actor==null:
 			close_model_view();show_notice("The model study could not load.");return
 	preview_actor.rotation.y=PI-.35
+	scenery.light_model_preview(stage,preview_actor)
 	var panel=menu_panel(310,true)
 	var from_editor=not editor_context.is_empty()
 	var heading="CAMPAIGN EDITOR / MODEL" if from_editor else "DEBUG / MODEL STUDY" if not model_spec.is_empty() else "TRAINING / OUTFIT PREVIEW" if preview_return.is_valid() else "COMPANY / PREVIEW"
