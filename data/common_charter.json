@@ -575,7 +575,17 @@
               {"speaker": "narrator", "text": "The tally board lists twelve empty carts. Behind it, fresh ruts go south with flour pressed into the mud. A woman leaves two chalk strokes on the bottom rail, then lifts a sack back onto her cart."},
               {"speaker": "lyra", "text": "Where do you put the flour when they turn you away?"},
               {"speaker": "narrator", "text": "She keeps hold of the sack while she answers. The cooling sheds have a wicket wide enough for a barrow. The potters open it when they see two strokes on the shaft."}
-            ]
+            ],
+            "personal_visit": {
+              "recruit": "recruit_jory",
+              "lines": [
+                {"speaker": "narrator", "text": "Jory rubs flour from the tally board. Twelve carts, every one listed empty. He recognizes the nick where his father used to hang the weight tickets."},
+                {"speaker": "recruit_jory", "expression": "concerned", "text": "I carried their returns to the coast. They told me the mill had stopped grinding."},
+                {"speaker": "narrator", "text": "A carter shifts a sack onto her barrow. She draws two chalk strokes on its shaft and puts the chalk in his hand."},
+                {"speaker": "recruit_jory", "text": "Two strokes. Do the potters still open the wicket for that? Then I can take the next load."},
+                {"speaker": "narrator", "text": "She points to the cooling sheds. Jory leaves his horse at the rail and takes the handles."}
+              ]
+            }
           }
         ],
         "route_terrain": "p"

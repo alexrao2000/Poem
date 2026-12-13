@@ -8,12 +8,14 @@ const Debug=preload("res://scripts/debug_experiments.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const PREVIOUS="31348fdf74e986cce0188cf85c6d54528b22660e2dbabe3ef9ea3850a2bc1548"
+const BEFORE_JORY_VISIT="fc9e0e81497319892b6cde58c65ce647839e51479f3366d772493586bbae3d95"
 
 func _initialize():call_deferred("run")
 
 func run():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-bent-mile-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("bent-mile","POEM_BENT_MILE_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var draft=Draft.new();draft.load_roads_between_template()
  var index=draft.index_for("bent_mile")
@@ -54,6 +56,7 @@ func run():
  verify_east_road(canon,draft)
  await verify_carters_yard(app,canon,portable)
  verify_cooling_sheds(app,canon,portable)
+ verify_jory_visit(canon,index,draft.index_for("kiln"))
  await Shutdown.dispose(app)
  print("PASS: the Bent Mile uses its original toll road painting, positions a raised boom at the playable gate, shares the weigh shed and wagons with the close-up, and accepts the previous supply-raid save")
  quit()
@@ -177,6 +180,7 @@ func verify_cooling_sheds(app,canon: Dictionary,draft):
  stage.free()
  var visitor=game.living("player")[0];visitor.x=16;visitor.y=17
  assert(game.move_unit(visitor,board_tile) and game.wait_unit(visitor) and game.pending_site_scenes().has(board))
+ assert(game.site_scene_lines(board)==board.lines)
  game.complete_site_scene(board)
  assert(token in game.story_seen and game.site_events_at(board_tile).is_empty())
  var save=game.export_code("battle")
@@ -200,3 +204,31 @@ func verify_cooling_sheds(app,canon: Dictionary,draft):
  var packed=Rules.new(draft.compile().content)
  assert(packed.import_code(restored.export_code("battle"))=="battle" and packed.forward_approach_token==token)
  print("PASS: visiting the tally board opens a two-slot flank at Kiln Court, preserves the Stokers’ yard and transfers through battle saves and the campaign editor")
+
+func verify_jory_visit(canon: Dictionary,bent: int,kiln: int):
+ var game=Rules.new(canon.content)
+ game.chapter=bent
+ game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ var tile=Road.tally_board_tile(game.info())
+ var recruit=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
+ var replaced=game.living("player")[1]
+ game.deployed[game.deployed.find(replaced.id)]=recruit.id
+ game.units[game.units.find(replaced)]=game.battle_copy(recruit,tile)
+ game.rewind.begin_phase(game)
+ var save=game.save_data("battle")
+ save.campaign_id=BEFORE_JORY_VISIT
+ save.rewind.opening.campaign_id=BEFORE_JORY_VISIT
+ var restored=Rules.new(canon.content)
+ assert(restored.restore_save(save)=="battle" and restored.at(tile).id==recruit.id)
+ assert(restored.rewind.opening.campaign_id==canon.content.authoring_signature)
+ var board=restored.site_events_at(tile)[0]
+ assert(restored.wait_unit(restored.at(tile)) and restored.pending_site_scenes().has(board))
+ var lines=restored.site_scene_lines(board)
+ assert(lines==board.personal_visit.lines and lines[1].speaker==recruit.id and lines[1].expression=="concerned")
+ restored.complete_site_scene(board)
+ var approaches=Rules.forward_approaches(restored.content.chapters[kiln],restored.story_seen)
+ assert(approaches.size()==1 and approaches[0].token==restored.site_scene_token(board))
+ assert(approaches[0].positions.map(Rules.Winch.point)==[Vector2i(17,16),Vector2i(18,16)])
+ assert(restored.rewind.use(restored) and not restored.site_scene_seen(board) and not restored.at(tile).acted)
+ print("PASS: Jory’s personal visit opens the same Cooling Sheds flank and survives Phase Recall from a previous release’s save")

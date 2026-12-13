@@ -51,6 +51,7 @@ for name in SUITES:
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     scratch_key, scratch_prefix = {
         "ally_reserves": ("POEM_ALLY_RESERVES_TEST_WORKSPACE", "poem-ally-reserves-test-"),
+        "bent_mile_road": ("POEM_BENT_MILE_TEST_WORKSPACE", "poem-bent-mile-test-"),
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
         "commander_withdrawal": ("POEM_WITHDRAWAL_TEST_WORKSPACE", "poem-withdrawal-test-"),
         "combat_arts": ("POEM_COMBAT_ARTS_TEST_WORKSPACE", "poem-combat-arts-test-"),
