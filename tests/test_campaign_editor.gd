@@ -518,10 +518,22 @@ func check_terrain_undo():
  for y in level.map.size():draft.paint(level,Vector2i(6,y),"~")
  var coast=level.map.duplicate()
  var marked={Vector2i(3,2):true}
+ var tiles=Draft.terrain_fill_tiles(level,Vector2i(1,1),"f",marked)
+ assert(tiles.has(Vector2i(1,1)) and not tiles.has(Vector2i(3,2)))
+ assert(not tiles.has(Vector2i(6,1)) and not tiles.has(Vector2i(7,1)))
+ assert(level.map==coast and not draft.can_step_terrain(0,false))
  assert(draft.fill_terrain(0,Vector2i(1,1),"f",marked))
+ for y in coast.size():
+  for x in coast[y].length():
+   assert(level.map[y][x]==("f" if tiles.has(Vector2i(x,y)) else coast[y][x]))
  assert(level.map[1][1]=="f" and level.map[2][3]=="." and level.map[1][6]=="~" and level.map[1][7]==".")
  assert(not draft.fill_terrain(0,Vector2i(3,2),"h",marked))
  assert(draft.step_terrain(0,false) and level.map==coast)
+ var rows: Array[String]=[]
+ for y in 36:rows.append(".".repeat(48))
+ var full={"map":rows}
+ assert(Draft.terrain_fill_tiles(full,Vector2i(47,35),"f",{}).size()==48*36)
+ assert(Draft.terrain_fill_tiles({"map":[".~","~."]},Vector2i.ZERO,"f",{}).size()==1)
 
 func check_chapter_hard_bonuses():
  var draft=Draft.new()
@@ -1108,6 +1120,44 @@ func verify_terrain_rows(app):
  assert(editor.level().map[landmark.y][landmark.x]=="f" and grid.terrain_at(landmark)=="o")
  assert(editor.draft.battle_level(editor.selected).map[landmark.y][landmark.x]=="o")
  await verify_terrain_area(editor,landmark)
+ await verify_terrain_fill(editor,landmark)
+
+func verify_terrain_fill(editor,landmark: Vector2i):
+ var grid=editor.grid
+ var picker=editor.find_child("EditorTerrain",true,false)
+ var toggle=editor.find_child("EditorTerrainFill",true,false)
+ var forest=Draft.Rules.TERRAIN_PROFILES.keys().find("f")
+ picker.select(forest);picker.item_selected.emit(forest)
+ toggle.button_pressed=true
+ var before=editor.level().map.duplicate()
+ var start=Vector2i.ZERO
+ while grid.marks.has(start) or grid.terrain_at(start)=="f":start.x+=1
+ var history=editor.draft.terrain_history.duplicate(true)
+ grid.tile_inspected.emit(landmark)
+ assert(grid.terrain_fill.is_empty() and editor.grid_help.text.contains("Inherited route tiles"))
+ grid.cursor=start
+ grid.tile_inspected.emit(start)
+ var tiles=grid.terrain_fill.duplicate()
+ assert(tiles.has(start) and not tiles.has(landmark))
+ assert(editor.grid_help.text.begins_with("Replace %d "%tiles.size()))
+ assert(editor.level().map==before and editor.draft.terrain_history==history)
+ grid.pointer_left_tiles.emit()
+ assert(grid.terrain_fill.is_empty())
+ var enter=InputEventKey.new();enter.keycode=KEY_ENTER;enter.pressed=true
+ grid._gui_input(enter)
+ assert(grid.terrain_fill.is_empty() and editor.grid_help.text=="This area is already Forest.")
+ for y in before.size():
+  for x in before[y].length():
+   assert(editor.level().map[y][x]==("f" if tiles.has(Vector2i(x,y)) else before[y][x]))
+ editor.step_terrain(false)
+ assert(editor.level().map==before and grid.terrain_fill==tiles)
+ toggle.button_pressed=false
+ assert(grid.terrain_fill.is_empty())
+ var another=0 if editor.selected!=0 else 1
+ editor.select_chapter(another)
+ await process_frame
+ assert(editor.grid.terrain_fill.is_empty())
+ print("PASS: connected terrain preview protects inherited tiles, stays read-only, and matches one keyboard undoable fill")
 
 func verify_terrain_area(editor,landmark: Vector2i):
  var destination=editor.selected

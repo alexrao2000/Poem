@@ -212,7 +212,7 @@ Drag to paint a continuous line with the terrain brush. Leaving and reentering t
 
 Use Edit terrain rows in Battle to copy or paste the full grid as text. Each character represents one tile, and the dimensions match the current grid. Apply terrain records one undoable edit. Deployment, objectives, scene positions, and inherited route terrain keep their current placement.
 
-Switch on Fill connected area to paint touching tiles of the same terrain in one step. The fill stops at different terrain and inherited route tiles. Undo terrain reverses the whole fill.
+Switch on **Fill connected area**, then point to a tile or use the arrow keys on the grid. The outline and tile count show what the brush will replace. Click or press **Enter** to apply the fill. The fill stops at different terrain and inherited route tiles. **Undo terrain** reverses the whole fill.
 
 Choose **Copy terrain area** from the Battle grid’s brush menu and select opposite corners. On this chapter or another, choose **Paste terrain area**. Use **Rotate 90°** to turn the copied tiles clockwise or **Flip horizontally** to mirror them from left to right. Point to the upper-left tile to preview the placement, then click or press **Enter**. Each paste can be undone as one edit. Deployment positions, objectives, tile events, and inherited route locations keep their assignments. Press **Escape** to return to the terrain brush.
 

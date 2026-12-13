@@ -21,6 +21,7 @@ const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
+const BRUSH_HINT="Click or use the arrow keys and Enter. Right-click or Backspace erases. C marks the commander."
 const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events","Snowdrifts","Copy terrain area","Paste terrain area"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
@@ -335,13 +336,16 @@ func build_battle(panel: VBoxContainer):
  for tile in terrains:
   terrain_choice.add_item(Draft.Rules.TERRAIN_PROFILES[tile].name)
   terrain_choice.set_item_metadata(terrain_choice.item_count-1,tile)
+ terrain_choice.item_selected.connect(func(_index):preview_terrain_fill(grid.pointer_tile))
  fill_terrain=CheckButton.new();fill_terrain.name="EditorTerrainFill";fill_terrain.text="Fill connected area"
  fill_terrain.button_pressed=fill_connected;tools.add_child(fill_terrain)
  fill_terrain.toggled.connect(func(value):
   fill_connected=value
   if brush==0:
    grid.paint_on_drag=not value
-   grid.connect_terrain_strokes=not value)
+   grid.connect_terrain_strokes=not value
+   grid_help.text=BRUSH_HINT
+   preview_terrain_fill(grid.pointer_tile))
  job_choice=choice(draft.templates.classes.keys(),"Vanguard",Callable());tools.add_child(job_choice)
  ai_choice=choice(Draft.STRATEGIES,"pursue",Callable());tools.add_child(ai_choice)
  ai_choice.set_item_text(Draft.STRATEGIES.find("retake"),"Retake primary standard")
@@ -472,7 +476,11 @@ func build_battle(panel: VBoxContainer):
    deployment_route_legend.text=deployment_route_summary+" · "+inspected.text
  grid.tile_inspected.connect(show_tile)
  grid.tile_inspected.connect(preview_terrain_area)
- grid.mouse_exited.connect(hide_terrain_stamp)
+ grid.tile_inspected.connect(preview_terrain_fill)
+ grid.pointer_left_tiles.connect(func():
+  hide_terrain_stamp()
+  preview_terrain_fill(Vector2i(-1,-1)))
+ grid.focus_entered.connect(func():preview_terrain_fill(grid.cursor))
  show_tile.call(grid.cursor)
  show_brush_options()
 
@@ -714,7 +722,7 @@ func show_brush_options():
  job_choice.visible=enemy;ai_choice.visible=enemy;enemy_name.visible=enemy
  placement_hint.visible=brush in [MOVE_PLACEMENT,COPY_PLACEMENT]
  grid_help.visible=not placement_hint.visible
- grid_help.text="Click or use the arrow keys and Enter. Right-click or Backspace erases. C marks the commander."
+ grid_help.text=BRUSH_HINT
  if brush==OBJECTIVE_PLACEMENT and level().objective=="defend":
   grid_help.text="Choose the tile to defend. An enemy occupying it ends the battle."
  if brush==FLOODPLAIN:
@@ -742,6 +750,7 @@ func show_brush_options():
  grid.terrain_region=Rect2i()
  grid.terrain_stamp.assign(terrain_clip if brush==PASTE_TERRAIN else [])
  preview_terrain_area(grid.cursor)
+ preview_terrain_fill(grid.pointer_tile)
  clear_placement_selection()
 
 func rotate_terrain_stamp():
@@ -774,6 +783,27 @@ func hide_terrain_stamp():
  if brush!=PASTE_TERRAIN:return
  grid.terrain_region=Rect2i()
  grid.queue_redraw()
+
+func preview_terrain_fill(point: Vector2i):
+ if brush!=0 or not fill_connected:
+  grid.show_terrain_fill({},"")
+  return
+ var symbol: String=terrain_choice.get_selected_metadata()
+ var target: String=Draft.Rules.TERRAIN_PROFILES[symbol].name
+ if not Rect2i(Vector2i.ZERO,grid.board_size()).has_point(point):
+  grid.show_terrain_fill({},"")
+  grid_help.text="Point to a tile or use the arrow keys to preview a fill."
+  return
+ var tiles=Draft.terrain_fill_tiles(level(),point,symbol,grid.marks)
+ grid.show_terrain_fill(tiles,symbol)
+ if grid.marks.has(point):
+  grid_help.text="Inherited route tiles keep their terrain."
+ elif tiles.is_empty():
+  grid_help.text="This area is already %s."%target
+ else:
+  var original: String=Draft.Rules.TERRAIN_PROFILES[grid.terrain_at(point)].name
+  var noun="tile" if tiles.size()==1 else "tiles"
+  grid_help.text="Replace %d %s %s with %s."%[tiles.size(),original,noun,target]
 
 func cancel_terrain_area():
  brush=0

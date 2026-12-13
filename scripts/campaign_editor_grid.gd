@@ -3,6 +3,7 @@ extends Control
 signal tile_edited(point: Vector2i,erase: bool)
 signal terrain_segment_edited(points: Array[Vector2i],erase: bool)
 signal tile_inspected(point: Vector2i)
+signal pointer_left_tiles
 signal stroke_started
 signal terrain_step_requested(redo: bool)
 signal placement_canceled
@@ -23,6 +24,7 @@ var marks: Dictionary
 var atlas: Texture2D=Valley.MAP
 var cursor=Vector2i.ZERO
 var last_tile=Vector2i(-1,-1)
+var pointer_tile=Vector2i(-1,-1)
 var stroke_active=false
 var paint_on_drag=true
 var connect_terrain_strokes=false
@@ -31,6 +33,8 @@ var terrain_area_active=false
 var terrain_region=Rect2i()
 var crop_retained=Rect2i()
 var terrain_stamp: Array[String]=[]
+var terrain_fill: Dictionary
+var terrain_fill_symbol=""
 var patrol_points: Array
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
@@ -58,7 +62,10 @@ func configure(source: Dictionary,route_marks: Dictionary,picture: Texture2D=nul
  mouse_default_cursor_shape=CURSOR_CROSS
  custom_minimum_size.y=306
  focus_entered.connect(queue_redraw);focus_exited.connect(queue_redraw)
- mouse_exited.connect(func():last_tile=Vector2i(-1,-1))
+ mouse_exited.connect(func():
+  last_tile=Vector2i(-1,-1)
+  pointer_tile=Vector2i(-1,-1)
+  pointer_left_tiles.emit())
  resized.connect(queue_redraw)
 
 func board_size() -> Vector2i:
@@ -153,6 +160,12 @@ func show_deployment_routes(costs: Dictionary,allowance: int,positions: Array) -
  queue_redraw()
  return true
 
+func show_terrain_fill(tiles: Dictionary,symbol: String):
+ if terrain_fill==tiles and terrain_fill_symbol==symbol:return
+ terrain_fill=tiles
+ terrain_fill_symbol=symbol
+ queue_redraw()
+
 func _draw():
  if level.is_empty() or cell_size()<=0:return
  var rect=board_rect()
@@ -162,6 +175,7 @@ func _draw():
  if table:draw_texture_rect(atlas,rect,false)
  var first=Vector2i((-rect.position/cell).floor()).max(Vector2i.ZERO)
  var last=Vector2i(((size-rect.position)/cell).ceil()).min(board_size())
+ var fill_tint=Color(COLORS.get(terrain_fill_symbol,"ffffff"),.70)
  for y in range(first.y,last.y):
   for x in range(first.x,last.x):
    var square=Rect2(rect.position+Vector2(x,y)*cell,Vector2.ONE*cell)
@@ -191,7 +205,16 @@ func _draw():
     var ghost=Color(COLORS[terrain_stamp[offset.y][offset.x]])
     ghost.a=.78
     draw_rect(square,ghost)
+   if terrain_fill.has(point):
+    draw_rect(square,fill_tint)
    draw_rect(square,Color(.20,.14,.10,.32),false,1)
+   if terrain_fill.has(point):
+    for edge in REACH_EDGES:
+     if terrain_fill.has(point+edge[0]):continue
+     var start: Vector2=square.position+edge[1]*cell
+     var end: Vector2=square.position+edge[2]*cell
+     draw_line(start,end,Color("45352b"),3)
+     draw_line(start,end,Color("fff1bd"),1.5)
    if marks.has(point):
     var marker=square.position+Vector2(cell*.78,cell*.22)
     draw_circle(marker,maxf(1.5,cell*.13),Color("4a332c"))
@@ -359,8 +382,7 @@ func _gui_input(event: InputEvent):
   if point.x<0:return
   if event.pressed:
    change_zoom(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1,event.position)
-   point=tile_at(event.position)
-   if point.x>=0:tile_inspected.emit(point)
+   inspect_pointer(event.position)
   accept_event()
  elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
   last_tile=Vector2i(-1,-1);stroke_active=false
@@ -369,9 +391,8 @@ func _gui_input(event: InputEvent):
   use_pointer(event.position,event.button_index==MOUSE_BUTTON_RIGHT)
  elif event is InputEventMouseMotion:
   if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
-   pan_by(event.relative);accept_event();return
-  var point=tile_at(event.position)
-  if point.x>=0:tile_inspected.emit(point)
+   pan_by(event.relative);inspect_pointer(event.position);accept_event();return
+  inspect_pointer(event.position)
   if paint_on_drag and event.button_mask & (MOUSE_BUTTON_MASK_LEFT|MOUSE_BUTTON_MASK_RIGHT):
    use_pointer(event.position,(event.button_mask & MOUSE_BUTTON_MASK_RIGHT)!=0)
  elif event is InputEventKey and event.pressed:
@@ -386,10 +407,19 @@ func _gui_input(event: InputEvent):
    accept_event();return
   var edges={KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT,KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN}
   if edges.has(event.keycode):
+   pointer_tile=Vector2i(-1,-1)
    cursor=(cursor+edges[event.keycode]).clamp(Vector2i.ZERO,board_size()-Vector2i.ONE)
    keep_cursor_visible();tile_inspected.emit(cursor);accept_event()
   elif event.keycode in [KEY_ENTER,KEY_SPACE,KEY_BACKSPACE] and not event.echo:
+   pointer_tile=Vector2i(-1,-1)
    tile_edited.emit(cursor,event.keycode==KEY_BACKSPACE);tile_inspected.emit(cursor);accept_event()
+
+func inspect_pointer(position: Vector2):
+ var point=tile_at(position)
+ if pointer_tile==point:return
+ pointer_tile=point
+ if point.x>=0:tile_inspected.emit(point)
+ else:pointer_left_tiles.emit()
 
 func tile_at(position: Vector2) -> Vector2i:
  var rect=board_rect()
@@ -408,7 +438,7 @@ func use_pointer(position: Vector2,erase: bool):
   terrain_segment_edited.emit(terrain_segment(last_tile,point),erase)
  else:
   tile_edited.emit(point,erase)
- cursor=point;last_tile=point
+ cursor=point;last_tile=point;pointer_tile=point
  tile_inspected.emit(point);queue_redraw();accept_event()
 
 func terrain_segment(start: Vector2i,end: Vector2i) -> Array[Vector2i]:

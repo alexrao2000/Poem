@@ -731,19 +731,29 @@ func paste_terrain_area(index: int,origin: Vector2i,tiles: Array[String],route_m
  level.map=rows
  return true
 
+static func terrain_fill_tiles(level: Dictionary,start: Vector2i,symbol: String,route_marks: Dictionary) -> Dictionary:
+ var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))
+ if not bounds.has_point(start) or route_marks.has(start):return {}
+ var original=level.map[start.y][start.x]
+ if original==symbol:return {}
+ var tiles={start:true}
+ var frontier: Array[Vector2i]=[start]
+ while not frontier.is_empty():
+  var point: Vector2i=frontier.pop_back()
+  for direction in Tactics.DIRECTIONS:
+   var neighbor: Vector2i=point+direction
+   if not bounds.has_point(neighbor) or tiles.has(neighbor) or route_marks.has(neighbor):continue
+   if level.map[neighbor.y][neighbor.x]!=original:continue
+   tiles[neighbor]=true
+   frontier.append(neighbor)
+ return tiles
+
 func fill_terrain(index: int,start: Vector2i,symbol: String,route_marks: Dictionary) -> bool:
  var level=data.chapters[index].level
- var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))
- if not bounds.has_point(start) or route_marks.has(start):return false
- var original=level.map[start.y][start.x]
- if original==symbol:return false
+ var tiles=terrain_fill_tiles(level,start,symbol,route_marks)
+ if tiles.is_empty():return false
  remember_terrain(index)
- var frontier=[start]
- while not frontier.is_empty():
-  var point=frontier.pop_back()
-  if not bounds.has_point(point) or route_marks.has(point) or level.map[point.y][point.x]!=original:continue
-  paint(level,point,symbol)
-  for direction in Tactics.DIRECTIONS:frontier.append(point+direction)
+ for point in tiles:paint(level,point,symbol)
  return true
 
 static func placement_at(level: Dictionary,point: Vector2i) -> Dictionary:
