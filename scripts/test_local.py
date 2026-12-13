@@ -63,6 +63,7 @@ for name in SUITES:
         "far_guard": ("POEM_FAR_GUARD_TEST_WORKSPACE", "poem-far-guard-test-"),
         "field_surrender": ("POEM_SURRENDER_TEST_WORKSPACE", "poem-surrender-test-"),
         "forecast": ("POEM_FORECAST_TEST_WORKSPACE", "poem-forecast-test-"),
+        "formation_ui": ("POEM_FORMATION_TEST_WORKSPACE", "poem-formation-test-"),
         "map_camera": ("POEM_CAMERA_TEST_WORKSPACE", "poem-camera-test-"),
         "mounted_retreat": ("POEM_RETREAT_TEST_WORKSPACE", "poem-retreat-test-"),
         "paper_runner": ("POEM_PAPER_RUNNER_TEST_WORKSPACE", "poem-paper-runner-test-"),

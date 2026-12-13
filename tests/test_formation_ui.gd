@@ -177,7 +177,9 @@ func check_large_formation(app,viewport):
 
 func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-formation-ui-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=Shutdown.fixture_save("formation-ui","POEM_FORMATION_TEST_WORKSPACE")
+ viewport.add_child(app);await process_frame
  app.preferences.values.combat="map";app.preferences.values.auto_end=false
  var layouts=0;var inspections=0;var jobs={};var staff=0;var warnings=0
  for dimensions in [Vector2i(720,640),Vector2i(1024,640),Vector2i(1280,720),Vector2i(1440,900)]:
@@ -187,9 +189,12 @@ func run():
    app.game.trials.flags.hard_campaign=chapter%2==0;app.game.trials.flags.reset_pressure=true;app.game.trials.pressure=2
    for index in range(12):app.game.story_seen.append("opening_"+str(index))
    app.show_camp();await process_frame;assert(app.screen=="camp");assert(app.persist_campaign("camp"))
+   var council_painting=app.ui.get_node("CouncilBackdrop").get_child(1).texture
    var before=canonical(app.game.save_data("camp"));var disk=FileAccess.get_file_as_string(app.save_path)
    app.ui.find_child("OpenFormation",true,false).pressed.emit();await process_frame;await process_frame
    var board=app.ui.find_child("FormationBoard",true,false);assert(app.screen=="formation" and board.draft==app.game.deployment_slots())
+   assert(app.ui.get_node("FormationBackdrop").get_child(1).texture==council_painting and not app.world.visible)
+   assert(app.world.process_mode==Node.PROCESS_MODE_DISABLED)
    assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(board.get_global_rect()) and Rect2(Vector2.ZERO,board.size).encloses(board.map_rect.grow(4)))
    for index in range(board.slots.size()):
     var button=board.slots[index]
@@ -274,7 +279,7 @@ func run():
  app.deploy_company()
  while app.busy:
   app.chapter_card_skip=true;app.phase_skip=true;await process_frame
- assert(app.screen=="battle")
+ assert(app.screen=="battle" and app.world.visible and app.world.process_mode!=Node.PROCESS_MODE_DISABLED)
  for unit in app.game.living("player"):
   var point=app.game.info().deployment_positions[draft.find(unit.id)];assert(app.game.pos(unit)==Vector2i(point[0],point[1]))
  var battle=canonical(app.game.save_data("battle"));assert(saved.load_game(app.save_path)=="battle" and canonical(saved.save_data("battle"))==battle)

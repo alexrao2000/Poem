@@ -2136,7 +2136,7 @@ func show_camp():
 
 func show_formation():
 	screen="formation";reset_ui()
-	if game.info().get("field_setting","")=="storybook":preparation_backdrop("FormationBackdrop")
+	preparation_backdrop("FormationBackdrop")
 	var frame=menu_panel(1240)
 	label_in(frame,"STARTING POSITIONS",30,GOLD)
 	label_in(frame,"Select two numbered starting tiles to swap their allies. Empty tiles can be used too.",17)
