@@ -651,9 +651,10 @@ func make_map(change_score=true,presentation_sight=null):
 	map_camera()
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
-	battle_lighting(theme,false,level.get("field_setting",""),null,scenery.has_harbor_mist(game))
+	var rain=game.Rain.active(game)
+	battle_lighting(theme,false,level.get("field_setting",""),null,scenery.has_harbor_mist(game),rain)
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
-	world.set_meta("scheduled_rain",game.Rain.active(game))
+	world.set_meta("scheduled_rain",rain)
 	world.set_meta("scheduled_snow",game.Snow.active(game))
 	world.set_meta("nightfall",game.Fog.nightfall(game))
 	world.set_meta("ink_blotting",game.trials.flags.ink_blotting)
@@ -5971,7 +5972,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var feet=Vector2(-spacing-runway,spacing)*opening_direction
 	if arena_context.has("greywood_crossing"):
 		arena_context.greywood_crossing.feet=feet if solo_art.is_empty() else Vector2.ZERO
-	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting,arena_context.get("harbor_mist",false))
+	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),
+		arena_context.lighting,arena_context.get("harbor_mist",false),arena_context.get("scheduled_rain",false))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(FieldAudio.location_track(arena_context))
 	var arena_center=Vector3(35,0,0)
@@ -6853,13 +6855,14 @@ func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 	if setting.is_empty() and current:setting=chapter.get("field_setting","standard")
 	return BattlefieldLighting.resolve(theme,setting,chapter.get("lighting") if current else null)
 
-func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false) -> Dictionary:
+func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false,raining=false) -> Dictionary:
 	var old=lighting_state()
 	var next=default_lighting.duplicate()
 	var active_setting=setting if not setting.is_empty() else game.info().get("field_setting","")
 	var nightfall=theme!="valley_table" and game.Fog.nightfall(game)
 	var night_cover=nightfall or theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
-	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
+	var rain=raining and theme!="valley_table"
+	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover and not rain)
 	next.clouds=Color(.78,.86,.92,.42) if harbor_mist else CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
 	var palette_setting="harbor_mist" if harbor_mist else setting
 	if not harbor_mist and arena and theme=="harbor" and setting=="standard":palette_setting="glass_harbor_estuary"
@@ -6872,13 +6875,22 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mi
 		next.energy*=.58;next.ambient*=.84
 		next.top=next.top.lerp(Color("182943"),.74)
 		next.horizon=next.horizon.lerp(Color("536a8a"),.72);next.ground=next.horizon
+	if rain:
+		next.color=next.color.lerp(Color("c3d1e5"),.74)
+		next.energy*=.78
+		next.top=next.top.lerp(Color("293649" if night_cover else "455567"),.68)
+		next.horizon=next.horizon.lerp(Color("667687" if night_cover else "99a4ae"),.64)
+		next.ground=next.horizon
+		next.clouds=Color(.46,.51,.58,.54) if night_cover else Color(.67,.71,.78,.48)
 	# Clear map air can use the same WebGL depth-fog shaders as the arena.
 	var reuse_depth_fog=OS.has_feature("web")
+	var haze: float=palette.get("haze",.38)
+	if rain:haze=maxf(haze,.44)
 	next.fog={
 		"fog_enabled":arena or reuse_depth_fog,"fog_mode":Environment.FOG_MODE_DEPTH,
-		"fog_depth_begin":8.5 if harbor_mist else 12.0,"fog_depth_end":31.0 if harbor_mist else 65.0,
+		"fog_depth_begin":8.5 if harbor_mist else 12.0,"fog_depth_end":31.0 if harbor_mist else 51.0 if rain else 65.0,
 		"fog_depth_curve":.96 if harbor_mist else 1.3,
-		"fog_density":0.0 if reuse_depth_fog and not arena else palette.get("haze",.38),
+		"fog_density":0.0 if reuse_depth_fog and not arena else haze,
 		"fog_light_color":next.horizon.lerp(next.top,.3),"fog_light_energy":1.0,"fog_sky_affect":0.0,
 	}
 	restore_lighting(next)
@@ -7898,7 +7910,8 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 func prepare_stage_preview(context: Dictionary):
 	for child in stage.get_children():stage.remove_child(child);child.queue_free()
 	world.hide();pieces.hide();markers.hide();stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.show()
-	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"),context.get("harbor_mist",false))
+	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"),
+		context.get("harbor_mist",false),context.get("scheduled_rain",false))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
 func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={},on_foot_override=null):
