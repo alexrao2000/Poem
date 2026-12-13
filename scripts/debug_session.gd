@@ -4,6 +4,7 @@ extends RefCounted
 const Rules=preload("res://scripts/rules.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const MODEL_FLAGS=["revised_vanguard","revised_duelists","revised_caster","revised_warden","revised_corsair","revised_ranger","revised_knight","revised_rider","revised_enemies"]
+const EXPERIMENT_SLOTS=["A","B"]
 
 var combat_seed=Rules.DEFAULT_COMBAT_SEED
 var active=false
@@ -17,7 +18,11 @@ var revised_knight=false
 var revised_rider=false
 var revised_enemies=false
 var checkpoint: Dictionary={}
-var experiment_checkpoint: Dictionary={}
+var experiment_checkpoints: Array[Dictionary]=[{},{}]
+var experiment_slot=0:
+ set(value):experiment_slot=clampi(value,0,EXPERIMENT_SLOTS.size()-1)
+var experiment_checkpoint: Dictionary:
+ get:return experiment_checkpoints[experiment_slot]
 var return_screen="title"
 var trace=preload("res://scripts/debug_trace.gd").new()
 
@@ -32,7 +37,8 @@ func begin(game,screen: String,revised_models=false):
 func end(game) -> String:
  if not active:return return_screen
  if _restore_checkpoint(game,checkpoint).is_empty():return return_screen
- active=false;checkpoint.clear();experiment_checkpoint.clear()
+ active=false;checkpoint.clear()
+ experiment_checkpoints=[{},{}];experiment_slot=0
  for field in MODEL_FLAGS:set(field,false)
  trace.clear()
  return return_screen
@@ -41,7 +47,7 @@ func capture_experiment(game,stage: String) -> bool:
  if not active or stage not in ["battle","camp"]:return false
  var snapshot=game.save_data(stage).duplicate(true)
  if not game.valid_save(snapshot):return false
- experiment_checkpoint={"snapshot":snapshot,"seed":combat_seed}
+ experiment_checkpoints[experiment_slot]={"snapshot":snapshot,"seed":combat_seed}
  return true
 
 func restore_experiment(game) -> String:

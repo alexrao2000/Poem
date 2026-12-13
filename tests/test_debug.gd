@@ -117,11 +117,19 @@ func verify_experiment_checkpoint():
  var branch=g.save_data("camp").duplicate(true)
  assert(not session.capture_experiment(g,"ending"))
  session.load_chapter(g,7);assert(session.set_combat_seed(g,333))
+ session.experiment_slot=1
+ assert(session.experiment_checkpoint.is_empty() and session.restore_experiment(g)=="")
+ g.permadeath=true
+ assert(session.capture_experiment(g,"battle"))
+ var second_branch=g.save_data("battle").duplicate(true)
+ session.experiment_slot=0
  assert(g.chapter==7 and session.restore_experiment(g)=="camp")
  assert(session.combat_seed==221 and g.save_data("camp")==branch)
  session.load_chapter(g,2);assert(session.restore_experiment(g)=="camp" and g.save_data("camp")==branch)
+ session.experiment_slot=1
+ assert(session.restore_experiment(g)=="battle" and session.combat_seed==333 and g.save_data("battle")==second_branch)
  assert(session.end(g)=="camp" and g.save_data("camp")==original)
- assert(session.experiment_checkpoint.is_empty(),"Leaving Debug discards the experiment checkpoint and restores the original")
+ assert(session.experiment_slot==0 and session.experiment_checkpoints.all(func(saved):return saved.is_empty()))
 
 func verify_retry_cells(table: GridContainer,preview: Dictionary):
  var fields=["position","hp","attack","speed","defense","held_tonics"]
@@ -349,6 +357,15 @@ func run():
  assert(loaded.load_game(app.save_path+".debug")=="battle" and loaded.units.filter(func(unit):return unit.id=="oren")[0].bleed_turns==1 and FileAccess.get_file_as_string(app.save_path)==disk,"The exact countdown persists only in the debug slot")
  app.show_debug_tools("battle")
  app.ui.find_child("DebugSeed",true,false).value=712;press(app,"Apply seed to next rolls")
+ var checkpoint_slots=app.ui.find_child("ExperimentCheckpointSlot",true,false) as OptionButton
+ checkpoint_slots.select(1);checkpoint_slots.item_selected.emit(1)
+ restore_button=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Restore experiment checkpoint")[0]
+ assert(restore_button.disabled)
+ press(app,"Save experiment checkpoint");await inspect(app)
+ assert(app.ui.find_child("ExperimentCheckpointStatus",true,false).text.contains("Seed 712"))
+ checkpoint_slots=app.ui.find_child("ExperimentCheckpointSlot",true,false) as OptionButton
+ checkpoint_slots.select(0);checkpoint_slots.item_selected.emit(0)
+ assert(app.ui.find_child("ExperimentCheckpointStatus",true,false).text.contains("Seed 309"))
  press(app,"Restore experiment checkpoint");await process_frame
  assert(app.screen=="battle" and app.game.save_data("battle")==saved_point and app.debug_session.combat_seed==309)
  assert(app.unit_nodes["oren"].rescue_marker.get_meta("turns")==2,"Restoring recreates the earlier rescue countdown on the map")

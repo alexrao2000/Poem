@@ -8,7 +8,7 @@ Before **Begin the chronicle**, choose any combination of the experiment switche
 
 Debug opens with campaign controls first. The fixed **Campaign experiments** and **Character studies** buttons jump between sections and move keyboard focus to the first control. Model comparisons and rig previews remain available below the campaign tools.
 
-Use **Save experiment checkpoint** to remember the current war council or battle position and chosen combat seed. **Restore experiment checkpoint** returns to that position so you can try another action, loadout or retreat. The saved point is reusable during the current Debug session. Each restore writes to the Debug slot and appears in the experiment report.
+Choose **Checkpoint A** or **Checkpoint B** and use **Save experiment checkpoint** to remember the current war council or battle position, rules and combat seed. Keep the same starting point in A and save an alternate setup in B, or use both to keep separate experiments ready. **Restore experiment checkpoint** returns to the selected position. Both points remain reusable until you exit Debug mode. Each restore writes to the Debug save slot and appears in the experiment report.
 
 The casualty card names the effects earned by that loss. Legacy awards show the credit and any volunteer who joins. A sacrifice can show the company’s attack bonus and recovery on redeployment. A downed recruit keeps the rescue cue while their countdown is active.
 

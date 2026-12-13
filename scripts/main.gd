@@ -8890,20 +8890,31 @@ func show_debug_tools(return_to: String):
 		if debug_session.set_combat_seed(game,seed_input.value):persist_campaign("battle" if options_return=="battle" else "camp",true,"set_seed");show_notice("Combat seed applied. Chapter loads and clean resets reuse it."))
 	label_in(panel,"The same seed, rules and actions reproduce the same rolls. Clean resets reuse this seed; penalty retreats follow the campaign’s restart rules.",16)
 	button_in(panel,"View experiment report",show_debug_report)
-	var saved_test=debug_session.experiment_checkpoint
-	var checkpoint_detail="Save this position to replay it during this Debug session."
-	if not saved_test.is_empty():
-		var snapshot=saved_test.snapshot
-		var stage="Turn %d · %s phase"%[snapshot.turn,snapshot.phase.capitalize()] if snapshot.stage=="battle" else "War council"
-		checkpoint_detail="Experiment checkpoint · Chapter %02d · %s · Seed %d"%[snapshot.chapter+1,stage,saved_test.seed]
-	label_in(panel,checkpoint_detail,16).name="ExperimentCheckpointStatus"
+	var checkpoint_slots=OptionButton.new();checkpoint_slots.name="ExperimentCheckpointSlot"
+	checkpoint_slots.custom_minimum_size.y=40
+	for slot in debug_session.EXPERIMENT_SLOTS:checkpoint_slots.add_item("Checkpoint "+slot)
+	checkpoint_slots.selected=debug_session.experiment_slot;panel.add_child(checkpoint_slots)
+	var checkpoint_status=label_in(panel,"",16);checkpoint_status.name="ExperimentCheckpointStatus"
 	var checkpoint_actions=HBoxContainer.new();checkpoint_actions.add_theme_constant_override("separation",12);panel.add_child(checkpoint_actions)
 	button_in(checkpoint_actions,"Save experiment checkpoint",func():
 		if debug_session.capture_experiment(game,"battle" if options_return=="battle" else "camp"):
-			show_debug_tools(options_return);show_notice("Experiment checkpoint saved.")
+			show_debug_tools(options_return);show_notice("Checkpoint %s saved."%debug_session.EXPERIMENT_SLOTS[debug_session.experiment_slot])
 		else:show_notice("Experiment checkpoint unavailable for this position.")
 	).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button_in(checkpoint_actions,"Restore experiment checkpoint",restore_debug_experiment,saved_test.is_empty()).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var restore=button_in(checkpoint_actions,"Restore experiment checkpoint",restore_debug_experiment)
+	restore.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var refresh_checkpoint=func():
+		var saved_test=debug_session.experiment_checkpoint
+		restore.disabled=saved_test.is_empty()
+		if saved_test.is_empty():
+			checkpoint_status.text="Save this position to replay it during this Debug session."
+			return
+		var snapshot=saved_test.snapshot
+		var stage="Turn %d · %s phase"%[snapshot.turn,snapshot.phase.capitalize()] if snapshot.stage=="battle" else "War council"
+		checkpoint_status.text="Chapter %02d · %s · Seed %d"%[snapshot.chapter+1,stage,saved_test.seed]
+	checkpoint_slots.item_selected.connect(func(index):
+		debug_session.experiment_slot=index;refresh_checkpoint.call())
+	refresh_checkpoint.call()
 	if campaign_preview.is_empty() or campaign_preview.get("return","")=="title":
 		button_in(panel,"Choose an experiment setup",show_debug_experiments).name="OpenExperimentSetups"
 	if campaign_preview.is_empty():
@@ -8992,7 +9003,7 @@ func show_debug_tools(return_to: String):
 
 func restore_debug_experiment():
 	var stage=debug_session.restore_experiment(game)
-	if stage.is_empty():return
+	if stage.is_empty():show_notice("Checkpoint restore failed.");return
 	persist_campaign(stage,true,"restore_experiment_checkpoint")
 	if stage=="battle":await resume_saved_battle()
 	else:show_camp()
