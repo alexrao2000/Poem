@@ -193,6 +193,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="compositor" and is_instance_valid(identity.robe):
   for piece in identity.robe.pieces:piece.hide()
  if use_alternate:
+  if id=="galen" and is_instance_valid(identity.robe):identity.robe.use_garden_finish()
   if id not in ["cassian","rhea","oren","rook","petra","galen","nell","silas","vela","noor","una","elian"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")

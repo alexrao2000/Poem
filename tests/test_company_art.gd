@@ -91,6 +91,14 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  var layer=actor.model.get_node("CompanyPortraitArt")
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
+ if id=="galen":
+  var base=unit.get("promotion","").is_empty()
+  var robe=layer.identity.robe
+  if base:
+   assert(is_instance_valid(robe) and robe.pieces[0].skin.get_bind_count()==5)
+   assert(is_zero_approx(robe.surfaces[1].get_shader_parameter("metal")))
+  if is_instance_valid(robe):assert((robe.surfaces[0].get_shader_parameter("garden_robe")==true)==base)
+  assert(not layer.identity.cloak.cloth.material_override.get_shader_parameter("garden_robe"))
  if id=="rook":
   var base=unit.get("promotion","").is_empty()
   var plate=rig.get_node("CompanyCostume").mesh

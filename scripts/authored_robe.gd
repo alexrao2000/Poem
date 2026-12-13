@@ -20,6 +20,11 @@ func configure(body: Node3D,rig: Skeleton3D,painter,appearance: Dictionary):
   material.set_shader_parameter("cloth_amount",0.0);material.set_shader_parameter("cloth_floor_enabled",true);material.set_shader_parameter("cloth_floor_y",.018)
   mesh.material_override=material;surfaces.append(material);pieces.append(mesh)
 
+func use_garden_finish():
+ surfaces[0].set_shader_parameter("garden_robe",true)
+ surfaces[1].set_shader_parameter("tint",Color("a98d50"))
+ surfaces[1].set_shader_parameter("metal",0.0)
+
 static func fitted(rig: Skeleton3D) -> Dictionary:
  var rests=BONES.map(func(name_value):return rig.get_bone_global_rest(rig.find_bone(name_value)))
  var key=str(rests)

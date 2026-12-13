@@ -14,6 +14,9 @@ uniform bool cloth_floor_enabled = false;
 uniform float cloth_floor_y = 0.0;
 uniform sampler2D cape_mark : filter_linear_mipmap;
 uniform vec4 cape_trim : source_color = vec4(0.78, 0.68, 0.45, 1.0);
+uniform bool garden_robe = false;
+uniform vec3 garden_wool : source_color = vec3(0.42, 0.51, 0.36);
+uniform vec3 garden_thread : source_color = vec3(0.77, 0.67, 0.46);
 #include "res://assets/shaders/cape-motion.gdshaderinc"
 void vertex() {
  if (cloth_amount > 0.0) {
@@ -30,6 +33,30 @@ void vertex() {
    }
  }
 }
+
+vec3 garden_weave(vec2 uv, vec3 linen) {
+ float edge = min(uv.x, 1.0 - uv.x);
+ float lining = smoothstep(0.132, 0.154, edge);
+ float crease = 0.5 + 0.5 * sin(uv.x * TAU * 8.0 + PI * 0.25);
+ float fold = mix(1.0, 0.81 + 0.25 * crease, smoothstep(0.04, 0.85, uv.y));
+ vec3 fabric = mix(linen * 1.1, garden_wool, lining) * fold;
+
+ vec2 pixel = max(fwidth(uv), vec2(0.001));
+ float facing = 1.0 - smoothstep(0.004, 0.004 + pixel.x, abs(edge - 0.151));
+ float band = smoothstep(0.792, 0.805, uv.y) * (1.0 - smoothstep(0.903, 0.914, uv.y));
+ fabric = mix(fabric, garden_wool * 0.69, band * lining);
+
+ // Alternate slanted leaves on a continuous vine close to the hem.
+ float repeat = fract(uv.x * 27.0);
+ float side = mix(-1.0, 1.0, step(0.5, repeat));
+ vec2 sprig = vec2(fract(repeat * 2.0) - 0.5, (uv.y - 0.853) * 22.0);
+ float leaf = abs(sprig.x + sprig.y * side * 0.35) * 1.95 + abs(sprig.y - side * 0.36);
+ float embroidery = 1.0 - smoothstep(0.37, 0.60, leaf);
+ float stem = 1.0 - smoothstep(0.0025, 0.0025 + pixel.y, abs(uv.y - 0.853));
+ float stitches = max(facing * 0.78, max(embroidery, stem * 0.70) * band * lining);
+ return mix(fabric, garden_thread, stitches);
+}
+
 void fragment() {
  vec2 detail_uv = fract(UV * texture_repeat) * 0.496 + 0.002 + quadrant;
  vec3 paint = texture(materials_atlas, detail_uv).rgb;
@@ -39,6 +66,7 @@ void fragment() {
   float thread = texture(cape_mark, UV).a;
   dye = mix(dye, cape_trim.rgb, thread * 0.92);
  }
+ if (garden_robe) dye = garden_weave(UV, dye);
  ALBEDO = paint * dye;
  ROUGHNESS = mix(0.9, 0.46, metal);
  METALLIC = metal * 0.45;
