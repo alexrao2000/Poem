@@ -22,6 +22,9 @@ const scoreScript = html.match(/<script src="(index\.score\.js)\?v=([0-9a-f]{16}
 assert(scoreScript && scoreScript.index < html.indexOf('<script src="index.js">'));
 assert(fs.existsSync(path.join(path.dirname(htmlPath), scoreScript[1])));
 const {profiles} = require('../assets/audio/themes.json');
+const emittedStems = fs.readdirSync(path.dirname(htmlPath)).filter(name => /^index\.score-.*\.flac$/.test(name));
+const expectedStems = profiles.flatMap(theme => Object.keys(theme.arrangements).map(arrangement => `index.score-${theme.id}-${arrangement}.flac`));
+assert.deepEqual(emittedStems.sort(), expectedStems.sort(), 'The export contains exactly the authored score stems');
 for (const theme of profiles) {
   for (const arrangement of ['calm', 'ablaze']) {
     const stem = path.join(path.dirname(htmlPath), `index.score-${theme.id}-${arrangement}.flac`);

@@ -9,7 +9,10 @@ import json
 import os
 import subprocess
 import wave
+from tempfile import TemporaryDirectory
 from web_loading import decorate_loader, replace_once
+
+SCORE_CACHE_FORMAT = 1
 
 
 def pack_score(project, root):
@@ -17,22 +20,47 @@ def pack_score(project, root):
     source = (project / 'web/score.js').read_bytes()
     version = hashlib.sha256(source)
     profiles = json.loads((project / 'assets/audio/themes.json').read_text())['profiles']
-    for profile in profiles:
-        for arrangement, stem in profile['arrangements'].items():
-            wav_path = project / stem['path'].removeprefix('res://')
-            with wave.open(str(wav_path)) as wav:
-                if (wav.getnframes(), wav.getframerate(), wav.getnchannels()) != (
-                    profile['frames'], profile['sample_rate'], profile['channels'],
-                ):
-                    raise ValueError(f'Score loop format disagrees with themes.json: {wav_path}')
-            version.update(wav_path.read_bytes())
-            target = root / f"index.score-{profile['id']}-{arrangement}.flac"
-            temporary = target.with_suffix('.tmp')
-            subprocess.run([
-                os.environ.get('FFMPEG_BIN', 'ffmpeg'), '-v', 'error', '-nostdin', '-y',
-                '-i', str(wav_path), '-c:a', 'flac', '-f', 'flac', str(temporary),
-            ], check=True)
-            temporary.replace(target)
+    cache_path = root.parent / '.web-score-cache.json'
+    try:
+        cache = json.loads(cache_path.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    cached = cache.get('files', {}) if isinstance(cache, dict) and cache.get('format') == SCORE_CACHE_FORMAT else {}
+    if not isinstance(cached, dict):
+        cached = {}
+    current = {}
+    with TemporaryDirectory(prefix='.pack-score-', dir=root.parent) as stage:
+        stage = Path(stage)
+        for profile in profiles:
+            for arrangement, stem in profile['arrangements'].items():
+                wav_path = project / stem['path'].removeprefix('res://')
+                with wave.open(str(wav_path)) as wav:
+                    if (wav.getnframes(), wav.getframerate(), wav.getnchannels()) != (
+                        profile['frames'], profile['sample_rate'], profile['channels'],
+                    ):
+                        raise ValueError(f'Score loop format disagrees with themes.json: {wav_path}')
+                pcm = wav_path.read_bytes()
+                version.update(pcm)
+                source_hash = hashlib.sha256(pcm).hexdigest()
+                target = root / f"index.score-{profile['id']}-{arrangement}.flac"
+                record = cached.get(target.name)
+                output_hash = hashlib.sha256(target.read_bytes()).hexdigest() if target.is_file() else ''
+                if not output_hash or record != [source_hash, output_hash]:
+                    temporary = stage / target.name
+                    subprocess.run([
+                        os.environ.get('FFMPEG_BIN', 'ffmpeg'), '-v', 'error', '-nostdin', '-y',
+                        '-i', str(wav_path), '-c:a', 'flac', '-f', 'flac', str(temporary),
+                    ], check=True)
+                    output_hash = hashlib.sha256(temporary.read_bytes()).hexdigest()
+                current[target.name] = [source_hash, output_hash]
+        for encoded in stage.glob('index.score-*.flac'):
+            encoded.replace(root / encoded.name)
+        for retired in root.glob('index.score-*.flac'):
+            if retired.name not in current and (retired.is_file() or retired.is_symlink()):
+                retired.unlink()
+        manifest = stage / cache_path.name
+        manifest.write_text(json.dumps({'format': SCORE_CACHE_FORMAT, 'files': current}))
+        manifest.replace(cache_path)
     (root / 'index.score.js').write_bytes(source)
     return version.hexdigest()[:16]
 
