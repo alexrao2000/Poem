@@ -1799,6 +1799,7 @@ func edit_scheduled_enemy(dialog: AcceptDialog,index: int):
 
 func show_deployment_preview():
  var dialog=AcceptDialog.new();dialog.name="EditorDeploymentPreview";dialog.title="Enemy deployment";add_child(dialog)
+ dialog.get_ok_button().text="Close"
  dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
  var issue=draft.playtest_problem(selected)
@@ -1816,17 +1817,51 @@ func show_deployment_preview():
  var reference=Draft.Rules.new(compiled.content)
  Draft.prepare_playtest(reference,compiled.settings,index,seed_value,0);reference.start_battle()
  var summary=heading(panel,"",19,false);summary.name="EditorDeploymentSummary"
+ var form=row(panel)
  var scroll=ScrollContainer.new();scroll.name="EditorDeploymentList"
  scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  scroll.custom_minimum_size=Vector2(470,270);scroll.size_flags_vertical=SIZE_EXPAND_FILL
  var list=VBoxContainer.new();list.size_flags_horizontal=SIZE_EXPAND_FILL
  list.add_theme_constant_override("separation",12);scroll.add_child(list)
+ var map_panel=VBoxContainer.new();map_panel.size_flags_vertical=SIZE_EXPAND_FILL
+ var board=Grid.new();board.name="EditorDeploymentMap";board.size_flags_vertical=SIZE_EXPAND_FILL
+ add_grid_navigation(row(map_panel),board);map_panel.add_child(board)
+ var preview=level().duplicate()
+ preview.hard_enemies=[]
+ board.configure(preview,grid.marks,grid.atlas)
+ board.custom_minimum_size.y=230;board.paint_on_drag=false
+ var status=heading(map_panel,"",15);status.name="EditorDeploymentMapStatus"
+ status.custom_minimum_size.y=62
+ var opening=[[]]
+ var inspect=func(tile: Vector2i):
+  var matches=opening[0].filter(func(entry):return Draft.Rules.Winch.point(entry.after.position)==tile)
+  if matches.is_empty():
+   matches=opening[0].filter(func(entry):return Draft.Rules.Winch.point(entry.before.position)==tile)
+  if matches.is_empty():
+   status.text="No opening enemies moved at this pressure." if board.preparation_moves.is_empty() else "Hollow circles show the original tiles. Arrows point to prepared positions."
+   return
+  var enemy=matches[0]
+  status.text="%s · Tile %s\nHP %s · Attack %s · Tonics %s"%[enemy.name,deployment_change(enemy,"position"),
+   deployment_change(enemy,"hp"),deployment_change(enemy,"attack"),deployment_change(enemy,"held_tonics")]
+  if matches.size()>1:status.text+=" · %d more here"%(matches.size()-1)
+ board.tile_inspected.connect(inspect)
+ board.pointer_left_tiles.connect(func():inspect.call(Vector2i(-1,-1)))
  var refresh=func(value):
   for item in list.get_children():list.remove_child(item);item.queue_free()
   var prepared=Draft.Rules.new(compiled.content)
   Draft.prepare_playtest(prepared,compiled.settings,index,seed_value,int(value));prepared.start_battle()
   var comparison=DebugSession.compare_deployments(reference,prepared)
   summary.text="Chapter %02d · Pressure %d → %d"%[comparison.chapter,comparison.reference_pressure,comparison.pressure]
+  opening[0]=comparison.enemies
+  preview.enemies=prepared.living("enemy").map(func(unit):return {
+   "position":[unit.x,unit.y],"job":unit.job,"co_commander":unit.get("boss",false)})
+  board.preparation_moves.clear()
+  for entry in opening[0]:
+   var original=Draft.Rules.Winch.point(entry.before.position)
+   var destination=Draft.Rules.Winch.point(entry.after.position)
+   if original!=destination:board.preparation_moves.append({"from":original,"to":destination})
+  board.queue_redraw()
+  inspect.call(board.cursor if board.has_focus() else board.pointer_tile)
   for enemy in comparison.enemies+comparison.get("reserves",[]):
    var card=VBoxContainer.new();card.add_theme_constant_override("separation",4);list.add_child(card)
    var note=" · Raider" if enemy.raider else ""
@@ -1841,9 +1876,18 @@ func show_deployment_preview():
    heading(card,details,15).name="EditorDeploymentStats_"+enemy.id
  var pressure=spin(start_pressure,0,10,refresh);pressure.name="EditorDeploymentPressure"
  pressure.editable=compiled.settings.reset_pressure
- field_label(row(panel),"Starting retry pressure",pressure)
- panel.add_child(scroll);refresh.call(start_pressure)
- popup_editor_dialog(dialog,Vector2i(560,448))
+ field_label(form,"Starting retry pressure",pressure)
+ var swap=action(form,"View on map",Callable());swap.name="EditorDeploymentMapToggle"
+ panel.add_child(scroll);panel.add_child(map_panel);map_panel.hide()
+ swap.pressed.connect(func():
+  var show_map=not map_panel.visible
+  map_panel.visible=show_map;scroll.visible=not show_map
+  swap.text="View as list" if show_map else "View on map"
+  if show_map:
+   board.grab_focus()
+   inspect.call(board.cursor))
+ refresh.call(start_pressure)
+ popup_editor_dialog(dialog,Vector2i(620,545));fit_editor_dialog(dialog,panel)
 
 func build_field_talk(panel: Control,enemy: Dictionary):
  var people={"":"No field talk"}

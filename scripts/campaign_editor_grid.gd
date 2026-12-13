@@ -37,6 +37,7 @@ var terrain_fill: Dictionary
 var terrain_fill_symbol=""
 var patrol_points: Array
 var arrival_markers: Array
+var preparation_moves: Array
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
@@ -298,6 +299,7 @@ func _draw():
   draw_rect(square,Color("ffb7a0"),false,2)
   draw_line(square.position,square.end,Color("ffb7a0"),2,true)
   draw_line(Vector2(square.end.x,square.position.y),Vector2(square.position.x,square.end.y),Color("ffb7a0"),2,true)
+ draw_preparation_moves(rect,cell)
  var starts=level.deployment_positions if deployment_preview_slots.is_empty() else deployment_preview_slots
  for index in starts.size():
   var moved=Rules.Winch.point(starts[index])!=Rules.Winch.point(level.deployment_positions[index])
@@ -376,6 +378,23 @@ func draw_ink_road(board: Rect2,cell: float):
  draw_colored_polygon(diamond,outline)
  diamond.append(diamond[0])
  draw_polyline(diamond,stroke,width,true)
+
+func draw_preparation_moves(rect: Rect2,cell: float):
+ for move in preparation_moves:
+  var start=rect.position+(Vector2(move.from)+Vector2.ONE*.5)*cell
+  var finish=rect.position+(Vector2(move.to)+Vector2.ONE*.5)*cell
+  var along=(finish-start).normalized()
+  var tail=start+along*cell*.19
+  var tip=finish-along*cell*.43
+  var wing=tip-along*cell*.14
+  var cross=along.orthogonal()*cell*.14
+  var arrow=PackedVector2Array([wing+cross,tip,wing-cross])
+  draw_arc(start,cell*.18,0,TAU,20,Color("21384a"),4,true)
+  draw_line(tail,tip,Color("21384a"),4,true)
+  draw_polyline(arrow,Color("21384a"),4,true)
+  draw_arc(start,cell*.18,0,TAU,20,Color("c9f7eb"),1.5,true)
+  draw_line(tail,tip,Color("c9f7eb"),1.5,true)
+  draw_polyline(arrow,Color("c9f7eb"),1.5,true)
 
 func draw_token(position: Array,text: String,color: Color):
  var point=Vector2i(position[0],position[1])

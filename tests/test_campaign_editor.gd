@@ -4360,6 +4360,28 @@ func run():
   var placement=deployment.find_child("EditorDeploymentPlacement_"+enemy.id,true,false).text
   assert(placement.get_slice(" · ",0).ends_with("%d, %d"%[enemy.x,enemy.y]))
   assert(placement.get_slice(" · ",1).ends_with(" "+str(int(enemy.hp))))
+ var swap=deployment.find_child("EditorDeploymentMapToggle",true,false)
+ var map=deployment.find_child("EditorDeploymentMap",true,false)
+ swap.pressed.emit();await process_frame
+ assert(map.is_visible_in_tree() and map.has_focus() and swap.text=="View as list")
+ assert(not deployment.find_child("EditorDeploymentList",true,false).is_visible_in_tree())
+ var expected_positions=experiment_snapshot.units.filter(func(unit):return unit.team=="enemy").map(func(unit):return [unit.x,unit.y])
+ assert(map.level.enemies.map(func(unit):return unit.position)==expected_positions)
+ var prepared_commander=Draft.Rules.Winch.point(expected_positions[0])
+ map.tile_inspected.emit(prepared_commander)
+ assert("Tonics 2 → 0" in deployment.find_child("EditorDeploymentMapStatus",true,false).text)
+ assert(not map.preparation_moves.is_empty())
+ var prepared_move=map.preparation_moves[0]
+ assert(prepared_move.from!=prepared_move.to and [prepared_move.to.x,prepared_move.to.y] in expected_positions)
+ map.tile_inspected.emit(prepared_move.to)
+ var map_status=deployment.find_child("EditorDeploymentMapStatus",true,false)
+ assert("%d, %d → %d, %d"%[prepared_move.from.x,prepared_move.from.y,prepared_move.to.x,prepared_move.to.y] in map_status.text)
+ await process_frame
+ assert(map_status.get_global_rect().end.y<=deployment.get_ok_button().get_global_rect().position.y)
+ deployment.find_child("EditorDeploymentPressure",true,false).value=0;await process_frame
+ assert(map.preparation_moves.is_empty())
+ swap.pressed.emit();await process_frame
+ assert(not map.is_visible_in_tree() and deployment.find_child("EditorDeploymentList",true,false).is_visible_in_tree())
  deployment.find_child("EditorDeploymentPressure",true,false).value=1;await process_frame
  assert(deployment.find_child("EditorDeploymentStats_enemy_0",true,false).text.ends_with("Tonics 2 → 1"))
  assert(app.campaign_playtest_setup.pressure==2 and app.campaign_editor.draft.encode()==draft_before_preview)
