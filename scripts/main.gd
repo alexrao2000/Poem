@@ -6650,7 +6650,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var flight_shot="wide" if recurve_repeat or strike_index==recurve_start else "bow_flight" if longbow_flight else "release"
 			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,flight_shot,true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
-			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
+			var shield_arrow=event.hit and unit.weapon=="bow" and contact_socket=="guard" and (
+				receiver.socket_node("guard")!=null if receiver is ImportedFighter else receiver.bones.has("Shield"))
+			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time,shield_arrow):break
 		if strike_index!=recurve_start:
 			if critical_stagger:
 				director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
@@ -7204,10 +7206,11 @@ func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TI
 	motion.tween_property(defender,"position:z",0.0,.16)
 	return motion
 
-func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null,flight_time=PROJECTILE_FLIGHT_TIME) -> bool:
+func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null,flight_time=PROJECTILE_FLIGHT_TIME,shield_rebound=false) -> bool:
 	var visual=CombatProjectile.new();stage.add_child(visual)
 	visual.miss_floor=stage.get_meta("arrow_landing_y",INF)
 	visual.accepts_landing=stage.get_meta("arena_arrow_deck",stage.get_meta("arena_soft_ground",Callable()))
+	visual.shield_rebound=shield_rebound
 	var completed=await combat_wait(visual.launch(from,to,kind,flight_time,spell,appearance,miss,source))
 	if is_instance_valid(visual) and (not completed or not visual.settling):visual.queue_free()
 	return completed

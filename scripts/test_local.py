@@ -59,6 +59,7 @@ for name in SUITES:
         "debug": ("POEM_DEBUG_TEST_WORKSPACE", "poem-debug-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
         "export": ("POEM_EXPORT_TEST_WORKSPACE", "poem-export-test-"),
+        "far_guard": ("POEM_FAR_GUARD_TEST_WORKSPACE", "poem-far-guard-test-"),
         "field_surrender": ("POEM_SURRENDER_TEST_WORKSPACE", "poem-surrender-test-"),
         "forecast": ("POEM_FORECAST_TEST_WORKSPACE", "poem-forecast-test-"),
         "map_camera": ("POEM_CAMERA_TEST_WORKSPACE", "poem-camera-test-"),

@@ -63,6 +63,7 @@ var axe_has_release_basis=false
 var miss_floor=INF
 var accepts_landing: Callable
 var settling=false
+var shield_rebound=false
 
 func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_flight_trace=true) -> Tween:
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
@@ -157,6 +158,9 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
 
 func finish_flight(miss: bool):
  _process(0)
+ if kind=="bow" and shield_rebound and not miss:
+  rebound_from_shield()
+  return
  var forward=destination-origin
  forward.y=0
  if not miss or kind!="bow" or not is_finite(miss_floor) or global_position.y<=miss_floor or forward.is_zero_approx():
@@ -185,6 +189,23 @@ func finish_flight(miss: bool):
   body.look_at(global_position+direction+Vector3.UP*tremor,Vector3.UP),0.0,1.0,.18)
  settle.tween_interval(.90)
  settle.tween_callback(queue_free)
+
+func rebound_from_shield():
+ settling=true
+ name="ShieldArrowRebound"
+ set_process(false)
+ var start=global_position
+ var reverse=Vector3(origin.x-start.x,0,origin.z-start.z).normalized()
+ var initial=body.global_basis
+ var drift=reverse*.42+Vector3.BACK*.76
+ var motion_axis=Vector3.UP.cross(drift).normalized()
+ var tumble=func(weight: float):
+  var lift=.62*weight-1.22*weight*weight
+  global_position=start+drift*weight+Vector3.UP*lift
+  body.global_basis=initial.rotated(motion_axis,weight*PI*1.45)
+ var rebound=create_tween()
+ rebound.tween_method(tumble,0.0,1.0,.29)
+ rebound.tween_callback(queue_free)
 
 static func physical_geometry(parent: Node3D,weapon: String,appearance={}) -> float:
  var is_arrow=weapon=="bow"

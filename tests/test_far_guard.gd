@@ -20,7 +20,8 @@ func run():
  var copy=Draft.new()
  assert(copy.decode(draft.encode()).is_empty() and copy.data.settings.far_guard)
  assert(copy.playtest_problem().is_empty())
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-far-guard-%d.json"%Time.get_ticks_usec()
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=Shutdown.fixture_save("far-guard","POEM_FAR_GUARD_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var edition=app.roads_between_campaign()
  var game=Rules.new(edition.content);app.story=edition.story
@@ -88,13 +89,23 @@ func verify_exchange(app,game,foe_tile: Vector2i,view: String,guarded: bool):
  var restored=Rules.new(game.content)
  assert(app.busy and restored.load_game(app.save_path)=="battle" and restored.at(SABLE).hp==before-damage)
  var marker=false;var cue=false;var stage_used=false
+ var rebound=false;var rebounded_clear=false
  while app.busy:
   await process_frame
   var host=app.stage if view=="all" else app.pieces
   marker=marker or not host.find_children("FarGuardRings","MeshInstance3D",true,false).is_empty()
   cue=cue or app.ui.find_children("*","Label",true,false).any(func(plate):return plate.text.begins_with("FAR GUARD ·") or plate.text.begins_with("Far guard ·"))
   stage_used=stage_used or app.stage.visible
+  var arrow=host.get_node_or_null("ShieldArrowRebound")
+  if arrow!=null:
+   assert(arrow.kind=="bow" and arrow.settling and not arrow.flight_trace.visible)
+   var bounce=arrow.global_position-arrow.destination
+   assert(bounce.z>=-.001 and bounce.length()<1.15)
+   rebounded_clear=rebounded_clear or bounce.z>.30
+   rebound=true
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
  assert(marker==guarded and cue==guarded and stage_used==(view=="all"))
+ assert(rebound==(view=="all" and foe_tile==ARCHER) and rebound==rebounded_clear)
+ assert(not app.stage.has_node("ShieldArrowRebound"))
  assert(sable.hp==before-damage and app.world.visible and game.rng.state==reference.rng.state)
  assert(game.rewind.use(game) and game.at(SABLE).hp==before)
