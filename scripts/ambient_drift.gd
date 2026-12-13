@@ -1,7 +1,7 @@
 extends Node3D
 # Chapter atmosphere uses a private seed and shared instanced meshes.
 # Greywood rain leaves rings at the end of the same fall cycle.
-const THEMES=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine","snow"]
+const THEMES=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine","snow","crosswinds"]
 const RIPPLE_DURATION=.22
 const PASS_SNOW_WIND=Vector2(.96,.28)
 const GUST_FREQUENCY=1.60
@@ -18,14 +18,18 @@ var instance_buffer=PackedFloat32Array()
 var ripples: MultiMeshInstance3D
 var ripple_buffer=PackedFloat32Array()
 var snow_direction=Vector2.ZERO
+var wind_direction=Vector2.RIGHT
+var crosswind=false
 
 func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpour=false,wind=Vector2.ZERO):
  name="AmbientDrift";extent=dimensions
  snow_direction=wind
+ crosswind=theme=="crosswinds"
+ wind_direction=wind.normalized() if crosswind and not wind.is_zero_approx() else Vector2.RIGHT
  match theme:
   "forest":kind="rain"
   "snow":kind="snow"
-  "mountain":kind="wind"
+  "mountain","crosswinds":kind="wind"
   "road":kind="leaves"
   "furnace","engine":kind="embers"
   "observatory":kind="aether"
@@ -55,7 +59,7 @@ func configure(theme: String,dimensions: Vector3,arena=false,seed_value=0,downpo
   elif kind=="wind":
    color=Color("d3e0e1").lerp(Color("a4babf"),random.randf())
    states.append({"x":random.randf_range(-.14,.14),"z":random.randf_range(-.35,.35),"phase":random.randf(),
-    "life":random.randf_range(3.6,5.6),"scale":random.randf_range(.11,.19),"height":random.randf_range(.26,.83),
+    "life":random.randf_range(3.6,5.6)*(.56 if crosswind else 1.0),"scale":random.randf_range(.11,.19),"height":random.randf_range(.26,.83),
     "spin":random.randf_range(-2,2),"color":color})
   else:
    color=color.lerp(Color("efdab3"),random.randf_range(0,.25))
@@ -162,13 +166,15 @@ func particle_position(state: Dictionary,phase: float) -> Vector3:
   return Vector3((state.x+(phase-.5)*.20+sway)*extent.x,.11+(1-phase)*(extent.y-.22),(state.z+sway*.6)*extent.z)
  if kind=="wind":
   var lift=.18+.18*sin(phase*TAU+state.spin)
-  return Vector3((state.x+(phase-.5)*.64)*extent.x,state.height+lift,(state.z+.064*sin(phase*TAU))*extent.z)
+  var base=Vector2(state.x*extent.x,state.z*extent.z)
+  var travel=wind_direction*((phase-.5)*.64*extent.x)+wind_direction.orthogonal()*(.064*sin(phase*TAU)*extent.z)
+  return Vector3(base.x+travel.x,state.height+lift,base.y+travel.y)
  var height=(1-phase) if kind=="leaves" else phase
  return Vector3((state.x+(phase-.5)*.42)*extent.x,.15+height*(extent.y-.3),(state.z+sin(phase*TAU+state.spin)*.08)*extent.z)
 
 func update_particles():
  var opacity=.23 if kind=="rain" else .7 if kind=="leaves" else .65 if kind=="embers" else .35
- if kind=="wind":opacity=.27
+ if kind=="wind":opacity=.48 if crosswind else .27
  elif kind=="snow":opacity=.76
  for i in range(states.size()):
   var state=states[i];var phase=fposmod(state.phase+elapsed/state.life,1)

@@ -8,6 +8,7 @@ const Architecture=preload("res://scripts/architecture.gd")
 const Fortification=preload("res://scripts/fortification.gd")
 const Fountain=preload("res://scripts/fountain.gd")
 const AmbientDrift=preload("res://scripts/ambient_drift.gd")
+const CROSSWIND_DIRECTION=Vector2(.94,-.34)
 const Snowdrifts=preload("res://scripts/snowdrift_scenery.gd")
 const ChimneySmoke=preload("res://scripts/chimney_smoke.gd")
 const GroundCover=preload("res://scripts/ground_cover.gd")
@@ -1144,6 +1145,8 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  if not tabletop and game.Rain.shrouds_sight(game):context.downpour=true
+ if not tabletop and (game.Crosswinds.exposed(game,game.pos(a)) or game.Crosswinds.exposed(game,point)):
+  context.crosswind=Vector2(CROSSWIND_DIRECTION.dot(axis),CROSSWIND_DIRECTION.dot(depth))
  if not tabletop and game.Snow.active(game):
   context.scheduled_snow=true
   context.snowdrifts=Snowdrifts.arena_patches(game,midpoint,axis)
@@ -1345,6 +1348,8 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
  var next_drift=destination.get_node_or_null("AmbientDrift") as AmbientDrift
  if previous_drift!=null and next_drift!=null and previous_drift.kind==next_drift.kind:
   next_drift.seek_elapsed(previous_drift.elapsed)
+ var crosswind=destination.get_node_or_null("CrosswindDrift") as AmbientDrift
+ if crosswind!=null and previous_drift!=null:crosswind.seek_elapsed(previous_drift.elapsed)
  if theme=="village":
   UnlockedMill.transfer(source,destination)
   var smoke=destination.get_node_or_null("ChimneySmoke") as ChimneySmoke
@@ -1840,6 +1845,11 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("environment",theme)
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
+ if context.has("crosswind"):
+  var gust=AmbientDrift.new();parent.add_child(gust)
+  gust.position=center+Vector3(0,0,-1.1)
+  gust.configure("crosswinds",Vector3(19,2.5,14),true,context.get("chapter",0),false,context.crosswind)
+  gust.name="CrosswindDrift"
  if context.has("pale_lock_crossing"):
   CharterLandscape.lock_crossing(self,parent,center,context.pale_lock_crossing)
   if batching_enabled:batcher.combine(parent)

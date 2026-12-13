@@ -189,12 +189,12 @@ func run():
  check_sling_bridge(game,edition.story,scenery)
  check_quay_lamps(game,scenery)
  check_breakwater(game,edition.story,scenery)
- check_crosswinds(edition.content)
+ check_crosswinds(edition.content,scenery)
  world.queue_free();arena.queue_free();await process_frame
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
 
-func check_crosswinds(content: Dictionary):
+func check_crosswinds(content: Dictionary,scenery):
  var game=Rules.new(content)
  assert(Debug.start(game,"harbor_crosswinds",Rules.DEFAULT_COMBAT_SEED))
  var bram=unit(game,"bram")
@@ -237,6 +237,34 @@ func check_crosswinds(content: Dictionary):
  draft.resize_map(edited,Vector2i(33,20))
  assert(game.Crosswinds.area(edited.crosswinds)==Rect2i(30,5,3,4))
  print("PASS: Glass Harbor crosswinds change flight reach and Canto for both sides, preserve Phase Recall, hide unseen gusts, and round trip through campaign authoring")
+ check_crosswind_arena(game,scenery)
+
+func check_crosswind_arena(game,scenery):
+ var pair=[{"x":5,"y":5},{"x":4,"y":7}]
+ var before=game.save_data("battle").duplicate(true)
+ var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
+ var sky=world.get_node("AmbientDrift");sky.seek_elapsed(5.0)
+ var context=scenery.combat_context(game,pair[0],pair[1])
+ assert(context.has("crosswind") and is_equal_approx(context.crosswind.length(),scenery.CROSSWIND_DIRECTION.length()))
+ var reverse=scenery.combat_context(game,pair[0],pair[1],-1)
+ assert(reverse.crosswind.is_equal_approx(-context.crosswind))
+ var inland=scenery.combat_context(game,{"x":4,"y":5},{"x":4,"y":7})
+ assert(not inland.has("crosswind"))
+ var stage=Node3D.new();root.add_child(stage)
+ scenery.battle_landscape(stage,Vector3.ZERO,context)
+ var gust=stage.get_node("CrosswindDrift")
+ assert(gust.crosswind and gust.cloud.multimesh.instance_count==24)
+ assert(stage.get_node("AmbientDrift").kind==sky.kind)
+ scenery.transfer_environment_motion(world,stage,"harbor")
+ assert(is_equal_approx(gust.elapsed,sky.elapsed) and gust.wind_direction.is_equal_approx(context.crosswind.normalized()))
+ var particle=gust.states[0]
+ var displacement=gust.particle_position(particle,.7)-gust.particle_position(particle,.3)
+ assert(Vector2(displacement.x,displacement.z).dot(gust.wind_direction)>4)
+ assert(game.save_data("battle")==before)
+ game.turn=4
+ assert(not scenery.combat_context(game,pair[0],pair[1]).has("crosswind"))
+ world.free();stage.free()
+ print("PASS: the Harbor gust carries the map clock and direction into the arena, follows the camera, and stays out of sheltered exchanges")
 
 func check_breakwater(game,story: Dictionary,scenery):
  assert(Debug.start(game,"harbor_breakwater",Rules.DEFAULT_COMBAT_SEED))
