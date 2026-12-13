@@ -87,7 +87,16 @@
                 "speaker": "lyra",
                 "text": "Let it drift down to the landing. Tell Sable she has one more boat."
               }
-            ]
+            ],
+            "personal_visit": {
+              "recruit": "recruit_sable",
+              "lines": [
+                {"speaker": "narrator", "text": "A girl in the stern has both hands around the rope. Across the water a levy corporal is shouting for his boat."},
+                {"speaker": "recruit_sable", "expression": "concerned", "text": "Take the rope off your wrist first. Let the water carry you as far as the red post. I’ll catch the bow there."},
+                {"speaker": "narrator", "text": "The girl takes one hand off the rope. By the time she lets go with the other, the corporal has run out of bank."},
+                {"speaker": "recruit_sable", "text": "Good. Keep your seat. I’ll show you how to take her back up."}
+              ]
+            }
           },
           {
             "id": "floodgate_deck",

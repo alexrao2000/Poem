@@ -8,6 +8,7 @@ const LANDING=Vector2i(12,7)
 const PAINTER=Vector2i(11,7)
 const RECRUIT="recruit_sable"
 const PREVIOUS="0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414"
+const BEFORE_SABLE_VISIT="aac64a43332069e1032ad9f9d6fb87ca42be470b876cea0bdfc93db962d73582"
 
 func _initialize():call_deferred("run")
 
@@ -81,6 +82,30 @@ func verify_opening_and_updates(content: Dictionary):
  next_phase(too_late)
  assert(too_late.result()=="victory" and too_late.last_ally_arrivals.is_empty())
  print("PASS: the preceding version’s save still opens. Deployed recruits, resting recruits and battles already won cannot trigger a reserve arrival.")
+
+func verify_ferry_visit(content: Dictionary):
+ var game=prepare(content)
+ var default_scene=game.site_events_at(PAINTER)[0]
+ assert(game.wait_unit(game.at(PAINTER)) and game.site_scene_lines(default_scene)==default_scene.lines)
+ game=prepare(content)
+ game.deployed[game.deployed.find("oren")]=RECRUIT
+ var recruit=game.roster.filter(func(unit):return unit.id==RECRUIT)[0]
+ game.units[game.units.find(game.at(PAINTER))]=game.battle_copy(recruit,PAINTER)
+ game.rewind.begin_phase(game)
+ var before=game.save_data("battle")
+ before.campaign_id=BEFORE_SABLE_VISIT
+ before.rewind.opening.campaign_id=BEFORE_SABLE_VISIT
+ var restored=Rules.new(content)
+ assert(restored.restore_save(before)=="battle" and restored.at(PAINTER).id==RECRUIT)
+ assert(restored.rewind.opening.campaign_id==content.authoring_signature)
+ var site=restored.site_events_at(PAINTER)[0]
+ assert(restored.wait_unit(restored.at(PAINTER)) and restored.site_visitor(site).id==RECRUIT)
+ var lines=restored.site_scene_lines(site)
+ assert(lines==site.personal_visit.lines and lines[1].speaker==RECRUIT and "red post" in lines[1].text)
+ assert(restored.complete_site_scene(site).intercepted=="Dike raider")
+ assert(restored.site_scene_seen(site) and restored.AllyReserves.pending(restored).is_empty())
+ assert(restored.rewind.use(restored) and not restored.site_scene_seen(site) and not restored.at(PAINTER).acted)
+ print("PASS: Sable’s personal ferry visit and Oren’s default dialogue share the interception. A previous release’s save and Phase Recall both survive the update.")
 
 func verify_map(app,content: Dictionary,skip: bool):
  var game=prepare(content)
@@ -191,6 +216,7 @@ func run():
  var content=app.roads_between_campaign().content
  verify_rules(content)
  verify_opening_and_updates(content)
+ verify_ferry_visit(content)
  await verify_map(app,content,false)
  await verify_map(app,content,true)
  await verify_landing_status(app,content)

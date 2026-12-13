@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Let Sable take the ferry painter herself.** Deploy Sable and have her wait on the ferry rope in The Lower Flood to hear how she guides the girl and her boat. In the compact browser replay, Sable finished the visit and the Dike raider was cut off. The focused suite checked the usual visit, Sable’s own lines, and Phase Recall after importing a save from the preceding release. [See Sable at the ferry](build/review/sable-ferry-visit/sable-at-the-red-post.jpg).
+
 - **See what is holding up an allied reserve.** In the compact Lowwater replay, Sable’s landing changed from amber and occupied to teal and scheduled for player phase two when Ivo moved south. The allied reserve and fog suites also checked impassable ground and an unseen blocker. [Compare the landing before and after the move](build/review/allied-landing-status/ivos-clear-landing.jpg).
 
 - **Watch Sable step onto the Lowwater landing.** Her saved arrival plays before her warning about riders on the levee. I selected her in the compact browser after the scene, with her throwing spear, 59 HP, and a full move available. The ally reserves and evacuation suites passed, including Tab and the saved player phase. [Watch Sable arrive](build/review/allied-reserve-entry/sable-steps-onto-the-landing.mp4).
