@@ -117,7 +117,8 @@ func verify_infirmary(edition: Dictionary):
 
 func verify_hidden_infirmary_cast(edition: Dictionary):
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-hidden-infirmary-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("hidden-infirmary","POEM_ARCHIVE_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var game=Rules.new(edition.content.duplicate(true))
  app.game=game;app.story=edition.story
@@ -245,7 +246,8 @@ func verify_commanders(draft,edition: Dictionary):
 
 func verify_bindery_punt():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-bindery-punt-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("bindery-punt","POEM_ARCHIVE_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var edition=app.roads_between_campaign()
  var game=Rules.new(edition.content);app.game=game;app.story=edition.story
@@ -395,7 +397,7 @@ func verify_shutters(app,content: Dictionary,index: int):
  var bow=game.at(Vector2i(10,3));var examiner=game.at(Vector2i(12,17))
  assert(bow.name=="Gallery bow" and examiner.name=="Plate vault examiner")
  assert(examiner.co_commander and app.revised_enemies.accepts(examiner))
- app.game=game;app.save_path="/private/tmp/poem-archive-shutters-%d.json"%Time.get_ticks_usec()
+ app.game=game;app.save_path=Shutdown.fixture_save("archive-shutters","POEM_ARCHIVE_TEST_WORKSPACE")
  app.field_map_enabled=true
  app.make_map();app.show_battle()
  assert(not app.unit_nodes[bow.id].visible and not app.unit_nodes[examiner.id].visible)

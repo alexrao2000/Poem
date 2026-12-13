@@ -51,6 +51,7 @@ for name in SUITES:
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     scratch_key, scratch_prefix = {
         "ally_reserves": ("POEM_ALLY_RESERVES_TEST_WORKSPACE", "poem-ally-reserves-test-"),
+        "archive_plate_vault": ("POEM_ARCHIVE_TEST_WORKSPACE", "poem-archive-test-"),
         "bent_mile_road": ("POEM_BENT_MILE_TEST_WORKSPACE", "poem-bent-mile-test-"),
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
         "commander_withdrawal": ("POEM_WITHDRAWAL_TEST_WORKSPACE", "poem-withdrawal-test-"),
@@ -68,6 +69,7 @@ for name in SUITES:
         "reedwing_flight": ("POEM_FLIGHT_TEST_WORKSPACE", "poem-reedwing-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
+        "supply_posts": ("POEM_SUPPLY_TEST_WORKSPACE", "poem-supply-posts-test-"),
         "tactical_rewind": ("POEM_RECALL_TEST_WORKSPACE", "poem-recall-test-"),
         "tide_bells": ("POEM_SIEGE_TEST_WORKSPACE", "poem-siege-test-"),
         "tracked_threats": ("POEM_TRACKING_TEST_WORKSPACE", "poem-tracking-test-"),

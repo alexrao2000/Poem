@@ -29,7 +29,8 @@ func mention(canon: Dictionary,index: int,game: Rules,search: String) -> bool:
 
 func run():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-supply-posts-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("supply-posts","POEM_SUPPLY_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var draft=Draft.new();draft.load_roads_between_template()
  var index=draft.index_for("bent_mile");assert(draft.playtest_problem(index).is_empty(),draft.playtest_problem(index))
@@ -205,6 +206,7 @@ func verify_infirmary_raid_order(canon: Dictionary,index: int,editor):
  var nell=archive.at(Vector2i(28,14))
  var ledger=archive.info().site_scenes.filter(func(site):return site.id=="infirmary_ledger")[0]
  assert(nell.id=="nell" and archive.move_unit(nell,Vector2i(29,14)) and archive.wait_unit(nell))
+ assert(archive.site_scene_lines(ledger)==ledger.lines)
  archive.complete_site_scene(ledger)
  var token=archive.site_scene_token(ledger)
  assert(token in archive.story_seen)
@@ -214,6 +216,25 @@ func verify_infirmary_raid_order(canon: Dictionary,index: int,editor):
  assert(archive.SupplyPosts.raid_turn(archive,post,true)==5)
  archive.story_seen.erase(token)
  assert(not medicines_order(canon,index,archive) and archive.SupplyPosts.raid_turn(archive,post,true)==3)
+
+ var earlier="d5370fb089272277ee194f5092887b22f1ef31bfc4a4d9ece0473c4175152de9"
+ var from_archive=Rules.new(content)
+ assert(take.start(from_archive,"archive_infirmary",73))
+ var save=from_archive.save_data("battle")
+ save.campaign_id=earlier
+ save.rewind.opening.campaign_id=earlier
+ var restored=Rules.new(content)
+ assert(restored.restore_save(save)=="battle" and restored.rewind.opening.campaign_id==content.authoring_signature)
+ var meret=restored.at(Vector2i(27,13));var room=Vector2i(29,14)
+ assert(meret.id=="recruit_meret" and restored.move_unit(meret,room) and restored.wait_unit(meret))
+ assert(restored.site_scene_lines(ledger)==ledger.personal_visit.lines and ledger.personal_visit.lines[1].speaker==meret.id)
+ assert(restored.complete_site_scene(ledger).intercepted=="Stack infirmarian")
+ restored.chapter=index
+ assert(restored.SupplyPosts.raid_turn(restored,post,true)==5)
+ restored.chapter=from_archive.chapter
+ assert(restored.rewind.use(restored) and not restored.site_scene_seen(ledger))
+ assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Stack infirmarian"))
+ print("PASS: Meret’s own ledger visit recalls the same staff user and postpones the medicine raid. Both the old save and its Phase Recall still open.")
 
  var game=Rules.new(content)
  assert(take.start(game,"council_infirmary_order",73))
