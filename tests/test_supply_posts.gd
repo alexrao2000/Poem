@@ -227,7 +227,7 @@ func verify_infirmary_raid_order(canon: Dictionary,index: int,editor):
  assert(restored.restore_save(save)=="battle" and restored.rewind.opening.campaign_id==content.authoring_signature)
  var meret=restored.at(Vector2i(27,13));var room=Vector2i(29,14)
  assert(meret.id=="recruit_meret" and restored.move_unit(meret,room) and restored.wait_unit(meret))
- assert(restored.site_scene_lines(ledger)==ledger.personal_visit.lines and ledger.personal_visit.lines[1].speaker==meret.id)
+ assert(restored.site_scene_lines(ledger)==ledger.personal_visits.recruit_meret and ledger.personal_visits.recruit_meret[1].speaker==meret.id)
  assert(restored.complete_site_scene(ledger).intercepted=="Stack infirmarian")
  restored.chapter=index
  assert(restored.SupplyPosts.raid_turn(restored,post,true)==5)
@@ -235,6 +235,28 @@ func verify_infirmary_raid_order(canon: Dictionary,index: int,editor):
  assert(restored.rewind.use(restored) and not restored.site_scene_seen(ledger))
  assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Stack infirmarian"))
  print("PASS: Meret’s own ledger visit recalls the same staff user and postpones the medicine raid. Both the old save and its Phase Recall still open.")
+
+ var linnet=from_archive.roster.filter(func(member):return member.id=="recruit_linnet")[0]
+ var staging=Vector2i(28,13)
+ from_archive.deployed.append(linnet.id)
+ from_archive.units.append(from_archive.battle_copy(linnet,staging))
+ from_archive.rewind.begin_phase(from_archive)
+ var prior_release=from_archive.save_data("battle")
+ var before_tallies="d01f76bdc49351a89d63d990b1dcb4842dbdb5f673f14aab52c7175017c733e5"
+ prior_release.campaign_id=before_tallies
+ prior_release.rewind.opening.campaign_id=before_tallies
+ assert(restored.restore_save(prior_release)=="battle")
+ var visitor=restored.at(staging)
+ assert(visitor.id==linnet.id and restored.move_unit(visitor,room) and restored.wait_unit(visitor))
+ var lines=restored.site_scene_lines(ledger)
+ assert(lines==ledger.personal_visits.recruit_linnet and lines[1].speaker==linnet.id and "ferry copy" in lines[1].text)
+ assert(restored.complete_site_scene(ledger).intercepted=="Stack infirmarian")
+ restored.chapter=index
+ assert(restored.SupplyPosts.raid_turn(restored,post,true)==5)
+ restored.chapter=from_archive.chapter
+ assert(restored.rewind.use(restored) and not restored.site_scene_seen(ledger) and restored.at(staging).id==linnet.id)
+ assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Stack infirmarian"))
+ print("PASS: Linnet reads their own ledger lines after a prior-release save, recalls the infirmarian, and can revisit after Phase Recall.")
 
  var game=Rules.new(content)
  assert(take.start(game,"council_infirmary_order",73))

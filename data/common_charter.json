@@ -2835,14 +2835,20 @@
               {"speaker": "lyra", "text": "Take the first list to the infirmarian. Ask him to bring his staff to the beds."},
               {"speaker": "narrator", "text": "He puts the march order back under the inkpot and takes the medicine down himself."}
             ],
-            "personal_visit": {
-              "recruit": "recruit_meret",
-              "lines": [
+            "personal_visits": {
+              "recruit_meret": [
                 {"speaker": "narrator", "text": "Meret sets the morning ward list beside the march order. Thirty-two names on both sheets. The infirmarian has copied the first three onto the backs of his hands."},
                 {"speaker": "recruit_meret", "expression": "concerned", "text": "You wrote those down so you’d remember their doses. Why does this say they’ve all gone back to duty?"},
                 {"speaker": "narrator", "text": "He rubs one name with his thumb. Below them a patient rattles a cup against the bed rail."},
                 {"speaker": "recruit_meret", "text": "Bring your staff. I’ll take the tray. Leave both lists here till we’ve checked who’s still in the beds."},
                 {"speaker": "narrator", "text": "He slides the march order under the inkpot, puts the ward list on top, and goes down ahead of her."}
+              ],
+              "recruit_linnet": [
+                {"speaker": "narrator", "text": "Someone has turned every medicine tally on the rack to SHOW CLEAR. Linnet lifts the stick for bed six. The woman’s boat hook is still cut into the wood."},
+                {"speaker": "recruit_linnet", "text": "She signed our ferry copy with this mark. I promised I’d come back with the afternoon dose."},
+                {"speaker": "narrator", "text": "The infirmarian reaches for the march order. From the ward below, a woman sings the first line of the abbey return hymn and runs out of breath."},
+                {"speaker": "recruit_linnet", "text": "Bring your staff. I’ll turn the tallies back as we go from bed to bed."},
+                {"speaker": "narrator", "text": "He takes the medicine tray downstairs. Linnet leaves the stick for bed six across the march order."}
               ]
             }
           },
