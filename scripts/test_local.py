@@ -51,6 +51,7 @@ for name in SUITES:
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     scratch_key, scratch_prefix = {
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
+        "combat_arts": ("POEM_COMBAT_ARTS_TEST_WORKSPACE", "poem-combat-arts-test-"),
         "debug": ("POEM_DEBUG_TEST_WORKSPACE", "poem-debug-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
         "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),

@@ -11,6 +11,11 @@ const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 func _initialize():call_deferred("run")
 
+func fixture_save(label: String) -> String:
+ var directory=OS.get_environment("POEM_COMBAT_ARTS_TEST_WORKSPACE")
+ if directory.is_empty():directory="/private/tmp"
+ return directory.path_join("poem-%s-%d.json"%[label,Time.get_ticks_usec()])
+
 func run():
  var game=Rules.new()
  game.trials.flags.durability=true;game.trials.flags.consecutive=true;game.trials.flags.wrath=true
@@ -178,7 +183,7 @@ func check_tems_pinning_shot():
  var draft=Draft.new();draft.load_roads_between_template()
  var game=Rules.new(draft.compile().content)
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-pinning-shot-%d.json"%Time.get_ticks_usec()
+ app.save_path=fixture_save("pinning-shot")
  root.add_child(app);await process_frame
  app.game=game;app.preferences.values.combat="all";app.preferences.values.character_models="revised"
  for case in [["",true],["sharpshooter",true],["pathfinder",true],["",false]]:
@@ -228,6 +233,23 @@ func check_tems_pinning_shot():
    if actor.pose_name=="recover" and actor.player.assigned_animation==clip:recovered=true
   assert(not app.busy and app.screen=="battle" and draw and flight and recovered)
   assert(foe.get("pinned",false)==pin and foe.hp>0)
+  var marker=app.unit_nodes[foe.id].get_node_or_null("StaffCondition")
+  assert((marker!=null)==pin)
+  if pin:
+   assert(marker.text=="PINNED" and marker.modulate==Color("f6b877"))
+   app.click_tile(game.pos(foe))
+   assert(app.side.get_node("EnemyReachLegend").text=="Red tiles show attack reach from this square.")
+  if pin and promotion.is_empty():
+   var foe_id: String=foe.id
+   game.trials.flags.fog=true
+   app.refresh_pieces({})
+   assert(not app.unit_nodes[foe_id].get_node("StaffCondition").is_visible_in_tree())
+   app.refresh_pieces({game.pos(foe):true})
+   assert(app.unit_nodes[foe_id].get_node("StaffCondition").is_visible_in_tree())
+   game.trials.flags.fog=false
+   assert(game.rewind.use(game))
+   app.refresh_pieces()
+   assert(not app.unit_nodes[foe_id].has_node("StaffCondition"))
  await Shutdown.dispose(app)
  print("PASS: Tem’s Pinning Shot keeps the Watchtower bow’s full three-tile lane and returns to the field with the foe pinned. His normal draw stays separate.")
 
@@ -338,7 +360,7 @@ func check_encircle():
   assert(hits[0].has("encircle")==assisted)
   assert(branch.at(Vector2i(9,2)).acted==assisted and branch.at(Vector2i(10,3)).acted==assisted)
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-encircle-test-%d.json"%Time.get_ticks_usec()
+ app.save_path=fixture_save("encircle-test")
  root.add_child(app);await process_frame
  app.game=game;app.make_map();app.show_battle()
  app.click_tile(game.pos(lead));app.click_tile(game.pos(target))
@@ -427,7 +449,7 @@ func check_lunge():
    break
  assert(used and branch.at(stair)==foe and branch.at(approach)==victim)
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-lunge-test-%d.json"%Time.get_ticks_usec()
+ app.save_path=fixture_save("lunge-test")
  root.add_child(app);await process_frame
  app.preferences.values.combat="map"
  game.rng.seed=winning_seed
@@ -534,7 +556,7 @@ func check_drive_back():
   missed=true;break
  assert(missed)
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-drive-back-%d.json"%Time.get_ticks_usec()
+ app.save_path=fixture_save("drive-back")
  root.add_child(app);await process_frame
  app.game=game
  var quick_result={}

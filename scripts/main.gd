@@ -720,7 +720,9 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 		var exposed=game.Conditions.exposure(game,u)>0
 		var disarmed=game.Conditions.disarmed(game,u)
 		var overextended=game.Conditions.recovery_penalty(game,u)>0
-		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or exposed or disarmed or overextended:
+		var pinned=u.get("pinned",false)
+		var weapon_condition=exposed or disarmed or overextended or pinned
+		if silenced or frozen or ink_bound or asleep or disoriented or withered or venom>0 or weapon_condition:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
@@ -733,10 +735,11 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 			if exposed:marks.append("EXPOSED")
 			if overextended:marks.append("OVEREXTENDED")
 			if disarmed:marks.append("DISARMED")
+			if pinned:marks.append("PINNED")
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if exposed or disarmed or overextended else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if weapon_condition else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		if u.team=="enemy" and game.trials.flags.treasure and game.trials.flags.chest_raids:
@@ -2884,11 +2887,14 @@ func update_side(presentation_sight=null):
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
 			if not game.Press.part(selected):
 				var art=tactics.hostile_staff_art(game,selected)
-				var range_note="Red: possible attacks after moving. Other units can block the route."
+				var stationary=game.movement_allowance(selected)==0
+				var range_note="Red tiles show attack reach from this square." if stationary else "Red: possible attacks after moving. Other units can block the route."
 				if selected.weapon=="staff":
 					range_note="Can crew a siege bell. Red tiles include its reach." if not game.Bells.crew_stations(game,selected).is_empty() else "Heals nearby enemies."
-					if not art.is_empty():range_note="%s · range %d. Blue seals show where it can reach after moving."%[art,game.Conditions.RANGES[art]]
-				label_in(side,range_note,16)
+					if not art.is_empty():
+						var reach_note="Blue seals show reach from this square." if stationary else "Blue seals show where it can reach after moving."
+						range_note="%s · range %d. %s"%[art,game.Conditions.RANGES[art],reach_note]
+				label_in(side,range_note,16).name="EnemyReachLegend"
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
 			var all_ranges=button_in(ranges,"All [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 			all_ranges.size_flags_horizontal=Control.SIZE_EXPAND_FILL;all_ranges.tooltip_text="Show visible enemies’ weapon reach in red and hostile staff reach with blue seals."

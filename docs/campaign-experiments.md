@@ -966,7 +966,7 @@ The Practice sabre is available from Chapter 2. Equip it with **HP-cost combat a
 
 The Watchtower bow unlocks in Chapter 5. With **HP-cost combat arts** enabled, equip it to use **Pinning Shot** at two or three tiles. A damaging hit holds the surviving foe in place through their next enemy phase. The foe can still retaliate or attack from that square. Commanders, armored command presses, and airborne fighters resist the pin.
 
-Try **Hold the ladder** in Debug at West Beacon. With **Revised models** on, Tem raises the Watchtower bow at an angle, sets both feet for the pull, and opens the camera to the three-tile lane at release. His Ranger, Sharpshooter, and Pathfinder outfits use the motion. Inspect the Ladder lookout after the return to see **Pinned**. Phase Recall lets you try Tem’s ordinary shot from the same tile.
+Try **Hold the ladder** in Debug at West Beacon. With **Revised models** on, Tem raises the Watchtower bow at an angle, sets both feet for the pull, and opens the camera to the three-tile lane at release. His Ranger, Sharpshooter, and Pathfinder outfits use the motion. After the return, **Pinned** marks the Ladder lookout on the map. Select him to see the reach of attacks from that square. Phase Recall lets you try Tem’s ordinary shot from the same tile.
 
 Enable **Combat art training** in the campaign rules or the editor to earn arts through weapon practice. A recruit learns ordinary arts at family rank D and specialty weapon arts at rank C. Every attempted strike builds practice, including counters and misses. Practice is shared within a weapon family. You can leave **Weapon proficiency** off to try this without the rank bonuses or equipment restrictions. Turn on the relevant rules for the art you want to use.
 
