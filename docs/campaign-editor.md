@@ -70,6 +70,8 @@ On a chapter with an opening consequence that offers an approach, use **Starting
 
 For a defeat-commander objective, select a named enemy in **Encounters** and turn on **Co-commander** to require their defeat as well. Co-commanders start on the board in every difficulty. The first commander still controls chapter-specific dialogue and mechanisms such as the command press. The field map marks each commander in sight, and **G** cycles between them.
 
+Select the first commander and enable **Commander can withdraw** to plan a retreat. Choose **Choose exit on map**, select a passable edge tile connected to the commander, and confirm with **Place exit**. Within the map, the arrow keys move the cursor and **Enter** selects its tile. Set the first enemy phase and choose whether escape ends the attempt.
+
 Select an enemy beside an eligible Knight in **Encounters**, then choose the Knight under **Shield escort**. Both must start on the board. Enable **Enemy guard formations** under Rules to deploy the Knight on the leader’s tile with a full guard. Choose **None** to remove the assignment.
 
 Select an armed non-commander in **Encounters**, choose **Sentry**, and use **Add patrol route**. Enter two to six distinct waypoints on connected land. **Edit on map** shows numbered waypoints. Click an unmarked land tile to append a stop, or select a numbered waypoint and click where it should move. Right-click or Backspace removes a stop. Use **Apply waypoints** to save the changes to your draft. The sentry circles through the points in order when free to move. In **Positions** or in battle, select a visible sentry to mark its patrol stops in gold. A filled diamond marks the next stop on its circuit. Fog hides stops outside the company’s current sight.

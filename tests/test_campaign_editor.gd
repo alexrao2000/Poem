@@ -982,6 +982,45 @@ func verify_enemy_group_switch(app):
  assert(app.field_audio.requested_theme.is_empty())
  print("PASS: preview a Hard-only enemy’s equipped model and return to the same encounter without touching saves or the draft")
 
+func verify_withdrawal_picker(app):
+ var editor=app.campaign_editor
+ var prior=editor.draft.data
+ var chapter=editor.selected;var enemy=editor.selected_enemy;var tab=editor.active_tab;var dirty=editor.dirty
+ editor.draft.load_roads_between_template()
+ editor.selected=editor.draft.index_for("measures");editor.selected_enemy=0;editor.dirty=false;editor.rebuild()
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Encounters",true,false))
+ await process_frame
+ var layout=editor.level()
+ var original=editor.draft.encode()
+ var opener=editor.find_child("EditorChooseWithdrawalExit",true,false)
+ for confirm in [false,true]:
+  opener.pressed.emit();await process_frame
+  var dialog=editor.find_child("EditorWithdrawalMapDialog",true,false)
+  var board=dialog.find_child("EditorWithdrawalMapGrid",true,false)
+  var feedback=dialog.find_child("EditorWithdrawalMapStatus",true,false)
+  assert(board.board_rect().has_area() and board.cursor==Vector2i(18,0) and board.has_focus())
+  board.tile_edited.emit(Vector2i(18,1),false)
+  assert(dialog.get_ok_button().disabled and "edge" in feedback.text)
+  board.tile_edited.emit(Vector2i(16,0),false)
+  assert(dialog.get_ok_button().disabled and "passable" in feedback.text)
+  for key in [KEY_RIGHT,KEY_ENTER]:
+   var input=InputEventKey.new();input.keycode=key;input.pressed=true;board._gui_input(input)
+  assert(not dialog.get_ok_button().disabled and board.level.commander_withdrawal.exit==[19,0])
+  assert(editor.draft.encode()==original and not editor.dirty)
+  if confirm:
+   dialog.confirmed.emit()
+   assert(layout.commander_withdrawal.exit==[19,0] and editor.dirty)
+   assert(editor.find_child("EditorWithdrawalExitX",true,false).value==19)
+   assert(editor.draft.playtest_readiness(editor.selected)[1].is_empty())
+  else:
+   dialog.canceled.emit()
+   assert(editor.draft.encode()==original and not editor.dirty)
+  await process_frame
+  assert(opener.has_focus())
+ editor.draft.data=prior;editor.selected=chapter;editor.selected_enemy=enemy;editor.active_tab=tab;editor.dirty=dirty;editor.rebuild()
+ print("PASS: place the commander exit with the grid and keyboard, reject invalid tiles, and preserve the draft until confirmation")
+
 func verify_patrol_controls(app):
  var editor=app.campaign_editor
  var selector=editor.find_child("EditorEncounter",true,false)
@@ -4294,6 +4333,7 @@ func run():
  await verify_moving_placements(app)
  await verify_enemy_group_switch(app)
  await verify_patrol_controls(app)
+ await verify_withdrawal_picker(app)
  await verify_multiple_standards(app)
  await verify_editor_score_preview(app)
  await verify_terrain_rows(app)

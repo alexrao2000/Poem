@@ -1467,11 +1467,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  if level.has("commander_withdrawal"):
   var retreat=level.commander_withdrawal
-  var goal=Rules.Winch.point(retreat.exit)
-  if goal.x not in [0,level.map[0].length()-1] and goal.y not in [0,level.map.size()-1]:
-   return "Put the commander’s exit on the edge of the battlefield."
-  if not walkable(level,retreat.exit) or not route_between(level,goal,[Rules.Winch.point(level.enemies[0].position)]):
-   return "Connect the commander to the exit over passable ground."
+  var exit_issue=withdrawal_exit_problem(level,Rules.Winch.point(retreat.exit))
+  if not exit_issue.is_empty():return exit_issue
   if level.has("press_facing"):return "A commander stationed inside a command press cannot withdraw."
   if level.objective in ["survive","defend"] and int(retreat.turn)>int(level.turn_limit):
    return "Start the commander’s withdrawal before the battle ends."
@@ -2187,6 +2184,13 @@ func ink_route_tiles(level: Dictionary,ink_roads: Dictionary,include_paper_doors
    if not visited.has(next) and walkable(level,[next.x,next.y]):
     visited[next]=true;frontier.append(next)
  return visited
+
+func withdrawal_exit_problem(level: Dictionary,point: Vector2i) -> String:
+ if point.x not in [0,level.map[0].length()-1] and point.y not in [0,level.map.size()-1]:
+  return "Put the commander’s exit on the edge of the battlefield."
+ if not walkable(level,[point.x,point.y]) or not route_between(level,point,[Rules.Winch.point(level.enemies[0].position)]):
+  return "Connect the commander to the exit over passable ground."
+ return ""
 
 func route_between(level: Dictionary,goal: Vector2i,origins: Array,decks: Dictionary={}) -> bool:
  var frontier=[goal]

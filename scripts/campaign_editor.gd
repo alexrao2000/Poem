@@ -1492,11 +1492,53 @@ func build_commander_withdrawal(layout: Dictionary,commander: Dictionary):
  var arrival=spin(int(order.turn),1,99,func(value):order.turn=int(value);changed())
  arrival.name="EditorWithdrawalTurn";field_label(row(encounter_panel),"First enemy phase",arrival)
  var coordinates=row(encounter_panel)
- field_label(coordinates,"Exit X",spin(int(order.exit[0]),0,layout.map[0].length()-1,func(value):order.exit[0]=int(value);grid.queue_redraw();changed()))
- field_label(coordinates,"Y",spin(int(order.exit[1]),0,layout.map.size()-1,func(value):order.exit[1]=int(value);grid.queue_redraw();changed()))
+ var exit_x=spin(int(order.exit[0]),0,layout.map[0].length()-1,func(value):order.exit[0]=int(value);grid.queue_redraw();changed())
+ var exit_y=spin(int(order.exit[1]),0,layout.map.size()-1,func(value):order.exit[1]=int(value);grid.queue_redraw();changed())
+ exit_x.name="EditorWithdrawalExitX";exit_y.name="EditorWithdrawalExitY"
+ field_label(coordinates,"Exit X",exit_x);field_label(coordinates,"Y",exit_y)
+ var choose_exit=action(encounter_panel,"Choose exit on map",Callable())
+ choose_exit.name="EditorChooseWithdrawalExit"
+ choose_exit.pressed.connect(func():
+  show_withdrawal_map(layout,choose_exit,func(point: Vector2i):
+   order.exit=[point.x,point.y]
+   exit_x.set_value_no_signal(point.x);exit_y.set_value_no_signal(point.y)
+   grid.queue_redraw();changed()))
  var loss=CheckButton.new();loss.name="EditorWithdrawalDefeat";loss.text="Defeat if the commander escapes"
  loss.button_pressed=order.get("failure",false);encounter_panel.add_child(loss)
  loss.toggled.connect(func(value):order.failure=value;changed())
+
+func show_withdrawal_map(layout: Dictionary,opener: Button,apply_exit: Callable):
+ var dialog=AcceptDialog.new();dialog.name="EditorWithdrawalMapDialog"
+ dialog.title="Commander exit";dialog.ok_button_text="Place exit"
+ add_child(dialog);dialog.add_cancel_button("Cancel")
+ var close=func():dialog.queue_free();opener.grab_focus()
+ dialog.canceled.connect(close)
+ var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
+ heading(panel,"Choose a reachable tile on the battlefield edge.",16)
+ var board=Grid.new();board.name="EditorWithdrawalMapGrid";board.size_flags_vertical=SIZE_EXPAND_FILL
+ add_grid_navigation(row(panel),board);panel.add_child(board)
+ var preview=layout.duplicate()
+ preview.commander_withdrawal=layout.commander_withdrawal.duplicate()
+ board.configure(preview,grid.marks,grid.atlas)
+ board.paint_on_drag=false;board.custom_minimum_size.y=248
+ var feedback=heading(panel,"",15);feedback.name="EditorWithdrawalMapStatus"
+ var original=Draft.Rules.Winch.point(layout.commander_withdrawal.exit)
+ var select=func(point: Vector2i):
+  var issue=draft.withdrawal_exit_problem(layout,point)
+  dialog.get_ok_button().disabled=not issue.is_empty()
+  feedback.text="Exit at (%d, %d)"%[point.x,point.y] if issue.is_empty() else issue
+  if issue.is_empty():
+   preview.commander_withdrawal.exit=[point.x,point.y]
+   board.cursor=point;board.queue_redraw()
+ board.tile_edited.connect(func(point,erase):
+  if not erase:select.call(point))
+ dialog.confirmed.connect(func():
+  var destination=Draft.Rules.Winch.point(preview.commander_withdrawal.exit)
+  if destination!=original:apply_exit.call(destination)
+  close.call())
+ board.cursor=original.clamp(Vector2i.ZERO,board.board_size()-Vector2i.ONE)
+ popup_editor_dialog(dialog,Vector2i(592,440));fit_editor_dialog(dialog,panel)
+ select.call(original);board.grab_focus()
 
 func build_allied_reserves(layout: Dictionary):
  var reserves=layout.get("ally_reserves",[])
