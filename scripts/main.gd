@@ -6571,6 +6571,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			show_impact(who.socket_position("impact"),event,"",who.global_position,spark)
 			displayed_hp[event.actor]=event.remaining
 			banner.set_health(event.actor,int(event.remaining))
+			if event.has("broken"):banner.mark_spent(event.actor)
 			caption.show_line("BACKFIRE · LAST WARD" if event.get("last_ward",false) else "BACKFIRE","finish")
 			if not await combat_pause(.30):break
 			if event.remaining<=0:
@@ -6666,6 +6667,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,receiver.global_position)
+		if event.has("broken"):
+			banner.mark_spent(event.actor)
+			if event.hit and not is_ranged and unit.weapon in ["sword","axe","lance"]:
+				CombatImpact.shed_edge_chips(stage,who.weapon_trail_points())
 		if event.has("drain"):
 			var recovery_point=who.socket_position("impact")
 			play_sfx("return_mothlight")

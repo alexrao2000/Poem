@@ -230,6 +230,14 @@ func mark_break(id: String):
  record.job.add_theme_color_override("font_color",Color("f5d9a7"))
  record.job.show()
 
+func mark_spent(id: String):
+ if not records.has(id):return
+ var record=records[id]
+ record.weapon.text="Spent · "+record.weapon.tooltip_text
+ record.weapon.add_theme_color_override("font_color",Color("ffd28c"))
+ record.icon.modulate=Color("bdaf96")
+ arrange()
+
 func set_health(id: String,amount: int,instant=false,maximum=0):
  if not records.has(id):return
  var record=records[id]

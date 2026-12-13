@@ -105,6 +105,33 @@ static func ribbon(surface: SurfaceTool,start: Vector2,end: Vector2,width: float
  var points=[start-normal,start+normal,end]
  for p in points:surface.set_color(color);surface.add_vertex(Vector3(p.x,p.y,0))
 
+static func shed_edge_chips(parent: Node3D,edge: PackedVector3Array):
+ if edge.size()<2:return
+ var base=edge[0]
+ var tip=edge[-1]
+ var blade=base.direction_to(tip)
+ if blade.is_zero_approx():return
+ var release=Node3D.new();release.name="SpentEdgeChips";parent.add_child(release)
+ release.global_position=base.lerp(tip,.76)
+ var material=accent_material()
+ material.albedo_color=Color("c3e5f0")
+ var mesh=PrismMesh.new();mesh.size=Vector3(.049,.084,.026)
+ var flutter=release.create_tween().set_parallel(true)
+ for index in 3:
+  var chip=MeshInstance3D.new();chip.mesh=mesh;chip.material_override=material
+  chip.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  release.add_child(chip)
+  var spread=float(index-1)
+  var start=blade*spread*.045
+  var drift=blade*(.15+.09*index)+Vector3(.08*spread,-.26,.07*(index+1))
+  chip.scale=Vector3.ONE*(1.0-.15*index)
+  chip.rotation=Vector3(.29*index,1.6*index,.65*spread)
+  flutter.tween_method(func(weight):
+   chip.position=start+drift*weight+Vector3.UP*sin(weight*PI)*(.10+.045*index),0.0,1.0,.26)
+  flutter.tween_property(chip,"rotation",chip.rotation+Vector3(1.8,-1.5,2.2*spread),.26)
+ flutter.tween_property(material,"albedo_color:a",0.0,.17).set_delay(.09)
+ flutter.chain().tween_callback(release.queue_free)
+
 static func guard_mesh() -> ArrayMesh:
  if guard_geometry!=null:return guard_geometry
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

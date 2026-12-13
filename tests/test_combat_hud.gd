@@ -73,6 +73,10 @@ func run():
    assert(status.get_theme_font("font").get_string_size(status.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=status.size.x)
    hud.mark_actor(unit.id)
    assert(status.visible and status.position==hud.records.foe.stats.position)
+   hud.mark_spent(unit.id)
+   var spent=hud.records[unit.id].weapon
+   assert(spent.text=="Spent · "+game.item_for(unit).name and not spent.get_rect().intersects(hud.records[unit.id].hp.get_rect()))
+   assert(status.text=="Guard broken · No counter" and hud.records[unit.id].stats.visible)
    hud.queue_free();await process_frame
  var hero=game.roster[0].duplicate(true);hero.team="player"
  var reversed=HUD.new();reversed.configure(host,[{"unit":foe,"hp":999,"portrait":portraits.get_unit_portrait(foe),"class_name":"Knight","weapon":"Steel spear"},{"unit":hero,"hp":hero.hp,"portrait":portraits.get_portrait(hero.id),"class_name":"Vanguard","weapon":"Iron sword"}])

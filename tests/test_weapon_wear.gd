@@ -2,6 +2,8 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const ActionRange=preload("res://scripts/action_range.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("res://tests/helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
  var game=Rules.new();game.chapter=4;game.trials.flags.durability=true
@@ -36,4 +38,53 @@ func run():
  assert(game.heal(staff,actor) and staff.weapon_uses.mend_staff==0)
  game.trials.flags.durability=false;assert(game.Wear.usable(game,staff))
  print("PASS: last use consumes one strike, blocks extra blows and hostile reach, staff uses, battle resume, spare timing, repair allowance, malformed wear rejection and optional switch")
+ await verify_arena_feedback()
  quit()
+
+func verify_arena_feedback():
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var content=app.roads_between_campaign().content
+ for mode in ["hit","miss","ordinary","skip"]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"last_edge",4448))
+  var attacker=game.at(Vector2i(8,4))
+  var defender=game.living("enemy").filter(func(unit):return game.distance(attacker,unit)==1)[0]
+  if mode=="miss":defender.speed=attacker.speed+24
+  else:defender.speed=attacker.speed
+  if mode=="ordinary":attacker.weapon_uses.dueling_sword=2
+  var hit_chance=game.forecast(attacker,defender).hit
+  var seed_value=-1
+  for value in range(80):
+   game.rng.seed=value
+   if game.roll_weapon_hit(hit_chance)==(mode!="miss"):
+    seed_value=value
+    break
+  assert(seed_value>=0)
+  game.rng.seed=seed_value
+  app.game=game;app.make_map();app.show_battle()
+  var hp={attacker.id:attacker.hp,defender.id:defender.hp}
+  var events=game.combat(attacker,defender)
+  assert(events[0].hit==(mode!="miss") and events[0].has("broken")== (mode!="ordinary"))
+  var committed=game.save_data("battle").duplicate(true)
+  var seen={"spent":false,"chips":false}
+  var observe=func():
+   var hud=app.ui.get_node_or_null("CombatHUD")
+   if hud==null:return
+   var weapon=hud.records[attacker.id].weapon
+   if weapon.text.begins_with("Spent · "):
+    assert(weapon.text=="Spent · Dueling blade" and weapon.tooltip_text=="Dueling blade")
+    seen.spent=true
+   var chips=app.stage.get_node_or_null("SpentEdgeChips")
+   if chips!=null:
+    assert(chips.get_child_count()==3 and chips.global_position.is_finite() and seen.spent)
+    seen.chips=true
+    if mode=="skip":app.skip_battle_playback()
+  process_frame.connect(observe)
+  await app.cinematic(attacker,defender,events,hp)
+  process_frame.disconnect(observe)
+  assert(seen.spent==(mode!="ordinary") and seen.chips==(mode in ["hit","skip"]),str([mode,seen]))
+  assert(app.stage.get_node_or_null("SpentEdgeChips")==null and not app.ui.has_node("CombatHUD"))
+  assert(game.save_data("battle")==committed)
+ await Shutdown.dispose(app)
+ print("PASS: the arena marks a spent blade on hit or miss, metal chips follow contact only, and Skip preserves the committed wear and battle")
