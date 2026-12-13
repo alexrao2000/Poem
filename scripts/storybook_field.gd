@@ -26,6 +26,7 @@ const DOOR_LEAN=-.38
 const CLASP_CLOSED=.38
 const CLASP_OPEN=-1.05
 const LOOSE_NAMES="loose_names"
+const REFILL_SHELTERS=["binding_shelter","fold_shelter"]
 const INK_FADE_TIME=.64
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
@@ -135,10 +136,10 @@ static func build(scenery,parent: Node3D,game):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
   elif game.Flood.is_ink(game.info()) and site.id==game.Flood.stop_scene(game.info()):
    fixture=blotting_fold(scenery,parent,tile,Surface.height_at(game,tile))
-  elif site.has("escort") and game.trials.flags.civilians:
-   var shelter=Winch.point(site.escort.shelter)
-   fixture=folded_shelter(scenery,parent,shelter,site.id,Surface.height_at(game,shelter))
-   tile=shelter
+  elif refill_shelter(site) or (site.has("escort") and game.trials.flags.civilians):
+   if site.has("escort") and game.trials.flags.civilians:tile=Winch.point(site.escort.shelter)
+   var at=Vector3(tile.x+.11,Surface.height_at(game,tile)+.025,tile.y-.21)
+   fixture=folded_shelter(scenery,parent,at,site.id)
   elif site.id==LOOSE_NAMES and has_clasp(game.info()):
    var at=Vector3(tile.x-.13,Surface.height_at(game,tile)+.018,tile.y-.24)
    fixture=pinned_names(scenery,parent,at,1.0,game.site_scene_seen(site))
@@ -357,9 +358,27 @@ static func close_tide_control(parent: Node3D) -> Tween:
  motion.tween_callback(fixture.get_node("InkStain").show)
  return motion
 
-static func folded_shelter(scenery,parent: Node3D,tile: Vector2i,site_id: String,height: float) -> Node3D:
+static func refill_shelter(site: Dictionary) -> bool:
+ return site.id in REFILL_SHELTERS and site.get("refill_tonics",false)
+
+static func nearby_refill_shelter(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var result={}
+ var radius_squared=12.25
+ for site in game.info().get("site_scenes",[]):
+  if not refill_shelter(site):continue
+  var tile=Winch.point(site.position)
+  var offset=Vector2(tile)-midpoint
+  var distance=offset.length_squared()
+  if distance>radius_squared or not game.Fog.known(game,tile):continue
+  radius_squared=distance
+  var lateral=offset.dot(axis)
+  var side=-1.0 if lateral<0.0 else 1.0
+  result={"id":site.id,"x":clampf(absf(lateral)*2.25,3.75,7.7)*side}
+ return result
+
+static func folded_shelter(scenery,parent: Node3D,at: Vector3,site_id: String,extent=1.0) -> Node3D:
  var shelter=Node3D.new();shelter.name="FoldedShelter_"+site_id;parent.add_child(shelter)
- shelter.position=Vector3(tile.x+.11,height+.025,tile.y-.21)
+ shelter.position=at;shelter.scale=Vector3.ONE*extent
  shelter.rotation.y=-.19
  var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
  var crest=Vector3(0,.49,.31);var back=Vector3(0,.44,-.33)
@@ -369,8 +388,21 @@ static func folded_shelter(scenery,parent: Node3D,tile: Vector2i,site_id: String
   triangle(paper,lip,crest,back,tint)
   triangle(paper,lip,back,foot,tint.darkened(.10))
   triangle(paper,lip,Vector3(side*.22,.02,.35),crest,Color("657761"))
+ if site_id in REFILL_SHELTERS:
+  triangle(paper,Vector3(-.30,.012,-.35),back,Vector3(.30,.012,-.35),Color("80734f"))
+  quad(paper,Vector3(0,.012,0),Vector2(.31,.36),Color("b39266"))
  ink_mesh(scenery,shelter,paper,"FoldedPaper")
  scenery.timber_span(shelter,crest+Vector3.UP*.014,back+Vector3.UP*.014,Vector2(.035,.028),scenery.material(Color("988346")))
+ if site_id=="binding_shelter":
+  scenery.block(shelter,Vector3(-.15,.36,-.16),Vector3(.103,.25,.112),Color("98715d")).name="PaperChimney"
+  scenery.block(shelter,Vector3(-.15,.492,-.16),Vector3(.132,.026,.139),Color("6d5148"))
+  scenery.block(shelter,Vector3(-.15,.04,.20),Vector3(.155,.058,.141),Color("9a7655"))
+  scenery.cylinder(shelter,Vector3(-.15,.124,.20),.110,.038,Color("a7683f"),.029).name="TonicBottle"
+  scenery.cylinder(shelter,Vector3(-.15,.184,.20),.025,.020,Color("e8c68d"))
+ elif site_id=="fold_shelter":
+  scenery.cylinder(shelter,Vector3(.12,.041,.24),.046,.074,Color("736653"),.080).name="WaterCup"
+  scenery.cylinder(shelter,Vector3(.12,.066,.24),.006,.065,Color("a4bac4"))
+  scenery.block(shelter,Vector3(-.13,.035,.25),Vector3(.139,.036,.083),Color("e8d6ac")).name="FoldedCloth"
  return shelter
 
 static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector3):
@@ -1080,7 +1112,7 @@ static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable)
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF,door={},names={}):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary,clasp_x=INF,door={},names={},shelter={}):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
@@ -1129,6 +1161,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  if not door.is_empty():arena_door(scenery,parent,center+Vector3(door.x,.018,-9.4 if ink_bridge else -5.75),door)
  if not names.is_empty():
   pinned_names(scenery,parent,center+Vector3(names.x,.018,-4.5),2.45,names.collected)
+ if not shelter.is_empty():
+  folded_shelter(scenery,parent,center+Vector3(shelter.x,.018,-10.75 if ink_bridge else -6.15),shelter.id,3.4)
  if crossing.get("promised",false):
   ink_inscription(parent,crossing.name,center+Vector3(0,.023,-1.40),5.6)
  else:
