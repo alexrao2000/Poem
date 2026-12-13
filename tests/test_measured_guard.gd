@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Setup=preload("res://scripts/debug_experiments.gd")
 const HUD=preload("res://scripts/combat_hud.gd")
+const Camera=preload("res://scripts/combat_camera.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
@@ -34,6 +35,12 @@ func run():
  var opening=game.save_data("battle").duplicate(true)
  var attacks=game.combat(tem,watch)
  assert(attacks.map(func(hit):return hit.actor)==[tem.id,tem.id,watch.id])
+ assert(Camera.recurve_pair_start(attacks,tem,watch)==0)
+ assert(Camera.recurve_pair_start([attacks[0],attacks[2]],tem,watch)==-1)
+ var critical=attacks.duplicate(true);critical[0].crit=true
+ assert(Camera.recurve_pair_start(critical,tem,watch)==-1)
+ var guarded=attacks.duplicate(true);guarded[1].guard_id=watch.id
+ assert(Camera.recurve_pair_start(guarded,tem,watch)==-1)
  var parent=Control.new();root.add_child(parent)
  var banner=HUD.new()
  banner.configure(parent,[{"unit":watch,"hp":watch.hp,"class_name":"Knight","weapon":"Throwing spear","forecast":attacks[0].exchange_forecast[watch.id]}])

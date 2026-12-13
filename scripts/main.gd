@@ -6048,8 +6048,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			else:director.cut_to_speaker(defender,actor))
 		if not skip_combat:director.establish(actor.position,defender.position,ranged,mounted)
 	else:await present_commander_challenge(challenge,false)
-	for event in events:
+	var recurve_start=CombatCamera.recurve_pair_start(events,a,b) if director.company_models else -1
+	for strike_index in events.size():
 		if skip_combat:break
+		var event=events[strike_index]
+		var recurve_repeat=recurve_start>=0 and strike_index==recurve_start+1
 		var assisting=event.get("support_strike",false)
 		var attacking_side=event.actor==a.id or assisting
 		var who=actor if attacking_side else defender
@@ -6258,9 +6261,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await combat_wait(who.pose("guard",.24)):break
 			if not await combat_pause(.13):break
 		if not magic_edge and who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
+		if recurve_repeat:director.shot(who.position,whom.position,"wide",true,shot_mounted,.23,camera_weapon)
 		if who is ImportedFighter and who.poses.has("nock") and who.equipment.can_nock():
 			var reload_time=float(who.poses.nock.duration)
-			director.shot(who.position,whom.position,"bow_nock",true,shot_mounted,.23,camera_weapon)
+			if not recurve_repeat:director.shot(who.position,whom.position,"bow_nock",true,shot_mounted,.23,camera_weapon)
 			if not await combat_wait(who.pose("nock",reload_time)):break
 		var tem_bow=unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
 		var pinning_draw=tem_bow and who is ImportedFighter and who.poses.has("pin_windup") and event.get("combat_art","")==game.CombatArts.PINNING_SHOT.name
@@ -6291,8 +6295,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var enemy_preparation=not event.crit and windup_pose.get("camera","")=="ranged_preparation" and (attacking_side or windup_pose.get("camera_on_counter",false))
 		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
 		var open_longbow_lane=close_preparation and not event.crit and unit.weapon=="bow" and range_tiles>=3
-		if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
-		else:director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
+		if not recurve_repeat:
+			if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
+			else:director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var gathering: Node3D
 		if unit.weapon=="magic" or magic_edge:
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
@@ -6382,22 +6387,23 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if is_ranged:
 			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
-			if sighted_draw or pinning_detail or (close_preparation and not open_longbow_lane):
+			if not recurve_repeat and (sighted_draw or pinning_detail or (close_preparation and not open_longbow_lane)):
 				director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx("release_gale" if magic_edge else combat_release_sound(unit),release)
 			var flight_time=.38 if magic_edge else CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
 			var longbow_flight=unit.weapon=="bow" and range_tiles>=3 and not director.guard_active and not director.support_active and not director.crossing_active
-			var flight_shot="bow_flight" if longbow_flight else "release"
+			var flight_shot="wide" if recurve_repeat or strike_index==recurve_start else "bow_flight" if longbow_flight else "release"
 			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,flight_shot,true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
-		if critical_stagger:
-			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
-		elif unit.weapon=="bow" and event.hit and not blocked and not director.guard_active and not director.support_active:
-			director.shot(who.position,whom.position,"bow_impact",true,shot_mounted,.19,"bow")
-		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"lance_contact" if lance_guard else "impact",is_ranged,shot_mounted,.16,camera_weapon)
+		if strike_index!=recurve_start:
+			if critical_stagger:
+				director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
+			elif unit.weapon=="bow" and event.hit and not blocked and not director.guard_active and not director.support_active:
+				director.shot(who.position,whom.position,"bow_impact",true,shot_mounted,.19,"bow")
+			elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"lance_contact" if lance_guard else "impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_contact:
 				play_sfx("guard",contact_point)

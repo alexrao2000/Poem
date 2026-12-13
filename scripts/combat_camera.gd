@@ -101,6 +101,17 @@ func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
  if ranged or mounted:return false
  return adjacent_sword_and_caster or (close_melee_pair and (company_models or is_instance_valid(studied_sword)))
 
+static func recurve_pair_start(events: Array,archer: Dictionary,target: Dictionary) -> int:
+ if events.is_empty() or archer.get("item","")!="recurve":return -1
+ var forecast=events[0].get("exchange_forecast",{}).get(archer.id,{})
+ var start=int(events[0].get("first_draw",false))
+ if forecast.get("opening_hits",1)!=2 or start+1>=events.size():return -1
+ for index in [start,start+1]:
+  var strike=events[index]
+  if strike.actor!=archer.id or strike.target!=target.id or strike.crit or strike.has("guard_id") or strike.has("long_sight"):
+   return -1
+ return start
+
 func follows_lance_pair(phase: String,ranged: bool,mounted: bool,weapon: String) -> bool:
  if not mounted or not is_instance_valid(lance_rider):return false
  if mounted_melee_pair:return not ranged and phase in ["wide","approach","windup","release","impact"]
