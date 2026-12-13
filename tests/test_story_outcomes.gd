@@ -14,6 +14,8 @@ func run():
  verify_abbey_testimony(Rules.new(built.content),built.story)
  verify_harbor_exchanges(Rules.new(),stock_story)
  verify_harbor_exchanges(Rules.new(built.content),built.story)
+ verify_harbor_receipts(Rules.new(),stock_story)
+ verify_harbor_receipts(Rules.new(built.content),built.story)
  verify_windscar_testimony(Rules.new(),stock_story)
  verify_windscar_testimony(Rules.new(built.content),built.story)
  verify_bakehouse_stair(Rules.new(),stock_story,11)
@@ -201,6 +203,38 @@ func verify_harbor_exchanges(game,story: Dictionary):
  assert(closing.size()==ordinary.size()+2 and closing[-1].speaker=="mara" and closing[-1].when_absent[0].speaker=="narrator")
  assert(game.Outcomes.lines(story,6,"opening",restored.story_seen)[0].text.contains("river mouth"))
  print("PASS: Dax and Mara face Admiral Vale separately, each outcome changes the closing, and the embassy signal leads into Windscar")
+
+func verify_harbor_receipts(game,story: Dictionary):
+ game.chapter=4
+ game.trials.flags.fog=true;game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ var register=game.info().site_scenes.filter(func(site):return site.id=="toll_register")[0]
+ var token=game.site_scene_token(register)
+ var visitor=game.living("player")[0]
+ var opening_signals=game.Fog.signals_ready_at_deployment(game,game.content.chapters[5])
+ assert(opening_signals.is_empty())
+ visitor.x=register.position[0];visitor.y=register.position[1];game.wait_unit(visitor)
+ assert(game.complete_site_scene(register).intercepted=="Crown relief rider" and token in game.story_seen)
+ game.chapter=5;game.start_battle()
+ var market=game.info().site_scenes.filter(func(site):return site.id=="market_quay_lamp")[0]
+ var bonded=game.info().site_scenes.filter(func(site):return site.id=="bonded_quay_lamp")[0]
+ assert(game.Fog.signal_lit(game,market) and not game.Fog.signal_lit(game,bonded))
+ var near=Vector2i(int(market.position[0])+2,int(market.position[1]))
+ assert(game.Fog.known(game,near))
+ var lines=game.Outcomes.lines(story,5,"opening",game.story_seen)
+ assert(lines.any(func(line):return line.speaker=="cassian" and "what we owe them" in line.text))
+ var fallback=preload("res://scripts/story_survivors.gd").resolve(lines,["cassian","dax"])
+ assert(fallback.any(func(line):return line.speaker=="narrator" and "toll receipts" in line.text))
+ var previous=game.save_data("battle").duplicate(true)
+ assert(game.restore_save(previous)=="battle" and game.Fog.signal_lit(game,market))
+ game.story_seen.erase(token)
+ game.start_battle()
+ assert(game.layout_signature()==previous.layout_signature and not game.Fog.signal_lit(game,market))
+ assert(not game.Fog.known(game,near) and not game.Outcomes.lines(story,5,"opening",game.story_seen).any(func(line):return "what we owe them" in line.text))
+ assert(Debug.start(game,"harbor_receipt_lamp",31) and token in game.story_seen)
+ game.start_battle()
+ assert(game.Fog.signal_lit(game,market))
+ print("PASS: the Kingsroad receipts open only the market lamp, reveal the first harbor approach, and carry Cassian’s promise through a save")
 
 func verify_windscar_testimony(game,story: Dictionary):
  game.chapter=6;game.deployed=["lyra","una","vela"];game.start_battle()

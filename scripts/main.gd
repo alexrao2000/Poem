@@ -1484,6 +1484,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("be13a6ac1d0f0253f1ba9ef497633e967aa0d7d87f43d3b6b8f74bae57bc3d3a")
 		roads_between_template.content.prior_charter_signatures.push_front("c6450e145aeebe699f36e0bafdc6cf1902c8bec498296c8ee1501d27bffd5d7e")
 		roads_between_template.content.prior_charter_signatures.push_front("331e405f9921c60d22585e403ff9b29beaa1cfe9b315917cbbc91d441288bb4b")
+		roads_between_template.content.prior_charter_signatures.push_front("3960cf0e7bcd9649bf34f8db62adda802e85d3e4e9df8abd837d0d7aef006fbf")
 		var harbor_index=draft.index_for("chapter_06")
 		Rules.register_glass_breakwater_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[harbor_index],harbor_index)
 		var windscar_index=draft.index_for("chapter_07")
