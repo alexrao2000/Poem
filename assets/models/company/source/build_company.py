@@ -1556,63 +1556,61 @@ def galen_silver_hair(art, skull, point, fixed):
 
 
 def galen_long_beard(art, skull, point, fixed, hair_pose):
-    """Taper the beard in uneven locks and leave the mouth between the curls."""
-    def beard(t,a,lift=0.0):
-        side=abs(a)/1.79
-        angle=a*lerp(.57,1.0,t)
-        outer=skull(lerp(.037,.096,side**1.75),a,.009)
-        chin=point(.091*math.sin(angle),-.112-.027*math.cos(a),-.236+.276*side**1.85)
-        point_on_beard=outer.lerp(chin,t)
-        wave=math.sin(a*13+t*10)*.0034
-        point_on_beard.y-=.042*math.sin(math.pi*t)*(1-.51*side)+wave+lift
-        point_on_beard.x += .009*math.sin(a*4.8+t*9.1)*math.sin(math.pi*t)
-        point_on_beard.z+=.010*math.sin(a*13+t*8.3)*t
-        return point_on_beard
+    """Fit the portrait’s broad silver waves from the cheeks to the collar."""
+    def beard(t, angle, lift=0.0):
+        side = abs(angle) / 1.79
+        jaw = skull(lerp(.037, .096, side**1.75), angle, .009)
+        sweep = angle * lerp(.60, 1.0, t)
+        ends = .014 * math.sin(angle * 9.0 + .7)
+        tip = point(.091 * math.sin(sweep), -.112 - .027 * math.cos(angle),
+                    -.232 + .272 * side**1.85 + ends)
+        position = jaw.lerp(tip, t)
+        bend = math.sin(math.pi * t)
+        position.y -= .042 * bend * (1 - .51 * side) + lift
+        position.x += .010 * math.sin(angle * 4.6 + t * 8.2) * bend
+        return position
 
-    form=[]
-    for row in range(23):
-        t=row/22
-        strip=[]
-        for index in range(58):
-            u=index/57
-            a=lerp(-1.79,1.79,u)
-            p=beard(t,a)
-            shade=.84+.11*math.sin(a*15+t*6)+.084*math.cos(a*24+t*9)
-            strip.append((p,hair_pose(p),(u,t),shade))
+    form = []
+    for row in range(20):
+        t = row / 19
+        strip = []
+        for index in range(49):
+            u = index / 48
+            angle = lerp(-1.79, 1.79, u)
+            position = beard(t, angle)
+            strand = math.cos(angle * 11.0 - t * 9.0)
+            shade = lerp(.87, .98, t) + .039 * strand
+            strip.append((position, hair_pose(position), (u, t), shade))
         form.append(strip)
-    art.rings(form,"Hair",False,True)
-    for index in range(37):
-        angle=lerp(-1.74,1.74,index/36)
-        length=.69+.30*math.sin(index*2.71)**2
-        lock_line=[]
-        for step in range(13):
-            t=(step/12)*length
-            splay=.14*math.sin(t*TAU*1.21+index*.92)*math.sin(math.pi*t)
-            lock_line.append(beard(t,max(-1.79,min(1.79,angle+splay)),.0042+.0044*math.cos(t*TAU-index)**2))
-        tone=.85+.16*math.sin(index*2.17)**2
-        lock(art,lock_line,.0062-.0015*abs(angle),.0042,"Hair",hair_pose,tone,density=1)
-        lock(art,[p+Vector((.001,-.0028,0)) for p in lock_line[2:-1:2]],.0026,.0015,
-             "SilverHair",hair_pose,tone+.02,density=1)
-    for index in range(19):
-        angle=lerp(-1.63,1.63,index/18)+.039*math.sin(index*4.08)
-        start=.13+.13*math.sin(index*2.08)**2
-        curl=[]
-        for step in range(13):
-            t=step/12
-            progress=start+.32*t
-            u=angle+.092*t*math.sin(TAU*t+index*.81)
-            curl.append(beard(progress,u,.006+.006*math.sin(math.pi*t)))
-        lock(art,curl,.0064,.0041,"SilverHair" if index%5==0 else "Hair",hair_pose,
-             .82+.14*math.sin(index*1.76)**2,density=1)
-    for side in (-1,1):
-        for index in range(7):
-            shift=index*.0022
-            curl=[point(side*.007,-.100,.074+shift),
-                  point(side*.029,-.108,.073+shift),
-                  point(side*.056,-.085,.058+shift*.67),
-                  point(side*.071,-.061,.045+shift*.45),
-                  point(side*.079,-.053,.052+shift*.23)]
-            lock(art,curl,.0047,.0033,"SilverHair" if index>2 else "Hair",fixed,.87+index*.025)
+    art.rings(form, "Hair", False, True)
+
+    for index in range(23):
+        angle = lerp(-1.73, 1.73, index / 22)
+        full = .78 + .19 * math.cos(index * 2.63)**2
+        direction = -1 if index % 2 else 1
+        path = []
+        for step in range(12):
+            t = step / 11
+            bend = direction * .23 * math.sin(t * 7.4 + .26) * math.sin(math.pi * t)
+            section = max(-1.79, min(1.79, angle + bend))
+            lift = .003 + .0066 * math.sin(math.pi * t)**1.5
+            path.append(beard(t * full, section, lift))
+        shade = "SilverHair" if index % 3 != 1 else "Hair"
+        width = .0105 - .0020 * abs(angle)
+        lock(art, path, width, .0045, shade, hair_pose, .94 + .043 * math.cos(index)**2, density=1)
+
+    for side in (-1, 1):
+        for index in range(5):
+            shift = index * .0027
+            curl = [
+                point(side * .007, -.101, .074 + shift),
+                point(side * .030, -.107, .072 + shift),
+                point(side * .056, -.085, .058 + shift * .67),
+                point(side * .072, -.062, .047 + shift * .45),
+                point(side * .079, -.053, .052 + shift * .23),
+            ]
+            shade = "SilverHair" if index > 1 else "Hair"
+            lock(art, curl, .0050, .0035, shade, fixed, .89 + index * .023)
 
 
 def rook_short_beard(art, skull, fixed):
