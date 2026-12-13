@@ -113,7 +113,11 @@ func check_windlass(content: Dictionary):
  print("PASS: West Beacon windlass checks bow crew, four-to-eight-tile reach, physical damage, shared bolt, enemy plan, save and recall")
 
 func check_preview(content):
- var app=load("res://main.tscn").instantiate();app.settings_path="";root.add_child(app);await process_frame
+ var workspace=OS.get_environment("POEM_SIEGE_TEST_WORKSPACE")
+ if workspace.is_empty():workspace="/private/tmp"
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=workspace.path_join("poem-test-siege-%d.json"%OS.get_process_id())
+ root.add_child(app);await process_frame
  app.game=Rules.new(content);app.game.chapter=17;app.game.trials.flags.siege_bells=true
  app.game.start_battle();var crew=app.game.living("player")[0];crew.x=9;crew.y=4
  app.selected=crew;app.make_map();app.show_battle()
@@ -122,6 +126,7 @@ func check_preview(content):
  assert(open.size()==1 and not open[0].disabled);open[0].pressed.emit()
  assert(app.screen=="siege_bell" and app.ui.find_children("*","Button",true,false).any(func(b):return b.text.begins_with("Ring for ")))
  assert(app.sfx_streams["tide-bell"].get_length()>1)
+ await check_emplacement_score(app,"Ring for ")
  assert(Debug.start(app.game,"beacon_windlass",Rules.DEFAULT_COMBAT_SEED))
  app.selected=app.game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
  assert(app.game.move_unit(app.selected,Vector2i(5,4)))
@@ -130,6 +135,7 @@ func check_preview(content):
  var windlass=app.side.find_children("*","Button",true,false).filter(func(b):return b.text=="North rail windlass · 1 bolt")
  assert(windlass.size()==1 and not windlass[0].disabled);windlass[0].pressed.emit()
  assert(app.screen=="siege_bell" and app.ui.find_children("*","Button",true,false).any(func(b):return b.text.begins_with("Fire at High path watcher")))
+ await check_emplacement_score(app,"Fire at High path watcher")
  app.campaign_draft=Draft.new();app.campaign_draft.load_roads_between_template()
  app.campaign_editor_chapter=app.campaign_draft.index_for("beacon")
  app.show_campaign_editor("title");await process_frame
@@ -143,3 +149,25 @@ func check_preview(content):
  editor.find_child("EditorSiegeKind",true,false).item_selected.emit(1)
  assert(Rules.Bells.is_windlass(site) and app.campaign_draft.playtest_problem().is_empty())
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
+
+func check_emplacement_score(app,prefix: String):
+ app.music.play();await process_frame
+ var pair=app.score
+ var decoder=app.music.get_stream_playback()
+ var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text.begins_with(prefix))[0]
+ assert(decoder!=null and app.music_target==0.0)
+ command.pressed.emit()
+ var peak=-80.0
+ var deadline=Time.get_ticks_msec()+10000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  assert(app.music.get_stream_playback()==decoder and app.score==pair and not app.stage.visible)
+  peak=maxf(peak,pair.get_sync_stream_volume(1))
+  if app.screen=="dialogue":
+   assert(app.music_target==0.0)
+   app.finish_dialogue()
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and peak>-12 and app.music_target==0.0)
+ await create_timer(.55).timeout
+ assert(app.music.get_stream_playback()==decoder and pair.get_sync_stream_volume(1)<-50)
+ print("PASS: %s reaches Ablaze on the map and returns to Calm on the same decoder"%prefix.strip_edges())

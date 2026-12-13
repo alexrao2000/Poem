@@ -421,6 +421,8 @@ Enemy range overlays include bell shots from reachable stations. A pursuing enem
 
 At West Beacon in Chapter 21, the **North rail windlass** has one bolt. Move a bow wielder onto its square to fire at visible enemies four to eight tiles away. The shot deals 19 damage minus defense and terrain cover, with a minimum of one, and spends the station’s bolt. A braced partner can take the hit. The enemy can use the windlass with the same restrictions. Try **One bolt on the north rail** in Debug and compare the chief and the watcher before firing.
 
+The score swells into Ablaze during a shot and returns to Calm at the same point in the music before the first-use scene.
+
 In the campaign editor, add a **Tile dialogue** scene on a reachable square and enable **Place a siege station**. Choose **Tide bell** or **Windlass**, name it, and give it 1–5 charges or bolts. The tile’s dialogue plays the first time either army fires, and you can use that event in later scenes.
 
 ## Breakable walls

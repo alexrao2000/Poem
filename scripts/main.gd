@@ -4557,8 +4557,10 @@ func fire_siege_bell(foe: Dictionary):
 	busy=false;finish_action()
 
 func present_siege_bell(events: Array):
+	music_mix(true)
 	if events[0].get("emplacement_kind","")!=game.Bells.WINDLASS:play_sfx("tide-bell")
 	await map_combat_feedback(events)
+	music_mix(false)
 	if not events[0].first_ring:return
 	var site=game.info().site_scenes.filter(func(entry):return entry.id==events[0].bell_id)[0]
 	if site.lines.is_empty():return
@@ -9357,7 +9359,8 @@ func start_debug_setup(setup: Dictionary,edition: Dictionary):
 		debug_session.begin(game,"title")
 		debug_session.combat_seed=previous.combat_seed
 		for flag in DebugSession.MODEL_FLAGS:debug_session.set(flag,previous.get(flag))
-		select_score_theme()
+	select_score_theme()
+	if not score_director.is_playing():score_director.play()
 	if stage=="camp":show_camp()
 	else:make_map();show_battle()
 	persist_campaign(stage,true,"experiment:"+setup.id)

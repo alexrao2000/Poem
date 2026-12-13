@@ -304,6 +304,7 @@ func run():
 
 
 func verify_title_chronicles(app,disk: String):
+ app.score_director.stop()
  app.show_title()
  app.show_options("title")
  var original=app.game
@@ -326,6 +327,7 @@ func verify_title_chronicles(app,disk: String):
  app.ui.find_child("StartExperiment_steps_clerks_entrance",true,false).pressed.emit()
  await process_frame
  assert(app.game!=original and app.game.info().place=="Charter Steps")
+ assert(app.score_director.is_playing() and app.score_director.current_id==app.campaign_score_profile(app.game.chapter).id)
  assert(app.debug_session.active and app.debug_session.revised_knight and app.debug_session.combat_seed==567)
  assert(app.campaign_save_path()==app.roads_between_save_path()+".debug")
  assert(FileAccess.file_exists(app.campaign_save_path()) and not FileAccess.file_exists(app.roads_between_save_path()))
