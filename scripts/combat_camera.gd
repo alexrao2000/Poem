@@ -31,7 +31,7 @@ var subjects=[]
 var close_melee_pair=false
 var mixed_melee_pair=false
 var adjacent_sword_and_caster=false
-var studied_sword: Node3D
+var studied_swords: Array[Node3D]=[]
 var lance_rider: Node3D
 var mounted_melee_pair=false
 var mounted_duel=false
@@ -53,7 +53,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  var kinds=subjects.map(func(actor):return actor.get("kind") if is_instance_valid(actor) else "")
  close_melee_pair=not kinds.is_empty() and kinds.all(func(kind):return kind in SHORT_MELEE)
  mixed_melee_pair=kinds.size()==2 and kinds.any(func(kind):return kind in SHORT_MELEE) and kinds.any(func(kind):return kind in POLEARMS)
- studied_sword=null
+ studied_swords.clear()
  lance_rider=null;keep_lance_pair=false
  mounted_melee_pair=false
  var adjacent_pair=adjacent_on_map and not staff_exchange and kinds.size()==2
@@ -65,7 +65,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  for actor in subjects:
   if is_instance_valid(actor) and actor.get("kind")=="bow":archers_in_scene=true
   var model=actor.get("model") if is_instance_valid(actor) else null
-  if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
+  if model is Node3D and model.get_meta("passing_cut",false):studied_swords.append(actor)
   if model is Node3D and model.has_meta("company_art"):company_models=true
   if actor is ImportedRider:
    mounted_count+=1
@@ -73,7 +73,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  mounted_melee_pair=mounted_melee and is_instance_valid(lance_rider)
  mounted_duel=mounted_melee_pair and mounted_count==2
  if mounted_melee and not mounted_melee_pair:lance_rider=null
- adjacent_sword_and_caster=adjacent_on_map and is_instance_valid(studied_sword) and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
+ adjacent_sword_and_caster=adjacent_on_map and not studied_swords.is_empty() and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
 
@@ -101,7 +101,7 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
 
 func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
  if ranged or mounted:return false
- return adjacent_sword_and_caster or (close_melee_pair and (company_models or is_instance_valid(studied_sword)))
+ return adjacent_sword_and_caster or (close_melee_pair and (company_models or not studied_swords.is_empty()))
 
 static func recurve_pair_start(events: Array,archer: Dictionary,target: Dictionary) -> int:
  if events.is_empty() or archer.get("item","")!="recurve":return -1
@@ -290,7 +290,14 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if adjacent_sword_and_caster and phase=="wide" and not mounted:
   return studied_frame(attacker,defender,phase)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
-  return studied_frame(attacker,defender,phase)
+  var frame=studied_frame(attacker,defender,phase)
+  if phase=="windup" and weapon=="sword" and not crossing_active and lyra_sword_at(attacker):
+   var direction=signf(defender.x-attacker.x)
+   var offset: Vector3=frame.anchor-frame.focus
+   # See her turn into the raised sword, then open to the usual angle for contact.
+   frame.anchor=frame.focus+offset.rotated(Vector3.UP,direction*.19)+Vector3.UP*.07
+   frame.lens=43.5
+  return frame
  if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":
   return studied_frame(attacker,defender,phase,true)
  if ranged and weapon=="lance" and phase in ["windup","release","impact"]:
@@ -360,6 +367,13 @@ func company_fighter_at(point: Vector3,id: String,kind: String) -> Node3D:
   var model=subject.get("model")
   if model is Node3D and model.get_meta("company_art","")==id and subject.get("kind")==kind:return subject
  return null
+
+func lyra_sword_at(point: Vector3) -> bool:
+ for sword in studied_swords:
+  if not is_instance_valid(sword) or not sword.visible or not sword.position.is_equal_approx(point):continue
+  var model=sword.get("model")
+  if is_instance_valid(model) and model.get_meta("company_art",model.get_meta("character_identity","")) in ["lyra","lyra_promotion"]:return true
+ return false
 
 func arden_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_arden","sword")

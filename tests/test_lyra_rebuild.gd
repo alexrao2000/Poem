@@ -66,6 +66,8 @@ func run():
  assert(error<.018,"The authored stroke meets the scout’s hit socket: "+str(error))
  await actor.pose("recover",.10).finished
  assert(actor.socket_position("gaze").distance_to(prior)>.003)
+ await actor.pose("windup",.13).finished
+ actor.refresh_skeleton()
  check_framing(app,actor,opponent)
  actor.pose("critical_windup",.01)
  assert(actor.player.current_animation=="SwordCriticalAttack")
@@ -115,7 +117,12 @@ func check_framing(app,actor,opponent):
  var director=CameraDirector.new();app.stage.add_child(director);director.configure(camera,[actor,opponent])
  assert(director.follows_studied_duel(false,false))
  assert(not director.follows_studied_duel(true,false) and not director.follows_studied_duel(false,true))
- var wind=director.frame_for(actor.position,opponent.position,"windup",false)
+ var standard_wind=director.frame_for(actor.position,opponent.position,"windup",false)
+ var wind=director.frame_for(actor.position,opponent.position,"windup",false,false,"sword")
+ assert(wind.anchor.x>standard_wind.anchor.x+.5 and wind.lens>standard_wind.lens)
+ director.crossing_active=true
+ assert(director.frame_for(actor.position,opponent.position,"windup",false,false,"sword")==standard_wind)
+ director.crossing_active=false
  var cut=director.frame_for(actor.position,opponent.position,"impact",false)
  var counter=director.frame_for(opponent.position,actor.position,"windup",false)
  assert(wind.focus.x<35.0 and counter.focus.x>35.0,"Give the active fighter space on both sides")
@@ -132,5 +139,13 @@ func check_framing(app,actor,opponent):
    for fighter in [actor,opponent]:
     var face=camera.unproject_position(fighter.socket_position("gaze"))
     assert(Rect2(20,30,size_value.x-40,size_value.y*.79).has_point(face),"Faces stay clear of screen edges and the HUD: "+str([size_value,face]))
+   if shot==wind:
+    var tip=camera.unproject_position(actor.weapon_trail_points()[-1])
+    assert(Rect2(16,14,size_value.x-32,size_value.y*.79).has_point(tip),"The closer preparation keeps the raised sword in view: "+str([size_value,tip]))
+ opponent.model.set_meta("passing_cut",true)
+ director.configure(camera,[actor,opponent])
+ assert(actor in director.studied_swords and opponent in director.studied_swords)
+ director.configure(camera,[opponent])
+ assert(actor not in director.studied_swords and opponent in director.studied_swords)
  director.stop();director.queue_free()
  viewport.queue_free()

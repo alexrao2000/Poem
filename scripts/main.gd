@@ -6474,7 +6474,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var direction=signf(whom.position.x-base.x)
 		var studied_duel=not director.guard_active and director.follows_studied_duel(is_ranged,shot_mounted)
 		var mounted_lance=not director.guard_active and not director.support_active and not is_ranged and director.follows_lance_pair("approach",false,shot_mounted,camera_weapon)
-		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
+		var passing_cut=studied_duel and who in director.studied_swords and not event.crit
 		if not is_ranged:
 			var distance_to_close=absf(receiver.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
 			if absf(distance_to_close)>.08:
