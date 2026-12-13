@@ -2,6 +2,7 @@
 
 import argparse
 from collections import deque
+from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -10,16 +11,54 @@ import shutil
 import signal
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
+
+if os.name == "posix":
+    import fcntl
+else:
+    fcntl = None
 
 
 PROJECT = Path(__file__).resolve().parents[1]
+STAGE_PREFIX = "poem-web-preview-"
+OWNER_FILE = ".poem-preview-owner"
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+
+def reclaim_interrupted_previews(root):
+    if fcntl is None:
+        return
+    project = os.fsencode(PROJECT)
+    for stage in root.glob(f"{STAGE_PREFIX}*"):
+        marker = stage / OWNER_FILE
+        if stage.is_symlink() or marker.is_symlink() or not marker.is_file():
+            continue
+        try:
+            with marker.open("rb") as owner:
+                fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if owner.read(len(project) + 1) == project:
+                    shutil.rmtree(stage)
+        except OSError:
+            # A running preview owns the lock. Another launch may already have cleaned this stage.
+            continue
+
+
+@contextmanager
+def preview_stage(root):
+    reclaim_interrupted_previews(root)
+    with TemporaryDirectory(prefix=STAGE_PREFIX, dir=root) as directory:
+        stage = Path(directory)
+        with (stage / OWNER_FILE).open("xb") as owner:
+            if fcntl is not None:
+                fcntl.flock(owner, fcntl.LOCK_EX)
+            owner.write(os.fsencode(PROJECT))
+            owner.flush()
+            yield stage
 
 
 def copy_shell(source, destination):
@@ -62,8 +101,8 @@ def main():
         parser.exit(1, "Run scripts/build_local.sh --export-only to prepare the browser files first.\n")
     signal.signal(signal.SIGTERM, stop)
     try:
-        with TemporaryDirectory(prefix="poem-web-preview-") as stage:
-            web = Path(stage) / "web"
+        with preview_stage(Path(gettempdir())) as stage:
+            web = stage / "web"
             web.mkdir()
             handler = partial(PreviewHandler, directory=str(web))
             with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:

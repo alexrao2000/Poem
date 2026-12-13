@@ -476,7 +476,7 @@ After a successful browser build, export a temporary data pack using the existin
 GODOT_BIN=/path/to/godot python3 scripts/preview_local.py
 ```
 
-Open `http://127.0.0.1:8061`. Use `--port` to select another port. Press **Ctrl+C** to stop the server and clear the temporary pack. The packaged builds stay available at their usual paths.
+Open `http://127.0.0.1:8061`. Use `--port` to select another port. Press **Ctrl+C** to stop the server and clear the temporary pack. On macOS and Linux, the next preview also clears abandoned packs from the same checkout after an interruption. The packaged builds stay available at their usual paths.
 
 ### Export individual targets
 
