@@ -126,6 +126,47 @@ func verify_downed_navigation(app):
  root.size=old_size;root.content_scale_size=old_scale
  print("PASS: downed ally cycling visits urgent patients first, sees carried allies, and preserves the battle")
 
+func verify_forecast_targets(app):
+ app.game.start_battle();app.make_map();app.show_battle()
+ var game=app.game
+ var knight=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ knight.item="javelin";game.normalize_equipment(knight)
+ var enemies=game.living("enemy")
+ var close=enemies[0];var farther=enemies[1]
+ place_duel(app,knight,close)
+ farther.x=8;farther.y=6
+ app.refresh_pieces()
+ app.click_tile(game.pos(knight));app.click_tile(game.pos(close))
+ assert(app.target==close and app.forecast_attack_targets()==[close,farther])
+ assert(app.persist_campaign("battle"))
+ var before=game.save_data("battle").duplicate(true)
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ var next=InputEventKey.new();next.pressed=true;next.keycode=KEY_BRACKETRIGHT
+ next.echo=true;app._input(next);assert(app.target==close)
+ app.busy=true;next.echo=false;app._input(next);assert(app.target==close)
+ app.busy=false;app._input(next)
+ assert(app.target==farther and app.cursor_tile==game.pos(farther))
+ tap_controller(JOY_BUTTON_RIGHT_SHOULDER);assert(app.target==close)
+ tap_controller(JOY_BUTTON_LEFT_SHOULDER);assert(app.target==farther)
+ var previous=app.side.find_child("PreviousAttackTarget",true,false)
+ previous.grab_focus();previous.pressed.emit()
+ assert(app.target==close and root.gui_get_focus_owner().name=="PreviousAttackTarget")
+ app._input(next)
+ assert(app.target==farther and root.gui_get_focus_owner()==null and app.terrain_card.tile==game.pos(farther))
+ tap_controller(JOY_BUTTON_LEFT_SHOULDER);assert(app.target==close)
+ for size in [Vector2i(720,640),Vector2i(1440,900)]:
+  root.size=size;root.content_scale_size=size
+  await process_frame;await process_frame
+  var picker=app.side.get_node("ForecastTargets")
+  assert(Rect2(Vector2.ZERO,Vector2(size)).encloses(picker.get_global_rect()))
+ assert(game.save_data("battle")==before and FileAccess.get_file_as_string(app.save_path)==disk)
+ game.info().fog_enabled=true;game.info().fog_range=1;game.trials.flags.fog=true
+ assert(game.Fog.known(game,game.pos(close)) and not game.Fog.known(game,game.pos(farther)))
+ app.refresh_pieces();app.update_side()
+ assert(app.forecast_attack_targets()==[close] and not app.side.has_node("ForecastTargets"))
+ assert(not app.cycle_attack_target(1) and app.target==close)
+ print("PASS: forecast buttons, brackets, and shoulders cycle only visible in-range targets without spending a turn or replacing the save")
+
 func run():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
  app.save_path=Shutdown.fixture_save("controls","POEM_CONTROLS_TEST_WORKSPACE")
@@ -283,6 +324,7 @@ func run():
    assert(app.screen=="camp","Menu council returns to preparation after any unseen chapter briefing")
  await verify_controller(app)
  await verify_downed_navigation(app)
+ await verify_forecast_targets(app)
  for player in app.sfx_players:player.stop()
  app.music.stop();await create_timer(.15).timeout
  await Shutdown.dispose(app);await process_frame

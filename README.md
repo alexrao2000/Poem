@@ -117,7 +117,7 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 1. At the war council, choose your deployment and open recruit portraits to inspect equipment and abilities. **Ready** shows recruits available to deploy, and **Deployed** shows your current company. Use **Find by name or class** to narrow either view. **Positions** lets you swap allies between starting tiles, including empty tiles. Choose **Apply formation** to keep the draft. Red markers show enemy details and possible attack reach. On fog maps, swapping allies updates starting sight and the available enemy markers. **R** shows the reach of the enemies on the map, with **!** marking threatened starting tiles. For a withdrawal, **Locate an exit** highlights a named exit on the full map.
 2. Select an ally, then hover a reachable tile to preview the route and the movement it spends. Click the tile to move. Canto shows the cost against the rider’s remaining movement. Routes through fog keep the cost hidden until you can see the ground.
-3. Select an enemy, review the forecast, and confirm the attack. A staff user can instead select an injured ally within range to heal.
+3. Select an enemy, review the forecast, and confirm the attack. If several enemies are in weapon range, use **Prev** and **Next** beside **Target** to compare forecasts. A staff user can instead select an injured ally within range to heal.
 4. Use **Wait** to commit movement without attacking. Right-click or press **Escape** to undo an uncommitted move.
 5. End the player phase when ready. Complete the displayed objective to advance to the next chapter.
 
@@ -201,6 +201,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Move the map cursor | Arrow keys |
 | Select a tile or confirm a forecasted attack | Enter |
 | Cycle ready allies | Q / E |
+| Cycle enemies in attack range while a forecast is open | [ / ] |
 | Wait with the selected ally | W |
 | Cancel a drop choice, selection, or uncommitted move | Right-click / Escape |
 | Rescue a downed ally | Select an adjacent ready ally, then click the gold patient tile or choose Rescue & triage |
@@ -227,7 +228,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Apply Options or return from save transfer | Fresh Escape |
 | Skip the current dialogue sequence | Fresh Escape |
 
-With a standard gamepad, use the **D-pad** to move the battle cursor, **A** to select or confirm, **B** to back out, and **LB / RB** to cycle ready allies. Press **Y** to focus the order panel, then use the D-pad and **A** to choose an order. **B** returns to the field. Press **X** for enemy ranges and **Start** for the battle menu. During an animation, **Start** skips it. In dialogue, **A** reveals or continues and **Start** skips the scene. In a browser, press a controller button after the game has focus so the browser can detect it.
+With a standard gamepad, use the **D-pad** to move the battle cursor, **A** to select or confirm, **B** to back out, and **LB / RB** to cycle ready allies or compare targets in an open attack forecast. Press **Y** to focus the order panel, then use the D-pad and **A** to choose an order. **B** returns to the field. Press **X** for enemy ranges and **Start** for the battle menu. During an animation, **Start** skips it. In dialogue, **A** reveals or continues and **Start** skips the scene. In a browser, press a controller button after the game has focus so the browser can detect it.
 
 Recruits change expression during campaign scenes and support conversations, including the six Common Charter arrivals.
 

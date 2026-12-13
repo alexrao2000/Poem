@@ -2972,6 +2972,8 @@ func update_side(presentation_sight=null):
 				label_in(side,"Armor · +%d DEF/RES from %d sections"%[left*game.Press.ARMOR,left] if left>0 else "Armor broken · no retaliation",16,GOLD)
 			var versus=label_in(side,("Effective vs " if f.effective else "VS  ")+target.name,19,GOLD)
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
+			var attack_targets=forecast_attack_targets()
+			if attack_targets.size()>1 and target in attack_targets:add_forecast_target_picker(attack_targets)
 			if f.has("target_reserve"):
 				label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),f.target_reserve],15,GOLD).name="CommanderReserveForecast"
 			var prize=game.GearDrops.item_for(game,target)
@@ -3615,6 +3617,8 @@ func update_battle_hint():
 				battle_hint.text=battle_hint.text.replace("Enter: ","A ").replace("Enter a","Choose a").replace("Esc: ","B ").replace("T track · R all","Y Orders · X Ranges")
 				if target==null and scout_targets.is_empty() and not drop_mode and not battle_hint.text.contains("Y Orders"):
 					battle_hint.text=battle_hint.text.replace(" · B undo"," · Y Orders").replace(" · B deselect"," · Y Orders")
+		if side.has_node("ForecastTargets") and not battle_orders_focused:
+			battle_hint.text+=" · LB/RB targets" if battle_input_controller else " · [ / ] targets"
 		if is_instance_valid(field_map) and field_map.has_focus():
 			battle_hint.text="D-pad: chart · A: center · B: return" if battle_input_controller else "Arrows: chart · Enter: center · Esc: return"
 	arrange_battle_hint()
@@ -4151,8 +4155,10 @@ func battle_controller_button(event: InputEventJoypadButton) -> bool:
 					update_battle_hint()
 		JOY_BUTTON_A:activate_map_cursor()
 		JOY_BUTTON_X:toggle_danger()
-		JOY_BUTTON_LEFT_SHOULDER:cycle_ready_ally(-1)
-		JOY_BUTTON_RIGHT_SHOULDER:cycle_ready_ally(1)
+		JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER:
+			var step=-1 if button==JOY_BUTTON_LEFT_SHOULDER else 1
+			if target==null:cycle_ready_ally(step)
+			else:cycle_attack_target(step)
 		_:move_map_cursor(directions[button])
 	return true
 
@@ -4225,6 +4231,8 @@ func _input(event):
 			cycle_ready_ally(-1 if event.keycode==KEY_Q else 1);get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_T and not event.echo:
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
+		if event.keycode in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT] and not event.echo and cycle_attack_target(1 if event.keycode==KEY_BRACKETRIGHT else -1):
+			get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_G and not event.echo and focus_next_standard():
@@ -5340,6 +5348,40 @@ func toggle_attack_lunge():
 	if busy or selected==null or target==null or not game.Lunge.available(game,selected,target):return
 	attack_with_art=false;attack_with_encircle=false;attack_with_lunge=not attack_with_lunge
 	highlight();update_side()
+
+func forecast_attack_targets() -> Array:
+	if selected==null or selected.team!="player" or not game.can_act(selected) or busy:return []
+	return game.Fog.enemies(game).filter(func(unit):return game.can_attack(selected,unit))
+
+func add_forecast_target_picker(targets: Array):
+	var row=HBoxContainer.new();row.name="ForecastTargets";row.add_theme_constant_override("separation",8);side.add_child(row)
+	var previous=button_in(row,"Prev",cycle_attack_target.bind(-1,true));previous.name="PreviousAttackTarget"
+	previous.tooltip_text="Previous target with [ or LB"
+	var count=label_in(row,"Target %d / %d"%[targets.find(target)+1,targets.size()],15,GOLD)
+	count.size_flags_horizontal=Control.SIZE_EXPAND_FILL;count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var next=button_in(row,"Next",cycle_attack_target.bind(1,true));next.name="NextAttackTarget"
+	next.tooltip_text="Next target with ] or RB"
+
+func cycle_attack_target(direction: int,preserve_picker_focus=false) -> bool:
+	if target==null or screen!="battle":return false
+	var choices=forecast_attack_targets()
+	var current=choices.find(target)
+	if choices.size()<2 or current<0:return false
+	var focus=get_viewport().gui_get_focus_owner()
+	var focused_button=focus.name if preserve_picker_focus and focus!=null and focus.get_parent()==side.get_node_or_null("ForecastTargets") else &""
+	var restore_orders_focus=battle_orders_focused
+	target=choices[posmod(current+direction,choices.size())]
+	cursor_tile=game.pos(target);cursor_visible=true
+	attack_with_art=false;attack_with_encircle=false;attack_with_lunge=false
+	interface_audio.cue("move")
+	highlight()
+	terrain_card.inspect(game,cursor_tile,selected)
+	update_side()
+	if not focused_button.is_empty():
+		side.get_node("ForecastTargets").get_node(NodePath(focused_button)).grab_focus()
+		battle_orders_focused=restore_orders_focus
+		update_battle_hint()
+	return true
 
 func cycle_attack_weapon(direction: int) -> bool:
 	if busy or screen!="battle" or selected==null or target==null:return false
