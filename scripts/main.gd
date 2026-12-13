@@ -964,6 +964,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.theme=editor_theme
 	campaign_editor.active_tab=view_state.get("tab",0)
 	campaign_editor.selected_person=view_state.get("person",0)
+	campaign_editor.selected_enemy=view_state.get("enemy",0)
 	campaign_editor.survey_chapter=view_state.get("survey","")
 	campaign_editor.sight_preview_enabled=view_state.get("sight",false)
 	campaign_editor.configure(campaign_draft,campaign_draft_library,campaign_editor_key,campaign_editor_chapter,campaign_playtest_setup,portraits,map_catalog,campaign_rehearsal)
@@ -971,6 +972,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.closed.connect(close_campaign_editor)
 	campaign_editor.score_preview_requested.connect(open_editor_score_preview)
 	campaign_editor.recruit_preview_requested.connect(open_editor_recruit_preview)
+	campaign_editor.enemy_preview_requested.connect(open_editor_enemy_preview)
 	campaign_editor.arena_preview_requested.connect(open_editor_arena_preview)
 	campaign_editor.crossing_preview_requested.connect(open_editor_crossing_preview)
 	campaign_editor.linked_playtest_requested.connect(open_editor_linked_playtest)
@@ -988,6 +990,7 @@ func editor_preview_state(panel_name: String,control_name: String) -> Dictionary
 	return {
 		"tab":campaign_editor.active_tab,
 		"person":campaign_editor.selected_person,
+		"enemy":campaign_editor.selected_enemy,
 		"survey":campaign_editor.survey_chapter,
 		"sight":campaign_editor.sight_preview_enabled,
 		"cursor":campaign_editor.grid.cursor,
@@ -998,12 +1001,31 @@ func editor_preview_state(panel_name: String,control_name: String) -> Dictionary
 
 func open_editor_recruit_preview(unit: Dictionary):
 	if screen!="campaign_editor":return
-	var view_state=editor_preview_state("Company","EditorRecruitModel")
-	var return_to=campaign_editor_return
-	var layout=campaign_editor.level()
-	var preview_context={"environment":layout.environment,"field_setting":layout.get("field_setting","standard"),"lighting":layout.get("lighting",{})}
 	game.normalize_equipment(unit)
-	show_model_view(unit,func():restore_editor_after_preview(return_to,view_state),{},"",preview_context)
+	show_editor_model_preview(unit,campaign_editor.level(),"Company","EditorRecruitModel",game.item_for(unit))
+
+func open_editor_enemy_preview(chapter_index: int,enemy_index: int):
+	if screen!="campaign_editor":return
+	var compiled=campaign_draft.compile(false)
+	var preview_game=Rules.new(compiled.content)
+	preview_game.chapter=chapter_index
+	for flag in ["reedwings","indoor_dismount","field_talks"]:
+		preview_game.trials.flags[flag]=compiled.settings.get(flag,false)
+	var layout=preview_game.info()
+	var placements=layout.enemies+layout.hard_enemies
+	var index=maxi(enemy_index,1) if layout.enemies.is_empty() else enemy_index
+	var unit=preview_game.build_enemy(placements[enemy_index],index)
+	var guest=compiled.content.get("guest_speakers",{}).get(unit.get("portrait_guest",""),{})
+	var identity=unit.get("parley_id","")
+	unit.portrait_image=guest.get("portrait_image",compiled.content.get("recruit_portraits",{}).get(identity,""))
+	unit.sprite_image=compiled.content.get("recruit_map_sprites",{}).get(identity,"") if not identity.is_empty() else guest.get("sprite_image","")
+	show_editor_model_preview(unit,layout,"Encounters","EditorEnemyModel",preview_game.item_for(unit))
+
+func show_editor_model_preview(unit: Dictionary,layout: Dictionary,panel: String,control: String,item: Dictionary):
+	var view_state=editor_preview_state(panel,control)
+	var return_to=campaign_editor_return
+	var context={"environment":layout.environment,"field_setting":layout.get("field_setting","standard"),"lighting":layout.get("lighting",{}),"item":item}
+	show_model_view(unit,func():restore_editor_after_preview(return_to,view_state),{},"",context)
 
 func open_editor_arena_preview(chapter_index: int,tile: Vector2i,from_route: bool):
 	if screen!="campaign_editor":return
@@ -7974,7 +7996,7 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 	if model_choice=="current":return {"actor":fighters.build(stage,model_identity(unit),position),"available":true}
 	if model_choice=="revised":
 		var visual=model_identity(unit)
-		for builder in [debug_vanguard,debug_duelists,debug_caster,debug_warden,debug_corsair,debug_ranger,debug_knight,debug_rider]:
+		for builder in [revised_enemies,debug_vanguard,debug_duelists,debug_caster,debug_warden,debug_corsair,debug_ranger,debug_knight,debug_rider]:
 			var actor=builder.build(stage,visual,position,true)
 			if actor!=null:return {"actor":actor,"available":true}
 		return {"actor":fighters.build(stage,visual,position),"available":false}
@@ -7991,7 +8013,11 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	screen="model";preview_unit=unit;preview_return=on_close;reset_ui()
 	var theme=editor_context.get("environment",game.info().get("environment","village"))
 	prepare_stage_preview({"environment":theme,"field_setting":editor_context.get("field_setting",""),"lighting":editor_context.get("lighting")})
-	var actor_data=unit.duplicate(true);actor_data.team="enemy" if model_spec.has("study_enemy_class") else "player"
+	var equipped_item=editor_context.get("item",game.item_for(unit))
+	var actor_data=unit.duplicate(true)
+	if model_spec.has("study_enemy_class"):actor_data.team="enemy"
+	elif not model_spec.is_empty():actor_data.team="player"
+	else:actor_data.team=unit.get("team","player")
 	var can_preview_stance=model_spec.is_empty() and unit.get("job","")=="Rider" and not unit.get("wing_mount",false) and not unit.get("airborne",false)
 	if can_preview_stance and on_foot_override!=null:
 		if on_foot_override:actor_data.dismounted=true
@@ -8039,7 +8065,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 		panel.add_child(equipment_choice)
 		equipment_choice.item_selected.connect(func(index):
 			switch_study_appearance(model_spec.study_id,equipment_choice.get_item_metadata(index),model_spec.get("styled",false),fitted_outfit,equipment_choice))
-	else:label_in(panel,game.class_name_for(unit)+" · "+game.item_for(unit).name,21)
+	else:label_in(panel,game.class_name_for(unit)+" · "+equipped_item.name,21)
 	if model_spec.has("study_id"):
 		var styles=HBoxContainer.new();styles.add_theme_constant_override("separation",8);panel.add_child(styles)
 		var styled=CheckButton.new();styled.name="StudyStyle";styled.text="Character styling";styled.button_pressed=model_spec.get("styled",false);styles.add_child(styled)
@@ -8090,7 +8116,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("critical_edge_release"):
 		actions.append_array([["Lamplight cast","edge_release"],["Critical Lamplight cast","critical_edge_release"]])
-	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
+	if unit.weapon in ["lance","axe"] and int(equipped_item.max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
 	actions.insert(1,["Run / trot","advance"])
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))

@@ -37,7 +37,7 @@ func unit_imported_portrait(unit: Dictionary) -> Texture2D:
  return imported_portrait(str(unit.get("parley_id",unit.get("id",""))),unit.get("portrait_image"))
 
 func linked_guest_portrait(unit: Dictionary) -> Texture2D:
- return imported_portrait(unit.portrait_guest) if unit.has("portrait_guest") else null
+ return imported_portrait(unit.portrait_guest,unit.get("portrait_image")) if unit.has("portrait_guest") else null
 
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
  var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)

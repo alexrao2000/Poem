@@ -5,6 +5,7 @@ signal loss_playtest_requested(chapter_index: int, losses: Array, resume: bool)
 signal draft_selection_changed(key: String, chapter: int)
 signal score_preview_requested(theme_id: String)
 signal recruit_preview_requested(recruit: Dictionary)
+signal enemy_preview_requested(chapter_index: int, enemy_index: int)
 signal arena_preview_requested(chapter_index: int, tile: Vector2i, from_route: bool)
 signal crossing_preview_requested(chapter_index: int, outcome_index: int)
 signal linked_playtest_requested(chapter_index: int, outcome_index: int, completed: bool)
@@ -1063,7 +1064,12 @@ func build_encounters():
  for index in enemies.size():selector.add_item(encounter_name(enemies[index],index,layout.enemies.size()))
  selector.select(selected_enemy)
  selector.item_selected.connect(func(index):selected_enemy=index;build_encounters())
- encounter_panel.add_child(selector)
+ selector.size_flags_horizontal=SIZE_EXPAND_FILL
+ var inspection=row(encounter_panel)
+ inspection.add_child(selector)
+ var model_preview=action(inspection,"Preview 3D model",func():enemy_preview_requested.emit(selected,selected_enemy))
+ model_preview.name="EditorEnemyModel"
+ model_preview.tooltip_text="Inspect this enemy’s outfit, equipped weapon and combat actions."
  var enemy=enemies[selected_enemy]
  var enemy_index=selected_enemy
  var primary=enemy_index==0 and not layout.enemies.is_empty()
@@ -1637,7 +1643,7 @@ func edit_scheduled_enemy(dialog: AcceptDialog,index: int):
  dialog.hide();dialog.queue_free()
  selected_enemy=index
  build_encounters()
- var selector=encounter_panel.get_node("EditorEncounter")
+ var selector=encounter_panel.find_child("EditorEncounter",true,false)
  var page=book.get_current_tab_control() as ScrollContainer
  await get_tree().process_frame
  if is_instance_valid(selector) and selector.is_visible_in_tree():

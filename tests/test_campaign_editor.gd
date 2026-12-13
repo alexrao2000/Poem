@@ -957,6 +957,27 @@ func verify_enemy_group_switch(app):
  membership.button_pressed=true
  assert(editor.level().enemies.size()==normal_count and editor.level().hard_enemies[-1]==hard_copy)
  assert(editor.draft.playtest_problem().is_empty())
+ var index=editor.selected_enemy
+ var draft=editor.draft;var before=draft.encode()
+ var saved=app.game.save_data("camp");var disk=FileAccess.get_file_as_string(app.save_path)
+ var panel=editor.find_child("Encounters",true,false)
+ var opener=editor.find_child("EditorEnemyModel",true,false)
+ await process_frame
+ panel.ensure_control_visible(opener)
+ await process_frame
+ var scroll=panel.scroll_vertical
+ opener.pressed.emit();await process_frame
+ var foe=app.preview_unit
+ assert(app.screen=="model" and foe.team=="enemy" and foe.id=="enemy_%d"%index)
+ assert(foe.job==hard_copy.job and foe.item==hard_copy.get("item",Rules.DEFAULT_ITEMS[foe.weapon]))
+ assert(app.ui.find_child("PreviewMapSprite",true,false).visual_id=="enemy."+foe.job.to_lower())
+ controls(app,"Return to editor [Esc]").pressed.emit()
+ for frame in 4:await process_frame
+ editor=app.campaign_editor
+ assert(app.screen=="campaign_editor" and editor.selected_enemy==index and editor.find_child("EditorEnemyHardOnly",true,false).button_pressed)
+ assert(editor.find_child("EditorEnemyModel",true,false).has_focus() and editor.find_child("Encounters",true,false).scroll_vertical==scroll)
+ assert(draft.encode()==before and app.game.save_data("camp")==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+ print("PASS: preview a Hard-only enemy’s equipped model and return to the same encounter without touching saves or the draft")
 
 func verify_patrol_controls(app):
  var editor=app.campaign_editor
@@ -2926,6 +2947,20 @@ func verify_guest_speakers():
  assert(edition.content.guest_speakers.guest_01.sprite_image==sprite_code)
  assert(edition.content.chapters[0].enemies[0].first_exchange=="Mind the river stones.")
  assert(edition.content.chapters[0].enemies[0].appearance_preset=="vale")
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Encounters",true,false))
+ await process_frame
+ editor.find_child("EditorEnemyModel",true,false).pressed.emit();await process_frame
+ assert(app.screen=="model" and app.preview_unit.appearance_preset=="vale" and app.preview_unit.team=="enemy")
+ assert(app.portraits.get_unit_portrait(app.preview_unit) is ImageTexture)
+ assert(app.ui.find_child("PreviewMapSprite",true,false).visual_id=="draft_sprite.guest_01")
+ var models=app.ui.find_child("PreviewModels",true,false)
+ models.select(2);models.item_selected.emit(2)
+ assert(app.preview_actor.model.get_meta("company_art","")=="vale")
+ controls(app,"Return to editor [Esc]").pressed.emit()
+ for frame in 4:await process_frame
+ editor=app.campaign_editor;tabs=editor.find_child("CampaignEditorTabs",true,false)
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
  var malformed=transfer.data.duplicate(true)
  malformed.guest_speakers.append(malformed.guest_speakers[0].duplicate(true))
  assert(transfer.structural_problem(malformed).contains("unique ID"))
