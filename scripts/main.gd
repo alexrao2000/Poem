@@ -1046,9 +1046,11 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 	var weather_kind="snow" if preview_game.info().has("snow") else "rain"
 	var weather_schedule: Dictionary=preview_game.info().get(weather_kind,{})
 	var weather_name=weather_kind.capitalize()
+	var approach=[neighbor]
 	var draw_arena=func(seen: bool):
 		if not condition.is_empty():preview_game.story_seen=[condition.token] if seen else []
-		var arena=scenery.combat_context(preview_game,{"x":neighbor.x,"y":neighbor.y},{"x":tile.x,"y":tile.y},1.0,not condition.is_empty())
+		var origin: Vector2i=approach[0]
+		var arena=scenery.combat_context(preview_game,{"x":origin.x,"y":origin.y},{"x":tile.x,"y":tile.y},1.0,not condition.is_empty())
 		var terrain=preview_game.terrain_profile(tile)
 		prepare_stage_preview(arena)
 		field_audio.select(FieldAudio.location_track(arena))
@@ -1073,6 +1075,23 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 	controls.grow_horizontal=Control.GROW_DIRECTION_BEGIN
 	controls.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	controls.position=ui.size-Vector2(22,22)
+	if condition.is_empty() and preview_game.info().presentation!="valley_table":
+		var direction=OptionButton.new();direction.name="EditorArenaApproach"
+		direction.tooltip_text="Choose the side of the selected tile the attacker approaches from."
+		var sides={"West":Vector2i.LEFT,"North":Vector2i.UP,"East":Vector2i.RIGHT,"South":Vector2i.DOWN}
+		var board=Rect2i(Vector2i.ZERO,preview_game.board_size())
+		for side in sides:
+			var origin: Vector2i=tile+sides[side]
+			if not board.has_point(origin):continue
+			var index=direction.item_count
+			direction.add_item("From "+side)
+			direction.set_item_metadata(index,origin)
+			if origin==neighbor:direction.select(index)
+		controls.add_child(direction)
+		interface_audio.watch(direction)
+		direction.item_selected.connect(func(index: int):
+			approach[0]=direction.get_item_metadata(index)
+			draw_arena.call(false))
 	if not condition.is_empty():
 		var toggle=CheckButton.new();toggle.name="EditorCrossingEventCompleted"
 		toggle.text="Event completed";toggle.button_pressed=condition.seen

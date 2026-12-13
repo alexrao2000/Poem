@@ -89,18 +89,34 @@ func verify_scheduled_snow(app,draft,saved: Dictionary):
  assert(app.screen=="arena_preview")
  assert(not app.stage.has_node("Snowdrift") and app.field_audio.requested_theme=="mountain")
  var snow=app.ui.find_child("EditorPreviewScheduledSnow",true,false)
+ var direction=app.ui.find_child("EditorArenaApproach",true,false)
  assert(not snow.button_pressed and root.get_visible_rect().encloses(snow.get_global_rect()))
+ assert(direction.item_count==4 and direction.text=="From West")
+ assert(root.get_visible_rect().encloses(direction.get_global_rect()))
  assert(snow.tooltip_text=="Preview snow on turn %d."%first_turn)
  snow.button_pressed=true;await process_frame
  assert(app.stage.get_node("AmbientDrift").kind=="snow" and app.stage.has_node("Snowdrift"))
  assert(app.field_audio.requested_theme=="snow")
  assert(app.ui.get_node("CombatCaption").text.ends_with(" · Snow"))
+ var west_wind=app.stage.get_node("AmbientDrift").snow_direction
+ direction.select(1);direction.item_selected.emit(1);await process_frame
+ var north_wind=app.stage.get_node("AmbientDrift").snow_direction
+ assert(direction.text=="From North" and direction.get_item_metadata(1)==tile+Vector2i.UP)
+ assert(snow.button_pressed and app.field_audio.requested_theme=="snow")
+ assert(not north_wind.is_equal_approx(west_wind))
+ assert(app.ui.get_node("CombatCaption").text.ends_with("9, 2 · Snow"))
  snow.button_pressed=false;await process_frame
  assert(not app.stage.has_node("Snowdrift") and app.field_audio.requested_theme=="mountain")
  snow.button_pressed=true;await process_frame
  app.close_model_view();await process_frame;await process_frame
  assert(app.screen=="campaign_editor" and app.campaign_editor.grid.cursor==tile)
  assert(draft.encode()==authored and app.game.save_data("camp")==saved)
+ app.campaign_editor.grid.cursor=Vector2i.ZERO
+ app.campaign_editor.find_child("EditorPreviewArena",true,false).pressed.emit()
+ await process_frame
+ direction=app.ui.find_child("EditorArenaApproach",true,false)
+ assert(direction.item_count==2 and direction.text=="From East")
+ app.close_model_view();await process_frame;await process_frame
  print("PASS: Windscar editor preview toggles snow cover, drifts and storm ambience, then restores the selected tile and draft")
 
 func verify_harbor_mist(app):

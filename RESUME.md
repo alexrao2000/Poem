@@ -2,7 +2,9 @@
 
 ## Active checkpoint · 2026-12-12
 
-Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares identical browser and macOS resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
+Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
+
+- **Compare arena approaches on the same tile.** **Preview arena** offers each side inside the board. At 720 pixels I changed the approach at Windscar (7, 2) from west to north with **Scheduled snow** on. The foreground drifts and the ruins moved with the approach. Escape returned to the editor. Two focused suites passed, including edge tiles and draft isolation. [Compare the two approaches](build/review/editor-arena-approach/two-approaches-at-windscar.jpg).
 
 - **See snow catch on Windscar’s pine boughs.** I replayed Lyra’s exchange with the Black pennant from **Below the snow line** in the browser. The pale branch tips carried through the close-up and back to the tactical map. Lyra dealt 5 damage and returned at 12 HP. Three focused suites passed for weather, editor previews, and batching. The coating reuses the conifer atlas. [See Lyra’s approach](build/review/windscar-pine-snow/lyra-under-the-firs.jpg).
 

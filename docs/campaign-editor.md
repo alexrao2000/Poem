@@ -72,6 +72,8 @@ Select an armed non-commander in **Encounters**, choose **Sentry**, and use **Ad
 
 In Battle, open **Lighting** and enable **Override environment lighting** to choose the sun, upper sky, horizon, key strength, fill strength, and arena haze. **Preview arena** shows the authored palette at the selected tile. Draft export includes these settings. A world map battle uses its own palette on the war table and inherits a region’s palette when a duel takes place in that region’s arena.
 
+On a regular battle map, use **From West**, **From North**, **From East**, or **From South** in the arena preview to compare attacks approaching the selected tile. The preview keeps the selected tile and weather as you change direction.
+
 For a map with **Schedule rain** enabled, switch on **Scheduled rain** in **Preview arena** to see the same tile during the first rainy turn. Switch it off to return to the clear view. The preview keeps the saved schedule and campaign rules in place.
 
 In Battle, choose **Schedule rain** to set the first wet turn and the number of turns it lasts. Enable **Forecast rain** in the campaign rules. During the storm, plain tiles cost two movement for grounded fighters. Paved paths remain open at their usual cost. On fog maps, **Rain shortens scouting range** takes one tile off each unit’s sight for the duration. Permanent signals and staff light keep their normal reach.
