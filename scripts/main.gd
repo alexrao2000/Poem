@@ -2391,10 +2391,7 @@ func show_campaign_route(view: String="campaign_route",review_chapter=-1):
 				route.set_battle_positions(positions,game.mission_tiles(),game.local_companies())
 			else:route.set_battle_positions({},[])
 			if atlas_reach_enabled and not enemy_reach.has("tiles"):
-				var counts={}
-				for enemy in game.Fog.enemies(game):
-					for tile in tactics.threatened_tiles(game,enemy):counts[tile]=int(counts.get(tile,0))+1
-				enemy_reach.tiles=counts
+				enemy_reach.tiles=tracked_threats.coverage(game,tactics,true,null).counts
 			route.set_battle_enemy_reach(enemy_reach.get("tiles",{}) if atlas_reach_enabled else {})
 			var legend=PackedStringArray()
 			if atlas_units_enabled:legend.append(counter_key)

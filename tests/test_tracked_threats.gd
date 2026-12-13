@@ -172,4 +172,13 @@ func verify_staff_range(app):
  app.tracked_threats.units=[hidden.duplicate(true)]
  app.tracked_threats.restore_after_recall(game)
  assert(app.tracked_threats.units.is_empty(),"A recall drops tracks for units outside restored sight")
+ var sight=game.Fog.sight(game)
+ var occupied=game.occupied_tiles()
+ var expected={}
+ for unit in game.Fog.enemies(game,sight):
+  var ordinary=app.tactics.threatened_tiles(game,unit)
+  assert(app.tactics.threatened_tiles(game,unit,occupied,sight)==ordinary)
+  for tile in ordinary:expected[tile]=int(expected.get(tile,0))+1
+ assert(occupied==game.occupied_tiles(),"A shared occupancy snapshot keeps hidden blockers for other callers")
+ assert(app.tracked_threats.coverage(game,app.tactics,true,null).counts==expected)
  print("PASS: staff seals support All and Track, respect casting range, blocked paths, immobilization and wear, expose no unseen casters, and leave the campaign untouched")

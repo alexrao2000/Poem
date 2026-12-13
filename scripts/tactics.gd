@@ -14,13 +14,14 @@ func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
  # Existing battle saves can have reach bounds that differ from the item range.
  return ActionRange.offsets(int(item.min_range),int(item.max_range),int(unit.reach))
 
-func threatened_tiles(game,unit: Dictionary,occupants_override=null) -> Dictionary:
+func threatened_tiles(game,unit: Dictionary,occupants_override=null,sight_override=null) -> Dictionary:
  var result={}
  if game.Press.part(unit) or unit.hp<=0 or game.reserve_waiting(unit) or game.Conditions.has(game,unit,"asleep") or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
  var occupants=game.occupied_tiles() if occupants_override==null else occupants_override
- if game.Fog.active(game) and unit.team=="enemy":
-  var seen=game.Fog.sight(game)
+ if unit.team=="enemy" and (sight_override!=null or game.Fog.active(game)):
+  var seen=game.Fog.sight(game) if sight_override==null else sight_override
   if not seen.has(game.pos(unit)):return {}
+  if occupants_override!=null:occupants=occupants.duplicate()
   for tile in occupants.keys():
    if not seen.has(tile):occupants.erase(tile)
  var moves={game.pos(unit):0} if anchored(game,unit) else game.reachable(unit,occupants)
