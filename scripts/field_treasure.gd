@@ -1,6 +1,7 @@
 extends RefCounted
 
 const THIEF_JOBS=["Duelist","Corsair"]
+const RECOVER_CHEST="chest"
 const BURIED_CACHE="buried_cache"
 const MAX_SEARCH_RADIUS=6
 
@@ -135,6 +136,7 @@ static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
  var result: Array[String]=[]
  if not game.trials.flags.treasure or not game.can_act(actor) or actor.team!="player" or actor.job not in THIEF_JOBS:return result
  if foe.team!="enemy" or foe.hp<=0 or game.distance(actor,foe)!=1 or game.attack_speed(actor)<=game.attack_speed(foe):return result
+ if game.trials.flags.chest_raids and not game.Raids.carried_chest(game,foe).is_empty():result.append(RECOVER_CHEST)
  if not held_keys(game,foe).is_empty():result.append("key")
  if foe.get("held_tonics",0)>0 and actor.get("potions",0)<2:result.append("tonic")
  if not game.GearDrops.stealable(game,actor,foe).is_empty():result.append("baggage")
@@ -142,7 +144,9 @@ static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
 
 static func steal(game,actor: Dictionary,foe: Dictionary,what: String) -> bool:
  if actor not in game.units or foe not in game.units or what not in commands(game,actor,foe):return false
- if what=="key":award_keys(game,held_keys(game,foe))
+ if what==RECOVER_CHEST:
+  if not game.Raids.recover(game,foe):return false
+ elif what=="key":award_keys(game,held_keys(game,foe))
  elif what=="baggage":
   if not game.GearDrops.take(game,actor,foe):return false
  else:foe.held_tonics-=1;actor.potions=actor.get("potions",0)+1

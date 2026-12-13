@@ -103,7 +103,60 @@ func run():
  await check_retry_orders(draft,compiled)
  await check_kiln_recovery(draft)
  check_slip_through(compiled)
+ await check_chest_theft(compiled)
  quit()
+
+func check_chest_theft(compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ assert(Debug.start(game,"bent_recover_chest",957))
+ var nell=named(game,"Nell")
+ var porter=named(game,"Toll chest porter")
+ var site=game.Raids.carried_chest(game,porter)
+ var command=game.Treasure.RECOVER_CHEST
+ assert(site.id=="east_toll_chest" and game.distance(nell,porter)==1)
+ assert(game.Raids.destination(game,site)==Vector2i(34,5) and game.Treasure.bonus_ingots(game)==0)
+ assert(game.attack_speed(nell)>game.attack_speed(porter))
+ var speed=porter.speed
+ porter.speed+=50
+ assert(command not in game.Treasure.commands(game,nell,porter))
+ porter.speed=speed
+ nell.x-=1
+ assert(command not in game.Treasure.commands(game,nell,porter))
+ nell.x+=1
+ game.trials.flags.chest_raids=false
+ assert(command not in game.Treasure.commands(game,nell,porter) and game.Raids.state(game,site)=="carried")
+ game.trials.flags.chest_raids=true
+
+ var copy=Rules.new(compiled.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle")
+ nell=named(copy,"Nell");porter=named(copy,"Toll chest porter")
+ var uses=copy.Wear.remaining(copy,nell,copy.item_for(nell))
+ var state=[copy.pos(porter),porter.hp,copy.rng.state]
+ assert(copy.trials.flags.durability and uses>0)
+ assert(copy.Treasure.commands(copy,nell,porter).has(command) and copy.Treasure.steal(copy,nell,porter,command))
+ assert(nell.acted and [copy.pos(porter),porter.hp,copy.rng.state]==state)
+ assert(copy.Wear.remaining(copy,nell,copy.item_for(nell))==uses)
+ assert(copy.site_scene_token(site) in copy.story_seen and copy.Treasure.bonus_ingots(copy)==2)
+ assert(copy.Raids.holder_order(copy,porter).is_empty() and not copy.Raids.recover(copy,porter))
+ assert(copy.import_code(copy.export_code("battle"))=="battle")
+ assert(copy.Treasure.bonus_ingots(copy)==2 and named(copy,"Nell").acted)
+ assert(copy.rewind.use(copy))
+ assert(copy.Raids.state(copy,site)=="carried" and copy.Treasure.bonus_ingots(copy)==0)
+ assert(command in copy.Treasure.commands(copy,named(copy,"Nell"),named(copy,"Toll chest porter")))
+
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ app.game=copy;app.make_map();app.show_battle()
+ app.click_tile(copy.pos(named(copy,"Toll chest porter")))
+ var intent=app.ui.find_child("EnemyRaidIntent",true,false)
+ assert(intent.text=="Carrying the East toll chest to the escape tile.")
+ assert(not app.ui.find_children("*","Label",true,false).any(func(label):return label.text=="Advances toward the company"))
+ app.click_tile(copy.pos(named(copy,"Nell")))
+ var button=app.ui.find_child("RecoverChest_"+named(copy,"Toll chest porter").id,true,false)
+ assert(button.text=="Recover chest" and not button.disabled)
+ await Shutdown.dispose(app)
+ print("PASS: a faster adjacent thief recovers the carried chest exactly once, spends one action, saves the reward and can recall the raid")
 
 func check_slip_through(compiled: Dictionary):
  var game=Rules.new(compiled.content)

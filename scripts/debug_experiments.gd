@@ -170,6 +170,8 @@ const FAR_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,5),"rec
 const MILL_INTERPOSE_COMPANY={"lyra":Vector2i(7,18),"recruit_meret":Vector2i(8,18),"recruit_tem":Vector2i(11,13),"recruit_sable":Vector2i(11,14)}
 const NEEDLE_SCOUTS={"lyra":Vector2i(6,4),"oren":Vector2i(7,2),"sera":Vector2i(6,2),"ivo":Vector2i(6,3)}
 const RUNA_COMPANY={"lyra":Vector2i(13,14),"recruit_tem":Vector2i(11,14),"recruit_sable":Vector2i(12,13),"recruit_meret":Vector2i(14,14)}
+const BENT_CHEST_SETUPS=["bent_east_warrants","bent_retry_raids","bent_slip_through","bent_recover_chest"]
+
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","tactical_rewind"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Move Jory one tile east and secure the order to stop the Southern levy and close the mill bridge. Linnet still has the copper crossing to the east. Use Phase recall and send Lyra north to the granary to stop the Ash road riders and keep the mill bridge open."},
@@ -216,6 +218,7 @@ const SETUPS=[
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"bent_retry_raids","title":"The porter left early","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","supply_raids","reset_pressure","tactical_rewind"],"rules":"On the second attempt, the porter is already beside the warrants. His raid starts on enemy phase three. The Foraging gang still needs to arrive before taking the flour.","steps":"Use Nell to pick the chest this turn, or end the phase and watch the porter take it. Recall the phase to compare. Names scraped from the wax stages the original phase-four chest order."},
  {"id":"bent_slip_through","title":"Past the Toll Guard","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["treasure","chest_raids","reset_pressure","slip_through","tactical_rewind"],"rules":"The Southfold guard holds the high bridge. The porter is beside the east toll chest and has orders to take it this phase.","steps":"Select Nell at the bridge. Choose open ground beside the chest and follow the gold tile past the guard. Pick the chest before ending the phase."},
+ {"id":"bent_recover_chest","title":"Catch the toll porter","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","tactical_rewind","durability"],"rules":"The toll porter has the east road warrants. He wants to escape with them down the wagon road.","steps":"Select Nell beside the porter and choose Recover chest. She is faster than him and can take the warrants without spending a weapon use. Recall the phase to compare taking the chest with attacking him."},
  {"id":"bent_tonic_theft","title":"A hand in the medicine pouch","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","enemy_tonic_theft","tactical_rewind"],"rules":"The Southfold guard is faster than Oren. Nell has room for a tonic and is faster than the guard.","steps":"End the phase to let the guard steal from Oren. Move Nell next to the guard and choose Steal tonic before the guard drinks it."},
  {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
@@ -866,10 +869,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Pale Weir" or level.deployment<TOW_RING_COMPANY.size():return false
   if not TOW_RING_COMPANY.keys().all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("ally_talks",[]).any(func(talk):return talk.id=="lead_patch" and game.Winch.point(talk.get("rendezvous",{}).get("position",[-1,-1]))==TOW_RING_COMPANY.ari):return false
- if id in ["bent_east_warrants","bent_retry_raids","bent_slip_through"]:
+ if id in BENT_CHEST_SETUPS:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not game.Raids.sites(level).any(func(site):return site.id=="east_toll_chest"):return false
+  if id=="bent_recover_chest" and not level.enemies.any(func(enemy):return enemy.name=="Toll chest porter" and not enemy.has("arrival_turn")):return false
   if id=="bent_slip_through" and not level.enemies.any(func(enemy):return enemy.name=="Southfold guard" and not enemy.has("arrival_turn")):return false
   if not ["lyra","nell","sera","bram"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="bent_skirmisher":
@@ -1661,12 +1665,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id in ["bent_drovers_cut","bent_emergency_evacuation"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
- if id in ["bent_east_warrants","bent_retry_raids","bent_slip_through"]:
+ if id in BENT_CHEST_SETUPS:
   game.deployed=["lyra","nell","sera","bram"]
   if id!="bent_slip_through":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"assessment_receipts"))
   if id in ["bent_retry_raids","bent_slip_through"]:game.trials.pressure=1
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
+   if id=="bent_recover_chest" and member.id=="nell" and not game.equip(member,"dueling_sword"):return false
  if id=="bent_skirmisher":
   game.deployed=["lyra","bram","recruit_sable","recruit_meret"]
   for member in game.roster:
@@ -2665,17 +2670,28 @@ static func start(game,id: String,seed_value: int) -> bool:
    if ally.id in ["lyra","oren"] and not game.Evac.depart(game,ally):return false
    if ally.id=="ivo":ally.hp=0;game.DeathDoor.fall(game,ally)
   if emergency:game.rewind.begin_phase(game)
- elif id in ["bent_east_warrants","bent_retry_raids","bent_slip_through"]:
+ elif id in BENT_CHEST_SETUPS:
   var placements={"lyra":Vector2i(3,5),"nell":Vector2i(21,8),"sera":Vector2i(21,5),"bram":Vector2i(20,7)}
   if id=="bent_slip_through":
    placements.nell=Vector2i(21,5);placements.sera=Vector2i(20,5)
-  game.turn=3
+  if id=="bent_recover_chest":placements.nell=Vector2i(24,8)
+  game.turn=4 if id=="bent_recover_chest" else 3
   game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Toll chest porter":enemy.ai="guard"
    elif id in ["bent_retry_raids","bent_slip_through"]:enemy.x=25;enemy.y=9
+   elif id=="bent_recover_chest":
+    var site=game.Raids.holder_order(game,enemy)
+    if site.is_empty():return false
+    var tile=game.Raids.destination(game,site)
+    enemy.x=tile.x;enemy.y=tile.y
+    game.phase="enemy"
+    var report=game.Raids.execute(game,enemy)
+    game.phase="player"
+    if report.is_empty():return false
+    enemy.acted=false
    if id=="bent_slip_through" and enemy.name=="Southfold guard":enemy.x=22;enemy.y=5
   game.rewind.begin_phase(game)
  elif id=="bent_skirmisher":

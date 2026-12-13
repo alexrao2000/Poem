@@ -2804,7 +2804,7 @@ func update_side(presentation_sight=null):
 			var order=game.Raids.holder_order(game,selected)
 			if not order.is_empty():
 				var carrying=game.Raids.state(game,order)=="carried"
-				label_in(side,"Carrying the %s to the escape tile."%order.chest.name if carrying else "Seeks the %s from enemy phase %d."%[order.chest.name,game.Raids.raid_turn(game,order)],16,GOLD)
+				label_in(side,"Carrying the %s to the escape tile."%order.chest.name if carrying else "Seeks the %s from enemy phase %d."%[order.chest.name,game.Raids.raid_turn(game,order)],16,GOLD).name="EnemyRaidIntent"
 			if selected.has("parley_id"):
 				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
 				var members=game.roster.filter(func(member):return member.id==speaker_id)
@@ -2824,7 +2824,7 @@ func update_side(presentation_sight=null):
 				label_in(side,"Command press · %d/3 sections · +%d DEF/RES to captain"%[left,left*game.Press.ARMOR],17,GOLD)
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
-			label_in(side,intent,17,GOLD)
+			if order.is_empty():label_in(side,intent,17,GOLD)
 			var reserve=game.commander_reserve(selected)
 			if reserve>0:label_in(side,"%s · +%d HP on first fall"%[commander_reserve_label(),reserve],15,GOLD).name="CommanderReserve"
 			if presentation_sight==null and not busy:
@@ -3066,9 +3066,15 @@ func update_side(presentation_sight=null):
 				for what in game.Treasure.commands(game,selected,enemy):
 					var spare=game.GearDrops.item_for(game,enemy) if what=="baggage" else {}
 					var order="Take "+spare.name if not spare.is_empty() else "Steal "+what+" from "+enemy.name
+					var recovering=what==game.Treasure.RECOVER_CHEST
+					if recovering:order="Recover chest"
 					var theft=button_in(side,order,func():steal_field_item(enemy,what),busy)
 					theft.clip_text=true;theft.tooltip_text=order
-					if not spare.is_empty():
+					if recovering:
+						var chest=game.Raids.carried_chest(game,enemy).chest
+						theft.name="RecoverChest_"+enemy.id
+						theft.tooltip_text="%s spends one action recovering the %s from %s."%[selected.name,chest.name,enemy.name]
+					elif not spare.is_empty():
 						theft.name="TakeBaggage_"+enemy.id
 						theft.icon=WeaponIcons.get_item_icon(spare.id,spare.kind)
 						theft.add_theme_constant_override("icon_max_width",22)
@@ -4634,9 +4640,11 @@ func show_reserve_reports():
 func steal_field_item(foe: Dictionary,what: String):
 	if busy or selected==null or not action_save_ready():return
 	var spare=game.GearDrops.item_for(game,foe) if what=="baggage" else {}
+	var chest=game.Raids.carried_chest(game,foe) if what==game.Treasure.RECOVER_CHEST else {}
 	var notice="Recovered "+what+" from "+foe.name+"."
 	if not spare.is_empty():notice=spare.name+" goes into "+selected.name+"’s pack."
-	if game.Treasure.steal(game,selected,foe,what) and checkpoint_action("steal"):
+	if not chest.is_empty():notice="Recovered the "+chest.chest.name+"."
+	if game.Treasure.steal(game,selected,foe,what) and checkpoint_action("steal" if chest.is_empty() else "recover_chest"):
 		play_sfx("select");finish_action();show_notice(notice)
 
 func open_field_chest(site: Dictionary):

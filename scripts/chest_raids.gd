@@ -48,14 +48,21 @@ static func mark_escape(game,site: Dictionary):
  game.story_seen.append(token(game.chapter,site.id,"escaped"))
  game.trials.log_event(site.chest.keeper+" escaped with the "+site.chest.name+".")
 
-static func recover(game,foe: Dictionary):
- if foe.team!="enemy":return
+static func carried_chest(game,foe: Dictionary) -> Dictionary:
+ if foe.team!="enemy":return {}
  for site in sites(game.info()):
-  if site.chest.keeper!=foe.name or state(game,site)!="carried":continue
-  game.story_seen.erase(token(game.chapter,site.id,"carried"))
-  game.story_seen.erase(game.Treasure.key_token(game,site))
-  game.story_seen.append(game.site_scene_token(site))
-  game.trials.log_event("Recovered the "+site.chest.name+" and %d ingots."%site.chest.ingots)
+  if site.chest.keeper==foe.name and state(game,site)=="carried":return site
+ return {}
+
+static func recover(game,foe: Dictionary) -> bool:
+ var site=carried_chest(game,foe)
+ if site.is_empty():return false
+ game.story_seen.erase(token(game.chapter,site.id,"carried"))
+ game.story_seen.erase(game.Treasure.key_token(game,site))
+ game.story_seen.append(game.site_scene_token(site))
+ var ingots=int(site.chest.ingots)
+ game.trials.log_event("Recovered the %s and %d %s."%[site.chest.name,ingots,"ingot" if ingots==1 else "ingots"])
+ return true
 
 static func settle(game):
  for site in sites(game.info()):
