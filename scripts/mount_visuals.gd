@@ -24,6 +24,7 @@ const PALETTES={
  "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044","marking":"e6c7a1","star":true},
  "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
  "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
+ "enemy_rider":{"coat":"48454f","mane":"25232d","muzzle":"69616f","saddlecloth":"753c3e"},
  "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
  "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
 }
@@ -76,7 +77,7 @@ static func build(painter,actor,id,cloth_color,gold,leather):
  var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,bridle_leather);bridle.name="FittedBridle"
  geo.mesh(horse,Hair.mesh("crest",mane,hair_style),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseMane"
  geo.mesh(head,Hair.mesh("forelock",mane,hair_style),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseForelock"
- var blanket=geo.material(cloth_color).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
+ var blanket=geo.material(Color(colors.get("saddlecloth",cloth_color))).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
  var thread=geo.material(gold).duplicate();thread.cull_mode=BaseMaterial3D.CULL_DISABLED
  thread.set_meta("no_character_outline",true)
  for side in [-1,1]:

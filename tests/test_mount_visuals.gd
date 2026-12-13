@@ -126,6 +126,12 @@ func run():
   var torso=actor.bones.Horse.get_node("HorseBody")
   assert(torso.scale==Vector3.ONE and torso.mesh==mesh and torso.material_override.vertex_color_use_as_albedo,"The outline pass preserves the shared sculpt and painted coat")
   assert(not torso.material_override.next_pass.get_shader_parameter("directions_in_color"))
+  var identity="enemy_rider" if unit==enemy else Mount.company_mount_id(unit)
+  var appearance=Mount.palette(identity)
+  assert(torso.material_override.albedo_color==Color(appearance.coat))
+  if unit==enemy:
+   var cloth=actor.bones.Horse.get_node("SaddleclothLeft").material_override
+   assert(cloth.albedo_color==Color(appearance.saddlecloth) and Color(appearance.coat).get_luminance()<Color(Mount.palette("bram").coat).get_luminance())
   var hoof=actor.bones.HorseFoot0.get_node("Hoof")
   assert(hoof.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==Body.hoof().surface_get_arrays(0)[Mesh.ARRAY_VERTEX],"The tapered hoof is retained through outline preparation")
   assert(actor.bones.Horse.has_node("SaddleclothLeft") and actor.bones.Horse.has_node("SaddleTrimRight"))
@@ -136,9 +142,8 @@ func run():
   var head=actor.bones.HorseHead
   assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
   assert(head.has_node("HorseForelock") and actor.bones.Horse.has_node("HorseMane") and actor.bones.HorseTail.has_node("TailHair"))
-  var identity=Mount.company_mount_id(unit)
   var style=Mount.MANES.get(identity,"loose")
-  var mane=Color(Mount.palette(identity).mane)
+  var mane=Color(appearance.mane)
   assert(actor.bones.Horse.get_node("HorseMane").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==Hair.mesh("crest",mane,style).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
   assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
   for side in [-1,1]:
