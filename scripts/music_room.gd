@@ -13,10 +13,10 @@ var ablaze=false
 func configure(campaign: Node,campaign_mix,profile: Dictionary,volume: float):
  name="MusicRoomAudio"
  campaign_director=campaign
- campaign.set_audition_paused(true)
  for voice in [campaign.player,campaign.outgoing]:
   if is_instance_valid(voice):
    held_voices.append({"voice":voice,"paused":voice.stream_paused});voice.stream_paused=true
+ campaign.set_audition_paused(true)
  for tween in [campaign.fade,campaign_mix]:
   if tween!=null and tween.is_valid() and tween.is_running():held_tweens.append(tween);tween.pause()
  director=Director.new();add_child(director)

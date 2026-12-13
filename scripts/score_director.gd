@@ -11,6 +11,7 @@ var score: AudioStreamSynchronized
 var outgoing: AudioStreamPlayer
 var fade: Tween
 var current_id=""
+var current_profile: Dictionary
 var volume_db=-12.0
 var arrangement_blend=0.0
 var browser: JavaScriptObject
@@ -53,6 +54,7 @@ static func arrangement_gains(blend: float) -> Vector2:
 
 func apply_arrangement(blend: float):
  arrangement_blend=clampf(blend,0.0,1.0)
+ if score==null:return
  var gains=arrangement_gains(arrangement_blend)
  for index in 2:score.set_sync_stream_volume(index,linear_to_db(maxf(SILENT_GAIN,gains[index])))
 
@@ -84,6 +86,7 @@ func set_audition_paused(value: bool):
 func restore_native_score():
  if not browser:return
  browser=null
+ install_native_pair()
  if browser_playing:
   player.play();player.stream_paused=audition_paused
  browser_playing=false
@@ -95,6 +98,10 @@ func cancel_fade():
 
 func select_profile(profile: Dictionary) -> bool:
  if current_id==profile.id:return false
+ current_profile=profile;current_id=profile.id;arrangement_blend=0.0
+ if browser:
+  browser.select(current_id,int(profile.sample_rate),int(profile.frames))
+  return true
  var playing=player.playing;var previous_volume=player.volume_db
  cancel_fade()
  if playing:
@@ -103,8 +110,7 @@ func select_profile(profile: Dictionary) -> bool:
   outgoing=player;outgoing.name="OutgoingScore"
   player=AudioStreamPlayer.new();player.name="CampaignScore"
   player.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(player)
- score=make_pair(profile);arrangement_blend=0.0;current_id=profile.id;player.stream=score;player.volume_db=volume_db
- if browser:browser.select(current_id,int(profile.sample_rate),int(profile.frames))
+ install_native_pair()
  if playing:
   player.volume_db=-80;player.play()
   var old=outgoing
@@ -116,6 +122,11 @@ func select_profile(profile: Dictionary) -> bool:
    if is_instance_valid(old):old.stop();remove_child(old);old.queue_free()
    if outgoing==old:outgoing=null)
  return true
+
+func install_native_pair():
+ score=make_pair(current_profile)
+ player.stream=score;player.volume_db=volume_db
+ apply_arrangement(arrangement_blend)
 
 func set_volume(value: float):
  volume_db=value;cancel_fade();player.volume_db=value

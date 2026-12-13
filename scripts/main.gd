@@ -157,7 +157,8 @@ var origin = null
 var busy = false
 var screen = "title"
 var music: AudioStreamPlayer
-var score: AudioStreamSynchronized
+var score: AudioStreamSynchronized:
+	get:return score_director.score if is_instance_valid(score_director) else null
 var score_director: ScoreDirector
 var sfx_streams: Dictionary={}
 var sfx_players: Array=[]
@@ -300,7 +301,7 @@ func setup_audio():
 	add_child(travel_audio);travel_audio.configure(preferences.volume_db("effects"))
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
-	music=score_director.player;score=score_director.score
+	music=score_director.player
 	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","folio-clasp","victory","flood-rush","draw_watchtower","return_mothlight"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder","mothlight"]:
@@ -366,7 +367,7 @@ func select_score_theme():
 	var profile=campaign_score_profile(game.chapter)
 	if score_director.current_id==profile.id:return
 	if music_transition and music_transition.is_valid():music_transition.kill()
-	score_director.select_profile(profile);score=score_director.score;music=score_director.player
+	score_director.select_profile(profile);music=score_director.player
 
 func music_mix(battle: bool):
 	var target_mix=1.0 if battle else 0.0
