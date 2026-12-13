@@ -193,8 +193,8 @@ func recruit_in_use(id: String) -> bool:
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id) or dialogue_uses(scene.get(Rules.ReserveOrders.LATE_DIALOGUE,[]),id):return true
-   var personal=scene.get("personal_visit",{})
-   if personal.get("recruit","")==id or dialogue_uses(personal.get("lines",[]),id):return true
+   var visits=Rules.personal_visits(scene)
+   if visits.has(id) or visits.values().any(func(lines):return dialogue_uses(lines,id)):return true
    if dialogue_uses(scene.get("escort",{}).get("refuge",{}).get("lines",[]),id):return true
   for scene in chapter.get("section_scenes",{}).values():
    if dialogue_uses(scene.lines,id):return true
@@ -979,7 +979,7 @@ func structural_problem(document) -> String:
   for scene in chapter.level.get("site_scenes",[]):
    if scene.has("recruit") and not people.has(scene.recruit):
     return "A recruitment site needs a recruit from the company roster."
-   if scene.has("personal_visit") and not people.has(scene.personal_visit.recruit):
+   if not Rules.personal_visits(scene).keys().all(func(id):return people.has(id)):
     return "Choose a company recruit for personal tile dialogue."
   if not chapter.has("relief_company"):continue
   var relief=chapter.relief_company
@@ -1062,6 +1062,11 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("personal_visit"):
    var personal=scene.personal_visit
    if not personal is Dictionary or not valid_text(personal.get("recruit"),40) or not personal.recruit.is_valid_identifier() or not dialogue_valid(personal.get("lines")):return false
+  if scene.has("personal_visits"):
+   var visits=scene.personal_visits
+   if scene.has("personal_visit") or not visits is Dictionary or visits.is_empty():return false
+   for id in visits:
+    if not valid_text(id,40) or not id.is_valid_identifier() or not dialogue_valid(visits[id]):return false
   if scene.has(Rules.Winch.DISCOVER_FROM):
    var clue=scene[Rules.Winch.DISCOVER_FROM]
    if not valid_text(clue,32) or not clue.is_valid_identifier():return false
@@ -1772,7 +1777,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not walkable(level,[goal.x,goal.y]):return "Put the seize objective on passable terrain." if goals.size()==1 else "Put all standards on passable terrain."
   standard_tiles[goal]=true
  for scene in level.get("site_scenes",[]):
-  var has_dialogue=not scene.lines.is_empty() or not scene.get("personal_visit",{}).get("lines",[]).is_empty()
+  var has_dialogue=not scene.lines.is_empty() or Rules.personal_visits(scene).values().any(func(lines):return not lines.is_empty())
   if not scene.has("barrier") and (scene.get("signal_light",false) or has_dialogue or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
    var event="recruitment site" if scene.has("recruit") else "tile dialogue" if has_dialogue else "tonic cache"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]

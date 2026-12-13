@@ -248,7 +248,7 @@ In Story, add a phase scene and choose When a standards defense begins to play i
 
 Use **Battle dialogue** at the top of **Story** to jump to the phase scene controls. Choose **Weather** to require scheduled rain or snow. Set the schedule under **Battle** and enable its rule under **Rules**. The scene plays once when its turn and phase or battlefield event coincides with that weather. Chapter seven of **The Roads Between** has an example on player turn three during the Windscar snowstorm.
 
-Under **Story → Tile events**, choose a recruit in **Personal visit** to give them alternate dialogue when they finish an action on that tile. Other visitors read the standard scene. The lamp, recruit, or other tile effect works for either visitor. A tile with only personal dialogue waits for that recruit. Windscar’s ravine waylamp has a scene for Una.
+Under **Story → Tile events**, choose a recruit in **Personal visit** to write dialogue for them when they finish an action on that tile. Choose another recruit to write a separate version. **Remove visit** clears the selected recruit’s version. The lamp, recruit, or other tile effect is shared across versions. Visitors with no lines use the standard scene. If the tile has only personal dialogue, it waits for a recruit with a scene. Windscar’s ravine waylamp has a scene for Una.
 
 Enable **Enemy scouting** under **Rules** to make enemies share sight on chapters that support fog. Rangers, marked ridges, fog-blocking terrain and heavy rain all affect the squares they can scout. In **Battle**, **Enemy sight** marks the opening enemy formation’s coverage. **Weather on turn** applies the chosen rain schedule to those same placements.
 

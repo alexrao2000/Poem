@@ -321,16 +321,21 @@ func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
 func site_scene_seen(scene: Dictionary) -> bool:
 	return site_scene_token(scene) in story_seen or ReserveOrders.late_token(chapter,scene.id) in story_seen
 
-static func personal_visit_lines(scene: Dictionary,visitor_id: String) -> Array:
+static func personal_visits(scene: Dictionary) -> Dictionary:
+	if scene.has("personal_visits"):return scene.personal_visits
 	var personal=scene.get("personal_visit",{})
-	return personal.get("lines",[]) if personal.get("recruit","")==visitor_id else []
+	return {} if personal.is_empty() else {personal.recruit:personal.lines}
+
+static func personal_visit_lines(scene: Dictionary,visitor_id: String) -> Array:
+	return personal_visits(scene).get(visitor_id,[])
 
 func site_scene_lines(scene: Dictionary) -> Array:
 	if ReserveOrders.late_visit_available(self,scene):return scene[ReserveOrders.LATE_DIALOGUE]
-	if scene.has("personal_visit"):
+	var visits=personal_visits(scene)
+	if not visits.is_empty():
 		var visitor=site_visitor(scene)
 		if visitor!=null:
-			var lines=personal_visit_lines(scene,visitor.id)
+			var lines=visits.get(visitor.id,[])
 			if not lines.is_empty():return lines
 	return scene.lines
 
@@ -363,7 +368,8 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if not scene.get("stop_reserve","").is_empty():
 		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve) or ReserveOrders.late_visit_available(self,scene)
 	if not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty() or scene.id==Flood.stop_scene(info()):return true
-	return scene.has("personal_visit") and living("player").any(func(unit):return not personal_visit_lines(scene,unit.id).is_empty())
+	var visits=personal_visits(scene)
+	return not visits.is_empty() and living("player").any(func(unit):return not visits.get(unit.id,[]).is_empty())
 
 func available_site_scenes() -> Array:
 	return info().get("site_scenes",[]).filter(unread_site_scene)

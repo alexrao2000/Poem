@@ -3643,7 +3643,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  field_label(row(panel),"Recruit on visit",recruit)
  var revisit=draft.earlier_route_index(selected,scene.get("route_key",""))
  dialogue_editor(panel,"EditorTileSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed(),"opening",revisit)
- if scene.has("personal_visit") or not ["escort","chest","armory","barrier","siege","floodgate",Draft.Rules.Ferries.FIELD,Draft.Rules.Anchors.FIELD].any(func(field):return scene.has(field)):
+ if not Draft.Rules.personal_visits(scene).is_empty() or not ["escort","chest","armory","barrier","siege","floodgate",Draft.Rules.Ferries.FIELD,Draft.Rules.Anchors.FIELD].any(func(field):return scene.has(field)):
   build_personal_visit(panel,scene,revisit)
  heading(late_panel,"Dialogue after the reserve arrives",17)
  dialogue_editor(late_panel,"EditorLateReserveLines",132,func():return scene.get(late_field,[]),func(lines):
@@ -3653,30 +3653,54 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  panel.add_child(late_panel)
 
 func build_personal_visit(panel: VBoxContainer,scene: Dictionary,revisit: int):
- var personal=scene.get("personal_visit",{})
- var assigned: String=personal.get("recruit","")
- var recruits={"":"No alternate dialogue"}
+ var visits=Draft.Rules.personal_visits(scene).duplicate()
+ var recruits={"":"Choose a recruit"}
  for person in draft.data.recruits:
-  if person.id==assigned or (not person.chapter.is_empty() and draft.index_for(person.chapter)<=selected):
+  if visits.has(person.id) or (not person.chapter.is_empty() and draft.index_for(person.chapter)<=selected):
    recruits[person.id]=person.name
+ var current="" if visits.is_empty() else str(visits.keys()[0])
+ var visitor=choice(recruits.keys(),current,Callable())
+ visitor.name="EditorPersonalVisitor";visitor.fit_to_longest_item=false;visitor.clip_text=true
+ visitor.tooltip_text="Choose a recruit to write or edit their dialogue on this tile."
+ var controls=row(panel)
+ field_label(controls,"Personal visit",visitor)
+ var remove=action(controls,"Remove visit",Callable(),current.is_empty())
+ remove.name="EditorRemovePersonalVisit";remove.size_flags_horizontal=SIZE_SHRINK_END
  var lines_panel=VBoxContainer.new()
+ panel.add_child(lines_panel)
+ var show_names=func():
+  for option in visitor.item_count:
+   var id=visitor.get_item_metadata(option)
+   visitor.set_item_text(option,recruits[id]+(" · scripted" if not visits.get(id,[]).is_empty() else ""))
  var refresh_lines=func():
   for child in lines_panel.get_children():lines_panel.remove_child(child);child.queue_free()
-  lines_panel.visible=scene.has("personal_visit")
+  var id=visitor.get_selected_metadata()
+  lines_panel.visible=visits.has(id)
+  remove.disabled=not lines_panel.visible
   if not lines_panel.visible:return
-  dialogue_editor(lines_panel,"EditorPersonalVisitLines",100,func():return scene.personal_visit.lines,func(lines):
-   scene.personal_visit.lines=lines;changed(),"opening",revisit)
- var visitor=choice(recruits.keys(),assigned,func(value):
-  if value.is_empty():scene.erase("personal_visit")
-  else:scene.personal_visit={"recruit":value,"lines":scene.get("personal_visit",{}).get("lines",[])}
-  refresh_lines.call()
-  changed())
- visitor.name="EditorPersonalVisitor";visitor.fit_to_longest_item=false;visitor.clip_text=true
- visitor.tooltip_text="Use alternate dialogue when this recruit finishes an action on the tile. The visit has the same effects."
- for option in visitor.item_count:visitor.set_item_text(option,recruits[visitor.get_item_metadata(option)])
- field_label(row(panel),"Personal visit",visitor)
- panel.add_child(lines_panel)
+  dialogue_editor(lines_panel,"EditorPersonalVisitLines",100,func():return visits[id],func(lines):
+   visits[id]=lines;write_personal_visits(scene,visits);show_names.call(),"opening",revisit)
+ visitor.item_selected.connect(func(option):
+  var id=visitor.get_item_metadata(option)
+  if not id.is_empty() and not visits.has(id):
+   visits[id]=[];write_personal_visits(scene,visits)
+  refresh_lines.call())
+ remove.pressed.connect(func():
+  var id=visitor.get_selected_metadata()
+  if not visits.erase(id):return
+  write_personal_visits(scene,visits)
+  visitor.select(0);show_names.call();refresh_lines.call()
+  visitor.grab_focus())
+ show_names.call()
  refresh_lines.call()
+
+func write_personal_visits(scene: Dictionary,visits: Dictionary):
+ scene.erase("personal_visit");scene.erase("personal_visits")
+ if visits.size()==1:
+  var id=visits.keys()[0]
+  scene.personal_visit={"recruit":id,"lines":visits[id]}
+ elif not visits.is_empty():scene.personal_visits=visits.duplicate()
+ changed()
 
 func refresh_floodgate_drawing():
  if is_instance_valid(grid):grid.queue_redraw()
