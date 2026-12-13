@@ -24,6 +24,7 @@ const WindbreakFixture=preload("res://scripts/windbreak_fixture.gd")
 const HarborGulls=preload("res://scripts/harbor_gulls.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
 const PassEscarpment=preload("res://scripts/pass_escarpment.gd")
+const WindscarCanvas=preload("res://scripts/windscar_canvas.gd")
 const PassBeaconDetails=preload("res://scripts/pass_beacon_details.gd")
 const RuinedColumns=preload("res://scripts/ruined_columns.gd")
 const SanctuaryPlinth=preload("res://scripts/sanctuary_plinth.gd")
@@ -825,6 +826,7 @@ func landscape(parent,game,dynamic_objectives=false):
   PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),slope.material_override)
   if approach:
    PassEscarpment.add_approaches(parent,board,game.objective_position().y,ground_paint)
+   WindscarCanvas.map(self,parent,game)
   var ridge_offset=slope.position.x-6.5
   var beacon_centers=PASS_BEACON_SITES.values().map(func(sites):
    var point=slope.transform*Vector3(sites.field.x,0,sites.field.y)
@@ -1115,6 +1117,9 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
  if theme=="mountain" and not tabletop and PassEscarpment.at_ravine(game.info(),midpoint):
   context.ravine_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
+ if context.get("windscar_saddle",false) and not tabletop:
+  var canvas=WindscarCanvas.arena_context(game,midpoint,axis)
+  if not canvas.is_empty():context.windscar_canvas=canvas
  if theme=="engine":
   context.engine_feed=game.Anchors.feed_ratio(game)
   context.engine_boilers=not tabletop and EngineVault.near_boilers(game.info(),midpoint)
@@ -1398,6 +1403,7 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
   var arena_beacon=destination.get_node_or_null("HarborSignal/QuayBeaconFlame")
   if beacon!=null and arena_beacon!=null:arena_beacon.seek_phase(beacon.phase)
  elif theme=="mountain":
+  WindscarCanvas.transfer(source,destination)
   for name in PASS_BEACON_SITES:
    var path=NodePath(name+"/BeaconFlame")
    var original=source.get_node_or_null(path)
@@ -2258,6 +2264,7 @@ func battle_landscape(parent,center,context={}):
    if not passage.is_empty():
     var side=signf(passage.x)
     EngineVault.ash_stair(self,parent,center+Vector3(passage.x,-.06,-6.8),1.65,-side*.22,passage.open)
+ if context.has("windscar_canvas"):WindscarCanvas.arena(self,parent,center,context.windscar_canvas)
  if not greywood_creek:ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)
  var atmosphere=add_arena_drift(parent,center,theme,context)

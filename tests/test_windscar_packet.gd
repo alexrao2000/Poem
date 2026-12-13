@@ -147,7 +147,7 @@ func check_flour_track(edition: Dictionary):
  assert(game.forward_approach(game.info(),game.story_seen).name=="Cistern stair")
  print("PASS: claiming the Glass Harbor flour earns an optional split deployment. Its scout can spend the recall on turn one, pass the warning to Old Aqueduct and restore the original phase.")
 
-func check_harbor_canvas(edition: Dictionary):
+func check_harbor_canvas(edition: Dictionary,scenery):
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"harbor_crosswinds",73))
  var vela=unit(game,"vela")
@@ -174,6 +174,29 @@ func check_harbor_canvas(edition: Dictionary):
  assert(loaded.import_code(game.export_code("battle"))=="battle" and loaded.deployment_approach().name=="Canvas screen")
  assert(loaded.move_unit(unit(loaded,"bram"),Vector2i(7,5)))
  assert(loaded.rewind.use(loaded) and loaded.at(Vector2i(6,5)).id=="bram")
+ var field=Node3D.new();root.add_child(field)
+ scenery.landscape(field,loaded)
+ var screen=field.get_node("WindscarCanvas")
+ var cloth=screen.get_node("Canvas")
+ assert(Vector2(screen.position.x,screen.position.z).distance_to(Vector2(5.5,4.47))<.01)
+ assert(cloth.material.get_shader_parameter("tied_ends"))
+ assert(screen.find_children("CanvasTie*","MeshInstance3D",false,false).size()==4)
+ scenery.WindscarCanvas.refresh_sight(field,true,{})
+ assert(not screen.visible)
+ scenery.WindscarCanvas.refresh_sight(field,true,{Vector2i(5,5):true})
+ assert(screen.visible)
+ var actors=[{"x":5,"y":5},{"x":7,"y":5}]
+ var context=scenery.combat_context(loaded,actors[0],actors[1])
+ assert(context.has("windscar_canvas"))
+ assert(not scenery.combat_context(loaded,{"x":16,"y":10},{"x":17,"y":11}).has("windscar_canvas"))
+ var stage=Node3D.new();root.add_child(stage)
+ scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ cloth.seek_phase(5.6)
+ scenery.transfer_environment_motion(field,stage,"mountain")
+ assert(is_equal_approx(stage.get_node("WindscarCanvas/Canvas").phase,cloth.phase))
+ loaded.story_seen.erase(canvas)
+ assert(not scenery.combat_context(loaded,actors[0],actors[1]).has("windscar_canvas"))
+ field.free();stage.free()
  print("PASS: the Harbor canvas carries a new upper-road deployment and survivor dialogue into Windscar, alongside the flour cart track")
 
 func check_ravine_waylamp(content: Dictionary,story: Dictionary,scenery):
@@ -272,7 +295,7 @@ func run():
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
  check_road_camp(game,edition.story,scenery,draft)
  check_flour_track(edition)
- check_harbor_canvas(edition)
+ check_harbor_canvas(edition,scenery)
  check_personal_visit(edition.content)
  check_recall(Rules.new(edition.content),edition.story,false)
  check_recall(Rules.new(),JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")),true)

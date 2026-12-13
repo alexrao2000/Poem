@@ -6,6 +6,7 @@ uniform vec2 dimensions = vec2(0.45, 0.32);
 uniform vec4 tint : source_color = vec4(0.65, 0.3, 0.28, 1.0);
 uniform vec4 trim : source_color = vec4(0.87, 0.77, 0.54, 1.0);
 uniform bool emblem = true;
+uniform bool tied_ends = false;
 uniform float phase = 0.0;
 
 void vertex() {
@@ -14,13 +15,18 @@ void vertex() {
  float a = u * 7.0 - phase * 2.3 + v * 1.7;
  float b = u * 13.0 - phase * 3.4 - v * 2.0;
  float wave = 0.045 * sin(a) + 0.015 * sin(b);
- VERTEX.z += dimensions.x * wave * u * u;
- VERTEX.y -= dimensions.y * 0.045 * u;
- float dzdu = dimensions.x * ((0.315 * cos(a) + 0.195 * cos(b)) * u * u + 2.0 * u * wave);
- float dzdv = dimensions.x * (0.0765 * cos(a) - 0.03 * cos(b)) * u * u;
+ float midspan = sin(PI * u);
+ float flex = tied_ends ? midspan * midspan : u * u;
+ float flex_slope = tied_ends ? PI * sin(TAU * u) : 2.0 * u;
+ float sag = tied_ends ? midspan : u;
+ float sag_slope = tied_ends ? PI * cos(PI * u) : 1.0;
+ VERTEX.z += dimensions.x * wave * flex;
+ VERTEX.y -= dimensions.y * 0.045 * sag;
+ float dzdu = dimensions.x * ((0.315 * cos(a) + 0.195 * cos(b)) * flex + flex_slope * wave);
+ float dzdv = dimensions.x * (0.0765 * cos(a) - 0.03 * cos(b)) * flex;
  float edge = emblem ? 1.0 - 0.13 * (1.0 - abs(v * 2.0 - 1.0)) : 1.0;
  float slope = emblem ? 0.26 * sign(v - 0.5) : 0.0;
- vec3 du = vec3(dimensions.x * edge, -dimensions.y * 0.045, dzdu);
+ vec3 du = vec3(dimensions.x * edge, -dimensions.y * 0.045 * sag_slope, dzdu);
  vec3 dv = vec3(dimensions.x * u * slope, -dimensions.y, dzdv);
  NORMAL = normalize(cross(dv, du));
 }

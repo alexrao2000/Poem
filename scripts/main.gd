@@ -695,6 +695,7 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
 	var windbreak=world.get_node_or_null("WindbreakFixture")
 	if windbreak!=null:windbreak.refresh_sight(game,seen)
+	scenery.WindscarCanvas.refresh_sight(world,limited,seen)
 	var previous=unit_nodes.duplicate()
 	for n in pieces.get_children():pieces.remove_child(n);n.queue_free()
 	sprites.clear();unit_nodes.clear()
