@@ -210,6 +210,8 @@ Use Preview score in Battle to listen to the selected chapter theme. Calm and Ab
 
 Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. When **Resize map** reduces a dimension, the preview marks discarded tiles in red and counts marked locations beyond the new edges. Resizing starts a fresh terrain history for that chapter.
 
+Open **Map overview** beside the zoom controls to see the whole chapter. The gold outline shows the area in the editor’s current view. Click a tile, or move with the arrow keys and press **Enter**, to center the grid there at the same zoom.
+
 Use Edit terrain rows in Battle to copy or paste the full grid as text. Each character represents one tile, and the dimensions match the current grid. Apply terrain records one undoable edit. Deployment, objectives, scene positions, and inherited route terrain keep their current placement.
 
 Switch on **Fill connected area**, then point to a tile or use the arrow keys on the grid. The outline and tile count show what the brush will replace. Click or press **Enter** to apply the fill. The fill stops at different terrain and inherited route tiles. **Undo terrain** reverses the whole fill.

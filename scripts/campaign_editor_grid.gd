@@ -52,6 +52,7 @@ var deployment_allowance=0
 var deployment_preview_slots: Array
 var zoom_level=1
 var pan=Vector2.ZERO
+var view_window=Rect2()
 
 func configure(source: Dictionary,route_marks: Dictionary,picture: Texture2D=null):
  level=source
@@ -81,6 +82,13 @@ func board_rect() -> Rect2:
  var limit=pan_limit(extent)
  return Rect2((size-extent)*.5+pan.clamp(-limit,limit),extent)
 
+func visible_region() -> Rect2:
+ var board=board_rect()
+ if not board.has_area():return Rect2()
+ var visible=Rect2(Vector2.ZERO,size).intersection(board)
+ var tile_size=cell_size()
+ return Rect2((visible.position-board.position)/tile_size,visible.size/tile_size)
+
 func pan_limit(extent: Vector2) -> Vector2:
  return (extent-size+MAP_INSET*2).max(Vector2.ZERO)*.5
 
@@ -91,7 +99,7 @@ func fit_map():
 
 func change_zoom(step: int, pointer:=Vector2.INF):
  var next=clampi(zoom_level+step,1,MAX_ZOOM)
- if next==zoom_level or stroke_active:return
+ if next==zoom_level or stroke_active or view_window.has_area():return
  if next==1:
   fit_map()
   return
@@ -113,11 +121,12 @@ func pan_by(offset: Vector2):
  pan=(rect.get_center()-size*.5+offset).clamp(-limit,limit)
  queue_redraw()
 
-func keep_cursor_visible():
+func keep_cursor_visible(centered=false):
  var cell=cell_size()
  var center=board_rect().position+(Vector2(cursor)+Vector2(.5,.5))*cell
  var margin=MAP_INSET+Vector2.ONE*cell*.5
- pan_by(center.clamp(margin,size-margin)-center)
+ var destination=size*.5 if centered else center.clamp(margin,size-margin)
+ pan_by(destination-center)
 
 func terrain_at(point: Vector2i) -> String:
  return marks[point].terrain if marks.has(point) else level.map[point.y][point.x]
@@ -339,6 +348,11 @@ func _draw():
   var selection=Rect2(rect.position+Vector2(marked_placement)*cell,Vector2.ONE*cell).grow(-2)
   draw_rect(selection,Color(.90,.65,.24,.24))
   draw_rect(selection,Color("ffdea0"),false,2)
+ if view_window.has_area():
+  var window=Rect2(rect.position+view_window.position*cell,view_window.size*cell)
+  draw_rect(window,Color(1.0,.86,.57,.12))
+  draw_rect(window,Color("45352b"),false,4)
+  draw_rect(window,Color("fff1bd"),false,2)
  if has_focus() and cursor!=marked_placement:
   draw_rect(Rect2(rect.position+Vector2(cursor)*cell,Vector2.ONE*cell).grow(-1),Color("fcf5d8"),false,2)
 

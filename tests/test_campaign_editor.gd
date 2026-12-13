@@ -34,8 +34,10 @@ func check_large_battle_grid():
  var overview=canvas.board_rect()
  var fitted_cell=canvas.cell_size()
  assert(Rect2(Vector2.ZERO,canvas.size).encloses(overview))
+ assert(canvas.visible_region()==Rect2(Vector2.ZERO,Vector2(Draft.MAX_BOARD)))
  canvas.cursor=far;canvas.change_zoom(2)
  assert(canvas.clip_contents and canvas.cell_size()==fitted_cell*3 and canvas.board_rect().size.y>canvas.size.y)
+ assert(canvas.visible_region().get_area()<float(Draft.MAX_BOARD.x*Draft.MAX_BOARD.y))
  var local=canvas.board_rect().position+(Vector2(far)+Vector2(.5,.5))*canvas.cell_size()
  assert(Rect2(Vector2.ZERO,canvas.size).has_point(local) and canvas.tile_at(local)==far)
  var target=[Vector2i(-1,-1)]
@@ -1121,6 +1123,7 @@ func verify_terrain_rows(app):
  assert(editor.draft.battle_level(editor.selected).map[landmark.y][landmark.x]=="o")
  await verify_terrain_area(editor,landmark)
  await verify_terrain_fill(editor,landmark)
+ await verify_map_overview(editor)
 
 func verify_terrain_fill(editor,landmark: Vector2i):
  var grid=editor.grid
@@ -1158,6 +1161,48 @@ func verify_terrain_fill(editor,landmark: Vector2i):
  await process_frame
  assert(editor.grid.terrain_fill.is_empty())
  print("PASS: connected terrain preview protects inherited tiles, stays read-only, and matches one keyboard undoable fill")
+
+func verify_map_overview(editor):
+ editor.select_chapter(0)
+ await process_frame
+ editor.apply_map_resize(Draft.MAX_BOARD)
+ await process_frame
+ var grid=editor.grid
+ grid.cursor=Vector2i.ONE
+ grid.change_zoom(2)
+ var original_view=grid.visible_region()
+ var document=editor.draft.encode()
+ var history=editor.draft.terrain_history.duplicate(true)
+ var open=editor.find_child("EditorMapOverview",true,false)
+ open.pressed.emit()
+ await process_frame;await process_frame
+ var dialog=editor.get_node("EditorMapOverviewDialog")
+ var preview=dialog.find_child("EditorMapOverviewGrid",true,false)
+ assert(preview.zoom_level==1 and preview.view_window==original_view)
+ assert(Rect2(Vector2.ZERO,preview.size).encloses(preview.board_rect()))
+ var location=dialog.find_child("EditorOverviewTile",true,false)
+ assert(preview.cell_size()>0 and preview.get_global_rect().end.y<=location.get_global_rect().position.y)
+ assert(location.get_global_rect().end.y<=dialog.get_ok_button().get_global_rect().position.y)
+ preview.change_zoom(2)
+ assert(preview.zoom_level==1)
+ var far=Draft.MAX_BOARD-Vector2i.ONE
+ assert(not original_view.has_point(Vector2(far)+Vector2.ONE*.5))
+ preview.cursor=far
+ var enter=InputEventKey.new();enter.keycode=KEY_ENTER;enter.pressed=true
+ preview._gui_input(enter)
+ await process_frame
+ await process_frame
+ assert(not editor.has_node("EditorMapOverviewDialog") and grid.has_focus())
+ assert(grid.zoom_level==3 and grid.cursor==far and grid.visible_region().has_point(Vector2(far)+Vector2.ONE*.5))
+ var visited=grid.visible_region()
+ open.pressed.emit()
+ await process_frame
+ dialog=editor.get_node("EditorMapOverviewDialog")
+ dialog.canceled.emit()
+ await process_frame
+ assert(grid.cursor==far and grid.visible_region()==visited and open.has_focus())
+ assert(editor.draft.encode()==document and editor.draft.terrain_history==history)
+ print("PASS: overview navigates a 48 × 36 board at the current zoom, restores focus, and keeps the draft and undo history")
 
 func verify_terrain_area(editor,landmark: Vector2i):
  var destination=editor.selected

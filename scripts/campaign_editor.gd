@@ -360,6 +360,10 @@ func build_battle(panel: VBoxContainer):
  grid=Grid.new();grid.name="EditorGrid"
  var view_controls=row(panel)
  add_grid_navigation(view_controls,grid)
+ var overview=action(view_controls,"Map overview",Callable())
+ overview.name="EditorMapOverview"
+ overview.tooltip_text="Find another part of the map at the current zoom."
+ overview.pressed.connect(show_map_overview.bind(overview))
  sight_preview_button=CheckButton.new()
  sight_preview_button.name="EditorStartingSight";sight_preview_button.text="Starting sight"
  sight_preview_button.tooltip_text="Preview the playtest company’s opening sight when fog is on."
@@ -4974,6 +4978,50 @@ func show_crop_preview(dimensions: Vector2i):
  popup_editor_dialog(dialog,Vector2i(540,450))
  cancel.grab_focus()
 
+func show_map_overview(opener: Button):
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorMapOverviewDialog"
+ dialog.title="Map overview"
+ dialog.ok_button_text="Go to tile"
+ add_child(dialog)
+ dialog.add_cancel_button("Cancel")
+ dialog.canceled.connect(func():
+  dialog.queue_free()
+  opener.grab_focus())
+ var panel=VBoxContainer.new()
+ panel.add_theme_constant_override("separation",8)
+ dialog.add_child(panel)
+ heading(panel,"The gold outline shows your current view. Choose a tile to move there at this zoom.",16)
+ var preview=Grid.new()
+ preview.name="EditorMapOverviewGrid"
+ preview.size_flags_vertical=SIZE_EXPAND_FILL
+ panel.add_child(preview)
+ preview.configure(level(),grid.marks,grid.atlas)
+ preview.custom_minimum_size.y=260
+ preview.paint_on_drag=false
+ preview.view_window=grid.visible_region()
+ preview.cursor=grid.cursor
+ preview.site_tiles=grid.site_tiles
+ preview.linked_standards=grid.linked_standards
+ var location=heading(panel,"",15)
+ location.name="EditorOverviewTile"
+ var inspect=func(point: Vector2i):
+  var terrain: String=Draft.Rules.TERRAIN_PROFILES[preview.terrain_at(point)].name
+  location.text="Tile %d, %d · %s"%[point.x,point.y,terrain]
+ var jump=func(point: Vector2i):
+  dialog.hide()
+  dialog.queue_free()
+  focus_battle_tile(point,true)
+ preview.tile_inspected.connect(inspect)
+ preview.pointer_left_tiles.connect(func():inspect.call(preview.cursor))
+ preview.tile_edited.connect(func(point,erase):
+  if not erase:jump.call(point))
+ dialog.confirmed.connect(func():jump.call(preview.cursor))
+ inspect.call(preview.cursor)
+ popup_editor_dialog(dialog,Vector2i(520,416))
+ fit_editor_dialog(dialog,panel)
+ preview.grab_focus()
+
 func show_map_search():
  var locations=map_search_locations()
  var dimensions=grid.board_size()
@@ -5022,16 +5070,7 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
   details.max_lines_visible=3
   details.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
   details.custom_minimum_size.y=details.get_line_height()*3+details.get_theme_constant("line_spacing")*2
- var dialog_ref=weakref(dialog)
- var panel_ref=weakref(panel)
- var fit_content=func():
-  var window=dialog_ref.get_ref()
-  var content=panel_ref.get_ref()
-  if window==null or content==null or not window.visible:return
-  # The embedded dialog may finish sizing the footer after it first lays out its content.
-  var footer_y=window.get_ok_button().get_global_rect().position.y
-  var gap=content.get_theme_constant("separation")
-  content.size.y=footer_y-content.get_global_rect().position.y-gap
+ var fit_content=fit_editor_dialog(dialog,panel)
  var show_details=func(index: int):
   if details==null:return
   details.text=results.get_item_tooltip(index) if index>=0 else ""
@@ -5064,23 +5103,39 @@ func show_editor_search(options: Dictionary,find: Callable,choose_result: Callab
  if scope!=null:scope.toggled.connect(func(_all):update.call(search.text))
  update.call("")
  popup_editor_dialog(dialog,Vector2i(522,400 if options.has("details") else 360))
+ search.grab_focus()
+
+func fit_editor_dialog(dialog: AcceptDialog,panel: VBoxContainer) -> Callable:
+ var dialog_ref=weakref(dialog)
+ var panel_ref=weakref(panel)
+ var fit_content=func():
+  var window=dialog_ref.get_ref()
+  var content=panel_ref.get_ref()
+  if window==null or content==null or not window.visible:return
+  # The embedded dialog may finish sizing the footer after it first lays out its content.
+  var footer_y=window.get_ok_button().get_global_rect().position.y
+  var gap=content.get_theme_constant("separation")
+  content.size.y=footer_y-content.get_global_rect().position.y-gap
  dialog.size_changed.connect(func():fit_content.call_deferred())
  var viewport=get_viewport()
  var recenter=func():
-  if dialog.visible:dialog.position=Vector2i((viewport.get_visible_rect().size-Vector2(dialog.size))*.5)
+  if not dialog.visible:return
+  dialog.position=Vector2i((viewport.get_visible_rect().size-Vector2(dialog.size))*.5)
+  fit_content.call_deferred()
  viewport.size_changed.connect(recenter)
  dialog.tree_exited.connect(func():
   if is_instance_valid(viewport) and viewport.size_changed.is_connected(recenter):viewport.size_changed.disconnect(recenter))
- search.grab_focus()
+ fit_content.call_deferred()
+ return fit_content
 
-func focus_battle_tile(tile: Vector2i):
+func focus_battle_tile(tile: Vector2i,centered=false):
  if not Rect2i(Vector2i.ZERO,grid.board_size()).has_point(tile):return
  book.current_tab=0
  var target=grid
  target.cursor=tile
  await get_tree().process_frame
  if not is_instance_valid(target) or not target.is_visible_in_tree():return
- target.keep_cursor_visible()
+ target.keep_cursor_visible(centered)
  target.tile_inspected.emit(tile)
  target.grab_focus()
  var page_scroll=book.get_current_tab_control() as ScrollContainer
