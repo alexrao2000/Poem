@@ -32,6 +32,8 @@ The Archive now reuses eight painted mesh parts for each printer’s cabinet. In
 
 Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
+When a Vesper staff’s Sleep seal reaches a fighter, their eyes close and their gaze drops. The closed eyes persist through a later hit while Sleep is active. The pose returns to its lowered gaze after the recoil.
+
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.
 
 Ivo reaches low with his free hand and opens his palm upward for a revival. The camera keeps his staff crown and the fallen patient in the same frame, then shows the patient rise when the seal opens. His three Warden outfits use the same rooted motion. [See the exchange at Scribe’s Close](../build/review/ivo-revival-gesture/ivo-lifts-the-seal.jpg).

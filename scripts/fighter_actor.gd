@@ -82,6 +82,11 @@ func face_opponent(other: Node3D):
  gaze_motion.face_opponent(other)
  face_blink.opponent=gaze_motion.target;face_blink.update(0,pose_name)
 
+func set_sleeping(value: bool):
+ face_blink.sleeping=value
+ face_blink.update(0,pose_name)
+ gaze_motion.sleeping=value
+
 ## Signed ground travel drives forward and backward steps at any frame rate.
 func update_locomotion():
  var displacement=global_position-travel_previous

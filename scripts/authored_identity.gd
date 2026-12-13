@@ -212,6 +212,11 @@ func materials_remapped(copies: Dictionary):
 
 func combat_pose(key: String):current_pose=key;blink.begin_pose(key)
 func face_opponent(other: Node3D):blink.opponent=weakref(other)
+func set_sleeping(value: bool):
+ blink.sleeping=value
+ blink.update(0,current_pose)
+ if gaze!=null:gaze.sleeping=value
+
 func _process(delta):
  if identity.is_empty() or not is_visible_in_tree():return
  elapsed+=maxf(0,delta);blink.update(delta,current_pose);hair_motion.update(elapsed,current_pose,delta)

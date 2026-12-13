@@ -12,6 +12,7 @@ var modifier: LookAtModifier3D
 var target: Marker3D
 var opponent: WeakRef
 var pose_name="idle"
+var sleeping=false
 
 func configure(body: Node3D,skeleton: Skeleton3D):
  model=body;rig=skeleton;head=rig.find_bone("Head")
@@ -43,8 +44,8 @@ func _process(delta):
  if not point.is_finite() or origin.distance_squared_to(point)<.01:release();return
  var basis=actor.global_basis.orthonormalized();var direction=basis.inverse()*(point-origin)
  if direction.z>=0:release();return
- var yaw=clampf(atan2(-direction.x,-direction.z),-YAW,YAW)
- var pitch=clampf(atan2(direction.y,Vector2(direction.x,direction.z).length()),-PITCH,PITCH)
+ var yaw=0.0 if sleeping else clampf(atan2(-direction.x,-direction.z),-YAW,YAW)
+ var pitch=-.51 if sleeping else clampf(atan2(direction.y,Vector2(direction.x,direction.z).length()),-PITCH,PITCH)
  var bounded=Vector3(-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
  target.global_position=origin+basis*bounded*2.0
  modifier.active=true;modifier.influence=lerpf(modifier.influence,1.0,1.0-exp(-maxf(0,delta)*11.0))

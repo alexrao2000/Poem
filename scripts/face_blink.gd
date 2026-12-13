@@ -16,6 +16,7 @@ var clock=0.0
 var closed=false
 var focused=false
 var serious=false
+var sleeping=false
 var opponent: WeakRef
 var reaction_clock=0.0
 
@@ -50,6 +51,9 @@ func begin_pose(pose: String):
 
 func update(delta: float,pose: String):
  if surface==null:return
+ if sleeping:
+  set_serious(false);set_focused(false);set_closed(true)
+  return
  var other=opponent.get_ref() if opponent!=null else null
  var engaged=is_instance_valid(other) and other.is_inside_tree()
  set_serious((engaged or pose!="idle") and pose not in ["victory","victory_flourish"])

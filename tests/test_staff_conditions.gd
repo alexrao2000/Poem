@@ -211,6 +211,7 @@ func verify_sleep():
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path=Shutdown.staff_fixture_save("vesper");root.add_child(app)
  await process_frame
+ app.preferences.values.combat="all";app.preferences.values.character_models="revised";app.preferences.values.auto_end=false
  var game=app.game
  assert(Debug.start(game,"vesper",42))
  var caster=game.units.filter(func(unit):return unit.id=="ivo")[0]
@@ -227,7 +228,20 @@ func verify_sleep():
  var button=app.ui.find_children("*","Button",true,false).filter(func(item):return item.text=="Sleep "+foe.name)[0]
  button.pressed.emit()
  var deadline=Time.get_ticks_msec()+10000
- while app.busy and Time.get_ticks_msec()<deadline:await process_frame
+ var alert_before=false;var resting_at_seal=false
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var identity=arena_sleep_identity(app)
+  if identity==null:continue
+  var seal=app.stage.get_node_or_null("CombatHeal")
+  if identity.blink.sleeping:
+   assert(identity.blink.closed and identity.gaze.sleeping)
+   if seal!=null:
+    assert(seal.has_arrived)
+    resting_at_seal=true
+   else:assert(resting_at_seal)
+  elif seal==null or not seal.has_arrived:alert_before=true
+ assert(alert_before and resting_at_seal)
  assert(not app.busy and game.Conditions.has(game,foe,"asleep"))
  var figure=app.unit_nodes[foe.id]
  var marker=figure.get_node("StaffCondition")
@@ -257,6 +271,18 @@ func verify_sleep():
  assert(copy.load_game(app.save_path)=="battle")
  var sleeper=copy.units.filter(func(unit):return unit.id==foe.id)[0]
  assert(copy.Conditions.has(copy,sleeper,"asleep"))
+ app.click_tile(game.pos(leader));app.click_tile(game.pos(foe));app.player_attack()
+ deadline=Time.get_ticks_msec()+10000
+ var resting_on_attack=false;var resting_on_hit=false
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  var identity=arena_sleep_identity(app)
+  if identity==null:continue
+  assert(identity.blink.sleeping and identity.blink.closed and identity.gaze.sleeping)
+  resting_on_attack=resting_on_attack or identity.current_pose=="idle"
+  resting_on_hit=resting_on_hit or identity.current_pose in ["hit","critical_hit"]
+ assert(not app.busy and resting_on_attack and resting_on_hit and leader.hp==leader.max_hp)
  copy.begin_enemy_phase()
  assert(not copy.can_act(sleeper) and Tactics.new().plan(copy,sleeper).action=="wait")
  assert(not copy.move_unit(sleeper,copy.pos(sleeper)+Vector2i.RIGHT))
@@ -302,6 +328,12 @@ func verify_sleep():
  assert(restored.valid_save(restored.save_data("battle")),"Older impounded equipment remains valid after the save upgrades")
  await verify_accuracy(app)
  await Shutdown.dispose(app)
+
+func arena_sleep_identity(app) -> Node:
+ if not app.stage.visible:return null
+ for actor in app.stage.get_children():
+  if actor is Imported and actor.kind=="axe":return actor.model.get_node("Identity")
+ return null
 
 func verify_discord():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

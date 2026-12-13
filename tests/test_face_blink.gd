@@ -50,6 +50,12 @@ func run():
   assert(blink.closed and blink.surface.get_shader_parameter("eyes_closed"),"An idle actor reaches its closed-eye interval")
   actor._process(Blink.DURATION)
   assert(not blink.closed,"A blink releases after about a tenth of a second")
+  actor.set_sleeping(true);actor._process(.5)
+  assert(blink.closed and not blink.serious and actor.gaze_motion.rotation.x<-.45)
+  actor.pose("hit",.01);actor.pose_tween.kill();actor._process(.5)
+  assert(blink.closed,"Sleep holds the eyelids through an ordinary hit reaction")
+  actor.set_sleeping(false);actor._process(.5)
+  assert(not blink.closed,"Ending Sleep restores the ordinary reaction expression")
   for pose in ["advance","windup","critical_windup","strike","recover","hit","critical_hit","evade","guard","down","cast_windup","cast","throw_windup","critical_throw_windup","throw"]:
    blink.clock=0;blink.update(0,"idle");assert(blink.closed)
    actor.pose(pose,.01);actor.pose_tween.kill()

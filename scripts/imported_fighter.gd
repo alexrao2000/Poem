@@ -188,6 +188,10 @@ func face_opponent(other: Node3D):
  for listener in pose_listeners:
   if listener.has_method("face_opponent"):listener.face_opponent(other)
 
+func set_sleeping(value: bool):
+ for listener in pose_listeners:
+  if listener.has_method("set_sleeping"):listener.set_sleeping(value)
+
 func remap_materials(copies: Dictionary):
  for listener in material_listeners:listener.materials_remapped(copies)
 

@@ -4,6 +4,7 @@ extends RefCounted
 var neck: Node3D
 var target: WeakRef
 var rotation=Vector2.ZERO
+var sleeping=false
 
 func bind(actor: Node3D):
  neck=actor.bone("Gaze")
@@ -15,7 +16,9 @@ func update(pose: String,delta: float):
  if neck==null or not is_instance_valid(neck):return
  var goal=Vector2.ZERO
  var other=target.get_ref() if target!=null else null
- if is_instance_valid(other) and other.is_inside_tree() and pose not in ["hit","critical_hit","evade","down","victory","victory_flourish"]:
+ if sleeping and pose in ["idle","guard","recover"]:
+  goal=Vector2(-.51,0.0)
+ elif not sleeping and is_instance_valid(other) and other.is_inside_tree() and pose not in ["hit","critical_hit","evade","down","victory","victory_flourish"]:
   var point=other.socket_position("gaze")
   var direction=neck.get_parent().to_local(point)-neck.position
   if direction.length_squared()>.0001:

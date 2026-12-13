@@ -6040,6 +6040,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		bind_combat_steps(pair[0],pair[1],contact_terrain,arena_context.environment)
 	if actor.has_method("face_opponent"):actor.face_opponent(defender)
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
+	if events[0].get("staff_art","")!="Sleep" and game.Conditions.has(game,b,"asleep"):
+		defender.set_sleeping(true)
 	if events[0].get("revived",false):defender.pose("down",.01)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange,game.distance(a,b)==1)
 	if director.company_models:
@@ -6171,6 +6173,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
+			if invocation=="Sleep":whom.set_sleeping(true)
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))
 			if event.has("staff_art") and not warding:
