@@ -194,6 +194,14 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible!=base)
   assert(rig.get_node("RangerClasp").visible!=base)
+  var guard=materials.find("BowguardLeather")
+  assert(guard>=0 and "BowguardEdge" in materials)
+  assert(costume.get_active_material(guard).get_shader_parameter("finish")==1)
+  var bracer=costume.mesh.surface_get_arrays(guard)
+  assert(bracer[Mesh.ARRAY_VERTEX].size()>=180)
+  for bind in bracer[Mesh.ARRAY_WEIGHTS].size():
+   if bracer[Mesh.ARRAY_WEIGHTS][bind]>0.0:
+    assert(costume.skin.get_bind_name(bracer[Mesh.ARRAY_BONES][bind])=="lowerarm_r")
   var head=rig.get_node("CompanyHead").mesh
   var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
   assert("Hair" in hair and "CopperHair" in hair and "HairTie" in hair)

@@ -30,6 +30,8 @@ Bram’s unpromoted Rider selects the `BramRidingClothes` mesh in his GLB. Its w
 
 Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerchief, green hood, leather shoulder guards, and a feather hung from her brass compass. The hood has an exposed blue lining at the neck, and the scarf folds over the chest so the color stays visible in profile during the bow draw. The old preview clasp is hidden under this fitting. The parted crown and temple curls follow her head. Copper strands catch light through the tied waves, which blend into the upper spine. The original face texture projects farther into the cheeks for three-quarter shots. Her promoted and transferred outfits share the head and use the standard costume. The Ranger’s quiver, bow and draw motions use their existing sockets and joints.
 
+Sera’s bow arm wears a curved leather string guard with two bound straps and stitched edges. Her draw arm has a shorter wrap that leaves the wrist free. Both outfits use the fitted guards, weighted to their respective forearms so they follow the draw and recovery.
+
 Faye’s unpromoted Ranger selects `FayeWoodlandClothes`. Her green mantle, sewn branch motifs, carrying strap and shoulder guards follow the existing Ranger joints. Sharpshooter and Pathfinder use the standard costume. All three share the new braid, feather pin and original face map.
 
 Ari’s unpromoted Ranger selects `AriFalconerClothes` with a hemmed teal mantle, a linen scarf and a leather harness with a brass falcon pin. Sharpshooter and Pathfinder keep their costumes. His curls and sewn hood carry through all three outfits.

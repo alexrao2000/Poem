@@ -5067,6 +5067,59 @@ def sera_road_clothes(art, neck, chest, depth, spine, collar_weight):
     lock(art, quill, .0016, .0012, "Thread", spine, .9, density=1)
 
 
+def sera_armguards(art, elbow, wrist, bone, side):
+    """A shaped string guard on the bow arm and a short wrap on the draw arm."""
+    skin = lambda point: weights(bone, bone)
+    if side == "l":
+        wrap = tube_segment(elbow, wrist, [(.68,.048,.044),(.71,.048,.045),
+                            (.79,.045,.043),(.86,.041,.038),(.93,.038,.035)])
+        tube(art, wrap, lambda row, _: "Linen" if row in (0, 3) else "Leather", skin,
+             plane="x", sides=20, fold=.002)
+        return
+
+    def guard_point(t, angle, relief=0):
+        width = lerp(.065, .041, smooth(.33, .91, t))
+        depth = lerp(.056, .036, smooth(.33, .91, t))
+        return elbow.lerp(wrist,t) + Vector((0,math.cos(angle)*(width+relief),
+                                             math.sin(angle)*(depth+relief)))
+
+    plate = []
+    for row in range(13):
+        t = row / 12
+        band = []
+        for column in range(25):
+            u = column / 24
+            taper = 1 - math.sin(math.pi*u)
+            length = lerp(.17+.072*taper, .92-.056*taper, t)
+            angle = lerp(1.45,4.87,u)
+            crown = .007*math.sin(math.pi*u)*math.sin(math.pi*t)
+            point = guard_point(length,angle,crown)
+            tone = .93 + .12*math.sin(math.pi*u) + .043*math.cos(t*15+u*9)
+            band.append((point,skin(point),(u,t),tone))
+        plate.append(band)
+    art.rings(plate,lambda row,column: "BowguardEdge" if row in (0,11) or column in (0,23) else "BowguardLeather",
+              wrapped=False,reverse=True)
+
+    for center in (.39,.745):
+        strap = []
+        for row, delta in enumerate((-.050,-.032,.032,.050)):
+            ring = []
+            for column in range(24):
+                angle = TAU*column/24
+                point = guard_point(center+delta,angle,.008 if row in (0,3) else .012)
+                ring.append((point,skin(point),(column/24,row/3),.90+.10*math.sin(angle*3)))
+            strap.append(ring)
+        art.rings(strap,lambda row,_: "BowguardEdge" if row in (0,2) else "Leather",reverse=True)
+        clasp = [(center-.032,4.39),(center-.032,4.74),(center+.032,4.74),
+                 (center+.032,4.39),(center-.032,4.39)]
+        lock(art,[guard_point(t,angle,.016) for t,angle in clasp],.0038,.0023,"Thread",skin,density=1)
+
+    for angle in (1.64,4.69):
+        for t in (.28,.31,.49,.53,.57,.61,.65,.84):
+            stitch = [guard_point(t-.012,angle-.025,.002),guard_point(t+.012,angle+.025,.002)]
+            lock(art,stitch,.0027,.0012,"Thread",skin,density=1)
+
+
 def sable_lamellar(art, neck, chest, depth, waist, spine):
     """Sable's teal flood-watch plates overlap and fasten with brass-colored ties."""
     rise = (neck.z - waist - .062) / 6
@@ -7079,7 +7132,9 @@ def make_outfit(bone,entry,gender):
                 sign=1 if i%2 else -1
                 lock(art,[cap_point(width,angle,.004),cap_point(width+.068*sign,angle-.072,.009),
                           cap_point(width+.150*sign,angle-.118,.006)],.0049,.0019,"Thread",sleeve)
-        if job not in {"Warden","Arcanist"}:
+        if identity in {"sera","sera_road"}:
+            sera_armguards(art,b,c,lower,side)
+        elif job not in {"Warden","Arcanist"}:
             heavy=job in {"Knight","Rider","Vanguard"} and identity!="recruit_jory"
             guards=tube_segment(b,c,[(.16,.056,.051),(.23,.060,.052),(.33,.061,.052),
                                      (.57,.054,.049),(.79,.044,.040),(.89,.038,.033)])
@@ -7886,7 +7941,8 @@ def generate(entry):
     if identity=="loose_leaf_keeper":palette.update({"Hair":"4c3933","SilverHair":"80716a","CorsairBeard":"67564d",
         "Linen":"b4a188","LinenSeam":"d1bda1","WrapWool":"744f63","WrapHem":"593e4c","BurnishedBrass":"ac693f",
         "Thread":"c29a71","SwordLeather":"644634","Pants":"54443d","Boot":"463731"})
-    if identity=="sera":palette.update({"Hair":"925738","CopperHair":"ac6945","HairTie":"554133"})
+    if identity=="sera":palette.update({"Hair":"925738","CopperHair":"ac6945","HairTie":"554133",
+                                         "BowguardLeather":"9d6d49","BowguardEdge":"a1845c"})
     if identity=="imperial_corsair":palette.update({"Hair":"5c4437","CorsairBeard":"705240","WrapWool":"763a34","WrapHem":"59312c",
         "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
     if identity=="imperial_rider":palette.update({"Steel":"9295a1","Thread":"c4aa75",
