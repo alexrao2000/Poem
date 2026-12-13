@@ -736,6 +736,9 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 			seal.modulate=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if exposed or disarmed or overextended else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
+		if u.team=="enemy" and game.trials.flags.treasure and game.trials.flags.chest_raids:
+			var chest=game.Raids.carried_chest(game,u)
+			if not chest.is_empty():visual.show_raid_chest(chest.chest.name)
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
 		visual.visible=not limited or u.team!="enemy" or seen.has(tile)

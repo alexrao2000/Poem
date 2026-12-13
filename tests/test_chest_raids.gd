@@ -148,13 +148,31 @@ func check_chest_theft(compiled: Dictionary):
  app.settings_path="";app.save_path=""
  root.add_child(app);await process_frame
  app.game=copy;app.make_map();app.show_battle()
- app.click_tile(copy.pos(named(copy,"Toll chest porter")))
+ nell=named(copy,"Nell");porter=named(copy,"Toll chest porter")
+ var figure=app.unit_nodes[porter.id]
+ var badge=figure.get_node("RaidChestIcon")
+ assert(badge.is_visible_in_tree() and badge.get_meta("chest_name")==site.chest.name)
+ figure.set_tactical_details_visible(false)
+ assert(not badge.is_visible_in_tree())
+ figure.set_tactical_details_visible(true)
+ assert(badge.is_visible_in_tree())
+ copy.info().fog_enabled=true;copy.trials.flags.fog=true
+ app.refresh_pieces({})
+ assert(not app.unit_nodes[porter.id].get_node("RaidChestIcon").is_visible_in_tree())
+ app.refresh_pieces({copy.pos(porter):true})
+ assert(app.unit_nodes[porter.id].get_node("RaidChestIcon").is_visible_in_tree())
+ copy.info().erase("fog_enabled");copy.trials.flags.fog=false
+ app.refresh_pieces()
+ app.click_tile(copy.pos(porter))
  var intent=app.ui.find_child("EnemyRaidIntent",true,false)
  assert(intent.text=="Carrying the East toll chest to the escape tile.")
  assert(not app.ui.find_children("*","Label",true,false).any(func(label):return label.text=="Advances toward the company"))
- app.click_tile(copy.pos(named(copy,"Nell")))
- var button=app.ui.find_child("RecoverChest_"+named(copy,"Toll chest porter").id,true,false)
+ app.click_tile(copy.pos(nell))
+ var button=app.ui.find_child("RecoverChest_"+porter.id,true,false)
  assert(button.text=="Recover chest" and not button.disabled)
+ assert(copy.Treasure.steal(copy,nell,porter,command))
+ app.refresh_pieces()
+ assert(not app.unit_nodes[porter.id].has_node("RaidChestIcon"))
  await Shutdown.dispose(app)
  print("PASS: a faster adjacent thief recovers the carried chest exactly once, spends one action, saves the reward and can recall the raid")
 

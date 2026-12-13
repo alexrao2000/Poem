@@ -23,11 +23,13 @@ static var counter_material: StandardMaterial3D
 static var selected_mesh: ArrayMesh
 static var selected_material: StandardMaterial3D
 static var health_textures={}
+static var raid_chest_texture: ImageTexture
 var pinions: Sprite3D
 var unit_id=""
 var downed=false
 var commander_insignia: Sprite3D
 var packed_gear_icon: Sprite3D
+var raid_chest_icon: Sprite3D
 var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
@@ -115,6 +117,28 @@ func show_packed_gear(texture: Texture2D):
  packed_gear_icon.no_depth_test=true;packed_gear_icon.render_priority=3
  packed_gear_icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(packed_gear_icon)
+
+func show_raid_chest(chest_name: String):
+ if raid_chest_texture==null:
+  var image=Image.create(24,24,false,Image.FORMAT_RGBA8)
+  image.fill_rect(Rect2i(3,3,18,18),Color("243333"))
+  image.fill_rect(Rect2i(1,7,22,14),Color("243333"))
+  image.fill_rect(Rect2i(3,7,18,12),Color("c88e4c"))
+  image.fill_rect(Rect2i(5,5,14,5),Color("ffe5aa"))
+  image.fill_rect(Rect2i(3,11,18,2),Color("765333"))
+  image.fill_rect(Rect2i(10,10,4,5),Color("fff0bd"))
+  raid_chest_texture=ImageTexture.create_from_image(image)
+ raid_chest_icon=Sprite3D.new();raid_chest_icon.name="RaidChestIcon"
+ raid_chest_icon.texture=raid_chest_texture
+ raid_chest_icon.set_meta("chest_name",chest_name)
+ raid_chest_icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ raid_chest_icon.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+ raid_chest_icon.pixel_size=1.0/39.0
+ var head=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y
+ raid_chest_icon.position.y=maxf(head+.23,1.79 if has_node("StaffCondition") else 1.14)
+ raid_chest_icon.no_depth_test=true;raid_chest_icon.render_priority=4
+ raid_chest_icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(raid_chest_icon)
 
 func show_hand_lamp(scenery: RefCounted) -> void:
  hand_lamp=Node3D.new()
@@ -288,7 +312,7 @@ func set_tactical_details_visible(value: bool, draw_over_scenery=true):
  if pinions!=null:pinions.no_depth_test=draw_over_scenery
  health.visible=value
  ring.visible=value and selected and not departing and not transferring
- for icon in [commander_insignia,packed_gear_icon,rescue_marker,carry_marker,shared_marker]:
+ for icon in [commander_insignia,packed_gear_icon,raid_chest_icon,rescue_marker,carry_marker,shared_marker]:
   if is_instance_valid(icon):icon.visible=value
 
 func set_cutaway_dim(value: float):
@@ -472,6 +496,7 @@ func apply_opacity(value: float):
  if pinions!=null:pinions.modulate.a=value
  marker.material_override.albedo_color.a=value
  if is_instance_valid(commander_insignia):commander_insignia.modulate.a=value
+ if is_instance_valid(raid_chest_icon):raid_chest_icon.modulate.a=value
  if is_instance_valid(rescue_marker):rescue_marker.modulate.a=value
  if is_instance_valid(carry_marker):carry_marker.modulate.a=value
  if is_instance_valid(shared_marker):shared_marker.modulate.a=value
@@ -486,6 +511,8 @@ func screen_bounds(camera: Camera3D) -> Rect2:
  var bounds=Rect2(projected+corner,texture_size*pixel_scale)
  if is_instance_valid(commander_insignia) and commander_insignia.visible:
   bounds=bounds.merge(commander_screen_bounds(camera))
+ if is_instance_valid(raid_chest_icon) and raid_chest_icon.is_visible_in_tree():
+  bounds=bounds.merge(marker_screen_bounds(raid_chest_icon,camera))
  if is_instance_valid(rescue_marker) and rescue_marker.visible:bounds=bounds.merge(rescue_screen_bounds(camera))
  if is_instance_valid(carry_marker) and carry_marker.visible:bounds=bounds.merge(carry_screen_bounds(camera))
  if is_instance_valid(shared_marker) and shared_marker.visible:bounds=bounds.merge(shared_screen_bounds(camera))
