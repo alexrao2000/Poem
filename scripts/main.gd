@@ -624,7 +624,7 @@ func add_field_map():
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
 		if field_map.ink_paths.has(tile) or field_map.sites.get(tile) in ["dry_well","ink_press"]:preview_route(tile)
-		elif game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
+		elif game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches or field_map.raid_exits.has(tile):terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
@@ -3773,11 +3773,8 @@ func highlight(presentation_sight=null):
 			approaches=approaches.filter(func(point):return seen.has(point))
 		MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
 	MapOverlay.summon_marks(markers,game.Summons.marks(game).keys(),map_height)
-	if game.trials.flags.treasure and game.trials.flags.chest_raids:
-		for site in game.Raids.sites(game.info()):
-			if not game.Raids.pending(game,site):continue
-			var exit=Vector2i(site.chest.raid.exit[0],site.chest.raid.exit[1])
-			if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
+	var raid_exits=game.Raids.visible_exits(game,presentation_sight)
+	if not raid_exits.is_empty():MapOverlay.tiles(markers,raid_exits.keys(),Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
 	if selected!=null and not busy:
 		var trip=game.Ferries.order(game,selected)
 		if not trip.is_empty() and trip.reason.is_empty():

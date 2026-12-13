@@ -9,6 +9,8 @@ const DARK=Color("293947")
 const UNSCOUTED=Color("242937")
 const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
+const CHEST=Color("ffe2a6")
+const RAID_EXIT=Color("f6a566")
 const REPORT=Color("d7ad78")
 const OBJECTIVE=Color("ffd278")
 const INK_STROKE=Color("ffe6a4")
@@ -22,6 +24,8 @@ var terrain: ImageTexture
 var allies: Array[Vector2i]=[]
 var watch: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
+var chest_carriers: Dictionary={}
+var raid_exits: Dictionary={}
 var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
@@ -67,9 +71,18 @@ func refresh(game):
  allies.assign(game.living("player").map(game.pos))
  watch.assign(game.living(game.Watch.TEAM).map(game.pos))
  enemies.clear()
- for unit in game.living("enemy"):
+ chest_carriers.clear()
+ raid_exits=game.Raids.visible_exits(game,seen)
+ var raids=game.trials.flags.treasure and game.trials.flags.chest_raids
+ for unit in game.Fog.enemies(game,seen):
   var tile: Vector2i=game.pos(unit)
-  if not limited or seen.has(tile):enemies.append(tile)
+  enemies.append(tile)
+  if raids:
+   var chest=game.Raids.carried_chest(game,unit)
+   if chest.is_empty():continue
+   var exit=game.Raids.exit_point(chest)
+   chest_carriers[tile]={"chest":chest.chest.name}
+   if raid_exits.has(exit):chest_carriers[tile].exit=exit
  reports=game.Fog.unconfirmed_reports(game,seen)
  reserve_approaches=game.ReserveOrders.diverted_approaches(game).keys()
  tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
@@ -78,6 +91,8 @@ func refresh(game):
  if game.Fog.reports_active(game):
   tooltip_text+=" Hollow amber diamonds show last sightings."
  if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
+ if not chest_carriers.is_empty():tooltip_text+=" Gold diamonds mark chest carriers."
+ if not raid_exits.is_empty():tooltip_text+=" Orange outlines mark raid exits."
  sites.clear()
  ink_paths.clear()
  remembered_ink.clear()
@@ -177,6 +192,11 @@ func tile_at(point: Vector2) -> Vector2i:
 
 func _get_tooltip(point: Vector2) -> String:
  var tile=tile_at(point)
+ if chest_carriers.has(tile):
+  var carrier=chest_carriers[tile]
+  var label="Carrying the %s · Click to center"%carrier.chest
+  return label+"\nDotted line marks the escape point." if carrier.has("exit") else label
+ if raid_exits.has(tile):return "Raid exit · "+" / ".join(raid_exits[tile])
  if sites.get(tile)=="ink_press":return "Ink press · Click to inspect the landing"
  if remembered_ink.get(tile)=="ink_press":return "Ink press · Last surveyed position"
  return tooltip_text
@@ -200,6 +220,12 @@ func _draw():
   var landing=chart_point(Vector2(path[-1]),area)
   draw_arc(landing,3.1,0,TAU,16,DARK,2.7,true)
   draw_arc(landing,3.1,0,TAU,16,INK_STROKE,1.25,true)
+ var raid=chest_carriers.get(hover_tile,{})
+ if raid.has("exit"):
+  var carrier=chart_point(Vector2(hover_tile),area)
+  var landing=chart_point(Vector2(raid.exit),area)
+  draw_dashed_line(carrier,landing,DARK,3.0,4.0)
+  draw_dashed_line(carrier,landing,CHEST,1.25,4.0)
  var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
  for point in remembered_ink:
   var center=chart_point(Vector2(point),area)
@@ -220,12 +246,17 @@ func _draw():
   var center=chart_point(Vector2(point),area)
   draw_circle(center,3.3,DARK)
   draw_circle(center,2.25,Color("90db9f"))
+ for point in raid_exits:
+  var center=chart_point(Vector2(point),area)
+  var gate=Rect2(center-Vector2.ONE*3.6,Vector2.ONE*7.2)
+  draw_rect(gate,DARK,false,2.4)
+  draw_rect(gate,RAID_EXIT,false,1.15)
  for point in enemies:
   var center=chart_point(Vector2(point),area)
   for layer in [3.8,2.6]:
    var corners=PackedVector2Array()
    for direction in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:corners.append(center+direction*layer)
-   draw_colored_polygon(corners,DARK if layer>3 else ENEMY)
+   draw_colored_polygon(corners,DARK if layer>3 else CHEST if chest_carriers.has(point) else ENEMY)
  for point in reports:
   var center=chart_point(Vector2(point),area)
   var outline=PackedVector2Array([center+Vector2.UP*3.5,center+Vector2.RIGHT*3.5,center+Vector2.DOWN*3.5,center+Vector2.LEFT*3.5,center+Vector2.UP*3.5])

@@ -21,8 +21,25 @@ static func holder_order(game,foe: Dictionary) -> Dictionary:
   if foe.name==site.chest.keeper and pending(game,site):return site
  return {}
 
+static func exit_point(site: Dictionary) -> Vector2i:
+ var coords=site.chest.raid.exit
+ return Vector2i(int(coords[0]),int(coords[1]))
+
+static func visible_exits(game,sight=null) -> Dictionary:
+ var exits={}
+ if not game.trials.flags.treasure or not game.trials.flags.chest_raids:return exits
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited and sight==null else sight
+ for site in sites(game.info()):
+  var tile=exit_point(site)
+  if not pending(game,site) or (limited and not seen.has(tile)):continue
+  if not exits.has(tile):exits[tile]=[]
+  exits[tile].append(site.chest.name)
+ return exits
+
 static func destination(game,site: Dictionary) -> Vector2i:
- var coords=site.chest.raid.exit if state(game,site)=="carried" else site.position
+ if state(game,site)=="carried":return exit_point(site)
+ var coords=site.position
  return Vector2i(int(coords[0]),int(coords[1]))
 
 static func raid_turn(game,site: Dictionary,from_camp=false) -> int:

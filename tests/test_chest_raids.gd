@@ -170,9 +170,32 @@ func check_chest_theft(compiled: Dictionary):
  app.click_tile(copy.pos(nell))
  var button=app.ui.find_child("RecoverChest_"+porter.id,true,false)
  assert(button.text=="Recover chest" and not button.disabled)
+ app.toggle_field_map()
+ await process_frame
+ var chart=app.field_map
+ var exit=copy.Raids.exit_point(site)
+ var carrier=copy.pos(porter)
+ assert(chart.chest_carriers[carrier].exit==exit and chart.raid_exits[exit]==[site.chest.name])
+ var saved_view=copy.save_data("battle")
+ chart.tile_pressed.emit(exit)
+ assert(app.terrain_card.tile==exit and app.terrain_card.dialogue.text=="Raid exit · East toll chest")
+ assert(not "East toll chest" in app.terrain_card.place.text)
+ assert(copy.save_data("battle")==saved_view and is_same(app.selected,nell))
+
+ copy.info().fog_enabled=true;copy.trials.flags.fog=true
+ chart.refresh(copy)
+ assert(chart.chest_carriers.has(carrier) and not chart.chest_carriers[carrier].has("exit") and chart.raid_exits.is_empty())
+ var starting_tile=copy.pos(nell)
+ nell.x=33;nell.y=5
+ chart.refresh(copy)
+ assert(not chart.chest_carriers.has(carrier) and chart.raid_exits.has(exit))
+ nell.x=starting_tile.x;nell.y=starting_tile.y
+ copy.info().erase("fog_enabled");copy.trials.flags.fog=false
+
  assert(copy.Treasure.steal(copy,nell,porter,command))
- app.refresh_pieces()
+ app.refresh_pieces();app.highlight()
  assert(not app.unit_nodes[porter.id].has_node("RaidChestIcon"))
+ assert(chart.chest_carriers.is_empty() and chart.raid_exits.is_empty())
  await Shutdown.dispose(app)
  print("PASS: a faster adjacent thief recovers the carried chest exactly once, spends one action, saves the reward and can recall the raid")
 
