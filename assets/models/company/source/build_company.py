@@ -5065,7 +5065,7 @@ def sera_road_clothes(art, neck, chest, depth, spine, collar_weight):
     lock(art, quill, .0016, .0012, "Thread", spine, .9, density=1)
 
 
-def sera_armguards(art, elbow, wrist, bone, side):
+def ranger_armguards(art, elbow, wrist, bone, side):
     """A shaped string guard on the bow arm and a short wrap on the draw arm."""
     skin = lambda point: weights(bone, bone)
     if side == "l":
@@ -7130,8 +7130,8 @@ def make_outfit(bone,entry,gender):
                 sign=1 if i%2 else -1
                 lock(art,[cap_point(width,angle,.004),cap_point(width+.068*sign,angle-.072,.009),
                           cap_point(width+.150*sign,angle-.118,.006)],.0049,.0019,"Thread",sleeve)
-        if identity in {"sera","sera_road"}:
-            sera_armguards(art,b,c,lower,side)
+        if identity in {"sera","sera_road","imperial_ranger"}:
+            ranger_armguards(art,b,c,lower,side)
         elif job not in {"Warden","Arcanist"}:
             heavy=job in {"Knight","Rider","Vanguard"} and identity!="recruit_jory"
             guards=tube_segment(b,c,[(.16,.056,.051),(.23,.060,.052),(.33,.061,.052),
@@ -7948,7 +7948,8 @@ def generate(entry):
         "ScarfStripe":"56333a","Leather":"71523d"})
     if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
         "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
-        "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})
+        "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa",
+        "BowguardLeather":"694836","BowguardEdge":"ac895b"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
     if identity=="kest":palette.update({"Faceplate":"484750","Plume":"e2d4b9","KestBrass":"c49a62"})
