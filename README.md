@@ -72,20 +72,20 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 ![Sable, Meret, Jory, Tem, Linnet and Arden with their portraits, battle models and tactical sprites](docs/screenshots/common-charter-company.jpg)
 
-**Tactical battles.** Plan movement and attacks across the campaign's textured battlefields.
+**Tactical battles.** At Cinderford, the forecast shows Lyra’s strike, the scout’s possible counter, and when her Dueling blade will break.
 
-![The Broken Toll battlefield with allied and enemy sprites, movement range, terrain details, and unit controls](docs/screenshots/tactical-battle.png)
+![Lyra and the Crown scout face each other across the Cinderford forecast, with movement tiles, portraits, health and the order of strikes](docs/screenshots/cinderford-forecast.jpg)
 
 <details>
 <summary>More screenshots: 3D combat and equipment</summary>
 
-**3D combat.** Lyra faces a Crown scout, with weapon matchups, attack forecasts, and health shown below the arena.
+**3D combat.** The camera closes in on the same exchange in Cinderford. Lyra’s sword deals 7 damage before the scout’s axe counter.
 
-![Lyra and a Crown scout in a village combat arena, with portraits, weapons, combat stats, and health meters](docs/screenshots/combat.png)
+![Lyra lands her sword strike on the Crown scout, with Cinderford’s mill and market stall behind them](docs/screenshots/cinderford-combat.jpg)
 
 **Company arsenal.** Compare weapons and their effects on attack and speed before equipping them.
 
-![Lyra's equipment screen showing her portrait, equipped sword, and alternative weapons with stat comparisons](docs/screenshots/equipment.png)
+![Lyra’s arsenal shows her Company sword and the changes in attack and speed for the Dueling blade and Tempered sword](docs/screenshots/lyra-arsenal.jpg)
 
 </details>
 
