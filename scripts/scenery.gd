@@ -1803,24 +1803,26 @@ func light_model_preview(parent: Node3D,actor: Node3D):
  parent.add_child(fill)
 
 func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",under_canopy=false):
- # A soft cross-light keeps silhouettes distinct in dark arenas and under the trees.
- # Other arena geometry stays under the chapter lighting.
+ # A positional fill keeps the fighters legible without washing out the terrain.
  var coastal=theme=="harbor" and setting=="standard"
- if not under_canopy and not coastal and theme not in ["observatory","furnace"] and setting!="night_beacon":return
- var fill=DirectionalLight3D.new()
+ if actors.is_empty() or (not under_canopy and not coastal and theme not in ["observatory","furnace"] and setting!="night_beacon"):return
+ var first_position: Vector3=actors.front().position
+ var last_position: Vector3=actors.back().position
+ var fill=OmniLight3D.new()
  restrict_figure_fill(fill,actors)
  fill.name="ArenaFigureFill"
+ fill.position=first_position.lerp(last_position,.5)+Vector3(1.6,3.2,5.0)
+ fill.omni_range=maxf(10.0,8.0+first_position.distance_to(last_position)*.5)
+ fill.omni_attenuation=.55
+ fill.light_specular=.35
  fill.light_color=Color("ffce9c" if theme=="furnace" else "c0d9ff")
- fill.light_energy=.25
- fill.rotation_degrees=Vector3(-26,28,0)
+ fill.light_energy=.55
  if under_canopy:
   fill.light_color=Color("ebf1f1")
-  fill.light_energy=.38
-  fill.rotation_degrees=Vector3(-19,15,0)
+  fill.light_energy=.76
  elif coastal:
   fill.light_color=Color("e3eaf1")
-  fill.light_energy=.29
-  fill.rotation_degrees=Vector3(-19,16,0)
+  fill.light_energy=.64
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
