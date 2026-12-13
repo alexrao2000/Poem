@@ -25,6 +25,7 @@ static var selected_mesh: ArrayMesh
 static var selected_material: StandardMaterial3D
 static var health_textures={}
 static var raid_chest_texture: ImageTexture
+static var sleep_texture: ImageTexture
 var pinions: Sprite3D
 var unit_id=""
 var downed=false
@@ -32,6 +33,7 @@ var commander_insignia: Sprite3D
 var packed_gear_icon: Sprite3D
 var raid_chest_icon: Sprite3D
 var condition_marker: Label3D
+var sleep_marker: Sprite3D
 var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
@@ -150,6 +152,28 @@ func show_conditions(text: String,tint: Color,font: Font):
  add_child(condition_marker)
  update_condition_anchor()
 
+func show_sleep_marker():
+ if sleep_texture==null:
+  var image=Image.create(20,20,false,Image.FORMAT_RGBA8)
+  for y in 20:
+   for x in 20:
+    var point=Vector2(x,y)
+    var edge=point.distance_to(Vector2(8,10))
+    var notch=point.distance_to(Vector2(12,7))
+    if edge<=7.6 and notch>=5.2:
+     image.set_pixel(x,y,Color("e1d4ff") if edge<6.4 and notch>6.2 else Color("524273"))
+  image.set_pixel(16,4,Color("e1d4ff"))
+  image.set_pixel(17,8,Color("e1d4ff"))
+  sleep_texture=ImageTexture.create_from_image(image)
+ sleep_marker=Sprite3D.new();sleep_marker.name="SleepCrescent";sleep_marker.texture=sleep_texture
+ sleep_marker.pixel_size=1.0/63.0
+ sleep_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ sleep_marker.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+ sleep_marker.no_depth_test=true;sleep_marker.render_priority=4
+ sleep_marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(sleep_marker)
+ update_condition_anchor()
+
 func update_condition_anchor():
  var head=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y
  var camera=get_viewport().get_camera_3d()
@@ -161,6 +185,9 @@ func update_condition_anchor():
   var half_height=badge.texture.get_height()*badge.pixel_size*.5
   elevation=maxf(elevation,badge_height+half_height+.17)
  condition_marker.position=sprite.position+up*elevation
+ if sleep_marker!=null:
+  var right=(global_basis.inverse()*camera.global_basis.x).normalized() if camera!=null else Vector3.RIGHT
+  sleep_marker.position=sprite.position+right*.39+up*(head*.84+.07+sin(clock*2.2)*.06)
 
 func show_hand_lamp(scenery: RefCounted) -> void:
  hand_lamp=Node3D.new()
@@ -334,7 +361,7 @@ func set_tactical_details_visible(value: bool, draw_over_scenery=true):
  if pinions!=null:pinions.no_depth_test=draw_over_scenery
  health.visible=value
  ring.visible=value and selected and not departing and not transferring
- for icon in [commander_insignia,packed_gear_icon,raid_chest_icon,rescue_marker,carry_marker,shared_marker,condition_marker]:
+ for icon in [commander_insignia,packed_gear_icon,raid_chest_icon,rescue_marker,carry_marker,shared_marker,condition_marker,sleep_marker]:
   if is_instance_valid(icon):icon.visible=value
 
 func set_cutaway_dim(value: float):
@@ -524,6 +551,7 @@ func apply_opacity(value: float):
  if is_instance_valid(condition_marker):
   condition_marker.modulate.a=value
   condition_marker.outline_modulate.a=value
+ if is_instance_valid(sleep_marker):sleep_marker.modulate.a=value
 
 func screen_bounds(camera: Camera3D) -> Rect2:
  var foot=global_position+sprite.position

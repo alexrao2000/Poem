@@ -762,6 +762,7 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
 			var tint=Color("eba4ec") if venom>0 or ink_bound else Color("f6b877") if weapon_condition else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			visual.show_conditions(" / ".join(marks),tint,InterfaceSkin.display())
+			if asleep:visual.show_sleep_marker()
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
 		visual.visible=not pending_ally_entries.has(u.id) and (not limited or u.team!="enemy" or seen.has(tile))

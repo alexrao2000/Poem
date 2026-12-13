@@ -245,7 +245,9 @@ func verify_sleep():
  assert(not app.busy and game.Conditions.has(game,foe,"asleep"))
  var figure=app.unit_nodes[foe.id]
  var marker=figure.get_node("StaffCondition")
+ var crescent=figure.get_node("SleepCrescent")
  assert(marker.text=="SLEEP" and marker.is_visible_in_tree())
+ assert(crescent.is_visible_in_tree() and crescent.texture.get_size()==Vector2(20,20))
  assert(app.camera.unproject_position(marker.global_position).y<figure.screen_bounds(app.camera).position.y)
  var height: float=marker.position.y
  figure.sprite.position.y+=.37
@@ -254,12 +256,13 @@ func verify_sleep():
  figure.sprite.position.y-=.37
  figure.update_condition_anchor()
  var bystanders=app.prepare_tactical_cut([foe.id],.0)
- assert(not marker.is_visible_in_tree())
+ assert(not marker.is_visible_in_tree() and not crescent.is_visible_in_tree())
  for unit in app.unit_nodes.values():unit.set_tactical_details_visible(true)
  app.dim_bystanders(.0,bystanders)
- assert(marker.is_visible_in_tree())
+ assert(marker.is_visible_in_tree() and crescent.is_visible_in_tree())
  figure.apply_opacity(.3)
  assert(is_equal_approx(marker.modulate.a,.3) and is_equal_approx(marker.outline_modulate.a,.3))
+ assert(is_equal_approx(crescent.modulate.a,.3))
  figure.apply_opacity(1.0)
  app.click_tile(game.pos(foe))
  assert(app.side.get_node("EnemySleepIntent").text=="Sleep prevents actions and counters.")
@@ -291,6 +294,7 @@ func verify_sleep():
  app.game=copy;app.selected=sleeper;app.make_map();app.show_battle()
  assert(app.side.has_node("EnemyIntent") and app.side.has_node("EnemyReachLegend"))
  assert(not app.side.has_node("EnemySleepIntent"))
+ assert(not app.unit_nodes[sleeper.id].has_node("SleepCrescent"))
 
  var chronicle=app.roads_between_campaign()
  var granary=Rules.new(chronicle.content)
