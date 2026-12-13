@@ -30,6 +30,9 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
+    elif name == "downed_cinematic":
+        # Sample the fall and return at display intervals without waiting for nine full exchanges.
+        command.extend(["--fixed-fps", "60"])
     elif name in {"campaign_editor", "campaign_settings", "staff_arts", "commander_challenge", "encounter_equipment", "debug_experiments"}:
         # Advance menus and map effects without waiting for display time.
         command.extend(["--fixed-fps", "60"])
@@ -46,11 +49,14 @@ for name in SUITES:
     timeout = {"campaign_editor": 150, "campaign_settings": 300, "model_preferences": 180,
                "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 420,
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
-    scratch_context = (tempfile.TemporaryDirectory(prefix="poem-editor-test-")
-                       if name == "campaign_editor" else nullcontext())
+    scratch_key, scratch_prefix = {
+        "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
+        "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
+    }.get(name, (None, None))
+    scratch_context = tempfile.TemporaryDirectory(prefix=scratch_prefix) if scratch_key else nullcontext()
     try:
         with scratch_context as scratch:
-            environment = {**os.environ, "POEM_EDITOR_TEST_WORKSPACE": scratch} if scratch else None
+            environment = {**os.environ, scratch_key: scratch} if scratch else None
             result = run_engine(command, cwd=ROOT, timeout=timeout, env=environment)
     except subprocess.TimeoutExpired as error:
         output = error.stdout or b""

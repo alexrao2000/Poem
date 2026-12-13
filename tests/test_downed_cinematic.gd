@@ -9,7 +9,10 @@ func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-downed-cinematic-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
+ var scratch=OS.get_environment("POEM_DOWNED_TEST_WORKSPACE")
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=scratch.path_join("chronicle.json") if not scratch.is_empty() else "/private/tmp/poem-downed-cinematic-%d.json"%Time.get_ticks_usec()
+ viewport.add_child(app);await process_frame
  app.preferences.values.combat="all";app.preferences.values.auto_end=false
  var cases=[["enemy","current"],["enemy","revised"],["counter","current"],["counter","revised"],["mounted","current"],["mounted","revised"],["skip","revised"],["terminal","revised"],["terminal_skip_return","revised"]]
  var count=0;var all_figures=[]

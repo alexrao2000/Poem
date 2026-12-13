@@ -6547,9 +6547,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if dodge and dodge.is_valid():dodge.kill()
 	banner.dismiss(.12);caption.hide()
 	var held_return=false
-	if not skip_combat and not folio_cut and map_defeat.is_empty() and origins.is_empty() and DisplayServer.get_name()!="headless":
+	if not skip_combat and not folio_cut and origins.is_empty() and DisplayServer.get_name()!="headless":
 		veil.show()
-		veil.focal_source=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP)
+		if map_defeat.is_empty():
+			veil.focal_source=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP)
+		else:
+			var fallen_actor=actor if map_defeat.id==a.id else defender
+			veil.focal_source=func():return camera.unproject_position(fallen_actor.socket_position("impact"))
 		veil.subject_bounds_source=Callable()
 		await veil.keep_scene_frame(camera,true)
 		held_return=not skip_combat and veil.can_match_map_frame()
@@ -6699,14 +6703,16 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	if chart_ink!=null:
 		pull.parallel().tween_method(func(value):chart_ink.set_shader_parameter("combat_strength",value),1.0,0.0,pull_time).set_delay(hold)
 	var return_focus=func():return camera.unproject_position(focus)
-	if veil.can_match_map_frame():veil.reveal_through_frame(return_focus,pull_time)
-	else:veil.reveal(hold if fallen_figure!=null else pull_time,return_focus)
+	var reveal_time=hold if fallen_figure!=null else pull_time
+	if veil.can_match_map_frame():veil.reveal_through_frame(return_focus,reveal_time)
+	else:veil.reveal(reveal_time,return_focus)
 	if fallen_figure==null:
 		await pull.finished
 		if veil.motion.is_running():await veil.motion.finished
 	else:
 		if not await combat_wait(pull):
 			veil.motion.kill()
+			veil.discard_map_frame()
 			map_navigation.apply_return(1.0,close_map_view,tactical_view)
 			dim_bystanders(0.0,bystanders)
 			if chart_ink!=null:chart_ink.set_shader_parameter("combat_strength",0.0)
