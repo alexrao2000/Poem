@@ -405,6 +405,8 @@ Enable **Crosswinds** in campaign rules. At Glass Harbor on turns two and three,
 
 Open **The shelter of the salt pier** in Debug. Select Bram at (5, 4) and check his reach to the exposed water at (5, 8). Send Vela south to the windbreak at (4, 6) and spend her action there to shelter the channel. Bram can cross that turn. At the campaign editor’s **Battle** tab, use **Schedule crosswinds** to set the wind’s start, duration, area, and an optional windbreak.
 
+Raising the windbreak earns **Canvas screen** at Windscar Pass. Choose it under **Positions** to send the last two deployment slots to the upper bend at (5, 5) and (6, 5), or keep the company on the main road. If you recovered the harbor flour, **Flour cart track** is also available. Debug’s **The canvas between the rocks** opens the council with both approaches earned.
+
 ## Flood surges
 
 Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.

@@ -802,6 +802,10 @@
         {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": false, "lines": [
           {"speaker": "narrator", "text": "The guides count their bread out for the interpreters. A carter asks them how long the grain can last. The youngest guide unties his sack and adds it to the pile."}
         ]},
+        {"at": "opening", "chapter": "chapter_06", "event": "salt_pier_windbreak", "seen": true, "approach": {"name": "Canvas screen", "positions": [[5, 5], [6, 5]]}, "lines": [
+          {"speaker": "narrator", "text": "A pack mule brings up half of the salt pier canvas. Its other half is still stretched across the harbor berth."},
+          {"speaker": "vela", "text": "Hang the canvas between those rocks. Two can get up to the bend while the ridge watch thinks the road is empty.", "when_absent": [{"speaker": "narrator", "text": "The guide hangs the canvas between two rocks. There is room for two people to reach the bend while the ridge watch looks down the empty road."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_06", "event": "breakwater_ferry", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "A pilot tied my brother’s oar to the boat rack. He can ask for it back when he comes through. I’ve told her to charge him for the rope.", "when_absent": [{"speaker": "narrator", "text": "The pilot has put the worn oar in her rack. She ties a fresh length of rope to it, in case its owner comes back in the dark."}]}
         ]},

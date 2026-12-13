@@ -312,6 +312,7 @@ const SETUPS=[
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
  {"id":"windscar_ravine_lamp","title":"Keep the ravine lamp burning","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","fog","fog_walls","contested_signals","hard_campaign","high_ground","tactical_rewind"],"rules":"Vela is at the cold waylamp. Bram is carrying the embassy packet. A longbow watches the track beyond the rock, and a runner is coming to snuff the lamp.","steps":"Select Vela and choose Wait / secure position to light the waylamp. Hold the post until Bram is through. Leave it empty on a later phase to see the runner try to snuff it. Recall the opening phase to try the unlit route."},
  {"id":"windscar_flour_track","title":"The road the carters kept","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The Glass Harbor flour reached the road camp. The carters can take the last two deployment slots up a narrow track near the ravine recall post.","steps":"Open Positions, choose Flour cart track and deploy. Move Bram one tile north to the ravine post and spend Kest’s recall there. Watch for the South road patrol on enemy phase three."},
+ {"id":"windscar_canvas","title":"The canvas between the rocks","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The harbor crews sent part of their windbreak up the pass. The marked flour also reached the road camp.","steps":"Open Positions and compare Canvas screen on the upper road with Flour cart track at the ravine post. Either route moves the last two deployment slots."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","tactical_rewind"],"rules":"Rook is at the gallery wicket and Esme is one tile from the attendance roll. Opening the wicket early alerts the Tithe guard.","steps":"Have Rook wait at the wicket, bring Sera through, and have Esme read the roll. Recall before ending the phase to close the wicket again, or end the phase to see the guard assemble."},
  {"id":"hallow_infirmary","title":"Take the patients to the garden","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Esme is beside the infirmary patients. The eastern garden door is open and the watch is near the well.","steps":"Guide the patients with Esme. Keep someone nearby through the seven-tile crossing. Shelter the patients and finish the battle to open the Sisters’ track at Kingsroad."},
@@ -1223,13 +1224,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Windscar Pass" or level.map.size()<27 or level.deployment<4 or not level.has("dispatch"):return false
   if not ["silas","bram","vela"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="ravine_waylamp" and site.get("signal_contestable",false) and game.Winch.point(site.position)==Vector2i(11,21)):return false
- if id=="windscar_flour_track":
+ if id in ["windscar_flour_track","windscar_canvas"]:
   var level=game.content.chapters[setup.chapter]
   var freight=game.Outcomes.token(setup.chapter-1,"bonded_freight")
   if level.place!="Windscar Pass" or level.deployment!=FLOUR_TRACK_COMPANY.size():return false
   if not FLOUR_TRACK_COMPANY.all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   var approach=game.forward_approach(level,[freight])
   if approach.is_empty() or approach.positions.map(game.Winch.point)!=[Vector2i(5,11),Vector2i(6,11)]:return false
+  if id=="windscar_canvas":
+   var canvas=game.forward_approach(level,[game.Outcomes.token(setup.chapter-1,"salt_pier_windbreak")])
+   if canvas.is_empty() or canvas.positions.map(game.Winch.point)!=[Vector2i(5,5),Vector2i(6,5)]:return false
  if id in ["hallow_granary_screen","hallow_attendance_roll","hallow_infirmary"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Hallow Abbey" or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
@@ -1462,9 +1466,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed.assign(COVER_COMPANY.keys())
   game.story_seen.append(game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription"))
   return game.set_formation_order(game.deployed)
- if id=="windscar_flour_track":
+ if id in ["windscar_flour_track","windscar_canvas"]:
   game.deployed.assign(FLOUR_TRACK_COMPANY)
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"bonded_freight"))
+  if id=="windscar_canvas":game.story_seen.append(game.Outcomes.token(game.chapter-1,"salt_pier_windbreak"))
   return game.set_formation_order(game.deployed)
  if id=="harbor_receipt_lamp":
   game.deployed=["lyra","dax","cassian","sera","ivo"].slice(0,int(game.info().deployment))

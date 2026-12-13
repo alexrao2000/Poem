@@ -6,6 +6,7 @@ const Debug=preload("res://scripts/debug_experiments.gd")
 const Assists=preload("res://scripts/field_assists.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Survivors=preload("res://scripts/story_survivors.gd")
 
 func _initialize():call_deferred("run")
 
@@ -146,6 +147,35 @@ func check_flour_track(edition: Dictionary):
  assert(game.forward_approach(game.info(),game.story_seen).name=="Cistern stair")
  print("PASS: claiming the Glass Harbor flour earns an optional split deployment. Its scout can spend the recall on turn one, pass the warning to Old Aqueduct and restore the original phase.")
 
+func check_harbor_canvas(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"harbor_crosswinds",73))
+ var vela=unit(game,"vela")
+ var windbreak=game.site_events_at(Vector2i(4,6))[0]
+ assert(game.move_unit(vela,Vector2i(4,6)) and game.wait_unit(vela))
+ assert(game.complete_site_scene(windbreak).sheltered_crosswind)
+ var canvas=game.site_scene_token(windbreak)
+ game.advance_chapter()
+ assert(game.chapter==6 and game.forward_approach(game.info(),game.story_seen).name=="Canvas screen")
+ var lines=game.Outcomes.lines(edition.story,6,"opening",game.story_seen)
+ assert(lines.any(func(line):return line.speaker=="vela" and "Hang the canvas" in line.text))
+ assert(Survivors.resolve(lines,["vela"]).any(func(line):return "guide hangs the canvas" in line.text))
+ assert(not game.Outcomes.lines(edition.story,6,"opening",[]).any(func(line):return "salt pier canvas" in line.text))
+ assert(Debug.start(game,"windscar_canvas",73))
+ var available=game.forward_approaches(game.info(),game.story_seen)
+ assert(available.map(func(approach):return approach.name)==["Flour cart track","Canvas screen"])
+ assert(game.deployment_tiles()==game.info().deployment_positions)
+ game.forward_deployment=true;game.forward_approach_token=canvas
+ assert(game.deployment_approach().name=="Canvas screen")
+ game.start_battle()
+ assert(game.at(Vector2i(5,5)).id=="sera" and game.at(Vector2i(6,5)).id=="bram")
+ assert(game.pos(unit(game,"lyra"))==Vector2i(1,4))
+ var loaded=Rules.new(edition.content)
+ assert(loaded.import_code(game.export_code("battle"))=="battle" and loaded.deployment_approach().name=="Canvas screen")
+ assert(loaded.move_unit(unit(loaded,"bram"),Vector2i(7,5)))
+ assert(loaded.rewind.use(loaded) and loaded.at(Vector2i(6,5)).id=="bram")
+ print("PASS: the Harbor canvas carries a new upper-road deployment and survivor dialogue into Windscar, alongside the flour cart track")
+
 func check_ravine_waylamp(content: Dictionary,story: Dictionary,scenery):
  var game=Rules.new(content)
  assert(Debug.start(game,"windscar_ravine_lamp",Rules.DEFAULT_COMBAT_SEED))
@@ -242,6 +272,7 @@ func run():
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
  check_road_camp(game,edition.story,scenery,draft)
  check_flour_track(edition)
+ check_harbor_canvas(edition)
  check_personal_visit(edition.content)
  check_recall(Rules.new(edition.content),edition.story,false)
  check_recall(Rules.new(),JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")),true)
