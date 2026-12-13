@@ -77,6 +77,7 @@ const ScoreDirector=preload("res://scripts/score_director.gd")
 const PhaseBanner=preload("res://scripts/phase_banner.gd")
 var phase_skip=false
 var phase_banner_active=false
+var pending_ally_entries: Dictionary={}
 var chapter_card_active=false
 var chapter_card_skip=false
 const ValleyBattle=preload("res://scripts/world_map_battle.gd")
@@ -762,7 +763,7 @@ func refresh_pieces(presentation_sight=null,suppressed_art=""):
 			visual.show_conditions(" / ".join(marks),tint,InterfaceSkin.display())
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
-		visual.visible=not limited or u.team!="enemy" or seen.has(tile)
+		visual.visible=not pending_ally_entries.has(u.id) and (not limited or u.team!="enemy" or seen.has(tile))
 		visual.selected=selected!=null and selected.id==u.id
 		unit_nodes[u.id]=visual;sprites.append(visual.sprite)
 
@@ -5423,6 +5424,7 @@ func free_civilian(site: Dictionary):
 func end_turn(resuming=false):
 	if busy or screen!="battle" or (game.phase!="player" and not resuming) or not action_save_ready():return
 	if not resuming and select_pending_rider():return
+	pending_ally_entries.clear()
 	cancel_selection();busy=true
 	var pending_opening=game.enemy_waves.duplicate()
 	if not resuming:
@@ -5558,6 +5560,7 @@ func end_turn(resuming=false):
 	if not checkpoint_action("player_phase"):
 		sync_field_weather();highlight()
 		return
+	for unit in game.last_ally_arrivals:pending_ally_entries[unit.id]=true
 	for travel in travels:
 		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
 		if is_instance_valid(figure) and travel.from!=travel.to:
@@ -5590,14 +5593,14 @@ func end_turn(resuming=false):
 		var event="Steam rises through the grates." if game.Flood.is_steam(game.info()) else "Water sweeps over the crossing."
 		if game.Flood.is_ink(game.info()):event="Ink spills over the northern landings."
 		show_notice(warning+" · "+(", ".join(report) if not report.is_empty() else event),3.0)
-	if await check_result():busy=false;return
+	if await check_result():pending_ally_entries.clear();busy=false;return
 	var allies=game.living("player")
 	if not allies.is_empty():await frame_map_action([allies[0]])
 	await announce_phase("player")
+	if not game.last_ally_arrivals.is_empty():await present_allied_reserve_arrivals(game.last_ally_arrivals)
 	if not await present_phase_scenes():return
 	await present_reserve_arrivals(arrived_reserves(pending))
 	if not game.last_ally_arrivals.is_empty():
-		if not phase_skip:await frame_map_action(game.last_ally_arrivals)
 		var arrivals=", ".join(game.last_ally_arrivals.map(func(unit):return unit.name))
 		show_notice("Allied relief · "+arrivals+" reached the landing.",2.8).name="AlliedReservesArrived"
 	await show_terrain_recovery(recovery_before,CombatHeal.RECOVERY_TINT,"",game.last_renewals)
@@ -5767,6 +5770,58 @@ func present_reserve_arrivals(arrivals: Array):
 	await motion.finished
 	for fold in folds:
 		if is_instance_valid(fold):fold.queue_free()
+
+func allied_landing_source(unit: Dictionary) -> Vector2i:
+	var tile=game.pos(unit)
+	var size=game.board_size()
+	if tile.x in [0,size.x-1] or tile.y in [0,size.y-1]:return tile+MapSurface.edge_step(tile,size)
+	var away_from=Vector2(size-Vector2i.ONE)*.5
+	for order in game.info().get("ally_reserves",[]):
+		if order.recruit!=unit.id or not order.has("signal"):continue
+		for scene in game.info().get("site_scenes",[]):
+			if scene.id==order.signal:away_from=Vector2(tile)*2.0-Vector2(game.Winch.point(scene.position))
+	var occupied=game.occupied_tiles()
+	for site in game.Civilians.active(game):occupied[game.Civilians.position(game,site)]=true
+	var best=tile
+	var distance=-INF
+	for offset in tactics.DIRECTIONS:
+		var candidate=tile+offset
+		if occupied.has(candidate) or not game.Fog.known(game,candidate) or game.terrain_profile(candidate).move<=0:continue
+		var separation=away_from.distance_squared_to(Vector2(candidate))
+		if separation>distance:best=candidate;distance=separation
+	return best
+
+func present_allied_reserve_arrivals(arrivals: Array):
+	var visible=arrivals.filter(func(unit):return is_instance_valid(unit_nodes.get(unit.id)))
+	if not phase_skip and not visible.is_empty():
+		if game.info().get("presentation","")=="valley_table":
+			var figures: Array[Node3D]=[]
+			for unit in visible:figures.append(unit_nodes[unit.id])
+			await present_table_reserves(figures)
+		else:
+			skip_combat=false
+			battle_hint.text="Tab · Skip allied arrival";arrange_battle_hint()
+			await frame_map_action(visible)
+			if not skip_combat:
+				var entry=create_tween().set_parallel(true)
+				for unit in visible:
+					var actor=unit_nodes[unit.id]
+					var tile=game.pos(unit)
+					var source=allied_landing_source(unit)
+					var step=tile-source
+					var landing=map_position(tile)
+					var ground=map_position(source) if Rect2i(Vector2i.ZERO,game.board_size()).has_point(source) else landing-Vector3(step.x,0,step.y)
+					actor.position=landing.lerp(ground,.66)
+					actor.set_tactical_details_visible(false,false);actor.begin_rescue_transfer(0.0);actor.show()
+					if step!=Vector2i.ZERO:
+						actor.face_step(step);map_facings[unit.id]=actor.player.facing
+						entry.tween_callback(map_step_feedback.bind(unit,tile,step,0)).set_delay(.26)
+					entry.tween_property(actor,"position",landing,.43).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+					entry.tween_method(actor.set_rescue_opacity,0.0,1.0,.26)
+				await combat_wait(entry)
+			skip_combat=false
+	pending_ally_entries.clear()
+	refresh_pieces();highlight();update_battle_hint();arrange_battle_hint()
 
 func present_table_reserves(arriving: Array[Node3D]):
 	if phase_skip:

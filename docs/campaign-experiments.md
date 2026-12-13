@@ -471,7 +471,7 @@ With **Reinforcements wait on arrival** enabled, new enemy reserves wait at thei
 
 ## Allied reserves
 
-At **Lowwater Camp**, enable **Allied reserves** and leave Sable out of the starting formation. Finish an action at the ferry painter before the Dike raider arrives on enemy phase five. After the rope is cut, Sable reaches the marked landing from player phase two onwards. Leave the square clear. She can act on arrival with her usual equipment and any recovery penalties. Try **Sable’s boat** in Debug to start with Oren at the rope.
+At **Lowwater Camp**, enable **Allied reserves** and leave Sable out of the starting formation. Finish an action at the ferry painter before the Dike raider arrives on enemy phase five. After the rope is cut, Sable reaches the marked landing from player phase two onwards. Leave the square clear. She steps onto the board before reporting the riders on the levee. Press **Tab** to skip the entrance. She can act on arrival with her usual equipment and any recovery penalties. Try **Sable’s boat** in Debug to start with Oren at the rope.
 
 Try it with **Raids on supply posts** at the Bent Mile. The Foraging gang still appears on enemy phase three. Waiting until phase four gives the company one more player phase to reach the West flour shed.
 

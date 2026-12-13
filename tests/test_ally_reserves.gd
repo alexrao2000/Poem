@@ -82,7 +82,7 @@ func verify_opening_and_updates(content: Dictionary):
  assert(too_late.result()=="victory" and too_late.last_ally_arrivals.is_empty())
  print("PASS: the preceding version’s save still opens. Deployed recruits, resting recruits and battles already won cannot trigger a reserve arrival.")
 
-func verify_map(app,content: Dictionary):
+func verify_map(app,content: Dictionary,skip: bool):
  var game=prepare(content)
  app.game=game;app.make_map();app.show_battle()
  var badge=app.side.get_node("AlliedReserve_"+RECRUIT)
@@ -94,15 +94,37 @@ func verify_map(app,content: Dictionary):
  assert(app.side.get_node("AlliedReserve_"+RECRUIT).text=="Sable · Player phase 2")
  app.end_turn()
  var deadline=Time.get_ticks_msec()+15000
+ var concealed=false
+ var stepped=false
+ var dialogue_after_entry=false
  while (app.busy or app.screen=="dialogue") and Time.get_ticks_msec()<deadline:
-  if app.screen=="dialogue":app.finish_dialogue()
-  if app.phase_banner_active:app.phase_skip=true
+  if app.screen=="dialogue":
+   if game.phase=="player" and game.at(LANDING)!=null:
+    assert(stepped and app.pending_ally_entries.is_empty())
+    dialogue_after_entry=true
+   app.finish_dialogue()
+  if app.phase_banner_active and game.phase=="enemy":app.phase_skip=true
+  var figure=app.unit_nodes.get(RECRUIT)
+  if is_instance_valid(figure):
+   if not figure.visible:concealed=true
+   if figure.transferring and not stepped:
+    stepped=true
+    var committed=Rules.new(content)
+    assert(committed.load_game(app.save_path)=="battle" and committed.phase=="player")
+    assert(committed.at(LANDING).id==RECRUIT and figure.visible and not figure.tactical_details_visible)
+    assert(figure.position.distance_to(app.map_position(LANDING))>.20)
+    if skip:
+     var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true
+     app._unhandled_input(tab)
   await process_frame
- assert(not app.busy and game.at(LANDING).id==RECRUIT)
+ assert(not app.busy and game.at(LANDING).id==RECRUIT and game.can_act(game.at(LANDING)))
+ var figure=app.unit_nodes[RECRUIT]
+ assert(concealed and stepped and dialogue_after_entry and figure.visible and not figure.transferring)
+ assert(figure.position.is_equal_approx(app.map_position(LANDING)) and app.pending_ally_entries.is_empty())
  assert(not app.side.has_node("AlliedReserve_"+RECRUIT) and app.ui.has_node("AlliedReservesArrived"))
  var restored=Rules.new(content)
  assert(restored.load_game(app.save_path)=="battle" and restored.at(LANDING).id==RECRUIT)
- print("PASS: the map can center on the landing, shows the change after signaling, and saves Sable on arrival.")
+ print("PASS: Sable’s saved arrival stays hidden through the phase slate, then steps to the ready tile%s."%(" with Skip" if skip else ""))
 
 func verify_editor(app):
  var draft=Draft.new();draft.load_roads_between_template()
@@ -134,7 +156,8 @@ func run():
  var content=app.roads_between_campaign().content
  verify_rules(content)
  verify_opening_and_updates(content)
- await verify_map(app,content)
+ await verify_map(app,content,false)
+ await verify_map(app,content,true)
  verify_editor(app)
  for suffix in ["",".bak",".tmp",".bak.tmp"]:
   if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
