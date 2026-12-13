@@ -23,6 +23,7 @@ const MapSurface=preload("res://scripts/map_surface.gd")
 const GROUND_SEARCH_TINT=Color(.96,.72,.46,.40)
 const TerrainCard=preload("res://scripts/terrain_card.gd")
 const BattleHeader=preload("res://scripts/battle_header.gd")
+const TacticalNotice=preload("res://scripts/tactical_notice.gd")
 const BattleMapInset=preload("res://scripts/battle_map_inset.gd")
 const MenuLayout=preload("res://scripts/menu_layout.gd")
 const BattleForecast=preload("res://scripts/battle_forecast.gd")
@@ -457,9 +458,14 @@ func weapon_label(parent,kind: String,text_value: String,font_size=18,item_id: S
 	return label
 
 func show_notice(message: String,hold=2.2) -> PanelContainer:
-	var panel=PanelContainer.new();panel.name="Notice";panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(panel)
-	panel.anchor_left=.5;panel.anchor_right=.5;panel.offset_left=-300;panel.offset_right=300;panel.offset_top=110
-	var text_label=label_in(panel,message,18);text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var tactical=screen=="battle" and is_instance_valid(side) and is_instance_valid(terrain_card)
+	var panel=TacticalNotice.new() if tactical else PanelContainer.new()
+	panel.name="Notice";panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(panel)
+	var text_label=label_in(panel,message,18)
+	text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE;text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	if tactical:panel.configure(text_label,terrain_card,side.get_parent())
+	else:
+		panel.anchor_left=.5;panel.anchor_right=.5;panel.offset_left=-300;panel.offset_right=300;panel.offset_top=110
 	var fade=panel.create_tween();fade.tween_interval(hold);fade.tween_property(panel,"modulate:a",0.0,.3);fade.tween_callback(panel.queue_free)
 
 	return panel

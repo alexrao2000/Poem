@@ -223,6 +223,14 @@ func run():
      dimensions,state,hint_width,help.get_global_rect(),frame])
    assert(help.size.x<=ceilf(hint_width+36) and not help.get_global_rect().intersects(frame.grow(12)),
     "The help plate fits its text clear of the commands")
+  var notice=app.show_notice("The far winch lowered the north deck and the local company took the crossing.")
+  await process_frame;await process_frame
+  var notice_box=notice.get_global_rect()
+  assert(app.ui.get_global_rect().encloses(notice_box),"Notice %s fits inside %s."%[notice_box,dimensions])
+  assert(not notice_box.intersects(app.side.get_parent().get_global_rect().grow(8)),"Notice clears the command plate at %s."%dimensions)
+  assert(not notice_box.intersects(app.terrain_card.get_global_rect().grow(8)),"Notice clears the terrain card at %s."%dimensions)
+  assert(notice.get_child(0).mouse_filter==Control.MOUSE_FILTER_IGNORE)
+  notice.queue_free()
   app.selected=unit;app.target=enemy;app.update_side()
   var saved=app.game.save_data("battle").duplicate(true);var selection=app.selected;var position=app.camera.transform
   app.show_battle_menu();await process_frame;await process_frame
