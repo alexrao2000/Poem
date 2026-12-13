@@ -3,6 +3,8 @@ extends RefCounted
 # Bounds keep the board recoverable; stopping cancels every pending camera tween
 # before cinematic ownership changes. This helper never changes simulation state.
 const COMBAT_SIZE=5.0
+const COMBAT_SIDE_VIEW=.71
+const COMBAT_TURN_LIMIT=.48
 const NARROW_MAP_WIDTH=1000.0
 const NARROW_MAP_ASPECT=1.30
 
@@ -71,6 +73,19 @@ func stop():
  dragging=false
  if is_instance_valid(camera):zoom_goal=camera.size
 
+func combat_heading(lane: Vector2i) -> Vector3:
+ var heading=default_combat_heading()
+ if lane==Vector2i.ZERO:return heading
+ var direction=Vector3(lane.x,0,lane.y).normalized()
+ var across=heading.cross(Vector3.UP).dot(direction)
+ var turning=asin(COMBAT_SIDE_VIEW)-asin(clampf(absf(across),0.0,1.0))
+ # Keep the near and far fighters on their original sides of the screen.
+ var flank=1.0 if across*heading.dot(direction)>=0.0 else -1.0
+ return heading.rotated(Vector3.UP,flank*clampf(turning,0.0,COMBAT_TURN_LIMIT))
+
+func default_combat_heading() -> Vector3:
+ return Vector3(eye_offset.x,0,eye_offset.z).normalized().rotated(Vector3.UP,.10)
+
 func approach_combat(focus: Vector3,duration=.42,subjects: Array=[],view_heading=Vector3.ZERO,angle=38.0) -> Tween:
  stop()
  # Orbit around a moving look point, keeping the pair centered as the map
@@ -78,7 +93,7 @@ func approach_combat(focus: Vector3,duration=.42,subjects: Array=[],view_heading
  var rotation=camera.rotation
  var distance=eye_offset.length()
  var start_focus=camera.position-camera.basis.z*distance
- var heading=Vector3(eye_offset.x,0,eye_offset.z).normalized().rotated(Vector3.UP,.10) if view_heading==Vector3.ZERO else view_heading
+ var heading=default_combat_heading() if view_heading==Vector3.ZERO else view_heading
  var pitch=deg_to_rad(angle)
  var destination=(heading*cos(pitch)+Vector3.UP*sin(pitch))*distance
  var final_rotation=Basis.looking_at(-destination,Vector3.UP).get_euler()

@@ -633,7 +633,12 @@ func run():
  app.busy=false;app._unhandled_input(wheel);await create_timer(.035).timeout
  camera.size=8.5;camera.position+=Vector3(7.5,0,-5.5)
  var prior=camera.transform;var size=camera.size;var rng=app.game.rng.state
- var a=app.game.units[0];var b=app.game.living("enemy")[0];a.x=8;a.y=4;b.x=9;b.y=4
+ var a=app.game.units[0];var b=app.game.living("enemy")[0];a.x=8;a.y=4;b.x=8;b.y=5
+ var default_heading=nav.default_combat_heading()
+ assert(nav.combat_heading(Vector2i.RIGHT).is_equal_approx(default_heading),"An east–west pair already reads side on")
+ var north_south=nav.combat_heading(Vector2i.DOWN)
+ assert(north_south.is_equal_approx(nav.combat_heading(Vector2i.UP)),"The same squares use the same orbit when the opening attacker changes")
+ assert(north_south.x>default_heading.x+.25 and north_south.angle_to(default_heading)<=nav.COMBAT_TURN_LIMIT+.001)
  app.refresh_pieces()
  var subjects=[app.unit_nodes[a.id],app.unit_nodes[b.id]]
  var map_cues=[]
@@ -658,6 +663,9 @@ func run():
     assert(veil.subject_bounds_source.call()==nav.combat_bounds(subjects))
     streaks_seen[0]=check_opening_streaks(app,veil,subjects,Vector2i(frame.size))>0
     if veil.progress==Transition.FRAMED_APERTURE and frame.grow(-17).encloses(nav.combat_bounds(subjects)):
+     var attacker=app.map_position(app.game.pos(a));var defender=app.map_position(app.game.pos(b))
+     var a_screen=camera.unproject_position(attacker);var b_screen=camera.unproject_position(defender)
+     assert(a_screen.x-b_screen.x>frame.size.y*.11,"The north–south pair separates horizontally while keeping its screen order")
      for subject in subjects:
       var sprite=subject.player
       assert(sprite.complete and sprite.frame_index() not in sprite.asset.clips.idle[sprite.facing].frames)
@@ -667,7 +675,7 @@ func run():
   if app.stage.visible:handoff[0]=true
   elif handoff[0] and not restored[0]:
    restored[0]=true
-   var pair=Vector3(8.5,0,4);var screen=camera.unproject_position(pair);var middle=camera.get_viewport().get_visible_rect().size*.5
+   var pair=Vector3(8,0,4.5);var screen=camera.unproject_position(pair);var middle=camera.get_viewport().get_visible_rect().size*.5
    assert(screen.distance_to(middle)<120 and camera.size<size,"Real arena return reveals a close view around the battle before reaching the saved map framing")
  process_frame.connect(observe_return)
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})

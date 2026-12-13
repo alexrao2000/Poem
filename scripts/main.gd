@@ -6041,7 +6041,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if ready.is_empty():continue
 			visual.pose_cut_ready(1.0,ready)
 			ready_sprites.append({"visual":visual,"pose":ready,"start":0.0 if unit.id==events[0].actor else -.33})
-	var push=map_navigation.approach_combat(focus,push_time,combat_sprites)
+	var heading=Vector3.ZERO
+	if combat_sprites.size()==2 and solo_art.is_empty() and not events[0].has("healing"):
+		heading=map_navigation.combat_heading(game.pos(b)-game.pos(a))
+	var push=map_navigation.approach_combat(focus,push_time,combat_sprites,heading)
 	for ready in ready_sprites:
 		ready.visual.rest_pose()
 		push.parallel().tween_method(ready.visual.pose_cut_ready.bind(ready.pose),ready.start,1.0,push_time)
