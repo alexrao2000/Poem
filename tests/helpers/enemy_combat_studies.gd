@@ -4,6 +4,7 @@ const Impact=preload("res://scripts/combat_impact.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Heal=preload("res://scripts/combat_heal.gd")
 const Defeat=preload("res://scripts/combat_defeat.gd")
+const Director=preload("res://scripts/combat_camera.gd")
 const Shutdown=preload("game_shutdown.gd")
 var jobs=[]
 var contacts=0
@@ -48,6 +49,23 @@ func skip_phase(app,record: Dictionary):
   if app.stage.visible and app.stage.get_children().any(func(node):return node is Imported and node.pose_name in ["windup","cast_windup","throw_windup"]):
    record.requested=true;app.skip_combat=true;return
  assert(false,"Enemy skip reached its requested windup")
+
+func watch_bow_counter(app,record: Dictionary):
+ var deadline=Time.get_ticks_msec()+8000
+ while Time.get_ticks_msec()<deadline:
+  await process_frame
+  var camera=app.stage.get_children().filter(func(node):return node is Director)
+  if camera.is_empty():continue
+  var director=camera[0]
+  var ranger=director.subjects[1]
+  if ranger.kind!="bow":continue
+  if ranger.pose_name=="windup" and director.subject_coverage==Vector2(0,1):
+   assert(director.camera.position.z>0)
+   record.preparation=true
+  if record.preparation and director.subject_coverage==Vector2.ONE and app.stage.get_children().any(func(node):return node is Projectile):
+   assert(director.camera.position.z>0)
+   record.lane=true
+   return
 func run():
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-enemy-combat-study.json";root.add_child(app);await process_frame
  app.debug_session.begin(app.game,"camp");app.debug_session.load_chapter(app.game,6);app.make_map();app.show_battle();app.busy=true
@@ -67,7 +85,16 @@ func run():
    if job=="Warden":event={"actor":enemy.id,"target":target.id,"healing":2};expected_heals+=1
    elif enemy.weapon in ["magic","bow"] or item=="javelin":expected_flights+=1
    else:expected_contacts+=1
-   await app.cinematic(target if index==1 else enemy,enemy if index==1 else target,[event],{enemy.id:enemy.hp,target.id:target.hp-2 if job=="Warden" else target.hp})
+   var ordinary_counter=job=="Ranger" and item=="longbow" and not event.get("crit",false)
+   var counter=index==1 or ordinary_counter
+   var counter_shots={"preparation":false,"lane":false}
+   if ordinary_counter:
+    app.debug_session.set_revised_enemies(true)
+    watch_bow_counter(app,counter_shots)
+   await app.cinematic(target if counter else enemy,enemy if counter else target,[event],{enemy.id:enemy.hp,target.id:target.hp-2 if job=="Warden" else target.hp})
+   if ordinary_counter:
+    assert(counter_shots.preparation and counter_shots.lane,"The ordinary Ranger counter cuts to the bow before opening the projectile lane")
+    app.debug_session.set_revised_enemies(false)
   enemy.x=9
   for outcome in ["miss","guard","defeat"]:
    await app.cinematic(ally,enemy,[{"actor":ally.id,"target":enemy.id,"damage":enemy.hp if outcome=="defeat" else 0,"remaining":0 if outcome=="defeat" else enemy.hp,"hit":outcome!="miss","crit":false}],{enemy.id:enemy.hp,ally.id:ally.hp})
