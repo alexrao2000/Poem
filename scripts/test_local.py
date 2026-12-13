@@ -46,11 +46,12 @@ for name in SUITES:
     # The equipment suite exercises every compatible item in two seeded catalogs
     # before playing twelve model encounters and checking three viewport sizes.
     # The exported-package suite also plays combat at normal speed.
-    timeout = {"campaign_editor": 150, "campaign_settings": 300, "model_preferences": 180,
+    timeout = {"campaign_editor": 150, "campaign_settings": 300, "debug_experiments": 180, "model_preferences": 180,
                "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 420,
                "encounter_equipment": 240, "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     scratch_key, scratch_prefix = {
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
+        "debug": ("POEM_DEBUG_TEST_WORKSPACE", "poem-debug-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
         "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),

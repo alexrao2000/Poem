@@ -4143,6 +4143,8 @@ func _unhandled_input(event):
 		close_debug_encounters();get_viewport().set_input_as_handled();return
 	if screen=="debug_retry_deployment" and back:
 		show_debug_report();get_viewport().set_input_as_handled();return
+	if screen=="debug_checkpoint_comparison" and back:
+		close_debug_checkpoint_comparison();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and back:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
 	if screen in ["triage","field_assists","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and back:
@@ -8957,6 +8959,8 @@ func show_debug_tools(return_to: String):
 	checkpoint_slots.item_selected.connect(func(index):
 		debug_session.experiment_slot=index;refresh_checkpoint.call())
 	refresh_checkpoint.call()
+	if debug_session.can_compare_experiments():
+		button_in(panel,"Compare checkpoints A and B",show_debug_checkpoint_comparison).name="CompareDebugCheckpoints"
 	if campaign_preview.is_empty() or campaign_preview.get("return","")=="title":
 		button_in(panel,"Choose an experiment setup",show_debug_experiments).name="OpenExperimentSetups"
 	if campaign_preview.is_empty():
@@ -9099,6 +9103,41 @@ func show_debug_report():
 		report.custom_minimum_size.y=128 if compact else 160
 	ui.resized.connect(fit_report)
 	fit_report.call()
+
+func show_debug_checkpoint_comparison():
+	var comparison=debug_session.compare_experiments()
+	if comparison.is_empty():return
+	screen="debug_checkpoint_comparison";reset_ui()
+	var frame=menu_panel(880,false,480+mini(6,comparison.rules.size())*34)
+	label_in(frame,"Compare Checkpoints",36,GOLD)
+	var roll_label=label_in(frame,"Saved random streams match." if comparison.same_rolls else "Saved random streams differ.",16)
+	roll_label.name="DebugCheckpointRandomness"
+	var list=scrolling_column(frame)
+	var table=GridContainer.new();table.name="DebugCheckpointComparison";table.columns=3
+	table.add_theme_constant_override("h_separation",12);table.add_theme_constant_override("v_separation",10)
+	list.add_child(table)
+	for heading in ["Saved position","Checkpoint A","Checkpoint B"]:
+		label_in(table,heading,18,InterfaceSkin.INK).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for field in [["position","Chapter and phase"],["seed","Combat seed"],["pressure","Enemy pressure"],
+		["credits","Legacy credits"],["losses","Permanent losses"],["downed","Rescue countdowns"]]:
+		add_debug_comparison_row(table,field[0],field[1],comparison.a[field[0]],comparison.b[field[0]])
+	if comparison.rules.is_empty():
+		label_in(list,"Campaign switches match.",16)
+	else:
+		add_debug_comparison_row(table,"rules","Changed campaign switches","","")
+		for rule in comparison.rules:add_debug_comparison_row(table,rule.id,rule.label,rule.a,rule.b)
+	button_in(frame,"Return to debug tools",close_debug_checkpoint_comparison).grab_focus()
+
+func add_debug_comparison_row(table: GridContainer,key: String,title: String,a: String,b: String):
+	label_in(table,title,16,InterfaceSkin.INK)
+	var color=Color("715027") if a!=b else InterfaceSkin.INK
+	label_in(table,a,16,color).name="CheckpointA_"+key
+	label_in(table,b,16,color).name="CheckpointB_"+key
+
+func close_debug_checkpoint_comparison():
+	show_debug_tools(options_return)
+	var compare=ui.find_child("CompareDebugCheckpoints",true,false)
+	if compare!=null:compare.grab_focus()
 
 func save_debug_report_file(filename: String,payload: String):
 	if OS.has_feature("web"):

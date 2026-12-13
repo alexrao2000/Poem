@@ -172,10 +172,10 @@ func verify_retry_table(app,preview: Dictionary):
  press(app,"Compare enemies");press(app,"Return to experiment report");assert(app.screen=="debug_report")
  print("PASS: both retry table references across four viewports, including current pressure and a read-only return")
 
-func verify_authored_debug(app):
+func verify_authored_debug(app,workspace: String):
  var ordinary=app.game
  var normal_disk=FileAccess.get_file_as_string(app.save_path)
- var scratch="/private/tmp/poem-authored-debug-%d"%OS.get_process_id()
+ var scratch=workspace.path_join("authored")
  assert(DirAccess.make_dir_recursive_absolute(scratch)==OK)
  app.campaign_playtest_directory=scratch
  app.campaign_draft_library.path=scratch.path_join("drafts.json")
@@ -270,7 +270,10 @@ func run():
  assert(rules.rng.state==initial and rules.units.all(func(unit):return unit.id!="oren"),"Training rebuilds a legal deployment with the chosen combat seed")
  assert(session.end(rules)=="battle" and rules.save_data("battle")==original,"Repeated enabling never overwrites the original checkpoint")
  root.size=Vector2i(1440,900)
- var app=load("res://main.tscn").instantiate();app.settings_path="/private/tmp/poem-debug-preferences.json";app.save_path="/private/tmp/poem-debug-campaign.json"
+ var workspace=OS.get_environment("POEM_DEBUG_TEST_WORKSPACE")
+ if workspace.is_empty():workspace="/private/tmp/poem-debug-test-%d"%OS.get_process_id()
+ assert(DirAccess.make_dir_recursive_absolute(workspace)==OK)
+ var app=load("res://main.tscn").instantiate();app.settings_path=workspace.path_join("preferences.json");app.save_path=workspace.path_join("campaign.json")
  root.add_child(app);await process_frame
  app.game.new_campaign(true);app.game.story_seen=["opening_0"];app.show_camp();assert(app.persist_campaign("camp"))
  var disk=FileAccess.get_file_as_string(app.save_path)
@@ -348,6 +351,7 @@ func run():
  assert(restore_button.disabled)
  press(app,"Save experiment checkpoint");await inspect(app)
  assert(app.ui.find_child("ExperimentCheckpointStatus",true,false).text.contains("Chapter 12 · Turn 1"))
+ assert(app.ui.find_child("CompareDebugCheckpoints",true,false)==null)
  assert(app.debug_session.trace.report()==trace_at_capture and FileAccess.get_file_as_string(app.save_path+".debug")==disk_at_capture)
  casualty_choice=app.ui.find_child("DebugCasualty",true,false)
  for index in range(casualty_choice.item_count):assert(casualty_choice.get_item_metadata(index)!="oren","Downed allies are excluded from the lethal-hit selector")
@@ -357,12 +361,27 @@ func run():
  assert(loaded.load_game(app.save_path+".debug")=="battle" and loaded.units.filter(func(unit):return unit.id=="oren")[0].bleed_turns==1 and FileAccess.get_file_as_string(app.save_path)==disk,"The exact countdown persists only in the debug slot")
  app.show_debug_tools("battle")
  app.ui.find_child("DebugSeed",true,false).value=712;press(app,"Apply seed to next rolls")
+ app.game.permadeath=true
  var checkpoint_slots=app.ui.find_child("ExperimentCheckpointSlot",true,false) as OptionButton
  checkpoint_slots.select(1);checkpoint_slots.item_selected.emit(1)
  restore_button=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Restore experiment checkpoint")[0]
  assert(restore_button.disabled)
  press(app,"Save experiment checkpoint");await inspect(app)
  assert(app.ui.find_child("ExperimentCheckpointStatus",true,false).text.contains("Seed 712"))
+ var before_comparison=app.game.save_data("battle").duplicate(true)
+ var trace_before_comparison=app.debug_session.trace.report()
+ var disk_before_comparison=FileAccess.get_file_as_string(app.save_path+".debug")
+ press(app,"Compare checkpoints A and B");await process_frame
+ assert(app.screen=="debug_checkpoint_comparison")
+ assert(app.ui.find_child("CheckpointA_seed",true,false).text=="309" and app.ui.find_child("CheckpointB_seed",true,false).text=="712")
+ assert(app.ui.find_child("CheckpointA_downed",true,false).text=="Oren · 2 phases left")
+ assert(app.ui.find_child("CheckpointB_downed",true,false).text=="Oren · 1 phase left")
+ assert(app.ui.find_child("CheckpointA_permadeath",true,false).text=="Off" and app.ui.find_child("CheckpointB_permadeath",true,false).text=="On")
+ assert(app.ui.find_child("DebugCheckpointRandomness",true,false).text=="Saved random streams differ.")
+ escape_key();await process_frame
+ assert(app.screen=="debug_tools" and app.ui.find_child("CompareDebugCheckpoints",true,false).has_focus())
+ assert(app.game.save_data("battle")==before_comparison and app.debug_session.trace.report()==trace_before_comparison)
+ assert(FileAccess.get_file_as_string(app.save_path+".debug")==disk_before_comparison)
  checkpoint_slots=app.ui.find_child("ExperimentCheckpointSlot",true,false) as OptionButton
  checkpoint_slots.select(0);checkpoint_slots.item_selected.emit(0)
  assert(app.ui.find_child("ExperimentCheckpointStatus",true,false).text.contains("Seed 309"))
@@ -386,7 +405,7 @@ func run():
  assert(loaded.load_game(app.save_path)=="camp" and loaded.roster[0].xp==17 and loaded.permadeath,"Normal saving resumes only after restoring the original campaign")
  app.show_options("camp");app.ui.find_child("Permadeath",true,false).button_pressed=false;app.close_options()
  assert(loaded.load_game(app.save_path)=="camp" and not loaded.permadeath,"Permadeath can be changed and saved outside debug as requested")
- await verify_authored_debug(app)
+ await verify_authored_debug(app,workspace)
  await Shutdown.dispose(app);await process_frame
  print("PASS: opt-in debug controls, repeatable experiment checkpoints, exact retry deployment previews, four retry table layouts, twelve-chapter chooser, heal/revive/reset, separate save slot, unsaved checkpoint restoration, guarded actions and live permadeath toggle persistence")
  quit()

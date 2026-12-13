@@ -47,8 +47,41 @@ func capture_experiment(game,stage: String) -> bool:
  if not active or stage not in ["battle","camp"]:return false
  var snapshot=game.save_data(stage).duplicate(true)
  if not game.valid_save(snapshot):return false
- experiment_checkpoints[experiment_slot]={"snapshot":snapshot,"seed":combat_seed}
+ var lost=game.lost_ids(true)
+ var names=snapshot.roster.filter(func(unit):return unit.id in lost).map(func(unit):return unit.name)
+ experiment_checkpoints[experiment_slot]={"snapshot":snapshot,"seed":combat_seed,"title":game.info().title,"losses":names}
  return true
+
+func can_compare_experiments() -> bool:
+ return active and experiment_checkpoints.all(func(saved):return not saved.is_empty())
+
+func compare_experiments() -> Dictionary:
+ if not can_compare_experiments():return {}
+ var left=experiment_checkpoints[0]
+ var right=experiment_checkpoints[1]
+ var switches=Settings.SWITCHES.duplicate()
+ switches.push_front({"key":"permadeath","name":"Permadeath"})
+ var changed=[]
+ for rule in switches:
+  var a=left.snapshot.get(rule.key,left.snapshot.trials.flags.get(rule.key,false))
+  var b=right.snapshot.get(rule.key,right.snapshot.trials.flags.get(rule.key,false))
+  if a!=b:changed.append({"id":rule.key,"label":rule.name,"a":"On" if a else "Off","b":"On" if b else "Off"})
+ return {"a":checkpoint_overview(left),"b":checkpoint_overview(right),"same_rolls":left.snapshot.rng==right.snapshot.rng,"rules":changed}
+
+static func checkpoint_overview(saved: Dictionary) -> Dictionary:
+ var snapshot=saved.snapshot
+ var phase="Turn %d · %s phase"%[snapshot.turn,snapshot.phase.capitalize()] if snapshot.stage=="battle" else "War council"
+ var downed=PackedStringArray()
+ if snapshot.stage=="battle":
+  for unit in snapshot.units:
+   if unit.team!="player" or not Rules.DeathDoor.downed(unit):continue
+   var turns=int(unit.bleed_turns)
+   var state="Carried" if not unit.get("carried_by","").is_empty() else "%d phase%s left"%[turns,"" if turns==1 else "s"]
+   downed.append("%s · %s"%[unit.name,state])
+ return {"position":"%02d · %s\n%s"%[snapshot.chapter+1,saved.title,phase],"seed":str(saved.seed),
+  "pressure":str(snapshot.trials.pressure),"credits":str(snapshot.trials.credits),
+  "losses":"None" if saved.losses.is_empty() else ", ".join(saved.losses),
+  "downed":"None" if downed.is_empty() else "\n".join(downed)}
 
 func restore_experiment(game) -> String:
  if not active or experiment_checkpoint.is_empty():return ""

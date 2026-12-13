@@ -10,6 +10,8 @@ Debug opens with campaign controls first. The fixed **Campaign experiments** and
 
 Choose **Checkpoint A** or **Checkpoint B** and use **Save experiment checkpoint** to remember the current war council or battle position, rules and combat seed. Keep the same starting point in A and save an alternate setup in B, or use both to keep separate experiments ready. **Restore experiment checkpoint** returns to the selected position. Both points remain reusable until you exit Debug mode. Each restore writes to the Debug save slot and appears in the experiment report.
 
+Once both slots are filled, choose **Compare checkpoints A and B** to see each saved position, seed, pressure, credits, permanent losses, and rescue countdowns side by side. The comparison identifies changed campaign switches and tells you whether the saved random streams match. Open **Last chance rescue** and save A before ending the phase to compare with a B checkpoint after Oren’s death.
+
 The casualty card names the effects earned by that loss. Legacy awards show the credit and any volunteer who joins. A sacrifice can show the company’s attack bonus and recovery on redeployment. A downed recruit keeps the rescue cue while their countdown is active.
 
 The battle forecast shows what an ordinary hit sequence can do. **Downed if hits land** leaves a rescue opportunity. **Lost if hits land** marks an immediate permanent loss. **Defeat if hits land** warns that the fall can end the battle. A healed passenger can keep fighting after their carrier falls and releases them.
