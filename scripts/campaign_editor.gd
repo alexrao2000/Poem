@@ -1508,33 +1508,41 @@ func build_commander_withdrawal(layout: Dictionary,commander: Dictionary):
  loss.toggled.connect(func(value):order.failure=value;changed())
 
 func show_withdrawal_map(layout: Dictionary,opener: Button,apply_exit: Callable):
- var dialog=AcceptDialog.new();dialog.name="EditorWithdrawalMapDialog"
- dialog.title="Commander exit";dialog.ok_button_text="Place exit"
+ var preview=layout.duplicate()
+ preview.commander_withdrawal=layout.commander_withdrawal.duplicate()
+ var original=Draft.Rules.Winch.point(layout.commander_withdrawal.exit)
+ var labels={"prefix":"EditorWithdrawalMap","title":"Commander exit","apply":"Place exit",
+  "help":"Choose a reachable tile on the battlefield edge.","point":"Exit"}
+ show_encounter_tile_picker(preview,opener,original,labels,func(point: Vector2i):
+  var issue=draft.withdrawal_exit_problem(layout,point)
+  if issue.is_empty():preview.commander_withdrawal.exit=[point.x,point.y]
+  return issue
+ ,apply_exit)
+
+func show_encounter_tile_picker(preview: Dictionary,opener: Button,original: Vector2i,labels: Dictionary,preview_tile: Callable,apply_tile: Callable):
+ var dialog=AcceptDialog.new();dialog.name=labels.prefix+"Dialog"
+ dialog.title=labels.title;dialog.ok_button_text=labels.apply
  add_child(dialog);dialog.add_cancel_button("Cancel")
  var close=func():dialog.queue_free();opener.grab_focus()
  dialog.canceled.connect(close)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
- heading(panel,"Choose a reachable tile on the battlefield edge.",16)
- var board=Grid.new();board.name="EditorWithdrawalMapGrid";board.size_flags_vertical=SIZE_EXPAND_FILL
+ heading(panel,labels.help,16)
+ var board=Grid.new();board.name=labels.prefix+"Grid";board.size_flags_vertical=SIZE_EXPAND_FILL
  add_grid_navigation(row(panel),board);panel.add_child(board)
- var preview=layout.duplicate()
- preview.commander_withdrawal=layout.commander_withdrawal.duplicate()
  board.configure(preview,grid.marks,grid.atlas)
  board.paint_on_drag=false;board.custom_minimum_size.y=248
- var feedback=heading(panel,"",15);feedback.name="EditorWithdrawalMapStatus"
- var original=Draft.Rules.Winch.point(layout.commander_withdrawal.exit)
+ var feedback=heading(panel,"",15);feedback.name=labels.prefix+"Status"
+ var pending=[original]
  var select=func(point: Vector2i):
-  var issue=draft.withdrawal_exit_problem(layout,point)
+  var issue=preview_tile.call(point)
   dialog.get_ok_button().disabled=not issue.is_empty()
-  feedback.text="Exit at (%d, %d)"%[point.x,point.y] if issue.is_empty() else issue
+  feedback.text="%s at (%d, %d)"%[labels.point,point.x,point.y] if issue.is_empty() else issue
   if issue.is_empty():
-   preview.commander_withdrawal.exit=[point.x,point.y]
-   board.cursor=point;board.queue_redraw()
+   pending[0]=point;board.cursor=point;board.queue_redraw()
  board.tile_edited.connect(func(point,erase):
   if not erase:select.call(point))
  dialog.confirmed.connect(func():
-  var destination=Draft.Rules.Winch.point(preview.commander_withdrawal.exit)
-  if destination!=original:apply_exit.call(destination)
+  if not dialog.get_ok_button().disabled and pending[0]!=original:apply_tile.call(pending[0])
   close.call())
  board.cursor=original.clamp(Vector2i.ZERO,board.board_size()-Vector2i.ONE)
  popup_editor_dialog(dialog,Vector2i(592,440));fit_editor_dialog(dialog,panel)
@@ -1560,8 +1568,29 @@ func build_allied_reserves(layout: Dictionary):
   turn.name="EditorAlliedArrivalTurn"
   field_label(row(encounter_panel),"Player phase",turn)
   var coordinates=row(encounter_panel)
-  field_label(coordinates,"Landing X",spin(int(order.position[0]),0,layout.map[0].length()-1,func(value):order.position[0]=int(value);grid.queue_redraw();changed()))
-  field_label(coordinates,"Y",spin(int(order.position[1]),0,layout.map.size()-1,func(value):order.position[1]=int(value);grid.queue_redraw();changed()))
+  var landing_x=spin(int(order.position[0]),0,layout.map[0].length()-1,func(value):order.position[0]=int(value);grid.queue_redraw();changed())
+  var landing_y=spin(int(order.position[1]),0,layout.map.size()-1,func(value):order.position[1]=int(value);grid.queue_redraw();changed())
+  landing_x.name="EditorReserveLandingX_"+order.recruit;landing_y.name="EditorReserveLandingY_"+order.recruit
+  field_label(coordinates,"Landing X",landing_x);field_label(coordinates,"Y",landing_y)
+  var choose_landing=action(encounter_panel,"Choose landing on map",Callable())
+  choose_landing.name="EditorChooseReserveLanding_"+order.recruit
+  choose_landing.pressed.connect(func():
+   var preview=layout.duplicate()
+   var landing=order.duplicate()
+   preview.ally_reserves=reserves.duplicate()
+   preview.ally_reserves[reserves.find(order)]=landing
+   var labels={"prefix":"EditorReserveMap","title":"Allied reserve landing","apply":"Place landing",
+    "help":"Choose a passable tile. An occupied landing delays arrival.","point":"Landing"}
+   var original=Draft.Rules.Winch.point(order.position)
+   var choose_tile=func(point: Vector2i):
+    var position=[point.x,point.y]
+    if not Draft.walkable(layout,position):return "Choose a passable landing tile."
+    landing.position=position
+    return ""
+   show_encounter_tile_picker(preview,choose_landing,original,labels,choose_tile,func(point: Vector2i):
+    order.position=[point.x,point.y]
+    landing_x.set_value_no_signal(point.x);landing_y.set_value_no_signal(point.y)
+    grid.queue_redraw();changed()))
   var sites=layout.get("site_scenes",[])
   var site_ids=[""]+sites.map(func(site):return site.id)
   var signal_pick=choice(site_ids,order.get("signal",""),func(id):

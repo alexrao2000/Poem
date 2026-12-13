@@ -126,13 +126,17 @@ func verify_editor(app):
 func run():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
  root.add_child(app);await process_frame
- app.save_path=OS.get_environment("TMPDIR").path_join("poem-ally-reserves-%d.json"%Time.get_ticks_usec())
+ var workspace=OS.get_environment("POEM_ALLY_RESERVES_TEST_WORKSPACE")
+ if workspace.is_empty():workspace=OS.get_environment("TMPDIR")
+ if workspace.is_empty():workspace="/private/tmp"
+ app.save_path=workspace.path_join("poem-ally-reserves-%d.json"%Time.get_ticks_usec())
  app.preferences.values.auto_end=false
  var content=app.roads_between_campaign().content
  verify_rules(content)
  verify_opening_and_updates(content)
  await verify_map(app,content)
  verify_editor(app)
- DirAccess.remove_absolute(app.save_path)
+ for suffix in ["",".bak",".tmp",".bak.tmp"]:
+  if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
  await Shutdown.dispose(app)
  quit()

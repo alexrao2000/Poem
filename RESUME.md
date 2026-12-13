@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Place an allied reserve’s landing on the campaign editor map.** In **Encounters**, choose a recruit’s **Choose landing on map**. At 720 pixels I tried an impassable water tile, canceled, then used the keyboard to move Sable’s Lowwater landing to (13, 7). The campaign editor and allied reserve checks verified the preview, applied coordinates, and retention of the signal and arrival phase. [See Sable’s landing](build/review/editor-reserve-landing/choosing-sables-landing.jpg).
+
 - **See the page tear when a paper runner falls.** The Red ink keeper struck the scout in the compact browser build and its own sprite split along a jagged seam. The paper-runner and storybook checks verified a saved defeat before playback, the fitted scrap size, and Tab cleanup. [Watch the keeper cut the scout](build/review/paper-runner-torn/the-keeper-tears-the-runner.mp4).
 
 - **Watch Ivo fold a paper runner out of the Folio.** The camera moves in as four printed leaves lift from the page around the scout. In the compact browser build the scout stood up, moved to the inkwell, and painted east. The paper-runner and storybook suites checked that the save comes first, Tab settles the fold, and the prior tactical view returns. [Watch the fold](build/review/paper-runner-fold/ivo-folds-a-paper-runner.mp4).
