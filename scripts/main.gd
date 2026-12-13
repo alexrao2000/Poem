@@ -3028,8 +3028,11 @@ func update_side(presentation_sight=null):
 			if not folding_runner and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
-			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
-				label_in(side,"Copper shows the target’s weapon reach from that square.",16)
+			if not staff_recipient.is_empty():
+				if game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
+					label_in(side,"Copper shows the target’s weapon reach from that square.",16)
+				if game.StaffArts.destinations(game,selected,staff_recipient).size()>1:
+					button_in(side,"Next landing [J]",focus_next_staff_landing,busy).name="NextStaffLanding"
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
 		elif game.Canto.eligible(game,selected):
 			label_in(side,"Canto · %d movement left"%selected.canto_steps,19,GOLD)
@@ -4065,7 +4068,9 @@ func _input(event):
 		if event.keycode==KEY_G and not event.echo and focus_next_standard():
 			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo:
-			focus_next_site();get_viewport().set_input_as_handled();return
+			if drop_mode and not staff_recipient.is_empty():focus_next_staff_landing()
+			else:focus_next_site()
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_H and not event.echo and not game.Parley.ally_talks(game).is_empty():
 			focus_next_conversation();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_K and not event.echo:
@@ -9597,6 +9602,11 @@ func show_staff_arts():
 func choose_staff_target(recipient: Dictionary,tile: Vector2i):
 	staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tile
 	show_battle()
+	move_map_cursor(Vector2i.ZERO)
+
+func focus_next_staff_landing():
+	if selected==null or not drop_mode or staff_recipient.is_empty():return
+	focus_next_map_point(game.StaffArts.destinations(game,selected,staff_recipient))
 
 func show_group_staff():
 	if selected==null or busy:return

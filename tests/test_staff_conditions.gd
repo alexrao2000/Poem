@@ -103,7 +103,7 @@ func verify_wither(content: Dictionary):
 
 func verify_wither_playback(content: Dictionary):
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-wither-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=Shutdown.staff_fixture_save("wither")
  root.add_child(app);await process_frame
  app.preferences.values.combat="all";app.preferences.values.auto_end=false
  var game=Rules.new(content);app.game=game
@@ -142,7 +142,7 @@ func verify_wither_playback(content: Dictionary):
 
 func verify_charter_binding(content: Dictionary):
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-charter-binding-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=Shutdown.staff_fixture_save("charter-binding")
  root.add_child(app);await process_frame
  app.preferences.values.character_models="revised"
  app.preferences.values.combat="all"
@@ -209,7 +209,7 @@ func verify_charter_binding(content: Dictionary):
 
 func verify_sleep():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-vesper-%d.json"%Time.get_ticks_usec();root.add_child(app)
+ app.settings_path="";app.save_path=Shutdown.staff_fixture_save("vesper");root.add_child(app)
  await process_frame
  var game=app.game
  assert(Debug.start(game,"vesper",42))
@@ -282,7 +282,7 @@ func verify_sleep():
 
 func verify_discord():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-discord-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("discord")
  root.add_child(app);await process_frame
  var chronicle=app.roads_between_campaign()
  var game=Rules.new(chronicle.content);app.game=game;app.story=chronicle.story

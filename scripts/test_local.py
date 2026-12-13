@@ -52,6 +52,8 @@ for name in SUITES:
     scratch_key, scratch_prefix = {
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
+        "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
+        "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
     }.get(name, (None, None))
     scratch_context = tempfile.TemporaryDirectory(prefix=scratch_prefix) if scratch_key else nullcontext()
     try:

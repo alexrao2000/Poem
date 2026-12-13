@@ -1,4 +1,10 @@
 extends RefCounted
+
+static func staff_fixture_save(label: String) -> String:
+ var directory=OS.get_environment("POEM_STAFF_TEST_WORKSPACE")
+ if directory.is_empty():directory="/private/tmp"
+ return directory.path_join("poem-%s-%d.json"%[label,Time.get_ticks_usec()])
+
 ## The audio mixer releases playback resources on its own clock. Tests that
 ## press a button immediately before quitting must drain it before engine exit.
 static func dispose(app: Node):

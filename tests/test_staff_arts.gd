@@ -124,7 +124,7 @@ func verify_briar_staff():
 
 func verify_briar_cast():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-briar-cast-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=Shutdown.staff_fixture_save("briar-cast")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -190,7 +190,7 @@ func verify_briar_cast():
 
 func verify_charter_wards():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-wards-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-wards")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -306,7 +306,7 @@ func verify_fog_warp():
 
 func verify_tether_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-tether-staff-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("tether-staff")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -354,12 +354,25 @@ func verify_tether_staff():
  assert(choice.text=="Draw in "+guard.name+" · 3 landings" and choice.tooltip_text==choice.text)
  assert(app.ui.find_child("StaffTarget_"+commander.id,true,false)==null)
  await verify_compact_forecast(app,choice)
+ var zoom=app.camera.size
+ app.camera.position+=Vector3(25,0,17)
+ var safe=app.map_navigation.safe_rect().grow(1.0)
+ assert(not safe.has_point(app.camera.unproject_position(app.map_position(north))))
  choice.pressed.emit()
  assert(app.drop_mode and app.staff_recipient==guard and app.markers.has_node("DropTargets") and app.markers.has_node("TetherTarget"))
+ assert(safe.has_point(app.camera.unproject_position(app.map_position(north))) and app.camera.size==zoom)
  assert(app.route_preview.has_node("TetherReach"))
  var north_reach=app.route_preview.get_node("TetherReach").mesh
- app.preview_route(east)
+ var next_landing=app.side.find_child("NextStaffLanding",true,false) as Button
+ assert(next_landing!=null)
+ next_landing.pressed.emit()
+ assert(app.cursor_tile==east and safe.has_point(app.camera.unproject_position(app.map_position(east))))
  assert(app.route_preview.get_node("TetherReach").mesh.get_aabb()!=north_reach.get_aabb() and game.save_data("battle")==before)
+ var cycle=InputEventKey.new();cycle.pressed=true;cycle.keycode=KEY_J
+ app._input(cycle)
+ assert(app.cursor_tile==Vector2i(9,5))
+ app._input(cycle)
+ assert(app.cursor_tile==north and game.save_data("battle")==before)
  app.click_tile(west)
  assert(app.drop_mode and game.save_data("battle")==before)
  var hp=guard.hp;var rng=game.rng.state
@@ -410,7 +423,7 @@ func verify_tether_staff():
 
 func verify_charter_tether():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-tether-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-tether")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -486,7 +499,7 @@ func verify_charter_tether():
 
 func verify_ally_transfers():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-staff-transfer-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("staff-transfer")
  root.add_child(app);await process_frame
  app.preferences.values.combat="all";app.preferences.values.auto_end=false
  for index in 3:
@@ -546,7 +559,7 @@ func verify_ally_transfers():
 
 func verify_charter_transfers():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-transfers-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-transfers")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -634,7 +647,7 @@ func verify_charter_transfers():
 
 func verify_group_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-group-staff-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("group-staff")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -680,7 +693,7 @@ func verify_group_staff():
 
 func verify_group_staff_cutaway():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-gather-cutaway-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("gather-cutaway")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -763,7 +776,7 @@ func verify_compact_forecast(app,command: Button):
 
 func verify_latch_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-latch-staff-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("latch-staff")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -821,7 +834,7 @@ func verify_latch_staff():
 
 func verify_charter_latch():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-latch-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-latch")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -895,7 +908,7 @@ func verify_charter_latch():
 
 func verify_rivet_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-rivet-staff-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("rivet-staff")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -968,7 +981,7 @@ func verify_rivet_staff():
 
 func verify_lantern_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-lantern-staff-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("lantern-staff")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -1022,7 +1035,7 @@ func verify_lantern_staff():
 
 func verify_charter_lanterns():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-lanterns-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-lanterns")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
@@ -1095,7 +1108,7 @@ func verify_charter_lanterns():
 
 func verify_mirror_staff():
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-mirror-staff-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=Shutdown.staff_fixture_save("mirror-staff")
  root.add_child(app);await process_frame
  var charter=app.roads_between_campaign()
  var game=Rules.new(charter.content);app.game=game;app.story=charter.story
@@ -1162,7 +1175,7 @@ func verify_mirror_staff():
 
 func verify_charter_mirror():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-charter-mirror-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.staff_fixture_save("charter-mirror")
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);app.game=game;app.story=canon.story
