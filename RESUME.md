@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Watch a soldier leave under safe conduct.** At the Warm Granary, I had Meret accept the surgeon’s terms, watched the surgeon leave, and opened the resulting report for the Night watch on enemy phase four. Two focused suites passed, including saving before playback and skipping the departure with Tab. [Watch the surgeon leave](build/review/surrender-departure/the-surgeons-departure.mp4).
+
 - **See Sleep take effect in the arena.** The Sun sworn lowers his head and closes his eyes when Ivo’s Vesper seal arrives. He stays asleep in the next exchange with Lyra. I checked both close-ups in the browser, and the focused checks track when the seal arrives and whether the player’s attack leaves the expression in place. [See the seal and the sword approach](build/review/sleeping-combat-gaze/the-guard-lowers-his-head.jpg).
 
 - **Inspect sleeping enemies without a misleading threat legend.** At Crown Approach, the Sun sworn’s card shows that Sleep prevents actions and counters. Two focused suites passed, including the return of his usual orders and threat information when he wakes.

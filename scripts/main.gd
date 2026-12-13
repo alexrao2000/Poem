@@ -4701,10 +4701,30 @@ func show_surrender(foe: Dictionary,ceasefire=false):
 
 func accept_surrender(foe: Dictionary,terms: String):
 	if busy or selected==null or not action_save_ready():return
+	var tile=game.pos(foe)
+	var away=tile-game.pos(selected)
+	var step=Vector2i.ZERO
+	var visible=game.Fog.sight(game) if game.Fog.active(game) else null
+	var open_tiles=game.reachable(foe,null,-1,false,false,visible)
+	var civilians=game.Civilians.outside_shelter(game).map(func(site):return game.Civilians.position(game,site))
+	for direction in [away,Vector2i(-away.y,away.x),Vector2i(away.y,-away.x)]:
+		var landing: Vector2i=tile+direction
+		if open_tiles.has(landing) and game.at(landing)==null and landing not in civilians:
+			step=direction;break
 	if not game.Surrender.accept(game,selected,foe,terms) or not checkpoint_action("surrender"):return
 	var note=foe.name+" accepted the ceasefire." if terms==game.Surrender.TRUCE else foe.name+" accepted safe conduct." if terms==game.Surrender.PASS else foe.name+" surrendered "+game.item_for(foe).name+"."
 	if game.surrenders[foe.id].has("reserve"):note+=" A reserve report is on the map."
-	play_sfx("select");show_battle();show_notice(note);finish_action()
+	busy=true;skip_combat=false
+	play_sfx("select");show_battle()
+	var prisoner=unit_nodes.get(foe.id)
+	if is_instance_valid(prisoner) and prisoner.is_visible_in_tree():
+		battle_hint.text="Tab · Skip departure";arrange_battle_hint()
+		await frame_map_action([selected,foe])
+		if not skip_combat:
+			var edge=map_position(tile).lerp(map_position(tile+step),.72)
+			await animate_map_departure(prisoner,step,edge)
+	busy=false;skip_combat=false
+	show_notice(note);finish_action()
 
 func show_reserve_reports():
 	if busy:return
@@ -4824,9 +4844,14 @@ func present_emergency_departure(actor: MapUnit,tile: Vector2i):
 	var step=Vector2i.LEFT if tile.x==0 else Vector2i.RIGHT if tile.x==board.x-1 else Vector2i.UP if tile.y==0 else Vector2i.DOWN
 	var outward=Vector3(step.x,0,step.y)
 	battle_hint.text="Tab · Skip withdrawal";arrange_battle_hint()
-	actor.set_tactical_details_visible(false);actor.face_step(step);actor.begin_rescue_transfer(1.0)
+	await animate_map_departure(actor,step,actor.position+outward*.78)
+
+func animate_map_departure(actor: MapUnit,step: Vector2i,destination: Vector3):
+	actor.set_tactical_details_visible(false)
+	if step!=Vector2i.ZERO:actor.face_step(step)
+	actor.begin_rescue_transfer(1.0)
 	var motion=create_tween().set_parallel(true)
-	motion.tween_property(actor,"position",actor.position+outward*.78,.47)
+	motion.tween_property(actor,"position",destination,.47)
 	motion.tween_method(actor.set_rescue_opacity,1.0,0.0,.23).set_delay(.25)
 	await combat_wait(motion)
 	actor.hide()

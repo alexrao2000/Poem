@@ -54,6 +54,7 @@ for name in SUITES:
         "combat_arts": ("POEM_COMBAT_ARTS_TEST_WORKSPACE", "poem-combat-arts-test-"),
         "debug": ("POEM_DEBUG_TEST_WORKSPACE", "poem-debug-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
+        "field_surrender": ("POEM_SURRENDER_TEST_WORKSPACE", "poem-surrender-test-"),
         "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),

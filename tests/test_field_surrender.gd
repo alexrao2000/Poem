@@ -4,6 +4,11 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
+func fixture_save(label: String) -> String:
+ var directory=OS.get_environment("POEM_SURRENDER_TEST_WORKSPACE")
+ if directory.is_empty():directory="/private/tmp"
+ return directory.path_join("poem-%s-%d.json"%[label,Time.get_ticks_usec()])
+
 func surround(game,foe):
  var allies=game.living("player");var actor=allies[0]
  foe.x=4;foe.y=4;actor.x=4;actor.y=3;actor.acted=false
@@ -140,11 +145,11 @@ func check_named_pass(draft,edition: Dictionary):
 func check_commands(content):
  var app=load("res://main.tscn").instantiate()
  app.settings_path=""
- app.save_path="/private/tmp/poem-surrender-%d.json"%Time.get_ticks_usec()
+ app.save_path=fixture_save("surrender")
  root.add_child(app);await process_frame
  app.game=Rules.new(content);app.game.chapter=15
  app.game.trials.flags.surrender=true;app.game.trials.flags.convoy=true
- app.game.start_battle();app.preferences.values.auto_end=false
+ app.game.start_battle();app.game.action_saves=true;app.preferences.values.auto_end=false
  var foe=app.game.units.filter(func(u):return u.name=="Hedgerow bow")[0]
  app.selected=surround(app.game,foe);app.make_map();app.show_battle()
  var offer=app.side.find_children("*","Button",true,false).filter(func(b):return b.text=="Offer terms to "+foe.name)
@@ -152,8 +157,19 @@ func check_commands(content):
  assert(app.screen=="surrender")
  var choices=app.ui.find_children("*","Button",true,false)
  assert(choices.any(func(b):return b.text.begins_with("Impound ")))
+ var prisoner=app.unit_nodes[foe.id]
+ var start: Vector3=prisoner.position
  choices.filter(func(b):return b.text=="Grant safe conduct")[0].pressed.emit()
- assert(app.screen=="battle" and foe not in app.game.units)
+ assert(app.screen=="battle" and app.busy and foe not in app.game.units)
+ var resumed=Rules.new(content)
+ assert(resumed.load_game(app.save_path)=="battle" and resumed.surrenders[foe.id].terms=="pass")
+ var walked=false;var faded=false
+ while app.busy:
+  await process_frame
+  if not is_instance_valid(prisoner):continue
+  walked=walked or prisoner.position.distance_to(start)>.05
+  faded=faded or prisoner.sprite.modulate.a<.8
+ assert(walked and faded and not app.unit_nodes.has(foe.id))
  var ledger=app.side.find_children("*","Button",true,false).filter(func(b):return b.text=="Reserve reports")
  assert(ledger.size()==1);ledger[0].pressed.emit()
  assert(app.screen=="reserve_reports")
@@ -164,6 +180,7 @@ func check_commands(content):
  app.game=Rules.new(content)
  assert(Debug.start(app.game,"kiln_surgeon_pass",583143))
  foe=app.game.at(Vector2i(12,4));app.selected=app.game.at(Vector2i(13,4))
+ app.make_map();app.show_battle()
  app.show_surrender(foe)
  await process_frame
  var voice=app.ui.find_child("SurrenderVoice",true,false)
@@ -180,7 +197,10 @@ func check_commands(content):
  assert(terms_scroll.get_global_rect().encloses(impound.get_global_rect()))
  root.size=previous_size;root.content_scale_size=previous_scale
  impound.pressed.emit()
+ assert(app.busy and app.game.surrenders[foe.id].terms=="arms")
+ app.request_combat_skip()
  while app.busy:await process_frame
+ assert(not app.unit_nodes.has(foe.id))
  var victory=app.game
  var olt=victory.at(Vector2i(12,5))
  victory.combat(victory.at(Vector2i(13,5)),olt)
@@ -195,7 +215,7 @@ func check_commands(content):
 
 func check_ceasefire(edition: Dictionary):
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-ceasefire-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=fixture_save("ceasefire")
  root.add_child(app);await process_frame
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"council_ceasefire",58763) and game.result().is_empty())
