@@ -121,7 +121,7 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 4. Use **Wait** to commit movement without attacking. Right-click or press **Escape** to undo an uncommitted move.
 5. End the player phase when ready. Complete the displayed objective to advance to the next chapter.
 
-During battle, press **R** to show enemy attack ranges. Darker tiles are within several foes’ reach. Hover a tile or move the cursor there for the exact count. Select an enemy and press **T** to keep its range marked in violet. Hostile staff ranges use a separate blue mark.
+During battle, press **R** to show enemy attack ranges. Darker tiles are within several foes’ reach. Hover a tile or move the cursor there for the exact count. Select an enemy and press **T** to keep its range marked in violet. Phase Recall keeps the mark if that foe is still in sight after the recall. Hostile staff ranges use a separate blue mark.
 
 Large battlefields open on the deployed company by default. Set **Opening map view** in Options to always frame the company or open on the overview when starting or continuing a battle. Press **Shift+F** to frame the company again. **F** focuses the selected unit or the company leader and fits both fighters when a forecast is open. **Home** shows the whole battlefield. The camera commands are available from **Menu [M]**.
 

@@ -3755,6 +3755,7 @@ func recall_player_phase():
 	if busy or not action_save_ready():return
 	var prior_units=game.units.duplicate()
 	if not game.rewind.use(game):return
+	tracked_threats.restore_after_recall(game)
 	close_battle_menu()
 	selected=null;target=null;origin=null;drop_mode=false
 	var committed=persist_campaign("battle",true,"phase recall")

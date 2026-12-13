@@ -169,4 +169,7 @@ func verify_staff_range(app):
  assert(app.tactics.staff_threatened_tiles(game,medic).is_empty())
  var hidden=game.living("enemy").filter(func(unit):return unit.weapon!="staff" and not game.Fog.known(game,game.pos(unit)))[0]
  assert(app.tracked_threats.coverage(game,app.tactics,false,hidden).counts.is_empty())
+ app.tracked_threats.units=[hidden.duplicate(true)]
+ app.tracked_threats.restore_after_recall(game)
+ assert(app.tracked_threats.units.is_empty(),"A recall drops tracks for units outside restored sight")
  print("PASS: staff seals support All and Track, respect casting range, blocked paths, immobilization and wear, expose no unseen casters, and leave the campaign untouched")

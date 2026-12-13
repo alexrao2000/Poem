@@ -18,6 +18,11 @@ func toggle(game,unit) -> bool:
  else:units.append(unit)
  return true
 
+func restore_after_recall(game):
+ if units.is_empty():return
+ var ids=units.map(func(unit):return unit.id)
+ units=game.Fog.enemies(game).filter(func(unit):return unit.id in ids)
+
 func coverage(game,tactics,show_all: bool,selected) -> Dictionary:
  prune(game)
  var counts={}

@@ -72,9 +72,15 @@ func check_visual(app,skip: bool):
 	var ally=game.units[0]
 	var start=game.pos(ally)
 	assert(game.move_unit(ally,start+Vector2i.LEFT) and game.wait_unit(ally))
+	var foe=game.living("enemy")[0]
+	var foe_start=game.pos(foe)
+	var step=game.reachable(foe).keys().filter(func(tile):return game.at(tile)==null)[0]
+	foe.x=step.x;foe.y=step.y
 	app.game=game
 	app.save_path=Shutdown.fixture_save("phase-recall","POEM_RECALL_TEST_WORKSPACE")
 	app.make_map();app.show_battle()
+	app.click_tile(step);app.toggle_tracked_threat();app.cancel_selection()
+	assert(app.tracked_threats.contains(foe) and app.markers.has_node("TrackedRange"))
 	app.focus_map_company(0)
 	var camera_view=app.map_navigation.capture_view()
 	var old_x: float=app.unit_nodes[ally.id].sprite.global_position.x
@@ -82,6 +88,10 @@ func check_visual(app,skip: bool):
 	var confirm=app.battle_menu.find_children("*","Button",true,false).filter(func(b):return b.text=="Spend one recall")[0]
 	confirm.pressed.emit()
 	assert(app.busy and game.rewind.spent==1 and app.map_navigation.at_company())
+	var recalled_enemy=game.at(foe_start)
+	assert(recalled_enemy.id==foe.id and not is_same(recalled_enemy,foe))
+	assert(app.tracked_threats.contains(recalled_enemy) and not app.tracked_threats.contains(foe))
+	assert(app.markers.has_node("TrackedRange"))
 	var saved=Rules.new()
 	assert(saved.load_game(app.save_path)=="battle" and saved.rewind.spent==1 and saved.at(start).id==ally.id)
 	var visual=app.world.get_node("PhaseRecallVisual")
