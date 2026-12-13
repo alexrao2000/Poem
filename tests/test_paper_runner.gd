@@ -86,7 +86,7 @@ func verify_evacuating(content: Dictionary,settings: Dictionary):
  assert(game.units.all(func(unit):return not game.Paper.is_runner(unit)))
  print("PASS: the company can leave The Last Margin with a paper runner still on the page.")
 
-func verify_ui(app,content: Dictionary):
+func verify_ui(app,content: Dictionary,skip: bool):
  var game=prepare(content)
  app.game=game;app.make_map();app.show_battle()
  app.click_tile(IVO)
@@ -100,10 +100,30 @@ func verify_ui(app,content: Dictionary):
  app.click_tile(FOLD)
  var confirm=app.side.get_node("ConfirmPaperRunner")
  assert(not confirm.disabled)
+ var wide=app.map_navigation.capture_view()
  confirm.pressed.emit()
  var saved=Rules.new(content)
  assert(app.busy and saved.load_game(app.save_path)=="battle" and saved.Paper.is_runner(saved.at(FOLD)))
- while app.busy:await process_frame
+ var folded=false
+ var emerged=false
+ while app.busy:
+  await process_frame
+  var fold=app.pieces.get_node_or_null("PaperRunnerFold")
+  if fold==null:continue
+  var runner=app.unit_nodes[game.Paper.ID]
+  if fold.get_child(0).get_child(0).rotation.x>1.25 and not runner.visible:
+   folded=true
+   assert(app.battle_hint.text=="Tab · Skip folding")
+   assert(app.camera.size<wide.size)
+   if skip:
+    var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true
+    app._unhandled_input(tab)
+  if runner.visible and runner.scale.y>.3 and runner.scale.y<.98:emerged=true
+ assert(folded and emerged!=skip)
+ assert(not app.pieces.has_node("PaperRunnerFold") and not app.skip_combat)
+ assert(app.camera.transform.is_equal_approx(wide.transform) and is_equal_approx(app.camera.size,wide.size))
+ var runner=app.unit_nodes[game.Paper.ID]
+ assert(runner.visible and runner.scale.is_equal_approx(Vector3.ONE))
  app.click_tile(FOLD)
  assert(app.selected.id==game.Paper.ID and app.side.has_node("WaitPaperRunner"))
  assert(not app.battle_hint.text.contains("heal"))
@@ -112,7 +132,6 @@ func verify_ui(app,content: Dictionary):
  while app.busy:await process_frame
  assert(app.side.get_node("PaintInk_blotted_line").text=="Paint east")
  assert(app.side.get_node("PaintInk_grove_line").text=="Paint north")
- print("PASS: the action aims, cancels, checkpoints before unfolding and exposes the normal road command to the scout.")
 
 func run():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -121,9 +140,15 @@ func run():
  verify_evacuating(compiled.content,compiled.settings)
  var app=load("res://main.tscn").instantiate();app.settings_path=""
  root.add_child(app);await process_frame
- app.save_path=OS.get_environment("TMPDIR").path_join("poem-paper-runner-regression-%d.json"%Time.get_ticks_usec())
+ var workspace=OS.get_environment("POEM_PAPER_RUNNER_TEST_WORKSPACE")
+ if workspace.is_empty():workspace=OS.get_environment("TMPDIR")
+ if workspace.is_empty():workspace="/private/tmp"
+ app.save_path=workspace.path_join("poem-paper-runner-regression-%d.json"%Time.get_ticks_usec())
  app.preferences.values.auto_end=false
- await verify_ui(app,compiled.content)
- DirAccess.remove_absolute(app.save_path)
+ await verify_ui(app,compiled.content,false)
+ await verify_ui(app,compiled.content,true)
+ for suffix in ["",".bak",".tmp",".bak.tmp"]:
+  if FileAccess.file_exists(app.save_path+suffix):DirAccess.remove_absolute(app.save_path+suffix)
+ print("PASS: the fold saves first, stands the scout up through four hinged leaves, and clears its props with or without Tab. The scout can paint the road.")
  await Shutdown.dispose(app)
  quit()

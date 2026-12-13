@@ -10041,21 +10041,28 @@ func fold_paper_runner():
 	busy=true;skip_combat=false;folding_runner=false;scout_targets.clear();cursor_visible=false
 	if not checkpoint_action("fold_paper_runner"):return
 	highlight(before_sight);update_side(before_sight)
-	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	battle_hint.text="Tab · Skip folding";arrange_battle_hint()
+	var wide_view=map_navigation.capture_view()
+	var point=map_position(tile)
+	var focus=map_position(game.pos(caster)).lerp(point,.64)+Vector3.UP*.30
+	await combat_wait(map_navigation.approach_combat(focus,.30,[],Vector3.ZERO,57.0))
 	var actor=unit_nodes.get(caster.id)
 	if is_instance_valid(actor) and not skip_combat:
 		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
 		await wait_for_map_contact(actor)
 	refresh_pieces(before_sight)
 	var paper=unit_nodes.get(game.Paper.ID)
-	if is_instance_valid(paper) and not skip_combat:
-		paper.scale=Vector3(.18,.05,.18)
+	if is_instance_valid(paper) and paper.visible and not skip_combat:
 		play_sfx("folio-fold")
-		var unfold=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		unfold.tween_property(paper,"scale",Vector3.ONE,.36)
-		await unfold.finished
+		var fold=scenery.Storybook.unfold_paper_runner(scenery,pieces,point,paper)
+		await combat_wait(fold.motion)
+		fold.node.queue_free()
+		paper.scale=Vector3.ONE;paper.show()
+	var close_view=map_navigation.capture_view()
+	var pullback=map_navigation.return_from_combat(close_view,wide_view,.26,.14 if not skip_combat else 0.0)
+	if not await combat_wait(pullback):map_navigation.apply_return(1.0,close_view,wide_view)
 	cursor_visible=true;cursor_tile=tile
-	busy=false
+	skip_combat=false;busy=false
 	await finish_action(before_sight,"%s folds a runner out of the page."%caster.name)
 
 func present_decoy_break(enemy: Dictionary,tile: Vector2i):

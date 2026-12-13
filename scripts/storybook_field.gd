@@ -460,6 +460,41 @@ static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String,materia
   material=ink
  scenery.mesh(parent,shape,Vector3.ZERO,Vector3.ONE,material).name=id
 
+static func unfold_paper_runner(scenery,parent: Node3D,point: Vector3,runner: Node3D) -> Dictionary:
+ var fold=Node3D.new()
+ fold.name="PaperRunnerFold";parent.add_child(fold);fold.position=point+Vector3.UP*.034
+ var stock=StandardMaterial3D.new()
+ stock.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ stock.cull_mode=BaseMaterial3D.CULL_DISABLED
+ stock.vertex_color_use_as_albedo=true;stock.vertex_color_is_srgb=true
+ stock.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+ var hinges: Array[Node3D]=[]
+ for index in 4:
+  var edge=Node3D.new()
+  fold.add_child(edge);edge.rotation.y=index*PI*.5
+  var hinge=Node3D.new()
+  edge.add_child(hinge);hinge.position.z=.44;hinges.append(hinge)
+  var leaf=SurfaceTool.new();leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+  var tint=Color("fff0bd" if index%2==0 else "e4bc7c")
+  triangle(leaf,Vector3(-.44,0,0),Vector3(0,0,-.44),Vector3(.44,0,0),tint)
+  # A printed border and two lines move with the paper as it curls off the page.
+  quad(leaf,Vector3(0,.009,-.037),Vector2(.37,.009),Color("a95742"))
+  quad(leaf,Vector3(0,.009,-.119),Vector2(.21,.009),Color("ab8c65"))
+  quad(leaf,Vector3(.027,.009,-.166),Vector2(.155,.007),Color("ab8c65"))
+  ink_mesh(scenery,hinge,leaf,"PrintedLeaf",stock)
+ runner.scale=Vector3(.47,.17,.47)
+ runner.hide()
+ var motion=fold.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+ motion.tween_interval(.07)
+ for index in hinges.size():
+  motion.parallel().tween_property(hinges[index],"rotation:x",1.49,.22).set_delay(.07+index*.025)
+ motion.tween_callback(runner.show)
+ motion.tween_property(runner,"scale",Vector3.ONE,.34).set_ease(Tween.EASE_OUT)
+ for hinge in hinges:
+  motion.parallel().tween_property(hinge,"rotation:x",-.065,.32).set_ease(Tween.EASE_OUT)
+ motion.parallel().tween_property(stock,"albedo_color:a",0.0,.21).set_delay(.13)
+ return {"node":fold,"motion":motion}
+
 static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color,printed=false):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
  var up=Vector3(0,.41,-.16)

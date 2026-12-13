@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Watch Ivo fold a paper runner out of the Folio.** The camera moves in as four printed leaves lift from the page around the scout. In the compact browser build the scout stood up, moved to the inkwell, and painted east. The paper-runner and storybook suites checked that the save comes first, Tab settles the fold, and the prior tactical view returns. [Watch the fold](build/review/paper-runner-fold/ivo-folds-a-paper-runner.mp4).
+
 - **Load the browser’s backup soundtrack on demand.** The ordinary browser session played the synchronized Calm and Ablaze stems. With one FLAC deliberately unavailable in a separate local session, the packaged score played in the council, through the Music Room audition, and again on return. Three focused desktop suites and the Web score checks passed. [See the playback measurements](build/review/defer-browser-score-backup/score-fallback-check.txt).
 
 - **See ink ripple under a fighter’s foot.** In The Unwritten Road, I walked Lyra across the upper ink road and attacked the Red ink keeper. Pigment rings appeared on the map and in the arena, then cleared on return. The travel and storybook suites checked pigment, sound, lane bounds, and cleanup. [See the same steps on the map and in close-up](build/review/folio-ink-footfalls/lyra-crosses-the-painted-road.jpg).

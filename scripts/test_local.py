@@ -57,6 +57,7 @@ for name in SUITES:
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
         "export": ("POEM_EXPORT_TEST_WORKSPACE", "poem-export-test-"),
         "field_surrender": ("POEM_SURRENDER_TEST_WORKSPACE", "poem-surrender-test-"),
+        "paper_runner": ("POEM_PAPER_RUNNER_TEST_WORKSPACE", "poem-paper-runner-test-"),
         "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),
         "reedwing_flight": ("POEM_FLIGHT_TEST_WORKSPACE", "poem-reedwing-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
