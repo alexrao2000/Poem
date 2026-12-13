@@ -349,6 +349,17 @@ const LINNET_MIRROR=[
 
 # Meret steadies the work low, then presses down. Linnet turns the palm up
 # before setting the rivet with a short forward push.
+# Ivo sights over the head of the staff, then makes one small setting stroke.
+const IVO_RIVET=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.14,Vector3(-.075,-.276,.16),Vector3(.08,-.12,.99),Vector3(.76,.64,.04),Vector3(.083,-.048,.023),.62],
+ [PREPARED,Vector3(.033,-.152,.23),Vector3(.49,.14,.86),Vector3(.36,-.92,-.05),Vector3(.168,-.136,.036),.86],
+ [.445,Vector3(.131,-.132,.265),Vector3(.47,-.18,.86),Vector3(.21,-.91,-.34),Vector3(.175,-.113,.037),.90],
+ [RELEASED,Vector3(.157,-.250,.287),Vector3(.39,-.57,.72),Vector3(.07,-.77,-.63),Vector3(.228,-.096,.031),1.0],
+ [.67,Vector3(.15,-.247,.282),Vector3(.37,-.57,.73),Vector3(.05,-.77,-.63),Vector3(.212,-.075,.027),.91],
+ [.86,Vector3(.104,-.312,.217),Vector3(.26,-.49,.83),Vector3(.55,-.78,-.26),Vector3(.105,-.041,.022),.58],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
 const MERET_RIVET=[
  [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
  [.15,Vector3(.045,-.31,.22),Vector3(.08,-.24,.95),Vector3(.11,.88,.27),Vector3(.12,-.048,.032),.74],
@@ -396,7 +407,7 @@ const EQUIPPED_GESTURES={
  LATCH:{"recruit_meret":MERET_LATCH,"recruit_linnet":LINNET_LATCH},
  TETHER:{"recruit_meret":MERET_TETHER,"recruit_linnet":LINNET_TETHER},
  MIRROR:{"recruit_meret":MERET_MIRROR,"recruit_linnet":LINNET_MIRROR},
- RIVET:{"recruit_meret":MERET_RIVET,"recruit_linnet":LINNET_RIVET},
+ RIVET:{"ivo":IVO_RIVET,"recruit_meret":MERET_RIVET,"recruit_linnet":LINNET_RIVET},
  BRIAR:{"recruit_meret":MERET_BRIAR,"recruit_linnet":LINNET_BRIAR},
 }
 

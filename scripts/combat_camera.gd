@@ -435,13 +435,16 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
 
-func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false,mounted_recipient=false):
+func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false,mounted_recipient=false,gear_contact=Vector3.INF):
  if movement and movement.is_valid():movement.kill()
  var frame=staff_detail(caster,recipient,true)
  var toward_caster=-1.0 if recipient.x>=caster.x else 1.0
  if mounted_recipient:
   var center=recipient+Vector3.UP*1.43
   frame={"focus":center,"anchor":center+Vector3(toward_caster*1.91,.63,5.16),"lens":45.0}
+ if gear_contact.is_finite():
+  var offset=(gear_contact-Vector3(frame.focus)).limit_length(.85)*.49
+  frame.focus+=offset;frame.anchor+=offset
  subject_coverage=Vector2(0,1)
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  if rise_time>0.0:

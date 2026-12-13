@@ -259,7 +259,10 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if not field_treatment_id.is_empty():
   var treatment=StaffMotion.FIELD_TREATMENTS[field_treatment_id]
   field_cast_gestures[treatment.clip]=treatment.gesture
- if id=="ivo" and unit.get("weapon","")=="staff":field_cast_gestures[StaffMotion.REVIVAL]=StaffMotion.REVIVALS[id]
+ if id=="ivo" and unit.get("weapon","")=="staff":
+  field_cast_gestures[StaffMotion.REVIVAL]=StaffMotion.REVIVALS[id]
+  if StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""))==StaffMotion.RIVET:
+   field_cast_gestures[StaffMotion.RIVET]=StaffMotion.EQUIPPED_GESTURES[StaffMotion.RIVET][id]
  cast_preparation=id if SpellAnticipation.PREPARATIONS.has(id) and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic" else ""
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id

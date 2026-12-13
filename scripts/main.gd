@@ -6034,12 +6034,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var rise_time=whom.poses.revive.get("duration",.45) if authored_rise else .45
 			var warding=invocation==CombatHeal.WARD
 			var repair=event.get("gear_repair",{})
+			var repairing=not repair.is_empty()
 			var gesture=false
 			if who is ImportedFighter:
-				gesture=who.select_staff_motion(binding,revived,warding) if repair.is_empty() else who.select_staff_clip(ImportedFighter.CharterStaff.RIVET)
+				gesture=who.select_staff_clip(ImportedFighter.CharterStaff.RIVET) if repairing else who.select_staff_motion(binding,revived,warding)
 			var treatment=int(event.healing)>0 and invocation.is_empty()
 			var standing_treatment=treatment and not revived and who is ImportedFighter
-			var detail=not mounted and (standing_treatment or (gesture and (treatment or binding or revived or warding or not repair.is_empty())))
+			var detail=not mounted and (standing_treatment or (gesture and (treatment or binding or revived or warding or repairing)))
 			var cast_phase="invoke"
 			if detail:cast_phase="revival_gesture" if revived else "gesture"
 			director.shot(who.position,whom.position,cast_phase,true,mounted,.28)
@@ -6049,17 +6050,19 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if skip_combat:break
 			var recovery=CombatHeal.new();stage.add_child(recovery)
 			var recovery_point=whom.socket_position("recovery" if revived else "impact")
+			if repairing:
+				recovery_point=CombatHeal.repair_contact(whom,recipient.weapon,recipient.get("item","")==repair.item.id)
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
 			if warding:recovery.amount.text="+%d RES"%game.StaffArts.WARD_RESISTANCE
 			if event.has("health_limit_after"):recovery.amount.text="%d MAX HP"%event.health_limit_after
-			if not repair.is_empty():
+			if repairing:
 				recovery.amount.text="%d TO %d USES"%[repair.before,repair.after]
 				recovery.amount.font_size=42
-			if detail or authored_rise:
+			if detail or authored_rise or repairing:
 				recovery.arrived.connect(func():
-					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise,game.Riding.mounted(recipient))
-					if treatment or warding or not repair.is_empty():
+					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise,game.Riding.mounted(recipient),recovery_point if repairing else Vector3.INF)
+					if treatment or warding or repairing:
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
 					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
@@ -6071,7 +6074,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))
 			if event.has("staff_art") and not warding:
-				var subject=recipient.name if repair.is_empty() else repair.item.name
+				var subject=repair.item.name if repairing else recipient.name
 				caption.show_line(event.staff_art+" · "+subject,"revival")
 			var rise: Tween
 			if revived:

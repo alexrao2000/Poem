@@ -9,6 +9,7 @@ const Transfer=preload("res://scripts/map_staff_transfer.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Impact=preload("res://scripts/combat_impact.gd")
 const MapImpact=preload("res://scripts/map_impact.gd")
+const CombatHeal=preload("res://scripts/combat_heal.gd")
 func _initialize():call_deferred("run")
 func member(game,id):
  return game.units.filter(func(unit):return unit.id==id)[0]
@@ -916,6 +917,7 @@ func verify_rivet_staff():
  var model=app.make_fighter(caster,Vector3(36,0,0))
  assert(model is Imported and model.model.get_meta("company_art", "")=="ivo")
  assert(not model.find_children("RivetJaw*","Node3D",true,false).is_empty())
+ assert(model.select_staff_clip(StaffMotion.RIVET) and model.poses.cast.clip==StaffMotion.RIVET)
  model.queue_free()
  var rng=game.rng.state
  app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit();await process_frame
@@ -932,12 +934,29 @@ func verify_rivet_staff():
   await process_frame
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
  assert(not app.busy and not app.stage.visible and game.ready_equipment(sera,"longbow"))
+ var bow_model=app.make_fighter(sera,Vector3(36,0,0))
+ var bow_grip=bow_model.find_child("BowGrip",true,false)
+ var contact=CombatHeal.repair_contact(bow_model,"bow",true)
+ assert(bow_grip!=null and bow_grip.global_position.is_equal_approx(contact))
+ assert(CombatHeal.repair_contact(bow_model,"bow",false).distance_to(contact)>.1)
+ bow_model.queue_free()
  assert(Drills.start(game,"rivet_staff",73))
  caster=member(game,"ivo");sera=member(game,"sera")
  sera.pack.erase("longbow");sera.weapon_uses.longbow=11
  var capped=art.resolve(game,caster,sera,game.pos(sera),"longbow")
  assert(capped.repair.after==capped.repair.capacity and capped.repair.after-capped.repair.before==1)
  assert("longbow" in sera.pack and not sera.weapon_uses.has("longbow"))
+ var sword_model=app.make_fighter(member(game,"lyra"),Vector3(36,0,0))
+ var blade: PackedVector3Array=sword_model.weapon_trail_points()
+ assert(blade.size()==2 and CombatHeal.repair_contact(sword_model,"sword",true).is_equal_approx(blade[0].lerp(blade[1],.34)))
+ sword_model.queue_free()
+ var effect=CombatHeal.new();app.stage.add_child(effect)
+ var motion=effect.play(Vector3.UP,contact,contact-Vector3.UP,0,CombatHeal.PALE_TINT,CombatHeal.REPAIR)
+ await effect.arrived
+ assert(effect.glow.global_position.is_equal_approx(contact) and effect.motes.size()==6 and not effect.seal.visible)
+ await motion.finished
+ await process_frame
+ assert(not is_instance_valid(effect))
  await Shutdown.dispose(app)
  print("PASS: Mend gear repairs equipped or packed equipment, costs its charge and action, caps at full uses, keeps the pack copy and saves before playback")
 
