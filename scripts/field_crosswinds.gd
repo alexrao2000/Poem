@@ -1,7 +1,27 @@
 extends RefCounted
 
 static func schedule(game) -> Dictionary:
- return game.info().get("crosswinds",{}) if game.trials.flags.crosswinds else {}
+ if not game.trials.flags.crosswinds:return {}
+ var weather=game.info().get("crosswinds",{})
+ var site=weather.get("windbreak","")
+ if not site.is_empty() and game.site_scene_token({"id":site}) in game.story_seen:return {}
+ return weather
+
+static func stop_scene(level: Dictionary) -> String:
+ var weather=level.get("crosswinds",{})
+ var site=weather.get("windbreak","") if weather is Dictionary else ""
+ return site if site is String else ""
+
+static func windbreak_sites(level: Dictionary) -> Array:
+ var sites=level.get("site_scenes",[])
+ if not sites is Array:return []
+ return sites.filter(func(site):
+  if not site is Dictionary or not site.get("lines",[]) is Array:return false
+  var ordinary=not ["chest","buried_cache","reading","ferry","barrier","siege","floodgate","opens_tile","armory","engine_anchor","supply_post","escort","stop_reserve","recruit","ink_seal"].any(func(field):return site.has(field))
+  return ordinary and not site.get("signal_light",false) and not site.get("refill_tonics",false) and not site.get("lines",[]).is_empty())
+
+static func windbreak_available(game,site: Dictionary) -> bool:
+ return site.id==stop_scene(game.info()) and forecast_area(game).has_area()
 
 static func area(weather: Dictionary) -> Rect2i:
  if weather.is_empty():return Rect2i()

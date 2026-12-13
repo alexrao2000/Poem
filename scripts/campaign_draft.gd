@@ -1350,6 +1350,9 @@ func map_structure_problem(level: Dictionary) -> String:
   var region=Rules.Crosswinds.area(wind)
   if not region.has_area() or not Rect2i(0,0,width,level.map.size()).encloses(region):
    return "Keep the crosswind area inside the battlefield."
+  if wind.has("windbreak"):
+   if not valid_text(wind.windbreak,32) or not Rules.Crosswinds.windbreak_sites(level).any(func(site):return site.get("id","")==wind.windbreak):
+    return "Choose a regular tile dialogue for the windbreak."
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]
@@ -1466,6 +1469,14 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var occupied={}
  var folio=level.get("field_setting","")=="storybook"
  var ink_exits: Array[Vector2i]=[]
+ var windbreak=Rules.Crosswinds.stop_scene(level)
+ if not windbreak.is_empty():
+  var sites=Rules.Crosswinds.windbreak_sites(level)
+  var match_index=sites.find_custom(func(scene):return scene.get("id","")==windbreak)
+  if match_index<0:return "Choose a regular tile dialogue for the windbreak."
+  var position=sites[match_index].get("position",[])
+  if not point_valid(position) or not walkable(level,position) or not route_from_deployment(level,Rules.Winch.point(position)):
+   return "Connect the windbreak to the deployment area on foot."
  for order in level.get("ally_reserves",[]):
   if not walkable(level,order.position):return "Put allied reserves on passable landing tiles."
   if level.objective in ["defend","survive"] and int(order.turn)>int(level.turn_limit):

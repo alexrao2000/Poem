@@ -190,6 +190,7 @@ func run():
  check_quay_lamps(game,scenery)
  check_breakwater(game,edition.story,scenery)
  check_crosswinds(edition.content,scenery)
+ check_windbreak(edition.content)
  world.queue_free();arena.queue_free();await process_frame
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
@@ -238,6 +239,36 @@ func check_crosswinds(content: Dictionary,scenery):
  assert(game.Crosswinds.area(edited.crosswinds)==Rect2i(30,5,3,4))
  print("PASS: Glass Harbor crosswinds change flight reach and Canto for both sides, preserve Phase Recall, hide unseen gusts, and round trip through campaign authoring")
  check_crosswind_arena(game,scenery)
+
+func check_windbreak(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"harbor_crosswinds",Rules.DEFAULT_COMBAT_SEED))
+ var site=game.site_events_at(Vector2i(4,6))[0]
+ var vela=unit(game,"vela");var bram=unit(game,"bram")
+ assert(site.id=="salt_pier_windbreak" and game.Crosswinds.active(game))
+ assert(not game.reachable(bram).has(Vector2i(5,8)))
+ assert(game.move_unit(vela,Vector2i(4,6)) and game.wait_unit(vela))
+ assert(game.site_scene_lines(site)[1].speaker=="vela")
+ assert(game.complete_site_scene(site).sheltered_crosswind)
+ assert(not game.Crosswinds.active(game) and game.reachable(bram)[Vector2i(5,8)]==4 and not bram.acted)
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.site_scene_seen(site) and restored.Crosswinds.visible_tiles(restored).is_empty())
+ assert(restored.rewind.use(restored) and restored.Crosswinds.active(restored) and not restored.site_scene_seen(site))
+ game.start_battle()
+ assert(not game.site_scene_seen(site) and site in game.available_site_scenes())
+ var draft=Draft.new();draft.load_roads_between_template()
+ var level=draft.data.chapters[5].level
+ assert(draft.decode(draft.encode()).is_empty())
+ level=draft.data.chapters[5].level
+ assert(level.crosswinds.windbreak==site.id)
+ level.crosswinds.windbreak="bonded_quay_lamp"
+ assert(draft.playtest_readiness(5)[0].contains("regular tile dialogue"))
+ level.crosswinds.windbreak=site.id
+ var edited=level.site_scenes.filter(func(scene):return scene.id==site.id)[0]
+ edited.position=[5,8]
+ assert(draft.playtest_readiness(5)[0].contains("deployment area on foot"))
+ print("PASS: Vela raises the windbreak, opens the air route immediately, preserves the result on import, and restores gusts on recall or retry")
 
 func check_crosswind_arena(game,scenery):
  var pair=[{"x":5,"y":5},{"x":4,"y":7}]

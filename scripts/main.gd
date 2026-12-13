@@ -1713,6 +1713,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("db2478f0d8d5e146d2de43c9ef80a7cc4de3ea6ed3829a83582d4697fda0d1e2")
 		roads_between_template.content.prior_charter_signatures.push_front("d01f76bdc49351a89d63d990b1dcb4842dbdb5f673f14aab52c7175017c733e5")
 		roads_between_template.content.prior_charter_signatures.push_front("1322d1dcfd4cfac340fca37eb02d85d5a3ba845bd8c93fb63321abf830da17c4")
+		roads_between_template.content.prior_charter_signatures.push_front("4efb03232edf44835693f6915b9063570510764f84305a73a2a6b836f227d84e")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2742,6 +2743,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("diverted"):
 		if game.Flood.is_ink(game.info()):notices.append("The blotting fold catches the ink. The landings stay dry.")
 		else:notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
+	if effects.get("sheltered_crosswind",false):notices.append("Windbreak raised. Reedwings can use the sheltered water.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("blockaded"):notices.append("The crossing is closed to ground units on both sides.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")

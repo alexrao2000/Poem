@@ -1600,7 +1600,7 @@
       "place": "Glass Harbor",
       "route_position": [0.74, 0.73],
       "score_theme": "glass_harbor",
-      "crosswinds": {"first": 2, "length": 2, "area": [5, 5, 3, 4]},
+      "crosswinds": {"first": 2, "length": 2, "area": [5, 5, 3, 4], "windbreak": "salt_pier_windbreak"},
       "objective": "rout",
       "boss": "Admiral Vale",
       "intro": "The harbor is under siege. Vela’s beacon and Dax’s dockworkers can turn the tide if the occupation falls.",
@@ -1765,6 +1765,23 @@
       ],
       "tactical_brief": "Clear the warehouses, piers and outer mole. With fog on, finish an action at either quay lamp to reveal a five-tile radius. The north road reaches the east docks, and the Kingsroad freight orders open the sling bridge. Find the impounded flour at the south landing. The crane watch carries the cargo coffer key. The breakwater ferry crosses from the south landing to the outer mole.",
       "site_scenes": [
+        {
+          "id": "salt_pier_windbreak",
+          "name": "Salt pier windbreak",
+          "position": [4, 6],
+          "lines": [
+            {"speaker": "narrator", "text": "{visitor} finds a canvas screen rolled around the shore winch. The dockhands take the other rope and run it down the pier."},
+            {"speaker": "narrator", "text": "When the canvas goes up, loose salt stops skittering across the boards. The reedwings can follow the boats through the lee."}
+          ],
+          "personal_visit": {
+            "recruit": "vela",
+            "lines": [
+              {"speaker": "narrator", "text": "Vela puts her weight on the old shore winch. A wet corner of the canvas rises out of the water."},
+              {"speaker": "vela", "text": "Tie it to the shore posts. If you use the rail, the first gust will take the whole pier."},
+              {"speaker": "narrator", "text": "A deckhand cuts the old knots and sets two new ones. The canvas holds, and the boats stop knocking together."}
+            ]
+          }
+        },
         {
           "id": "market_quay_lamp",
           "position": [9, 4],

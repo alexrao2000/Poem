@@ -608,6 +608,19 @@ func build_crosswind_controls(panel: VBoxContainer,layout: Dictionary):
    changed())
   control.name="EditorCrosswindArea%d"%index
   field_label(form,labels[index],control)
+ var shelter=OptionButton.new();shelter.name="EditorCrosswindWindbreak";shelter.custom_minimum_size.y=42
+ shelter.add_item("No windbreak");shelter.set_item_metadata(0,"")
+ for site in Draft.Rules.Crosswinds.windbreak_sites(layout):
+  var index=shelter.item_count
+  shelter.add_item(tile_scene_label(site));shelter.set_item_metadata(index,site.id)
+  if site.id==wind.get("windbreak",""):shelter.select(index)
+ shelter.item_selected.connect(func(index):
+  var site=shelter.get_item_metadata(index)
+  if site.is_empty():wind.erase("windbreak")
+  else:wind.windbreak=site
+  changed())
+ shelter.tooltip_text="A grounded ally can finish an action here to shelter the wind area for the rest of the battle."
+ field_label(form,"Windbreak",shelter)
 
 func build_nightfall_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
@@ -3147,6 +3160,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
    if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")
+   if removed.id==Draft.Rules.Crosswinds.stop_scene(layout):layout.crosswinds.erase("windbreak")
    for linked_site in scenes:
     if linked_site.get(Draft.Rules.Winch.DISCOVER_FROM,"")==removed.id:linked_site.erase(Draft.Rules.Winch.DISCOVER_FROM)))
  var picker=OptionButton.new();picker.name="EditorTileScene";picker.custom_minimum_size.y=42

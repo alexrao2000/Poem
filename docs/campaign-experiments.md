@@ -403,7 +403,7 @@ In a custom campaign, turn on **Snowdrifts** under **Rules**. In **Battle**, cho
 
 Enable **Crosswinds** in campaign rules. At Glass Harbor on turns two and three, each marked square beside the salt pier costs reedwings one extra movement. Both armies pay the same cost when moving or using Canto. Ground troops use their ordinary costs. Blue marks show the gusts on tiles currently in sight. They disappear on turn four.
 
-Open **The shelter of the salt pier** in Debug. Select Bram at (5, 4) and compare the exposed water at (5, 8) with the sheltered pier at (4, 6). At the campaign editor’s **Battle** tab, use **Schedule crosswinds** to set the wind’s start, duration, and area.
+Open **The shelter of the salt pier** in Debug. Select Bram at (5, 4) and check his reach to the exposed water at (5, 8). Send Vela south to the windbreak at (4, 6) and spend her action there to shelter the channel. Bram can cross that turn. At the campaign editor’s **Battle** tab, use **Schedule crosswinds** to set the wind’s start, duration, area, and an optional windbreak.
 
 ## Flood surges
 

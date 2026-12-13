@@ -353,7 +353,7 @@ const SETUPS=[
  {"id":"first_draw","title":"The blade at the bend","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["first_draw","durability","tactical_rewind"],"rules":"The wounded Southfold guard can draw before Lyra swings. Sera has a shot from two tiles away.","steps":"Forecast Lyra’s attack on the guard one square east. Check who strikes first and who could fall. Cancel and forecast Sera’s shot to see how range changes the exchange."},
  {"id":"leader_standard","title":"The tollhouse standard","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_standard"],"rules":"Oren has reached the tollhouse’s standard. Only Lyra can claim it under this rule. The tollmaster is still beside the gate.","steps":"Move Oren off the standard. Bring Lyra onto it and choose Claim primary standard. Restart and disable Leader claims the primary standard to compare."},
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
- {"id":"harbor_crosswinds","title":"The shelter of the salt pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","crosswinds","canto","tactical_rewind"],"rules":"A two-turn squall crosses the water beside the salt pier. Bram can fly around the blue marks or spend extra movement flying through them.","steps":"Select Bram at (5, 4). Compare the open water at (5, 8) with the sheltered pier at (4, 6). The crossing is clear again on turn four."},
+ {"id":"harbor_crosswinds","title":"The shelter of the salt pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","crosswinds","canto","tactical_rewind"],"rules":"A squall crosses the water beside the salt pier. Vela can raise the canvas screen while Bram keeps his action for the crossing.","steps":"Compare Bram’s reach to the open water at (5, 8). Send Vela one tile south to the windbreak and wait. Check Bram’s reach again."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
  {"id":"field_rallies","title":"Hold together at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_rallies"],"rules":"Oren has crossed the ford. Lyra, Sera and Ivo each have an order for nearby allies.","steps":"Use Lyra’s Close ranks to protect Oren before he attacks. Restart and use Sera’s Sight the line to improve his aim. Ivo’s Ward in step protects the allies on his side of the ford from magic."},
  {"id":"forecast_rain","title":"Rain on the Bent Mile","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_rain"],"rules":"It is turn two. Rain makes the field crossing slow, and the paved wagon road is still firm.","steps":"Select Bram at the fork. Move toward the toll gap at (8, 4) to take the paved route. Restart and turn off Forecast rain to compare the direct route across the field."},
@@ -1271,7 +1271,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not game.Ferries.sites(level).any(func(site):return site.id=="breakwater_ferry"):return false
  if id=="harbor_crosswinds":
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Glass Harbor" or level.deployment<3 or not level.has("crosswinds"):return false
+  if level.place!="Glass Harbor" or level.deployment<4 or game.Crosswinds.stop_scene(level)!="salt_pier_windbreak":return false
+  if game.recruit_templates.get("vela",{}).get("join",99)>setup.chapter:return false
  if id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Greywood" or level.deployment<4:return false
@@ -1878,6 +1879,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    elif member.id=="ivo":game.equip(member,"mend_staff")
  if id in ["salt_wings","pier_canto","harbor_crosswinds"]:
   game.deployed=["lyra","bram","ivo"]
+  if id=="harbor_crosswinds":game.deployed.append("vela")
   for member in game.roster:
    if member.id=="bram":
     game.equip(member,"javelin")
@@ -2222,6 +2224,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   bram.x=4 if id=="pier_canto" else 5;bram.y=3 if id=="pier_canto" else 4
   if id=="harbor_crosswinds":
    game.turn=int(game.info().crosswinds.first)
+   var vela=game.living("player").filter(func(unit):return unit.id=="vela")[0]
+   vela.x=4;vela.y=5
    game.rewind.begin_phase(game)
   if id=="pier_canto":
    var raider=game.at(Vector2i(4,7))

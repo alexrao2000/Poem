@@ -300,6 +300,8 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text=" · ".join(benefits) if benefits.size()>1 else "Recruit on action"
  var readings=events.filter(func(site):return site.has("reading"))
  if not readings.is_empty():dialogue.text=readings[0].reading+" · Read on action"
+ if events.any(func(site):return site.id==game.Crosswinds.stop_scene(game.info())):
+  dialogue.text="Raise the windbreak\nFinish an action on foot"
  if game.trials.flags.engineering and events.any(func(site):return game.Winch.reveals_ink(game.info(),site)):
   dialogue.text="Clue to an ink well · Read on action"
  if events.any(func(site):return not game.Armory.revealed_by(game,site).is_empty()):

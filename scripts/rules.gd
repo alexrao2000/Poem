@@ -352,6 +352,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has(Treasure.BURIED_CACHE):return false
 	if scene.has(Ferries.FIELD):return false
 	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
+	if scene.id==Crosswinds.stop_scene(info()) and not Crosswinds.windbreak_available(self,scene):return false
 	if ReserveOrders.spent(self,scene):return false
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("armory"):return Armory.pending(self,scene)
@@ -386,6 +387,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
 	if scene.has(Fog.REFLECTOR) and unit.get("airborne",false):return null
+	if scene.id==Crosswinds.stop_scene(info()) and unit.get("airborne",false):return null
 	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	var has_dialogue=not scene.lines.is_empty() or not personal_visit_lines(scene,unit.id).is_empty()
@@ -416,9 +418,11 @@ func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 		story_seen.erase(Fog.snuff_token(chapter,scene))
 		return {"lit":true,"relit":true}
 	var diverted=scene.id==Flood.stop_scene(info()) and Flood.active(self)
+	var sheltered=Crosswinds.windbreak_available(self,scene)
 	story_seen.append(site_scene_token(scene))
 	var result={}
 	if diverted:result.diverted=true
+	if sheltered:result.sheltered_crosswind=true
 	if scene.get("signal_light",false) and Fog.active(self):result.lit=true
 	if scene.has("opens_tile"):result.opened=scene.opens_tile.duplicate()
 	if not scene.get("stop_reserve","").is_empty() and enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
@@ -650,6 +654,8 @@ func start_battle():
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
+	var windbreak=Crosswinds.stop_scene(info())
+	if not windbreak.is_empty():story_seen.erase(site_scene_token({"id":windbreak}))
 	for site in info().get("site_scenes",[]):
 		if site.has("escort"):story_seen.erase(Readings.covered_token(chapter,site.id))
 		if site.has("floodgate"):

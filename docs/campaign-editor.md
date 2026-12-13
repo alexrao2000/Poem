@@ -420,4 +420,6 @@ Enable **Snow shortens scouting range** to reduce ordinary unit sight by one til
 
 Enable **Crosswinds** under **Rules**. In **Battle**, choose **Schedule crosswinds** and set the first windy turn and duration. Enter the map coordinates of the area’s top-left tile, then its width and height. A reedwing entering each blue square spends two movement during the wind. Ground units use their usual costs. Cropping a battlefield trims the area to the new map bounds.
 
+Choose a dialogue-only tile event under **Windbreak** to let a grounded ally shelter the area for the rest of the battle. Connect the site to the deployment area by a route a ground unit can use.
+
 Select a tile and open **Preview arena**. Toggle **Scheduled snow** to compare the clear arena and the first snowy turn, including drifts near the selected tile and the storm ambience. Return to the editor to resume work on the same tile.
