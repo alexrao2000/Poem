@@ -52,7 +52,7 @@ const EQUIPMENT_TUNING={
  "required_rank":{"label":"Required rank","minimum":0,"maximum":5},
 }
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","hold_enemy_phases","reveal_position","dispatch","field_setting","exits","flood","rain","snow","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","hold_enemy_phases","reveal_position","dispatch","field_setting","exits","flood","rain","snow","crosswinds","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -674,6 +674,10 @@ func resize_map(level: Dictionary,dimensions: Vector2i):
  level.map=rows
  if level.has("flood"):level.flood.tiles=level.flood.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
  if level.has("snow"):level.snow.tiles=level.snow.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
+ if level.has("crosswinds"):
+  var area=Rules.Crosswinds.area(level.crosswinds).intersection(Rect2i(Vector2i.ZERO,dimensions))
+  if area.has_area():level.crosswinds.area=[area.position.x,area.position.y,area.size.x,area.size.y]
+  else:level.erase("crosswinds")
  var ridges=level.get("ridges",[])
  if not ridges.is_empty():
   level.ridges=ridges.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
@@ -1336,6 +1340,16 @@ func map_structure_problem(level: Dictionary) -> String:
    if level.map[tile.y][tile.x] not in Rules.Snow.DRIFT_GROUND:return "Mark snowdrifts on plain, hill, or forest tiles."
    if marked.has(tile):return "Mark each snowdrift tile once."
    marked[tile]=true
+ if level.has("crosswinds"):
+  var wind=level.crosswinds
+  if level.presentation=="valley_table" or not wind is Dictionary or not integer(wind.get("first"),1,99) or not integer(wind.get("length"),1,6):
+   return "Set the crosswinds’ first turn and duration on a battlefield map."
+  var area=wind.get("area")
+  if not area is Array or area.size()!=4 or not area.all(func(value):return integer(value,0,99)):
+   return "Set the crosswind area’s column, row, width, and height."
+  var region=Rules.Crosswinds.area(wind)
+  if not region.has_area() or not Rect2i(0,0,width,level.map.size()).encloses(region):
+   return "Keep the crosswind area inside the battlefield."
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]

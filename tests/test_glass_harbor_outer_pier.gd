@@ -189,9 +189,54 @@ func run():
  check_sling_bridge(game,edition.story,scenery)
  check_quay_lamps(game,scenery)
  check_breakwater(game,edition.story,scenery)
+ check_crosswinds(edition.content)
  world.queue_free();arena.queue_free();await process_frame
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
+
+func check_crosswinds(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"harbor_crosswinds",Rules.DEFAULT_COMBAT_SEED))
+ var bram=unit(game,"bram")
+ var inlet=Vector2i(5,8);var shelter=Vector2i(4,6)
+ assert(bram.airborne and game.turn==2 and game.Crosswinds.active(game))
+ assert(game.travel_cost(bram,game.terrain(inlet),inlet)==2)
+ var grounded=bram.duplicate(true);grounded.airborne=false
+ assert(game.travel_cost(grounded,game.terrain(inlet),inlet)==0)
+ var enemy=bram.duplicate(true);enemy.team="enemy"
+ assert(game.travel_cost(enemy,game.terrain(inlet),inlet)==2)
+ assert(game.reachable(bram,null,6).has(shelter) and not game.reachable(bram,null,6).has(inlet))
+ var sheltered=game.movement_path(bram,shelter)
+ assert(game.path_cost(bram,sheltered)==3 and sheltered[1]==Vector2i(4,4))
+ assert(game.Canto.free_destinations(game,bram,6).has(shelter) and not game.Canto.free_destinations(game,bram,6).has(inlet))
+ var staged=Rules.new(content)
+ assert(staged.import_code(game.export_code("battle"))=="battle" and staged.Crosswinds.active(staged))
+ assert(staged.move_unit(unit(staged,"bram"),shelter) and staged.rewind.use(staged))
+ assert(staged.Crosswinds.active(staged) and staged.pos(unit(staged,"bram"))==Vector2i(5,4))
+ staged.turn=1
+ assert(not staged.Crosswinds.active(staged) and staged.Crosswinds.headline(staged)=="Crosswinds on turn 2")
+ assert(staged.reachable(unit(staged,"bram"),null,6)[inlet]==4)
+ staged.turn=4
+ assert(not staged.Crosswinds.active(staged) and staged.Crosswinds.visible_tiles(staged).is_empty())
+ staged.turn=2
+ staged.trials.flags.fog=true;staged.info().fog_range=1
+ var visible=staged.Crosswinds.visible_tiles(staged)
+ assert(Vector2i(5,5) in visible and inlet not in visible)
+ staged.trials.flags.crosswinds=false
+ assert(not staged.Crosswinds.active(staged) and staged.Crosswinds.visible_tiles(staged).is_empty())
+ var draft=Draft.new();draft.load_roads_between_template()
+ var edited=draft.data.chapters[5].level
+ assert(game.Crosswinds.area(edited.crosswinds)==Rect2i(5,5,3,4))
+ edited.crosswinds.area=[6,5,4,4]
+ var imported=Draft.new()
+ assert(imported.decode(draft.encode()).is_empty())
+ assert(game.Crosswinds.area(imported.compile().content.chapters[5].crosswinds)==Rect2i(6,5,4,4))
+ edited.crosswinds.area=[30,5,7,4]
+ assert(draft.map_structure_problem(edited).contains("crosswind area"))
+ assert(draft.playtest_readiness(5)[0].contains("crosswind area"))
+ draft.resize_map(edited,Vector2i(33,20))
+ assert(game.Crosswinds.area(edited.crosswinds)==Rect2i(30,5,3,4))
+ print("PASS: Glass Harbor crosswinds change flight reach and Canto for both sides, preserve Phase Recall, hide unseen gusts, and round trip through campaign authoring")
 
 func check_breakwater(game,story: Dictionary,scenery):
  assert(Debug.start(game,"harbor_breakwater",Rules.DEFAULT_COMBAT_SEED))

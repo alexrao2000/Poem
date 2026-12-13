@@ -300,6 +300,7 @@ func build_battle(panel: VBoxContainer):
  build_flood_controls(panel,layout)
  build_rain_controls(panel,layout)
  build_snow_controls(panel,layout)
+ build_crosswind_controls(panel,layout)
  build_nightfall_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
@@ -581,6 +582,32 @@ func build_snow_controls(panel: VBoxContainer,layout: Dictionary):
   changed())
  guide.name="EditorSnowBrief";field_label(form,"Briefing note",guide)
  add_weather_sight_control(panel,snow,"Snow shortens scouting range","EditorSnowSight")
+
+func build_crosswind_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.presentation=="valley_table":return
+ var toggle=CheckButton.new();toggle.name="EditorScheduleCrosswinds";toggle.text="Schedule crosswinds"
+ toggle.button_pressed=layout.has("crosswinds");panel.add_child(toggle)
+ toggle.toggled.connect(func(enabled):
+  if enabled:layout.crosswinds={"first":2,"length":2,"area":[1,1,2,2]}
+  else:layout.erase("crosswinds")
+  changed();rebuild())
+ if not layout.has("crosswinds"):return
+ var wind=layout.crosswinds
+ var form=GridContainer.new();form.columns=2;panel.add_child(form)
+ var first=spin(wind.first,1,99,func(value):wind.first=int(value);changed())
+ first.name="EditorFirstCrosswind";field_label(form,"First windy turn",first)
+ var length=spin(wind.length,1,6,func(value):wind.length=int(value);changed())
+ length.name="EditorCrosswindLength";field_label(form,"Windy turns",length)
+ var dimensions=Vector2i(layout.map[0].length(),layout.map.size())
+ var labels=["Wind column","Wind row","Wind width","Wind height"]
+ var limits=[dimensions.x-1,dimensions.y-1,dimensions.x,dimensions.y]
+ for index in 4:
+  var control=spin(wind.area[index],0 if index<2 else 1,limits[index],func(value):
+   wind.area[index]=int(value)
+   if is_instance_valid(grid):grid.queue_redraw()
+   changed())
+  control.name="EditorCrosswindArea%d"%index
+  field_label(form,labels[index],control)
 
 func build_nightfall_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
@@ -5169,12 +5196,14 @@ func map_search_locations() -> Array[Dictionary]:
  return locations
 
 func apply_map_resize(dimensions: Vector2i):
+ var has_crosswinds=level().has("crosswinds")
  draft.terrain_history.erase(chapter().key)
  draft.resize_map(level(),dimensions)
  grid.marks=draft.valley_marks(selected)
  grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
  show_brush_options()
  grid.fit_map();grid.tile_inspected.emit(grid.cursor);update_terrain_history();changed()
+ if has_crosswinds:rebuild()
 
 func show_crop_preview(dimensions: Vector2i):
  var current=grid.board_size()

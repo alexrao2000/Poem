@@ -231,6 +231,11 @@ func _draw():
     var marker=square.position+Vector2(cell*.78,cell*.22)
     draw_circle(marker,maxf(1.5,cell*.13),Color("4a332c"))
     draw_circle(marker,maxf(1.0,cell*.085),Color("ffe8a5"))
+ var wind=Rules.Crosswinds.area(level.get("crosswinds",{})).intersection(Rect2i(Vector2i.ZERO,board_size()))
+ if wind.has_area():
+  var bounds=Rect2(rect.position+Vector2(wind.position)*cell,Vector2(wind.size)*cell)
+  draw_rect(bounds,Color(.20,.67,.77,.24))
+  draw_rect(bounds.grow(-1),Color("afeeef"),false,2)
  var flow=Vector2(Rules.Flood.current(level))
  for pair in level.get("flood",{}).get("tiles",[]):
   var corner=rect.position+Vector2(pair[0],pair[1])*cell

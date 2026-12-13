@@ -103,6 +103,7 @@ const Rallies=preload("res://scripts/field_rallies.gd")
 const Command=preload("res://scripts/field_command.gd")
 const Rain=preload("res://scripts/field_rain.gd")
 const Snow=preload("res://scripts/field_snow.gd")
+const Crosswinds=preload("res://scripts/field_crosswinds.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
 const Retraining=preload("res://scripts/class_transfer.gd")
@@ -934,7 +935,7 @@ func occupied_tiles() -> Dictionary:
 	return result
 
 func travel_cost(unit: Dictionary,tile: String,point=Vector2i(-1,-1)) -> int:
-	if tile!="#" and unit.get("airborne",false):return 1
+	if tile!="#" and unit.get("airborne",false):return 2 if Crosswinds.exposed(self,point) else 1
 	if tile=="." and trials.flags.forecast_rain and Rain.active(self):return 2
 	var cost: int=TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 	if trials.flags.class_terrain and unit.has("job"):

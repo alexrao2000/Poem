@@ -1712,6 +1712,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d5370fb089272277ee194f5092887b22f1ef31bfc4a4d9ece0473c4175152de9")
 		roads_between_template.content.prior_charter_signatures.push_front("db2478f0d8d5e146d2de43c9ef80a7cc4de3ea6ed3829a83582d4697fda0d1e2")
 		roads_between_template.content.prior_charter_signatures.push_front("d01f76bdc49351a89d63d990b1dcb4842dbdb5f673f14aab52c7175017c733e5")
+		roads_between_template.content.prior_charter_signatures.push_front("1322d1dcfd4cfac340fca37eb02d85d5a3ba845bd8c93fb63321abf830da17c4")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1983,6 +1984,8 @@ func show_camp():
 	if not rain.is_empty():label_in(briefing,rain,17,GOLD).name="RainBrief"
 	var snow=game.Snow.briefing(game)
 	if not snow.is_empty():label_in(briefing,snow,17,GOLD).name="SnowBrief"
+	var winds=game.Crosswinds.briefing(game)
+	if not winds.is_empty():label_in(briefing,winds,17,GOLD).name="CrosswindsBrief"
 	var nightfall=game.Fog.nightfall_turn(game)
 	if nightfall>0:
 		label_in(briefing,"Night falls on turn %d. Scouts see one tile less. Signal lamps keep their range."%nightfall,17,GOLD).name="NightfallBrief"
@@ -2806,6 +2809,7 @@ func update_battle_phase_plate():
 	var phase_text="TURN %d  /  %s"%[game.turn,"LOCAL ALLIES" if game.phase==game.Watch.TEAM else game.phase.to_upper()]
 	var weather=game.Snow.headline(game)
 	if weather.is_empty():weather=game.Rain.headline(game)
+	if weather.is_empty():weather=game.Crosswinds.headline(game)
 	var nightfall=game.Fog.nightfall_turn(game)
 	if nightfall>0 and (weather.is_empty() or game.turn==nightfall):
 		weather="Nightfall" if game.turn>=nightfall else "Nightfall on turn %d"%nightfall
@@ -3839,6 +3843,7 @@ func highlight(presentation_sight=null):
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
+	MapOverlay.crosswind_marks(markers,game.Crosswinds.visible_tiles(game,presentation_sight),game.Crosswinds.active(game),map_height)
 	if presentation_sight!=null:
 		if is_instance_valid(terrain_card):
 			terrain_card.set_attack_reach({})

@@ -418,4 +418,6 @@ Enable **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrif
 
 Enable **Snow shortens scouting range** to reduce ordinary unit sight by one tile while the snow falls. Signal lamps and staff light keep their full range. Above the map grid, choose **Starting sight** or **Enemy sight**, then set **Weather on turn** to preview the corresponding formation in clear weather or snow.
 
+Enable **Crosswinds** under **Rules**. In **Battle**, choose **Schedule crosswinds** and set the first windy turn and duration. Enter the map coordinates of the area’s top-left tile, then its width and height. A reedwing entering each blue square spends two movement during the wind. Ground units use their usual costs. Cropping a battlefield trims the area to the new map bounds.
+
 Select a tile and open **Preview arena**. Toggle **Scheduled snow** to compare the clear arena and the first snowy turn, including drifts near the selected tile and the storm ambience. Return to the editor to resume work on the same tile.

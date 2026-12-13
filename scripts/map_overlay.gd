@@ -307,6 +307,22 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    rectangle(surface,center+Vector2.DOWN*.035,Vector2(.05,.019),height+.004,face)
  return finish(parent,surface,"SiteBadges")
 
+static func crosswind_marks(parent: Node3D,points: Array[Vector2i],active: bool,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var ink=Color("254b60") if active else Color("476472")
+ var light=Color("d0f6f4") if active else Color("94b6bc")
+ for tile in points:
+  var height=float(elevation.call(tile))+.075
+  var center=Vector3(tile.x,height,tile.y+.25)
+  for offset in [-.16,.12]:
+   var start=center+Vector3(offset-.09,0,.035)
+   var bend=center+Vector3(offset+.045,0,.035)
+   var end=center+Vector3(offset+.12,0,-.045)
+   ribbon(surface,start,bend,.029,0,ink);ribbon(surface,bend,end,.029,0,ink)
+   ribbon(surface,start,bend,.014,.004,light);ribbon(surface,bend,end,.014,.004,light)
+ finish(parent,surface,"CrosswindMarks")
+
 static func crossing_reserve_marks(parent: Node3D,points: Array,elevation: Callable):
  if points.is_empty():return
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

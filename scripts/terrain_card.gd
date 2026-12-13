@@ -205,9 +205,13 @@ func inspect(game,point: Vector2i,selected=null):
   if selected!=null and selected.team=="player":
    var healed=game.terrain_recovery(selected,point)
    if healed>0:detail.text+="\n%d → %d HP"%[selected.hp,selected.hp+healed]
- if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
+ if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game) and (selected==null or not selected.get("airborne",false)):detail.text="Rain-softened ground · +1 move"
  if known and symbol in game.Snow.DRIFT_GROUND and (selected==null or not selected.get("airborne",false)) and game.Snow.drifts(game,point):
   detail.text="Snowdrift · +1 move"
+ if known and symbol!="#" and game.Crosswinds.forecast_area(game).has_point(point):
+  if detail.text=="Air route":detail.text=""
+  var wind="Crosswinds · +1 air move" if game.Crosswinds.active(game) else "Crosswinds on turn %d"%game.info().crosswinds.first
+  detail.text=wind if detail.text.is_empty() else detail.text+"\n"+wind
  if known and point==game.field_briar:detail.text+="\nWithers at the next player phase"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]

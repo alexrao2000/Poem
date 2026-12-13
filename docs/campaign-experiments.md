@@ -397,7 +397,13 @@ Enable **Snowdrifts** at Windscar Pass. Snow fills the upper stair on turns two 
 
 In **Below the snow line** in Debug, select Bram to compare his reach to the upper stair at (7, 2). Turn off Snowdrifts in the battle options to clear the way. Select Lyra on the ridge and attack one tile east to see the snowfall from the fight. Saving or recalling a phase preserves whether the schedule was active there.
 
-In a custom campaign, turn on **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrifts**, set the starting turn and duration, and use the **Snowdrifts** brush on plain, hill, or forest. The briefing can include a clue about the sheltered route. Each battlefield uses one weather schedule.
+In a custom campaign, turn on **Snowdrifts** under **Rules**. In **Battle**, choose **Schedule snowdrifts**, set the starting turn and duration, and use the **Snowdrifts** brush on plain, hill, or forest. The briefing can include a clue about the sheltered route. A battlefield can schedule either rain or snow.
+
+## Crosswinds
+
+Enable **Crosswinds** in campaign rules. At Glass Harbor on turns two and three, each marked square beside the salt pier costs reedwings one extra movement. Both armies pay the same cost when moving or using Canto. Ground troops use their ordinary costs. Blue marks show the gusts on tiles currently in sight. They disappear on turn four.
+
+Open **The shelter of the salt pier** in Debug. Select Bram at (5, 4) and compare the exposed water at (5, 8) with the sheltered pier at (4, 6). At the campaign editor’s **Battle** tab, use **Schedule crosswinds** to set the wind’s start, duration, and area.
 
 ## Flood surges
 
