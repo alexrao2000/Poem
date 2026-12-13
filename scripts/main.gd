@@ -9559,19 +9559,14 @@ func show_staff_arts():
 	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
 		game.StaffArts.TETHER_ART:"Pull an enemy two or three tiles away onto a free square beside the caster. Commanders hold their ground.",
 		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds."}
-	var recipients=game.StaffArts.candidates(game,selected)
-	var count=recipients.size()
-	if art==game.StaffArts.RIVET_ART:
-		count=0
-		for recipient in recipients:count+=game.StaffArts.repair_choices(game,selected,recipient).size()
-	var frame=staff_forecast_panel(art,help.get(art,game.Conditions.HELP.get(art,"")),count,1)
-	var panel=scrolling_column(frame)
-	for recipient in recipients:
+	var choices=[]
+	var relocates=game.StaffArts.relocates(art)
+	for recipient in game.StaffArts.candidates(game,selected):
 		if art==game.StaffArts.RIVET_ART:
 			for repair in game.StaffArts.repair_choices(game,selected,recipient):
-				var label="%s · %s · %d to %d uses"%[recipient.name,repair.item.name,repair.before,repair.after]
-				var command=button_in(panel,label,cast_staff_art.bind(recipient,game.pos(recipient),repair.item.id))
-				command.name="Repair_"+recipient.id+"_"+repair.item.id;command.clip_text=true;command.tooltip_text=label
+				choices.append({"unit":recipient,"id":"Repair_"+recipient.id+"_"+repair.item.id,
+					"text":"%s · %s · %d to %d uses"%[recipient.name,repair.item.name,repair.before,repair.after],
+					"action":cast_staff_art.bind(recipient,game.pos(recipient),repair.item.id)})
 			continue
 		var tiles=game.StaffArts.destinations(game,selected,recipient)
 		if tiles.is_empty():continue
@@ -9581,12 +9576,27 @@ func show_staff_arts():
 			var limit=game.Conditions.wither_limit(recipient.max_hp) if art==game.Conditions.WITHER else int(recipient.unwithered_hp)
 			description="%s · %d → %d max HP"%[recipient.name,recipient.max_hp,limit]
 		if chance<100:description+=" · %d%%"%chance
-		var command=button_in(panel,description,func():
-			if not game.StaffArts.relocates(art):cast_staff_art(recipient,tiles[0]);return
-			staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
-			show_battle())
-		command.clip_text=true;command.tooltip_text=description
+		if relocates:description+=" · %d landing%s"%[tiles.size(),"" if tiles.size()==1 else "s"]
+		choices.append({"unit":recipient,"id":"StaffTarget_"+recipient.id,"text":description,
+			"action":choose_staff_target.bind(recipient,tiles[0]) if relocates else cast_staff_art.bind(recipient,tiles[0])})
+	var frame=staff_forecast_panel(art,help.get(art,game.Conditions.HELP.get(art,"")),choices.size(),1)
+	var panel=scrolling_column(frame)
+	if choices.is_empty():label_in(panel,"No eligible targets.",17)
+	for choice in choices:
+		var command=button_in(panel,choice.text,choice.action)
+		command.name=choice.id;command.tooltip_text=choice.text
+		command.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		command.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		command.icon=portraits.get_unit_portrait(choice.unit)
+		command.expand_icon=true
+		command.custom_minimum_size.y=48.0
+		command.add_theme_constant_override("icon_max_width",40)
+		command.add_theme_constant_override("h_separation",12)
 	InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle)).grab_focus()
+
+func choose_staff_target(recipient: Dictionary,tile: Vector2i):
+	staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tile
+	show_battle()
 
 func show_group_staff():
 	if selected==null or busy:return

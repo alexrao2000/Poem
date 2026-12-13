@@ -349,7 +349,11 @@ func verify_tether_staff():
  assert(model is Imported and model.find_children("TetherHook*","MeshInstance3D",true,false).size()==8)
  model.queue_free()
  app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
- var choice=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Draw in "+guard.name)[0]
+ var choice=app.ui.find_child("StaffTarget_"+guard.id,true,false) as Button
+ assert(choice!=null and choice.icon==app.portraits.get_unit_portrait(guard))
+ assert(choice.text=="Draw in "+guard.name+" · 3 landings" and choice.tooltip_text==choice.text)
+ assert(app.ui.find_child("StaffTarget_"+commander.id,true,false)==null)
+ await verify_compact_forecast(app,choice)
  choice.pressed.emit()
  assert(app.drop_mode and app.staff_recipient==guard and app.markers.has_node("DropTargets") and app.markers.has_node("TetherTarget"))
  assert(app.route_preview.has_node("TetherReach"))
@@ -508,7 +512,8 @@ func verify_ally_transfers():
      tile=candidate;break
   app.make_map();app.show_battle()
   app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
-  var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==form+" "+ally.name)[0]
+  var command=app.ui.find_child("StaffTarget_"+ally.id,true,false) as Button
+  assert(command!=null and command.text.begins_with(form+" "+ally.name))
   command.pressed.emit();assert(app.drop_mode)
   var fog_before=app.markers.get_meta(game.Fog.MAP_STATE,[])
   if form=="Warp":assert(fog_before[4]==sight)
@@ -589,7 +594,8 @@ func verify_charter_transfers():
    var wear=game.Wear.remaining(game,caster,game.item_for(caster))
    assert(game.pos(sable)==step[1] and destination in game.StaffArts.destinations(game,caster,sable))
    app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
-   var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==step[4]+" Sable")[0]
+   var command=app.ui.find_child("StaffTarget_"+sable.id,true,false) as Button
+   assert(command!=null and command.text.begins_with(step[4]+" Sable"))
    command.pressed.emit();assert(app.drop_mode)
    app.click_tile(destination)
    var saved=Rules.new(canon.content)
