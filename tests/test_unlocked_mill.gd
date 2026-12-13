@@ -30,6 +30,7 @@ func run():
 	var cloth=app.world.get_node("MillShiftBell/DockReleaseCloth")
 	assert(not app.world.has_node("CinderfordMill") and not cloth.visible)
 	var phase=wheel.phase;wheel._process(.4);assert(wheel.phase>phase)
+	verify_wake(wheel,app.scenery.MAP_WATER_LEVEL,Vector3.BACK)
 	verify_arenas(app,wheel,game,false)
 	var visitor=game.living("player")[0]
 	visitor.x=plan.bell.position[0];visitor.y=plan.bell.position[1]
@@ -153,8 +154,13 @@ func verify_arenas(app,wheel,game,rung: bool):
 		var arena_wheel=stage.get_node("MillWaterwheel")
 		app.scenery.transfer_environment_motion(app.world,stage,"village")
 		assert(is_equal_approx(arena_wheel.phase,wheel.phase))
+		verify_wake(arena_wheel,-.14,Vector3.RIGHT)
+		var wake=arena_wheel.get_node("PaddleWake")
+		var span=wake.global_transform*wake.mesh.get_aabb()
+		assert(span.position.z>Mill.RACE_FAR and span.end.z<Mill.RACE_NEAR)
 		assert(stage.get_node("MillShiftBell/DockReleaseCloth").visible==rung and arena_wheel.position.z<-4.0)
 		arena_wheel.seek_phase(1.7);app.scenery.transfer_environment_motion(stage,app.world,"village");assert(is_equal_approx(wheel.phase,1.7))
+		assert(is_equal_approx(wheel.get_node("PaddleWake").material_override.get_shader_parameter("wheel_phase"),1.7))
 		stage.free()
 	var rainy=Node3D.new();root.add_child(rainy)
 	var context=app.scenery.combat_context(game,{"x":8,"y":3},{"x":8,"y":2})
@@ -163,6 +169,14 @@ func verify_arenas(app,wheel,game,rung: bool):
 	assert(rainy.has_node("ArenaRidge0") and not rainy.has_node("MillFarBankView"))
 	rainy.free()
 	app.scenery.batching_enabled=previous
+
+func verify_wake(wheel: Node3D,water_y: float,flow: Vector3):
+	var wake=wheel.get_node("PaddleWake")
+	assert(is_equal_approx(wake.global_position.y,water_y+.008))
+	assert(wake.global_basis.z.normalized().is_equal_approx(flow))
+	assert((wake.global_position-wheel.global_position).dot(flow)>0.0)
+	assert(wake.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert(is_equal_approx(wake.material_override.get_shader_parameter("wheel_phase"),wheel.phase))
 
 func verify_stretcher(app,game,draft):
 	var crossing=Vector2i(23,6)

@@ -53,7 +53,7 @@ static func position(tile: Vector2i,y: float) -> Vector3:
 static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float):
 	if plan.wheel.x>=0:
 		var origin=position(plan.wheel,water_level+.035)
-		waterwheel(scenery,parent,origin,.51,-.48)
+		waterwheel(scenery,parent,origin,.51,-.48,water_level,Vector3.BACK)
 		millhouse(scenery,parent,origin+Vector3(.075,-.03,-.87),.52,PI*.5)
 	if plan.store.x>=0:
 		millhouse(scenery,parent,position(plan.store,Surface.height_at(game,plan.store)),.56,0.0)
@@ -183,17 +183,18 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary,woo
 		var lateral: float=context.wheel_x
 		if absf(lateral)<3.8:lateral=-3.8 if lateral<=0 else 3.8
 		var wheel_pos=center+Vector3(lateral,-.12,-5.35 if not wooden else -4.95)
-		waterwheel(scenery,parent,wheel_pos,1.37,1.36)
+		waterwheel(scenery,parent,wheel_pos,1.37,1.36,center.y-.14,Vector3.RIGHT)
 		millhouse(scenery,parent,wheel_pos+Vector3(-1.5,.12,-3.18),2.0,.06)
 	if context.has("bell_x"):
 		shift_bell(scenery,parent,center+Vector3(context.bell_x,0,-3.47),2.45,context.rung)
 	if context.has("south_shed_x"):
 		millhouse(scenery,parent,center+Vector3(context.south_shed_x,0,-7.8),2.2,.12,true)
 
-static func waterwheel(scenery,parent: Node3D,anchor: Vector3,scale: float,yaw: float):
+static func waterwheel(scenery,parent: Node3D,anchor: Vector3,scale: float,yaw: float,water_y: float,flow: Vector3):
 	var wheel=Wheel.new()
 	wheel.build(scenery,parent,anchor,scale,yaw,scenery.building_material(scenery.BuildingFinish.OAK))
 	wheel.name="MillWaterwheel"
+	wheel.show_wake(scenery,water_y,flow)
 
 static func millhouse(scenery,parent: Node3D,anchor: Vector3,scale: float,yaw: float,gear=false):
 	var house=Node3D.new();house.name="WheelGearShed" if gear else "MillShed";parent.add_child(house,true)

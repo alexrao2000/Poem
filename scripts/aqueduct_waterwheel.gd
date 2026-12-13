@@ -8,6 +8,7 @@ const TURN_RATE=.46
 static var rim_mesh: TorusMesh
 var phase=0.0
 var rotor: Node3D
+var wake_paint: ShaderMaterial
 
 func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float,wheel_paint: Material=null):
  name="AqueductWaterwheel";position=site;scale=Vector3.ONE*size;rotation.y=yaw
@@ -48,9 +49,21 @@ static func rim() -> TorusMesh:
   rim_mesh.rings=24;rim_mesh.ring_segments=6
  return rim_mesh
 
+func show_wake(scenery,water_y: float,flow: Vector3):
+ var downstream=flow.rotated(Vector3.UP,-rotation.y)
+ var contact=(water_y-position.y+.008)/scale.y
+ wake_paint=ShaderMaterial.new()
+ wake_paint.shader=preload("res://assets/shaders/mill-wheel-wake.gdshader")
+ wake_paint.render_priority=1
+ var wake=scenery.mesh(self,scenery.plane_shape(Vector2(1.04,3.10)),downstream*.60+Vector3.UP*contact,Vector3.ONE,wake_paint)
+ wake.name="PaddleWake";wake.rotation.y=atan2(downstream.x,downstream.z)
+ wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ wake_paint.set_shader_parameter("wheel_phase",phase)
+
 func seek_phase(value: float):
  phase=fposmod(value,TAU)
  rotor.rotation.x=phase
+ if wake_paint!=null:wake_paint.set_shader_parameter("wheel_phase",phase)
 
 func _process(delta):
  if not is_visible_in_tree():return
