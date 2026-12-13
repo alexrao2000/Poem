@@ -292,6 +292,8 @@ Pairs who read their Rank A conversation and both reach the ending share an epil
 
 Open **View character** from a dossier to rotate a recruit's 3D preview and choose attack, reaction, defeat, or finishing poses. Staff users can preview healing. **Run / trot** loops the combat gait in place while you rotate or zoom the outfit. **Play again** restarts the selected action; **Escape** returns to the record or training choice.
 
+In the model viewer, press **+** or **−** to zoom and **Home** or **0** to restore the fitted view. You can also scroll to zoom and double-click to fit.
+
 The viewer’s **Original models** and **Revised models** choices only affect that preview. Switching keeps selector focus, facing and zoom, and restarts the selected action when supported. **Use current settings**, or reopening the viewer, returns to your Options or Debug appearance choice.
 
 Choose **Critical attack**, **Critical shot** for archers, **Critical cast** for Arcanists, or **Critical throw** with a javelin to replay the complete preparation and strike. Revised sword, axe, bow, spear and spell users also offer a **Finishing flourish**. In Debug source studies, melee fighters and Rangers can aim at standing or mounted targets; Wardens can choose standing or mounted allies. Styled characters look toward the selected target, and changing it preserves the selected critical action or healing preparation. Choose Target: none to clear both aim and gaze.

@@ -143,14 +143,30 @@ func add_hint(parent: Control):
  hint.add_theme_color_override("font_outline_color",Color("253342"));hint.add_theme_constant_override("outline_size",3)
  parent.add_child(hint);reframe()
 
+func change_zoom(factor: float):
+ zoom=clampf(zoom*factor,.6,1.3)
+ reframe()
+
+func fit_view():
+ zoom=1.0;dragging=false
+ reframe()
+
 func _unhandled_input(event):
  if not is_instance_valid(actor) or not is_instance_valid(controls) or not actor.is_visible_in_tree():return
+ if event is InputEventKey and event.pressed and not (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+  match event.keycode:
+   KEY_EQUAL,KEY_PLUS,KEY_KP_ADD:change_zoom(.88)
+   KEY_MINUS,KEY_KP_SUBTRACT:change_zoom(1.0/.88)
+   KEY_HOME,KEY_0,KEY_KP_0:fit_view()
+   _:return
+  get_viewport().set_input_as_handled()
+  return
  if not event is InputEventMouseButton or not event.pressed or not clear_rect().has_point(event.position):return
  if event.button_index==MOUSE_BUTTON_LEFT:
-  if event.double_click:zoom=1.0;dragging=false;reframe()
+  if event.double_click:fit_view()
   else:dragging=true
  elif event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-  zoom=clampf(zoom*(.88 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/.88),.6,1.3);reframe()
+  change_zoom(.88 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/.88)
  else:return
  get_viewport().set_input_as_handled()
 

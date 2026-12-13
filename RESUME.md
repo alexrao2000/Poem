@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **Zoom the model viewer with the keyboard.** Use **+** and **−** to zoom and **Home** or **0** to fit. I zoomed Captain Strake in and out and restored the fitted view in the 720-pixel browser build. The camera and model suites passed, including the pointer gestures and the browser shortcut modifiers. The temporary comparison frames were discarded.
+
 - **Preview an enemy at their authored placement.** The campaign editor uses the encounter’s actual arena terrain, nearby landmarks, lighting, and ambience. At 720 pixels I watched the Post-house bow ready his weapon beside Starfall’s stone arch and returned to the same encounter. The focused editor, model, and lighting checks covered terrain and ambience in the preview and restoration of the untouched draft. [See the Post-house bow at Starfall](build/review/authored-enemy-arena-preview/the-post-house-bow.jpg).
 
 - **See Reedwing wings in the model preview’s map sprite.** In the campaign editor I enabled **Reedwing riders**, opened the Granite courier at Needle Weir, and watched the wings move in both the 3D viewer and the sprite beside the portrait at 720 pixels. Two focused suites passed, including Bram’s mounted preview and the authored patrol. The viewer uses the existing battlefield atlas. [See the Granite courier on his Reedwing](build/review/reedwing-model-swatch/the-granite-couriers-wings.jpg).

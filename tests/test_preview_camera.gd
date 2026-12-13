@@ -113,10 +113,22 @@ func pointer_motion(point: Vector2,relative: Vector2,held=true):
  var event=InputEventMouseMotion.new();event.position=point;event.global_position=point;event.relative=relative;event.button_mask=MOUSE_BUTTON_MASK_LEFT if held else 0
  Input.parse_input_event(event);Input.flush_buffered_events()
 
+func tap_key(key: Key,modified=false):
+ var event=InputEventKey.new();event.keycode=key;event.ctrl_pressed=modified;event.pressed=true
+ Input.parse_input_event(event);Input.flush_buffered_events()
+ var release=event.duplicate();release.pressed=false
+ Input.parse_input_event(release);Input.flush_buffered_events()
+
 func verify_gestures(app,framing):
  var area=framing.clear_rect();var center=area.get_center();var panel=framing.controls.get_global_rect().get_center()
  var original=app.camera.transform;var offset=app.camera.h_offset;var saved=app.game.save_data("camp").duplicate(true);var rng=app.game.rng.state
  assert(framing.hint.get_minimum_size().x<=framing.hint.size.x and framing.hint.get_rect().end.y<=app.ui.size.y,"Gesture hint fits below the model without entering its frame")
+ tap_key(KEY_EQUAL,true);assert(framing.zoom==1.0,"Browser shortcut modifiers leave the model camera alone")
+ tap_key(KEY_EQUAL);assert(is_equal_approx(framing.zoom,.88) and app.camera.transform!=original)
+ tap_key(KEY_MINUS);assert(is_equal_approx(framing.zoom,1.0))
+ tap_key(KEY_KP_ADD);tap_key(KEY_KP_ADD);assert(framing.zoom<.88)
+ tap_key(KEY_HOME)
+ assert(framing.zoom==1.0 and app.camera.transform.is_equal_approx(original) and is_equal_approx(app.camera.h_offset,offset),"Keyboard fit preserves the same framing as double-click")
  pointer_button(panel,MOUSE_BUTTON_WHEEL_UP)
  assert(framing.zoom==1.0,"Scrolling over the controls never zooms the model")
  pointer_button(center,MOUSE_BUTTON_WHEEL_UP)
