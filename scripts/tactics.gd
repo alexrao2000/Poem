@@ -222,16 +222,26 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  return value
 
 func preview_enemy_order(game,unit: Dictionary) -> Dictionary:
- if not game.trials.flags.enemy_order_preview or game.Fog.active(game):return {}
+ if not game.trials.flags.enemy_order_preview:return {}
+ return preview_opening_order(game,unit)
+
+func preview_discord_order(game,unit: Dictionary) -> Dictionary:
+ if not game.trials.flags.status_staves or unit.weapon=="staff" or unit.get("boss",false):return {}
+ return preview_opening_order(game,unit,true)
+
+func preview_opening_order(game,unit: Dictionary,discord=false) -> Dictionary:
+ if game.Fog.active(game):return {}
  if game.phase!="player" or unit.team!="enemy" or unit.hp<=0 or game.Press.part(unit):return {}
  var preview=game.get_script().new(game.content)
- if preview.restore_save(game.save_data("battle").duplicate(true))!="battle":return {}
+ if preview.restore_save(game.save_data("battle",false).duplicate(true))!="battle":return {}
+ var at=preview.units.find_custom(func(candidate):return candidate.id==unit.id)
+ if at<0:return {}
+ var foe: Dictionary=preview.units[at]
+ if discord:preview.Conditions.apply(foe,"Discord")
  preview.begin_enemy_phase()
  if preview.result()!="":return {}
  if preview.phase!="enemy":preview.begin_hostile_phase()
- var at=preview.units.find_custom(func(candidate):return candidate.id==unit.id)
- if at<0 or not preview.can_act(preview.units[at]):return {}
- var foe: Dictionary=preview.units[at]
+ if not foe in preview.units or not preview.can_act(foe):return {}
  var order=plan(preview,foe)
  var path=preview.movement_path(foe,order.position) if order.position!=preview.pos(foe) else []
  var recipient={}

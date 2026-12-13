@@ -9650,9 +9650,9 @@ func ally_talk(id: String):
 	show_dialogue(lines,func():
 		show_battle();busy=false;finish_action())
 
-func staff_forecast_panel(art: String,description: String,rows: int,charges: int) -> VBoxContainer:
+func staff_forecast_panel(art: String,description: String,rows: int,charges: int,extra_height=0.0) -> VBoxContainer:
 	screen="staff_arts";reset_ui()
-	var frame=menu_panel(576,false,clampf(220.0+44.0*rows,286.0,424.0))
+	var frame=menu_panel(576,false,clampf(220.0+44.0*rows+extra_height,286.0,424.0))
 	frame.get_parent().name="StaffForecast"
 	frame.add_theme_constant_override("separation",8)
 	var band=PanelContainer.new()
@@ -9684,6 +9684,7 @@ func show_staff_arts():
 		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds."}
 	var choices=[]
 	var relocates=game.StaffArts.relocates(art)
+	var forecast_discord=art=="Discord" and not game.Fog.active(game)
 	for recipient in game.StaffArts.candidates(game,selected):
 		if art==game.StaffArts.RIVET_ART:
 			for repair in game.StaffArts.repair_choices(game,selected,recipient):
@@ -9700,13 +9701,25 @@ func show_staff_arts():
 			description="%s · %d → %d max HP"%[recipient.name,recipient.max_hp,limit]
 		if chance<100:description+=" · %d%%"%chance
 		if relocates:description+=" · %d landing%s"%[tiles.size(),"" if tiles.size()==1 else "s"]
-		choices.append({"unit":recipient,"id":"StaffTarget_"+recipient.id,"text":description,
+		var opening=""
+		if forecast_discord:
+			var order=tactics.preview_discord_order(game,recipient)
+			if not order.is_empty():
+				if not order.recipient.is_empty():opening="May attack %s if Discord lands."%order.recipient.name
+				elif order.position==game.pos(recipient):opening="May hold position if Discord lands."
+				else:opening="May move without attacking if Discord lands."
+		choices.append({"unit":recipient,"id":"StaffTarget_"+recipient.id,"text":description,"opening":opening,
 			"action":choose_staff_target.bind(recipient,tiles[0]) if relocates else cast_staff_art.bind(recipient,tiles[0])})
-	var frame=staff_forecast_panel(art,help.get(art,game.Conditions.HELP.get(art,"")),choices.size(),1)
+	var extra=choices.filter(func(choice):return not choice.get("opening","").is_empty()).size()
+	var forecast_space=48.0+34.0*extra if extra>0 else 0.0
+	var frame=staff_forecast_panel(art,help.get(art,game.Conditions.HELP.get(art,"")),choices.size(),1,forecast_space)
 	var panel=scrolling_column(frame)
 	if choices.is_empty():label_in(panel,"No eligible targets.",17)
 	for choice in choices:
-		var command=button_in(panel,choice.text,choice.action)
+		var row=panel
+		if not choice.get("opening","").is_empty():
+			row=VBoxContainer.new();row.add_theme_constant_override("separation",3);panel.add_child(row)
+		var command=button_in(row,choice.text,choice.action)
 		command.name=choice.id;command.tooltip_text=choice.text
 		command.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		command.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -9715,6 +9728,10 @@ func show_staff_arts():
 		command.custom_minimum_size.y=48.0
 		command.add_theme_constant_override("icon_max_width",40)
 		command.add_theme_constant_override("h_separation",12)
+		if not choice.get("opening","").is_empty():
+			var hint=label_in(row,choice.opening,16,Color("624b31"))
+			hint.name="DiscordOrder_"+choice.unit.id
+			command.tooltip_text+="\n"+choice.opening+" Earlier actions can change the order."
 	InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle)).grab_focus()
 
 func choose_staff_target(recipient: Dictionary,tile: Vector2i):

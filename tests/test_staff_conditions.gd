@@ -300,6 +300,14 @@ func verify_discord():
  boss.x=previous_boss.x;boss.y=previous_boss.y;medic.x=previous_medic.x;medic.y=previous_medic.y
  var rng=game.rng.state
  assert(not game.StaffArts.invoke(game,ivo,bow,game.pos(bow)) and not ivo.acted and game.rng.state==rng)
+ var tactics=Tactics.new()
+ var before_preview=game.save_data("battle").duplicate(true)
+ var possible=tactics.preview_discord_order(game,reader)
+ assert(possible.action=="attack" and possible.recipient.name==bow.name and possible.recipient.position==game.pos(bow))
+ assert(game.save_data("battle")==before_preview and game.rng.state==rng)
+ game.trials.flags.fog=true
+ assert(game.Fog.active(game) and tactics.preview_discord_order(game,reader).is_empty())
+ game.trials.flags.fog=false
  app.preferences.values.combat="map";app.preferences.values.auto_end=false
  app.make_map();app.show_battle()
  var model=app.make_fighter(ivo,Vector3(36,0,0))
@@ -307,6 +315,8 @@ func verify_discord():
  model.queue_free()
  app.click_tile(game.pos(ivo));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
  var cast=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Discord "+reader.name)[0]
+ var hint=app.ui.find_child("DiscordOrder_"+reader.id,true,false)
+ assert(hint.text=="May attack "+bow.name+" if Discord lands." and game.save_data("battle")==before_preview)
  cast.pressed.emit()
  var saved=Rules.new(chronicle.content)
  assert(saved.load_game(app.save_path)=="battle" and saved.rng.state==rng)
@@ -320,8 +330,8 @@ func verify_discord():
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
  assert(not app.busy and app.unit_nodes[reader.id].get_node("StaffCondition").text=="DISCORD")
 
- var tactics=Tactics.new()
  saved.begin_enemy_phase()
+ assert(tactics.plan(saved,controlled).position==possible.position and tactics.plan(saved,controlled).target==bow.id)
  var hero=saved.living("player")[0];hero.x=8;hero.y=5
  assert(not saved.can_attack(controlled,prior_ally) and saved.can_attack(controlled,prior_ally,true))
  assert(tactics.plan(saved,controlled).target==prior_ally.id)
