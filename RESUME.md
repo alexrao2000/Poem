@@ -4,6 +4,8 @@
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares identical browser and macOS resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
 
+- **See snow catch on Windscar’s pine boughs.** I replayed Lyra’s exchange with the Black pennant from **Below the snow line** in the browser. The pale branch tips carried through the close-up and back to the tactical map. Lyra dealt 5 damage and returned at 12 HP. Three focused suites passed for weather, editor previews, and batching. The coating reuses the conifer atlas. [See Lyra’s approach](build/review/windscar-pine-snow/lyra-under-the-firs.jpg).
+
 - **Preview scheduled snowfall in the campaign editor.** Select a tile and open **Preview arena**, then use **Scheduled snow** to see the drifts and hear the wind on the first snowy turn. I compared Windscar at (8, 2) at 720 pixels and returned to the editor with Escape. Two focused suites checked both weather controls, draft and campaign isolation, and the return to the selected tile. [Compare the two views](build/review/editor-snowfall-preview/windscar-on-turn-two.jpg).
 
 - **Hear Ablaze over siege shots.** Tide bells and windlasses mix in the battle arrangement for the shot and return to Calm before first-use dialogue. In **One bolt on the north rail**, both browser stems kept the same start time through Tem’s shot. Debug setups opened from the title now start the chapter score. Three focused suites passed. [Hear the West Beacon windlass](build/review/siege-ablaze/west-beacon-windlass.mp3).

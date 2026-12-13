@@ -332,9 +332,9 @@ func arch_span(parent,p,inner_radius=.5,thickness=.4,depth=.6):
  var span=mesh(parent,arch_shapes[key],p,Vector3.ONE,detail_material(3));span.name="MasonryArch"
  return span
 
-func tree(parent,p,seed_value=0,theme=""):
+func tree(parent,p,seed_value=0,theme="",snow=false):
  if theme=="mountain" or (theme=="forest" and seed_value%4!=0):
-  conifer(parent,p,seed_value,theme)
+  conifer(parent,p,seed_value,theme,snow)
   return
  var rng=RandomNumberGenerator.new();rng.seed=seed_value+997
  var h=rng.randf_range(1.45,2.1)
@@ -362,7 +362,7 @@ func tree(parent,p,seed_value=0,theme=""):
   var branch=cylinder(parent,(base+center)*.5,base.distance_to(center),.03,Color.WHITE,.012)
   branch.quaternion=Quaternion(Vector3.UP,(center-base).normalized());branch.material_override=bark
 
-func conifer(parent,p,seed_value,theme):
+func conifer(parent,p,seed_value,theme,snow=false):
  var rng=RandomNumberGenerator.new();rng.seed=seed_value+12043
  var mountain=theme=="mountain"
  var variant=seed_value%2+(2 if mountain else 0)
@@ -370,7 +370,7 @@ func conifer(parent,p,seed_value,theme):
  var stem_height=height*.76
  var sight=parent.get_meta(FieldScenerySight.FIELD_META,null) if parent.has_meta(FieldScenerySight.FIELD_META) else null
  var bark=detail_material(2)
- var needles=conifer_crowns.material()
+ var needles=conifer_crowns.material(snow)
  if sight!=null:bark=sight.paint(bark);needles=sight.paint(needles)
  var trunk=cylinder(parent,p+Vector3(0,stem_height*.5,0),stem_height,height*.043,Color.WHITE,height*.009)
  trunk.name="ConiferTrunk"
@@ -541,6 +541,7 @@ func landscape(parent,game,dynamic_objectives=false):
  var ridge_stone=NightSignal.make_rock_paint(ground_material(1),parent,game) if field_setting=="night_beacon" else null
  var theme=game.info().get("environment","village")
  var windscar_cliffs=game.info().get("place","")=="Windscar Pass" and PassEscarpment.has_approaches(game.info())
+ var windscar_snow=windscar_cliffs and game.Snow.active(game)
  var cliff_tiles={}
  var sun_engine_map=theme=="engine" and game.info().place=="The Sun Engine"
  var ash_passage=EngineVault.ash_passage(game) if sun_engine_map else {}
@@ -656,7 +657,7 @@ func landscape(parent,game,dynamic_objectives=false):
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)
    elif t=="=":bridge(parent,p,theme=="road",[],cinderford_stream)
-   elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
+   elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme,windscar_snow)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32,ridge_stone)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
    elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
@@ -839,7 +840,7 @@ func landscape(parent,game,dynamic_objectives=false):
   for i in range(7):
    var position=Vector3(ridge_offset-3+(i*9)%22,0,-6-i%3)
    position.y=PassEscarpment.height_at(slope,position)
-   tree(parent,position,i*31,theme)
+   tree(parent,position,i*31,theme,windscar_snow)
  elif theme=="aqueduct" and field_setting=="standard":
   AqueductReservoir.build(self,parent,board,extent,game)
  elif theme=="harbor":
@@ -1419,9 +1420,9 @@ func nearby_channel(game,midpoint: Vector2,radius=2.0) -> bool:
     return true
  return false
 
-func battle_tree(parent,point,seed_value,scale_value,theme=""):
+func battle_tree(parent,point,seed_value,scale_value,theme="",snow=false):
  var group=Node3D.new();group.name="ArenaTree";group.position=point;group.scale=Vector3.ONE*scale_value;parent.add_child(group,true)
- tree(group,Vector3.ZERO,seed_value,theme)
+ tree(group,Vector3.ZERO,seed_value,theme,snow)
 
 func village_trees(parent: Node3D,center: Vector3,house_sites: Array,bank_only=false):
  var sites=[]
@@ -2189,7 +2190,7 @@ func battle_landscape(parent,center,context={}):
    for i in range(8):
     var position=center+Vector3(-17+(i*11)%35,0,-12.8-i%3*2.25)
     position.y=PassEscarpment.height_at(slope,position)
-    battle_tree(parent,position,i*47,2.2+i%3*.2,theme)
+    battle_tree(parent,position,i*47,2.2+i%3*.2,theme,windscar_frost)
  if theme=="furnace":
   var washhouse=context.get("reddeep_washhouse",false)
   if context.get("reddeep_valley",false):ReddeepWorks.painted_valley(self,parent,center,washhouse)

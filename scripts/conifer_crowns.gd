@@ -7,12 +7,18 @@ const BASE=.22
 
 var shapes={}
 var paint: ShaderMaterial
+var snowy_paint: ShaderMaterial
 
-func material() -> ShaderMaterial:
+func material(snow=false) -> ShaderMaterial:
  if paint==null:
   paint=ShaderMaterial.new()
   paint.shader=preload("res://assets/shaders/ground_cover.gdshader")
   paint.set_shader_parameter("plant_atlas",load("res://assets/art/conifer-crowns-v1.png"))
+ if snow:
+  if snowy_paint==null:
+   snowy_paint=paint.duplicate() as ShaderMaterial
+   snowy_paint.set_shader_parameter("snow_crown",true)
+  return snowy_paint
  return paint
 
 func shape(variant: int) -> ArrayMesh:

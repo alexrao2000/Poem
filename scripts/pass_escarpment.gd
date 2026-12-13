@@ -378,5 +378,5 @@ static func arena_ravine(scenery,parent: Node3D,center: Vector3,frost=false):
  for column in [12,19,49,56,61]:
   var shelf=ravine_point(column,RAVINE_CREST)
   var base=origin+shelf+Vector3(0,-.12,-.22)
-  scenery.battle_tree(parent,base,column*13,1.75+.15*(column%3),"mountain")
+  scenery.battle_tree(parent,base,column*13,1.75+.15*(column%3),"mountain",frost)
  add_talus(parent,origin+Vector3(.62,.11,.70),ravine_material)

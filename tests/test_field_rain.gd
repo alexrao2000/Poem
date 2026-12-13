@@ -103,6 +103,7 @@ func verify_snow(app,canon: Dictionary):
  assert(clear[crossing]==11 and Vector2i(7,2) in game.path_from_costs(rider,crossing,clear))
  app.make_map();app.show_battle()
  assert(app.world.get_node("AmbientDrift").kind=="wind")
+ verify_conifer_snow(app.world,false)
  game.turn=2
  app.cursor_visible=true;app.cursor_tile=drift
  app.show_battle()
@@ -111,6 +112,7 @@ func verify_snow(app,canon: Dictionary):
  var snow=app.world.get_node("AmbientDrift")
  assert(snow.kind=="snow" and snow.particle_position(snow.states[0],.2).y>snow.particle_position(snow.states[0],.8).y)
  assert(snow.snow_direction==snow.PASS_SNOW_WIND)
+ verify_conifer_snow(app.world,true)
  var stage=Node3D.new();root.add_child(stage)
  var context=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)))
  assert(context.snowdrifts.any(func(sample):return sample.tile==Vector2i(9,2)))
@@ -119,6 +121,7 @@ func verify_snow(app,canon: Dictionary):
  var reversed=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)),-1)
  assert(reversed.snow_direction.is_equal_approx(-snow.snow_direction))
  app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+ verify_conifer_snow(stage,true)
  var arena=stage.get_node("AmbientDrift")
  snow.seek_elapsed(1.71);app.scenery.transfer_environment_motion(app.world,stage,"mountain")
  assert(arena.kind=="snow" and arena.snow_direction.is_equal_approx(snow.snow_direction) and is_equal_approx(arena.elapsed,snow.elapsed))
@@ -153,9 +156,11 @@ func verify_snow(app,canon: Dictionary):
  stage.free()
  game.turn=5;app.show_battle()
  assert(app.world.get_node("AmbientDrift").kind=="wind" and game.reachable(rider)[stair]==4)
+ verify_conifer_snow(app.world,false)
  var clear_stage=Node3D.new();root.add_child(clear_stage)
  var clear_context=app.scenery.combat_context(game,game.at(Vector2i(8,2)),game.at(Vector2i(9,2)))
  app.scenery.battle_landscape(clear_stage,Vector3.ZERO,clear_context)
+ verify_conifer_snow(clear_stage,false)
  var clear_sky=windscar_panorama(clear_stage)
  assert(clear_sky.resource_path.ends_with("windscar-saddle.webp") and clear_sky.get_size()==frosted_sky.get_size())
  clear_stage.free()
@@ -179,6 +184,14 @@ func verify_snow(app,canon: Dictionary):
  level.snow.tiles.append(level.snow.tiles[0]);assert(draft.playtest_problem(index).contains("once"))
  host.free();editor.free()
  print("PASS: Windscar’s alternate route, equal AI and player drift costs, flight, exact save, arena snowfall, geometry, and draft schedule")
+
+func verify_conifer_snow(world: Node3D,snow: bool):
+ var atlas=load("res://assets/art/conifer-crowns-v1.png")
+ var crowns=world.find_children("*","MeshInstance3D",true,false).filter(func(mesh):
+  var material=mesh.material_override
+  return material is ShaderMaterial and material.get_shader_parameter("plant_atlas")==atlas)
+ assert(not crowns.is_empty())
+ assert(crowns.all(func(crown):return (crown.material_override.get_shader_parameter("snow_crown")==true)==snow))
 
 func verify_snow_scouting(content: Dictionary):
  var game=Rules.new(content)
