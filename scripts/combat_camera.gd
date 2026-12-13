@@ -34,6 +34,7 @@ var adjacent_sword_and_caster=false
 var studied_sword: Node3D
 var lance_rider: Node3D
 var mounted_melee_pair=false
+var mounted_duel=false
 var keep_lance_pair=false
 var company_models=false
 var archers_in_scene=false
@@ -69,7 +70,8 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
   if actor is ImportedRider:
    mounted_count+=1
    if (mounted_melee or mounted_caster) and actor.kind=="lance" and model is Node3D and model.has_meta("company_art"):lance_rider=actor
- mounted_melee_pair=mounted_melee and mounted_count==1 and is_instance_valid(lance_rider)
+ mounted_melee_pair=mounted_melee and is_instance_valid(lance_rider)
+ mounted_duel=mounted_melee_pair and mounted_count==2
  if mounted_melee and not mounted_melee_pair:lance_rider=null
  adjacent_sword_and_caster=adjacent_on_map and is_instance_valid(studied_sword) and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
@@ -119,7 +121,7 @@ func follows_lance_pair(phase: String,ranged: bool,mounted: bool,weapon: String)
  if phase not in ["approach","windup","release","impact"]:return false
  return weapon=="magic" if ranged else weapon=="lance"
 
-static func lance_pair_frame(attacker: Vector3,defender: Vector3,phase: String,rider_attacks: bool) -> Dictionary:
+static func lance_pair_frame(attacker: Vector3,defender: Vector3,phase: String,rider_attacks: bool,both_mounted=false) -> Dictionary:
  var direction=1.0 if defender.x>=attacker.x else -1.0
  var center=.41 if rider_attacks else .43
  var angle=.43 if rider_attacks else .34
@@ -129,8 +131,11 @@ static func lance_pair_frame(attacker: Vector3,defender: Vector3,phase: String,r
   "windup":center=.37;angle=.53 if rider_attacks else .43;radius=6.02
   "release":center=.51;angle=.37 if rider_attacks else .28;radius=5.93
   "impact":center=.56;angle=.29 if rider_attacks else .23;radius=6.01
+ if both_mounted:
+  radius+=.52
+  angle*=.85
  radius=maxf(radius,attacker.distance_to(defender)*1.32)
- var aim=attacker.lerp(defender,center)+Vector3.UP*1.22
+ var aim=attacker.lerp(defender,center)+Vector3.UP*(1.39 if both_mounted else 1.22)
  return {"anchor":aim+Vector3(direction*sin(angle)*radius,.61,cos(angle)*radius),"focus":aim,"lens":45.0}
 
 static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,polearm=false) -> Dictionary:
@@ -278,8 +283,8 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   return {"anchor":aim+Vector3(direction*2.10,.47,4.68),"focus":aim,"lens":43.0}
  if follows_lance_pair(phase,ranged,mounted,weapon):
   var rider_attacks=weapon=="lance" or (phase=="wide" and lance_rider.position.is_equal_approx(attacker))
-  if mounted_melee_pair:rider_attacks=not lance_rider.position.is_equal_approx(defender)
-  var frame=lance_pair_frame(attacker,defender,phase,rider_attacks)
+  if mounted_melee_pair:rider_attacks=mounted_duel or not lance_rider.position.is_equal_approx(defender)
+  var frame=lance_pair_frame(attacker,defender,phase,rider_attacks,mounted_duel)
   if mounted_melee_pair and critical and phase=="windup":frame.anchor=frame.focus+(frame.anchor-frame.focus)*1.14
   return frame
  if adjacent_sword_and_caster and phase=="wide" and not mounted:

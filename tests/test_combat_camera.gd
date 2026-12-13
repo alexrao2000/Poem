@@ -334,6 +334,8 @@ func verify_mounted_melee_pair():
  var director=Director.new();viewport.add_child(director)
  var rider=Director.ImportedRider.new();viewport.add_child(rider)
  rider.kind="lance";rider.model=rider;rider.set_meta("company_art","una")
+ var outrider=Director.ImportedRider.new();viewport.add_child(outrider)
+ outrider.kind="lance";outrider.model=outrider
  var guard=WeaponFigure.new();viewport.add_child(guard);guard.model=guard;guard.kind="lance"
  for side in [-1,1]:
   guard.position=Vector3(35+side*2,0,0)
@@ -363,8 +365,31 @@ func verify_mounted_melee_pair():
        assert(safe.has_point(camera.unproject_position(point)),"Both sides of the mounted melee remain in frame throughout the shot")
    var critical=director.frame_for(rider.position,guard.position,"windup",false,true,"lance",true)
    assert(critical.anchor.distance_to(critical.focus)>close.anchor.distance_to(close.focus))
+  outrider.position=guard.position
+  director.configure(camera,[rider,outrider],false,true)
+  assert(director.mounted_duel)
+  var duel=director.frame_for(rider.position,outrider.position,"windup",false,true,"lance")
+  assert(duel.anchor.distance_to(duel.focus)>close.anchor.distance_to(close.focus))
+  assert(duel.anchor.distance_to(duel.focus)<baseline.anchor.distance_to(baseline.focus))
+  assert(director.frame_for(rider.position,outrider.position,"release",true,true,"lance")==throw)
+  for size in [Vector2i(1440,900),Vector2i(720,640),Vector2i(720,960)]:
+   viewport.size=size
+   var safe=Rect2(12,15,size.x-24,size.y*.84)
+   director.establish(rider.position,outrider.position,false,true)
+   for reply in [false,true]:
+    var attacker=rider if not reply else outrider
+    var defender=outrider if not reply else rider
+    for phase in ["approach","windup","release","impact"]:
+     var shot=director.shot(attacker.position,defender.position,phase,false,true,.20,"lance")
+     shot.pause()
+     for step in range(5):
+      shot.custom_step(.04);director.apply_frame()
+      assert(camera.position.z>0 and director.keep_lance_pair)
+      for mount in [rider,outrider]:
+       for edge in [Vector3.LEFT*1.28,Vector3.RIGHT*1.28,Vector3.UP*2.85]:
+        assert(safe.has_point(camera.unproject_position(mount.position+edge)),"Both horses and raised lances stay in frame during the exchange")
  viewport.free()
- print("PASS: closer mounted melee, lance counter framing from both sides, and unaltered ranged spear camera")
+ print("PASS: closer mounted melee, two-horse lance and counter framing, and unaltered ranged spear camera")
 
 func verify_shield_throw():
  var viewport=SubViewport.new();root.add_child(viewport)
