@@ -542,7 +542,7 @@ func cube(parent,position,scale_value,color) -> MeshInstance3D:
 func sphere(parent,position,radius,color) -> MeshInstance3D:
 	var n=MeshInstance3D.new();var mesh=SphereMesh.new();mesh.radius=radius;mesh.height=radius*2;mesh.radial_segments=8;mesh.rings=4;n.mesh=mesh;n.position=position;n.material_override=mat(color);parent.add_child(n);return n
 
-func map_camera() -> Dictionary:
+func map_camera(fit_forecast=true) -> Dictionary:
 	var dimensions=game.board_size()
 	var reveal_preview=screen=="editor_reveal_preview"
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
@@ -554,7 +554,7 @@ func map_camera() -> Dictionary:
 	camera.look_at(center)
 	camera.h_offset=0.0 if reveal_preview else 2.0;camera.v_offset=0.0
 	TacticalCamera.fit_home(camera,dimensions,not reveal_preview)
-	fit_home_forecast()
+	if fit_forecast:fit_home_forecast()
 	map_navigation.configure(camera,dimensions)
 	map_home_extent=get_viewport().get_visible_rect().size
 	return map_navigation.home_view
@@ -564,18 +564,23 @@ func refit_home_after_resize():
 	if map_home_extent==Vector2.ZERO or viewport_size==map_home_extent:return
 	if map_navigation.at_home():map_camera()
 	elif map_navigation.at_company():
-		map_camera()
+		map_camera(false)
 		focus_map_company(0.0)
 
 func fit_home_forecast():
-	if not is_instance_valid(forecast_panel) or selected==null or target==null:return
 	if not TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size):return
-	if not unit_nodes.has(selected.id) or not unit_nodes.has(target.id):return
+	var layout=forecast_map_layout()
+	if layout.is_empty():return
+	TacticalCamera.fit_projection(camera,layout.frame,func():return map_navigation.combat_bounds(layout.subjects))
+
+func forecast_map_layout(padding=0.0) -> Dictionary:
+	if not is_instance_valid(forecast_panel) or selected==null or target==null:return {}
+	var first=unit_nodes.get(selected.id);var second=unit_nodes.get(target.id)
+	if not is_instance_valid(first) or not is_instance_valid(second) or not first.visible or not second.visible:return {}
 	var terrain_bottom=terrain_card.get_rect().end.y if is_instance_valid(terrain_card) else 218.0
-	var opening=forecast_panel.map_opening(terrain_bottom)
-	if opening.size.x<40 or opening.size.y<32:return
-	var first=unit_nodes[selected.id];var second=unit_nodes[target.id]
-	TacticalCamera.fit_projection(camera,opening,func():return first.screen_bounds(camera).merge(second.screen_bounds(camera)))
+	var opening=forecast_panel.map_opening(terrain_bottom).grow(-padding)
+	if opening.size.x<40 or opening.size.y<32:return {}
+	return {"frame":opening,"subjects":[first,second]}
 
 func focus_map_unit():
 	if busy or screen!="battle" or game.phase!="player":return
@@ -587,11 +592,8 @@ func focus_map_unit():
 	if not is_instance_valid(actor) or not actor.visible:return
 	var subjects=[actor]
 	var frame=map_navigation.safe_rect().grow(-22)
-	if target!=null and is_instance_valid(forecast_panel):
-		var defender=unit_nodes.get(target.id)
-		var opening=forecast_panel.map_opening(terrain_card.get_rect().end.y).grow(-8)
-		if is_instance_valid(defender) and defender.visible and opening.size.x>=40 and opening.size.y>=32:
-			subjects.append(defender);frame=opening
+	var layout=forecast_map_layout(8.0)
+	if not layout.is_empty():subjects=layout.subjects;frame=layout.frame
 	map_navigation.focus_subjects(subjects,frame)
 
 func focus_map_company(duration=.22):
@@ -604,6 +606,9 @@ func focus_map_company(duration=.22):
 	if is_instance_valid(terrain_card) and frame.intersects(terrain_card.get_rect()):
 		var clearance=minf(frame.size.y*.45,terrain_card.get_rect().end.y+20-frame.position.y)
 		frame.position.y+=clearance;frame.size.y-=clearance
+	if TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size):
+		var layout=forecast_map_layout(8.0)
+		if not layout.is_empty():subjects=layout.subjects;frame=layout.frame
 	map_navigation.focus_subjects(subjects,frame,0.0,duration,true)
 	if duration>0:
 		map_navigation.motion.finished.connect(refit_home_after_resize,CONNECT_ONE_SHOT)
@@ -643,6 +648,17 @@ func toggle_field_map():
 func resize_map_home():
 	if screen=="battle" and not busy:refit_home_after_resize()
 	elif screen=="editor_reveal_preview" and not busy:map_camera()
+
+func resize_forecast_map():
+	var extent=get_viewport().get_visible_rect().size
+	if extent!=map_home_extent:resize_map_home()
+	elif screen=="battle" and not busy and TacticalCamera.needs_map_clearance(extent) and map_navigation.at_company():
+		focus_map_company(0.0)
+
+func frame_compact_forecast():
+	if not TacticalCamera.needs_map_clearance(get_viewport().get_visible_rect().size):return
+	if map_navigation.at_home():map_camera()
+	elif map_navigation.at_company():focus_map_company(0.0)
 
 func make_map(change_score=true,presentation_sight=null):
 	drop_mode=false
@@ -2968,7 +2984,16 @@ func update_side(presentation_sight=null):
 				var face=portraits.get_forecast_portrait(unit);faces.append(face if face!=null else map_catalog.preview_sprite(unit))
 			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art,attack_with_encircle)
 			if can_show_exchange(selected,target):prepare_forecast_fighters([selected,target])
-			forecast_panel.resized.connect(resize_map_home)
+			forecast_panel.resized.connect(resize_forecast_map)
+			var ids=[selected.id,target.id]
+			forecast_panel.track_exchange(func():
+				var points=PackedVector2Array()
+				for id in ids:
+					var figure=unit_nodes.get(id)
+					if not is_instance_valid(figure) or not figure.is_visible_in_tree() or camera.is_position_behind(figure.global_position):return PackedVector2Array()
+					points.append(camera.unproject_position(figure.global_position+Vector3.UP*.11))
+				return points
+			,f.counter and not (f.break_on_hit and f.has("encircle")))
 			var target_id=target.id
 			forecast_panel.track_target(func():
 				if not unit_nodes.has(target_id):return Vector2(-1000,-1000)
@@ -3550,8 +3575,7 @@ func update_side(presentation_sight=null):
 	button_in(side,"Menu [M]",show_battle_menu,busy)
 	update_battle_hint()
 	arrange_battle_side()
-	if not busy and (had_forecast or target!=null) and TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size) and map_navigation.at_home():
-		map_camera()
+	if not busy and (had_forecast or target!=null):frame_compact_forecast()
 
 func update_battle_hint():
 	if is_instance_valid(battle_hint):
@@ -5297,6 +5321,7 @@ func player_attack():
 	var prepared=take_forecast_fighters([a,b])
 	busy=true
 	target=null;attack_with_art=false
+	frame_compact_forecast()
 	update_side()
 	var initial_hp={a.id:a.hp,b.id:b.hp}
 	var before=game.progress_snapshot()

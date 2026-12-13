@@ -15,7 +15,47 @@ var strike_order: OrderStrip
 var last_use_steps: Array[int]=[]
 var target_anchor: Callable
 var target_cue: Control
+var exchange_anchors: Callable
+var exchange_trace: ExchangeTrace
 var cue_clock=0.0
+
+class ExchangeTrace extends Control:
+ var points=PackedVector2Array()
+ var counter=false
+
+ func show_between(anchors: PackedVector2Array,field: Rect2):
+  visible=anchors.size()==2 and anchors[0].distance_to(anchors[1])>=32.0 and field.grow(-8).has_point(anchors[0]) and field.grow(-8).has_point(anchors[1])
+  if not visible or points==anchors:return
+  points=anchors;queue_redraw()
+
+ func _draw():
+  if points.size()!=2:return
+  stroke(points[0],points[1],Color("ffd993"),false)
+  if counter:stroke(points[1],points[0],Color("e88f8e"),true)
+
+ func stroke(source: Vector2,target: Vector2,tint: Color,dashed: bool):
+  var direction=source.direction_to(target)
+  var start=source+direction*7.0
+  var end=target-direction*8.0
+  var bow=direction.orthogonal()*minf(12.0,source.distance_to(target)*.18)
+  var ink=Color("48343c")
+  var path=PackedVector2Array()
+  for index in 9:
+   var along=float(index)/8.0
+   path.append(start.lerp(end,along)+bow*sin(PI*along))
+  if dashed:
+   for index in range(0,8,2):
+    draw_line(path[index],path[index+1],ink,4.0,true)
+    draw_line(path[index],path[index+1],tint,1.8,true)
+  else:
+   draw_polyline(path,ink,4.0,true)
+   draw_polyline(path,tint,1.8,true)
+  var head=path[7].direction_to(end)
+  var shoulder=end-head*7.0
+  var side=head.orthogonal()*3.4
+  var point=PackedVector2Array([end,shoulder+side,shoulder-side])
+  draw_colored_polygon(point,tint)
+  point.append(end);draw_polyline(point,ink,1.0,true)
 
 class TargetCue extends Control:
  func _draw():
@@ -33,12 +73,21 @@ func track_target(anchor: Callable):
  target_cue.size=Vector2(36,40);target_cue.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(target_cue)
  _process(0)
 
+func track_exchange(anchors: Callable,counter: bool):
+ exchange_anchors=anchors;exchange_trace=ExchangeTrace.new();exchange_trace.name="ExchangeTrace"
+ exchange_trace.counter=counter;exchange_trace.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ add_child(exchange_trace);move_child(exchange_trace,0)
+ _process(0)
+
 func _process(dt):
- if not is_visible_in_tree() or target_cue==null or not target_anchor.is_valid():return
+ if not is_visible_in_tree():return
+ var field=Rect2(Vector2(22,112),Vector2(size.x-365,size.y-222))
+ if exchange_trace!=null:exchange_trace.show_between(exchange_anchors.call(),field)
+ if target_cue==null or not target_anchor.is_valid():return
  cue_clock+=dt
  target_cue.position=target_anchor.call()-Vector2(18,46+sin(cue_clock*4)*1.5)
  var bounds=target_cue.get_rect()
- target_cue.visible=Rect2(Vector2(22,112),Vector2(size.x-365,size.y-222)).encloses(bounds)
+ target_cue.visible=field.encloses(bounds)
  for record in records:
   if bounds.intersects(record.card.get_rect()) or bounds.intersects(record.portrait.get_rect()):target_cue.hide()
 

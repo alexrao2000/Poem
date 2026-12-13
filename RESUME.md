@@ -1,8 +1,10 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-12
+## Active checkpoint · 2026-12-13
 
 Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
+
+- **Read attack and counter directions on the battlefield.** The forecast connects the two visible sprites with a gold attack mark and a broken rose mark for a possible counter. At 720 pixels I followed Sera’s shot at Starfall and the Post-house bow’s reply. She dealt 1 damage, took 22, and returned at 2 HP. The forecast and map camera checks cover compact framing, dismissal, and return. [See Sera’s forecast](build/review/forecast-aim-trace/sera-lines-up-the-post-house-bow.jpg).
 
 - **Preview enemy arrivals by wave on the campaign editor map.** In **Encounters → Enemy arrivals**, choose **View on map**, then filter by phase or field trigger. In the 720-pixel browser I zoomed into Lowwater’s southern landing and inspected Marsh relief on Hard enemy phase five. The editor checks also covered alternate landings, the Standard filter, and the unchanged draft. [See the Lowwater wave](build/review/editor-enemy-wave-map/lowwater-enemy-phase-five.jpg).
 

@@ -46,7 +46,7 @@ func check_opening_streaks(app,veil,subjects: Array,dimensions: Vector2i) -> int
 
 func visible_combat_zoom():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-visible-zoom-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("visible-zoom","POEM_CAMERA_TEST_WORKSPACE");viewport.add_child(app);await process_frame
  app.debug_session.begin(app.game,"camp");var count=0
  for dimensions in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1280,720),Vector2i(1440,900)]:
   viewport.size=dimensions;await process_frame
@@ -90,7 +90,7 @@ func visible_combat_zoom():
 
 func offscreen_combat_zoom():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-offscreen-zoom-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("offscreen-zoom","POEM_CAMERA_TEST_WORKSPACE");viewport.add_child(app);await process_frame
  app.debug_session.begin(app.game,"camp")
  var count=0;var offscreen=0;var widened=0
  for sample in [["lyra","iron_sword"],["oren","javelin"],["sera","longbow"]]:
@@ -237,7 +237,24 @@ func verify_forecast_opening(app,viewport: SubViewport):
  app.cancel_selection()
  assert(app.forecast_panel==null and app.map_navigation.capture_view()==home)
  assert(app.game.save_data("battle")==saved)
- print("PASS: a narrow forecast keeps both tactical sprites clear across resizes and restores the exact Home view on dismissal")
+ app.focus_map_company(0.0)
+ var company=app.map_navigation.capture_view()
+ assert(app.map_navigation.at_company() and not app.map_navigation.at_home())
+ app.click_tile(app.game.pos(ally));app.click_tile(app.game.pos(foe))
+ for size in [Vector2i(720,640),Vector2i(720,960),Vector2i(720,640)]:
+  viewport.size=size;await process_frame;await process_frame
+  opening=app.forecast_panel.map_opening(app.terrain_card.get_rect().end.y)
+  var framed=app.map_navigation.combat_bounds(pair)
+  assert(app.map_navigation.at_company() and opening.grow(1).encloses(framed),
+   "Company forecast at %s: framed %s, opening %s, Home %s, Company %s"%[size,framed,opening,app.map_navigation.at_home(),app.map_navigation.at_company()])
+ app.cancel_selection()
+ assert(app.map_navigation.at_company() and app.camera.position.is_equal_approx(company.transform.origin) and is_equal_approx(app.camera.size,company.size))
+ assert(app.game.save_data("battle")==saved)
+ app.click_tile(app.game.pos(ally));app.click_tile(app.game.pos(foe))
+ await app.player_attack()
+ assert(app.target==null and app.forecast_panel==null and app.map_navigation.at_company())
+ assert(app.camera.position.is_equal_approx(company.transform.origin) and is_equal_approx(app.camera.size,company.size))
+ print("PASS: narrow Home and Company forecasts keep both sprites clear across resizes and restore their tactical views on dismissal")
 
 func verify_unit_focus(app,viewport: SubViewport):
  var edition=app.storybook_campaign()
@@ -335,7 +352,7 @@ func verify_unit_focus(app,viewport: SubViewport):
 func resized_combat_return():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
  root.add_child(viewport)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-resized-combat-return-%d.json"%Time.get_ticks_usec()
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("resized-combat-return","POEM_CAMERA_TEST_WORKSPACE")
  viewport.add_child(app);await process_frame
  var nav=app.map_navigation
  for fixture in [["arena",Vector2i(720,960),true],["opening Skip",Vector2i(720,640),true],["map reveal",Vector2i(720,960),true],["arena",Vector2i(720,960),false]]:
@@ -497,7 +514,7 @@ func verify_company_framing():
  viewport.size=Vector2i(1280,720);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
  root.add_child(viewport)
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-company-framing-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=Shutdown.fixture_save("company-framing","POEM_CAMERA_TEST_WORKSPACE")
  viewport.add_child(app);await process_frame
  app.game=app.game.get_script().new(app.roads_between_campaign().content)
  app.game.chapter=19
@@ -554,7 +571,7 @@ func run():
  await visible_combat_zoom()
  await offscreen_combat_zoom()
  await verify_company_framing()
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-map-camera.json"
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("map-camera","POEM_CAMERA_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  verify_transition_palette(app)
  app.game.start_battle();app.make_map();app.show_battle()

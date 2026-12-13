@@ -1,7 +1,10 @@
 extends RefCounted
 
 static func staff_fixture_save(label: String) -> String:
- var directory=OS.get_environment("POEM_STAFF_TEST_WORKSPACE")
+ return fixture_save(label,"POEM_STAFF_TEST_WORKSPACE")
+
+static func fixture_save(label: String,workspace_name: String) -> String:
+ var directory=OS.get_environment(workspace_name)
  if directory.is_empty():directory="/private/tmp"
  return directory.path_join("poem-%s-%d.json"%[label,Time.get_ticks_usec()])
 

@@ -19,6 +19,7 @@ func run():
  await verify_sacrifice_opening()
  await verify_compact_cards()
  await verify_high_ground()
+ await verify_exchange_trace()
  var game=Rules.new();game.chapter=5;game.start_battle();var portraits=Portraits.new()
  var favorable=[["sword","axe"],["axe","lance"],["lance","sword"]]
  for left in ["sword","axe","lance","bow","magic","staff"]:
@@ -77,7 +78,7 @@ func run():
    assert(game.rng.state==before,"Forecast display never consumes RNG")
    forecast.queue_free();await process_frame
  host.queue_free();await process_frame
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-forecast-ui.json";root.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("forecast-ui","POEM_FORECAST_TEST_WORKSPACE");root.add_child(app);await process_frame
  app.game.start_battle();app.make_map();app.show_battle();app.selected=app.game.units[0];app.target=app.game.living("enemy")[0]
  app.update_side();await process_frame
  assert(is_instance_valid(app.forecast_panel) and app.forecast_panel.visible)
@@ -86,6 +87,15 @@ func run():
   var bounds=app.unit_nodes[app.target.id].screen_bounds(app.camera)
   var anchor=app.forecast_panel.target_cue.position+Vector2(18,46+sin(app.forecast_panel.cue_clock*4)*1.5)
   assert(anchor.distance_to(Vector2(bounds.get_center().x,bounds.position.y))<.01,"Real attack cue tracks the projected target sprite as the map camera pans")
+  var exchange=app.forecast_panel.exchange_anchors.call()
+  for index in 2:
+   var unit=app.selected if index==0 else app.target
+   var foot=app.unit_nodes[unit.id].global_position+Vector3.UP*.11
+   assert(exchange[index].is_equal_approx(app.camera.unproject_position(foot)))
+ var target_visual=app.unit_nodes[app.target.id]
+ target_visual.hide();app.forecast_panel._process(0)
+ assert(not app.forecast_panel.exchange_trace.visible and app.forecast_panel.exchange_anchors.call().is_empty())
+ target_visual.show()
  var attacker=app.selected;var defender=app.target;attacker.x=8;attacker.y=4;defender.x=9;defender.y=4
  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(720,640)
  await process_frame;await process_frame
@@ -381,7 +391,7 @@ func verify_compact_cards():
 
 func verify_high_ground():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
- app.save_path="/private/tmp/poem-high-ground-%d.json"%Time.get_ticks_usec()
+ app.save_path=Shutdown.fixture_save("high-ground","POEM_FORECAST_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  var compiled=app.roads_between_campaign()
  app.game=Rules.new(compiled.content);app.story=compiled.story
@@ -457,3 +467,18 @@ func verify_high_ground():
  palette.free();grid.free()
  await Shutdown.dispose(app)
  print("PASS: both directions’ height effects, airborne and same-level exemptions, visible raised paths and forecast labels, old saves, live toggle and the high-ground brush")
+
+func verify_exchange_trace():
+ var view=Forecast.new();view.size=Vector2(720,680);root.add_child(view)
+ var anchors={"points":PackedVector2Array([Vector2(124,316),Vector2(218,332)])}
+ view.track_exchange(func():return anchors.points,true)
+ assert(view.exchange_trace.visible and view.exchange_trace.counter and view.exchange_trace.points==anchors.points)
+ assert(view.exchange_trace.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+ anchors.points=PackedVector2Array([Vector2(123,316),Vector2(124,316)])
+ view._process(0);assert(not view.exchange_trace.visible)
+ anchors.points=PackedVector2Array([Vector2(124,316),Vector2(403,332)])
+ view._process(0);assert(not view.exchange_trace.visible)
+ anchors.points=PackedVector2Array([Vector2(211,315),Vector2(124,316)])
+ view._process(0);assert(view.exchange_trace.visible and view.exchange_trace.points==anchors.points)
+ view.queue_free();await process_frame
+ print("PASS: map aim and counter marks stay inside the forecast field and follow visible sprites as the camera moves")

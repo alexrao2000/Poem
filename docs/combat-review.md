@@ -14,6 +14,8 @@ The roster pass keeps the fitted contact poses and adds separate class movement 
 
 When Lyra uses **Slip the Guard**, she plants her rear boot, slips the front foot out, and brings the sword below the line of the guard. The camera looks along her flank before returning to the fitted contact. Criticals retain their dedicated anticipation. [Watch the complete Cinderford exchange](../build/review/lyra-slip-the-guard/slip-the-guard.mp4).
 
+The attack forecast draws a gold mark between the visible sprites and a dashed rose return mark when the foe can counter. At compact widths, automatic camera framing keeps the pair between the portraits. Dismiss the forecast to return to the board view.
+
 As the tactical camera pushes in, both fighters get ready on the map, starting with the first striker. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. When one fighter is nearly behind the other, the camera swings to the side so both sprites read clearly before the cut. The poses hold through the aperture. The weapon release and damage play in the arena, and the map camera returns to its previous position and zoom.
 
 Tactical condition labels follow their sprites and sit above carried-unit or chest badges. They hide with the health markers during the camera cut and return with the tactical view. Warping and rescues fade the label and its outline with the recipient.
