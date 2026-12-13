@@ -58,6 +58,33 @@ func run():
  press_key(app,KEY_X);assert(a.item=="javelin" and not a.acted)
  game.trials.flags.convoy=false;b.x-=1;app.update_side()
  assert(app.side.find_child("CycleAttackWeapon",true,false)==null and game.Supply.forecast_weapons(game,a,b).is_empty())
+ await verify_final_uses(app,viewport,a,b)
  await Shutdown.dispose(app);viewport.free()
  print("PASS: forecast weapon cycling filters range, rank and wear, supports pointer and both shortcuts, preserves the target, and commits equipment without spending its attack")
  quit()
+
+func verify_final_uses(app,viewport: SubViewport,a: Dictionary,b: Dictionary):
+ var game=app.game
+ a.item="light_lance";a.weapon_uses.light_lance=2;game.normalize_equipment(a)
+ b.job="Corsair";b.weapon="axe";b.item="war_hammer";b.weapon_uses={"war_hammer":1};game.normalize_equipment(b)
+ var snapshot=game.save_data("battle").duplicate(true)
+ app.update_side()
+ for size in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=size
+  await process_frame;await process_frame
+  assert(app.forecast_panel.last_use_steps==[2,3])
+  var warning=app.side.find_child("LastWeaponUseForecast",true,false)
+  assert(warning.text.contains("#2, #3") and Rect2(Vector2.ZERO,Vector2(size)).encloses(warning.get_global_rect()))
+  var confirm=app.side.find_children("*","Button",true,false).filter(func(button):return button.text=="Confirm attack")[0]
+  assert(Rect2(Vector2.ZERO,Vector2(size)).encloses(confirm.get_global_rect()))
+ assert(game.save_data("battle")==snapshot)
+ var helper=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ helper.x=4;helper.y=5;helper.item="tempered_sword"
+ helper.weapon_uses={"tempered_sword":1}
+ game.normalize_equipment(helper)
+ game.trials.flags.support_strikes=true;app.update_side()
+ assert(game.forecast(a,b).support.id==helper.id)
+ assert(app.forecast_panel.last_use_steps==[2,3,4])
+ game.trials.flags.durability=false;app.update_side()
+ assert(app.forecast_panel.last_use_steps.is_empty() and app.side.find_child("LastWeaponUseForecast",true,false)==null)
+ print("PASS: forecast flags final weapon uses during two opening strikes, an assist and a counter without spending them")

@@ -2914,6 +2914,12 @@ func update_side(presentation_sight=null):
 			if f.counter and counter.has("drain") and counter.damage>0:
 				counter_note+=" Mothlight can heal the foe."
 			label_in(side,counter_note,14,GOLD)
+			if not forecast_panel.last_use_steps.is_empty():
+				var steps=forecast_panel.last_use_steps.map(func(number):return "#%d"%number)
+				var wear=label_in(side,"Last use if reached · "+", ".join(steps),15,GOLD)
+				wear.name="LastWeaponUseForecast"
+				wear.tooltip_text="Each listed strike spends its weapon’s last use, even on a miss. The exchange can end before it reaches that strike."
+				wear.mouse_filter=Control.MOUSE_FILTER_PASS
 			if f.has("measured_guard"):
 				label_in(side,"Measured guard · No follow-ups",15,GOLD).name="MeasuredGuardForecast"
 			if f.has("long_sight"):

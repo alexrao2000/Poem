@@ -73,6 +73,8 @@ In the Common Charter, a fighter can spend their action at the raiders’ ferry 
 
 With **Weapon and staff durability** switched on, a specialty melee weapon starts with 18 uses, magic and ranged weapons with 12, and staves with 8. Each attempted strike costs one use, including counterattacks and misses. A successful staff action costs one use. The last use can stop a follow-up or leave a fighter unable to counter again that phase. Both armies draw their unlimited basic gear when their next phase begins.
 
+In an attack forecast, **Last use if reached** names the numbered strikes that would exhaust their weapons. A miss still spends the use. The weapon keeps that use if the exchange ends before that strike.
+
 Each recruit keeps the remaining uses for each weapon across chapters and equipment changes. At the war council, open the recruit’s **Equipment** page and choose **Repair** beside a worn item. Each recruit may restore one item per chapter. Turning off durability suspends wear and permits use of exhausted items. Turning it back on restores the saved counts.
 
 The Debug setups **One edge left at Cinderford** and **Nell’s relay at Greywood** put the last strike and the battlefield assists within reach on the opening turn.

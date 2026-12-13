@@ -12,6 +12,7 @@ const COMPACT_WIDTH=960.0
 const ORDER_RESERVE=372.0
 var records=[]
 var strike_order: OrderStrip
+var last_use_steps: Array[int]=[]
 var target_anchor: Callable
 var target_cue: Control
 var cue_clock=0.0
@@ -128,6 +129,25 @@ class OrderStrip extends Control:
    var outcome=fall_if_hits_land(a,b,attack,counter,index)
    if outcome.get("strike")==index+1 and outcome.get("target")==target:falls[target]=index+1
   return falls
+ func final_use_steps(rules,a: Dictionary,b: Dictionary,assist: Dictionary) -> Array[int]:
+  var steps: Array[int]=[]
+  if not rules.trials.flags.durability:return steps
+  var fighters=[a,b]
+  if not assist.is_empty():
+   for ally in rules.units:
+    if ally.id==assist.id:
+     fighters.append(ally)
+     break
+  var uses={}
+  for unit in fighters:
+   var remaining: int=rules.Wear.remaining(rules,unit,rules.item_for(unit))
+   if remaining>0:uses[unit.id]=remaining
+  for index in order.size():
+   var fighter=order[index]
+   if not uses.has(fighter):continue
+   uses[fighter]-=1
+   if uses[fighter]==0:steps.append(index+1)
+  return steps
  func mark_deciding_strike(number: int):
   var chip=chips[number-1]
   var style=chip.get_theme_stylebox("normal") as StyleBoxFlat
@@ -346,6 +366,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
  strike_order=OrderStrip.new();add_child(strike_order)
  strike_order.configure(a,b,attack,counter);strike_order.visible=rules.can_attack(a,b)
  if strike_order.visible:
+  last_use_steps=strike_order.final_use_steps(rules,a,b,attack.get("support",{}))
   var fallen=strike_order.fall_if_hits_land(a,b,attack,counter)
   var critical=strike_order.critical_hit_falls(a,b,attack,counter)
   if not fallen.is_empty():strike_order.mark_deciding_strike(fallen.strike)
