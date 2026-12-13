@@ -3835,7 +3835,9 @@ func highlight(presentation_sight=null):
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
 	if presentation_sight!=null:
-		if is_instance_valid(terrain_card):terrain_card.set_staff_reach({})
+		if is_instance_valid(terrain_card):
+			terrain_card.set_attack_reach({})
+			terrain_card.set_staff_reach({})
 		return
 	var relief_tiles=[];var blocked_landings=[]
 	var reserves=game.AllyReserves.pending(game)
@@ -3952,14 +3954,10 @@ func highlight(presentation_sight=null):
 			MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
 			var lifts=game.Winch.lifted_span(floodgate).filter(func(tile):return game.Fog.known(game,tile))
 			MapOverlay.tiles(markers,lifts,Color(.87,.42,.25,.60),.05,"LiftDeckSpan",map_height)
-	var danger={}
-	if show_danger:
-		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
-	if selected!=null and selected.team=="enemy":danger.merge(tactics.threatened_tiles(game,selected))
-	var tracked=tracked_threats.tiles(game,tactics)
-	for point in tracked:danger.erase(point)
-	MapOverlay.tiles(markers,danger.keys(),Color(.69,.21,.31,.24),.025,"DangerRange",map_height)
-	MapOverlay.tiles(markers,tracked.keys(),Color(.58,.32,.76,.28),.028,"TrackedRange",map_height)
+	var coverage=tracked_threats.coverage(game,tactics,show_danger,selected)
+	var danger=coverage.counts.keys().filter(func(point):return not coverage.tracked.has(point))
+	MapOverlay.tiles(markers,danger,Color(.69,.21,.31,.24),.025,"DangerRange",map_height,coverage.counts)
+	MapOverlay.tiles(markers,coverage.tracked.keys(),Color(.58,.32,.76,.28),.028,"TrackedRange",map_height,coverage.counts)
 	if selected!=null and not busy:
 		MapOverlay.patrol_stops(markers,tactics.scouted_patrol_stops(game,selected),map_height)
 	var staff_reach={}
@@ -3973,7 +3971,9 @@ func highlight(presentation_sight=null):
 				if not staff_reach.has(point):staff_reach[point]=[]
 				if art not in staff_reach[point]:staff_reach[point].append(art)
 	MapOverlay.staff_threats(markers,staff_reach.keys(),map_height)
-	if is_instance_valid(terrain_card):terrain_card.set_staff_reach(staff_reach)
+	if is_instance_valid(terrain_card):
+		terrain_card.set_attack_reach(coverage.counts)
+		terrain_card.set_staff_reach(staff_reach)
 	if cursor_visible:draw_map_cursor()
 	if selected!=null and game.Canto.eligible(game,selected):
 		MapOverlay.tiles(markers,game.Canto.destinations(game,selected).keys(),Color(.20,.63,.87,.47),.041,"CantoRange",map_height)

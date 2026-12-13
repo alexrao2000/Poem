@@ -127,7 +127,9 @@ func verify_downed_navigation(app):
  print("PASS: downed ally cycling visits urgent patients first, sees carried allies, and preserves the battle")
 
 func run():
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-controls.json";root.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=Shutdown.fixture_save("controls","POEM_CONTROLS_TEST_WORKSPACE")
+ root.add_child(app);await process_frame
  app.game.start_battle();app.make_map();app.show_battle();app.preferences.values.auto_end=false;app.preferences.values.combat="map"
  var repeated=InputEventKey.new();repeated.pressed=true;repeated.echo=true
  var untouched=app.game.save_data("battle").duplicate(true);var inspection=app.game.units[0];app.selected=inspection

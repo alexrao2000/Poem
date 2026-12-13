@@ -7,6 +7,7 @@ func contains(unit) -> bool:
  return unit!=null and units.any(func(entry):return is_same(entry,unit))
 
 func prune(game):
+ if units.is_empty():return
  var living=game.Fog.enemies(game)
  units=units.filter(func(entry):return living.any(func(unit):return is_same(entry,unit)))
 
@@ -17,8 +18,16 @@ func toggle(game,unit) -> bool:
  else:units.append(unit)
  return true
 
-func tiles(game,tactics) -> Dictionary:
+func coverage(game,tactics,show_all: bool,selected) -> Dictionary:
  prune(game)
- var result={}
- for unit in units:result.merge(tactics.threatened_tiles(game,unit))
- return result
+ var counts={}
+ var tracked={}
+ if not show_all and units.is_empty() and (selected==null or selected.team!="enemy"):
+  return {"counts":counts,"tracked":tracked}
+ for unit in game.Fog.enemies(game):
+  var pinned=contains(unit)
+  if not show_all and not pinned and not is_same(unit,selected):continue
+  for tile in tactics.threatened_tiles(game,unit):
+   counts[tile]=int(counts.get(tile,0))+1
+   if pinned:tracked[tile]=true
+ return {"counts":counts,"tracked":tracked}

@@ -32,13 +32,18 @@ func run():
  var before=game.save_data("battle").duplicate(true);var enemies=game.living("enemy")
  assert(not tracker.toggle(game,null) and not tracker.toggle(game,game.units[0]) and not tracker.toggle(game,enemies[0].duplicate(true)))
  assert(tracker.toggle(game,enemies[0]) and tracker.toggle(game,enemies[1]))
- var expected=tactics.threatened_tiles(game,enemies[0]);expected.merge(tactics.threatened_tiles(game,enemies[1]))
- assert(tracker.tiles(game,tactics)==expected and game.save_data("battle")==before,"Range annotations do not change the campaign or RNG")
+ var first=tactics.threatened_tiles(game,enemies[0]);var second=tactics.threatened_tiles(game,enemies[1])
+ var expected=first.duplicate();expected.merge(second)
+ var annotated=tracker.coverage(game,tactics,false,enemies[0])
+ assert(annotated.tracked==expected and game.save_data("battle")==before,"Range annotations do not change the campaign or RNG")
+ for tile in expected:
+  assert(annotated.counts[tile]==int(first.has(tile))+int(second.has(tile)),"Selecting a tracked enemy does not count it twice")
  var old_enemy=enemies[0];game.start_battle()
  assert(old_enemy==game.living("enemy")[0] and not is_same(old_enemy,game.living("enemy")[0]))
- assert(tracker.tiles(game,tactics).is_empty() and tracker.units.is_empty(),"Identical new-attempt IDs/stats never inherit stale tracking")
+ assert(tracker.coverage(game,tactics,false,null).counts.is_empty() and tracker.units.is_empty(),"Identical new-attempt IDs/stats never inherit stale tracking")
  root.size=Vector2i(1440,900)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-tracked-threats.json"
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=Shutdown.fixture_save("tracked-threats","POEM_TRACKING_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  app.game.start_battle();app.make_map();app.show_battle();app.preferences.values.auto_end=false
  before=app.game.save_data("battle").duplicate(true);enemies=app.game.living("enemy")
@@ -49,6 +54,7 @@ func run():
  app._input(key);assert(app.tracked_threats.units.size()==2)
  key.echo=true;app._input(key);assert(app.tracked_threats.units.size()==2);key.echo=false
  inspect_overlay(app);app.toggle_danger();assert(app.show_danger);inspect_overlay(app)
+ verify_overlap(app)
  app.toggle_danger();inspect_overlay(app)
  assert(app.game.save_data("battle")==before)
  app.cancel_selection();var ally=app.game.units[0];app.click_tile(app.game.pos(ally))
@@ -89,6 +95,34 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: independent tracked threat areas, actual pointer/keyboard controls, held-key/busy/menu guards, movement/undo updates, exact overlay coverage, death/retry cleanup, raised ground and 36 commander layouts without campaign/RNG changes")
  quit()
+
+func verify_overlap(app):
+ var counts={}
+ for enemy in app.game.Fog.enemies(app.game):
+  for tile in app.tactics.threatened_tiles(app.game,enemy):counts[tile]=int(counts.get(tile,0))+1
+ var overlap=counts.keys().filter(func(tile):return counts[tile]>1)[0]
+ var single=counts.keys().filter(func(tile):return counts[tile]==1)[0]
+ var tracked=app.tracked_threats.coverage(app.game,app.tactics,true,app.selected).tracked
+ for tile in [single,overlap]:
+  app.terrain_card.inspect(app.game,tile,app.selected)
+  var count=int(counts[tile])
+  assert(app.terrain_card.attack_warning.text==("Attack reach · %d %s"%[count,"foe" if count==1 else "foes"]))
+  var pinned=tracked.has(tile)
+  var layer=app.markers.get_node("TrackedRange" if pinned else "DangerRange")
+  var arrays=layer.mesh.surface_get_arrays(0)
+  var vertices=arrays[Mesh.ARRAY_VERTEX]
+  var colors=arrays[Mesh.ARRAY_COLOR]
+  var alpha=-1.0
+  for index in range(0,vertices.size(),30):
+   if Vector2i(roundi(vertices[index].x),roundi(vertices[index].z))!=tile:continue
+   alpha=colors[index].a
+   break
+  var expected_alpha=(.28 if pinned else .24)+clampi(count-1,0,2)*.14
+  assert(absf(alpha-expected_alpha)<.01,"Overlap is darker within the same tracking color")
+ app.highlight({})
+ assert(not app.terrain_card.attack_warning.visible and not app.markers.has_node("DangerRange"))
+ app.highlight()
+ print("PASS: the battle map counts each shown foe once, shades overlapping attack reach, and clears both during a concealed presentation")
 
 func verify_staff_range(app):
  var chronicle=app.roads_between_campaign()
@@ -133,4 +167,6 @@ func verify_staff_range(app):
  assert(not game.Fog.known(game,game.pos(medic)))
  app.highlight();assert(not app.markers.has_node("StaffThreatRange") and not app.tracked_threats.contains(medic))
  assert(app.tactics.staff_threatened_tiles(game,medic).is_empty())
+ var hidden=game.living("enemy").filter(func(unit):return unit.weapon!="staff" and not game.Fog.known(game,game.pos(unit)))[0]
+ assert(app.tracked_threats.coverage(game,app.tactics,false,hidden).counts.is_empty())
  print("PASS: staff seals support All and Track, respect casting range, blocked paths, immobilization and wear, expose no unseen casters, and leave the campaign untouched")

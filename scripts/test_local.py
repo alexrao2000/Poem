@@ -55,6 +55,7 @@ for name in SUITES:
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
         "commander_withdrawal": ("POEM_WITHDRAWAL_TEST_WORKSPACE", "poem-withdrawal-test-"),
         "combat_arts": ("POEM_COMBAT_ARTS_TEST_WORKSPACE", "poem-combat-arts-test-"),
+        "controls": ("POEM_CONTROLS_TEST_WORKSPACE", "poem-controls-test-"),
         "debug": ("POEM_DEBUG_TEST_WORKSPACE", "poem-debug-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
         "export": ("POEM_EXPORT_TEST_WORKSPACE", "poem-export-test-"),
@@ -68,6 +69,7 @@ for name in SUITES:
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
         "tactical_rewind": ("POEM_RECALL_TEST_WORKSPACE", "poem-recall-test-"),
         "tide_bells": ("POEM_SIEGE_TEST_WORKSPACE", "poem-siege-test-"),
+        "tracked_threats": ("POEM_TRACKING_TEST_WORKSPACE", "poem-tracking-test-"),
     }.get(name, (None, None))
     scratch_context = tempfile.TemporaryDirectory(prefix=scratch_prefix) if scratch_key else nullcontext()
     try:

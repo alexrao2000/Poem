@@ -16,10 +16,12 @@ var survey: Label
 var scouting: Label
 var returning_fog: Label
 var command: Label
+var attack_warning: Label
 var staff_warning: Label
 var recovery: Label
 var last_sighting: Label
 var staff_reach: Dictionary={}
+var attack_reach: Dictionary={}
 var show_survey=false
 var places: Dictionary={}
 var crossing_names: Dictionary={}
@@ -61,6 +63,9 @@ func configure(parent: Control):
  command=Label.new();command.name="TerrainCommandPreview";command.hide()
  command.add_theme_font_size_override("font_size",13);command.add_theme_color_override("font_color",Color("35655b"))
  column.add_child(command)
+ attack_warning=Label.new();attack_warning.name="TerrainAttackWarning";attack_warning.hide()
+ attack_warning.add_theme_font_size_override("font_size",13);attack_warning.add_theme_color_override("font_color",Color("7d3947"))
+ column.add_child(attack_warning)
  staff_warning=Label.new();staff_warning.name="TerrainStaffWarning";staff_warning.hide()
  staff_warning.add_theme_font_size_override("font_size",13);staff_warning.add_theme_color_override("font_color",Color("315775"))
  column.add_child(staff_warning)
@@ -73,7 +78,7 @@ func configure(parent: Control):
  last_sighting.add_theme_font_size_override("font_size",14);last_sighting.add_theme_color_override("font_color",Color("76522f"))
  last_sighting.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(last_sighting)
  last_sighting.size.x=recovery.size.x
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning,recovery,last_sighting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,attack_warning,staff_warning,recovery,last_sighting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_command_preview(message: String):
  var changed=command.text!=message
@@ -84,6 +89,18 @@ func set_command_preview(message: String):
 func set_staff_reach(ranges: Dictionary):
  staff_reach=ranges
  update_staff_warning()
+
+func set_attack_reach(ranges: Dictionary):
+ attack_reach=ranges
+ update_attack_warning()
+
+func update_attack_warning():
+ var count=int(attack_reach.get(tile,0))
+ var message="" if count==0 else "Attack reach · %d %s"%[count,"foe" if count==1 else "foes"]
+ var changed=attack_warning.text!=message
+ attack_warning.text=message
+ attack_warning.visible=count>0
+ if changed:reset_size()
 
 func update_staff_warning():
  var forms=staff_reach.get(tile,[])
@@ -142,6 +159,7 @@ static func standard_text(game,point: Vector2i,defense=false) -> String:
 
 func inspect(game,point: Vector2i,selected=null):
  tile=point
+ update_attack_warning()
  update_staff_warning()
  set_scouting_preview(0)
  set_command_preview("")

@@ -26,14 +26,16 @@ static func finish(parent: Node3D,surface: SurfaceTool,label: String) -> MeshIns
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  parent.add_child(node);return node
 
-static func tiles(parent: Node3D,points: Array,color: Color,height: float,label: String,elevation: Callable=Callable()) -> MeshInstance3D:
+static func tiles(parent: Node3D,points: Array,color: Color,height: float,label: String,elevation: Callable=Callable(),coverage: Dictionary={}) -> MeshInstance3D:
  if points.is_empty():return null
  var occupied={}
  for point in points:occupied[point]=true
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  for point in occupied:
   var level=height+(float(elevation.call(point)) if elevation.is_valid() else 0.0)
-  rectangle(surface,Vector2(point),Vector2.ONE*.425,level,color)
+  var fill=color
+  fill.a+=clampi(int(coverage.get(point,1))-1,0,2)*.14
+  rectangle(surface,Vector2(point),Vector2.ONE*.425,level,fill)
   for step in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
    var edge=color.lightened(.35);edge.a=.26 if occupied.has(point+step) else .85
    var half=Vector2(.018,.455) if step.x!=0 else Vector2(.455,.018)
