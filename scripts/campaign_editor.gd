@@ -1816,6 +1816,8 @@ func show_deployment_preview():
  var start_pressure=int(playtest_setup.pressure) if compiled.settings.reset_pressure else 0
  var reference=Draft.Rules.new(compiled.content)
  Draft.prepare_playtest(reference,compiled.settings,index,seed_value,0);reference.start_battle()
+ var raid_sites={}
+ for site in reference.info().get("site_scenes",[]):raid_sites[site.id]=Draft.Rules.Winch.point(site.position)
  var summary=heading(panel,"",19,false);summary.name="EditorDeploymentSummary"
  var form=row(panel)
  var scroll=ScrollContainer.new();scroll.name="EditorDeploymentList"
@@ -1834,11 +1836,17 @@ func show_deployment_preview():
  status.custom_minimum_size.y=62
  var opening=[[]]
  var inspect=func(tile: Vector2i):
+  var orders=board.raid_targets.get(tile,[])
+  if not orders.is_empty():
+   status.text=raid_preview_text(orders[0])
+   if orders.size()>1:status.text+=" · %d more here"%(orders.size()-1)
+   return
   var matches=opening[0].filter(func(entry):return Draft.Rules.Winch.point(entry.after.position)==tile)
   if matches.is_empty():
    matches=opening[0].filter(func(entry):return Draft.Rules.Winch.point(entry.before.position)==tile)
   if matches.is_empty():
    status.text="No opening enemies moved at this pressure." if board.preparation_moves.is_empty() else "Hollow circles show the original tiles. Arrows point to prepared positions."
+   if not board.raid_targets.is_empty():status.text+=" Gold diamonds mark raid targets."
    return
   var enemy=matches[0]
   status.text="%s · Tile %s\nHP %s · Attack %s · Tonics %s"%[enemy.name,deployment_change(enemy,"position"),
@@ -1860,6 +1868,16 @@ func show_deployment_preview():
    var original=Draft.Rules.Winch.point(entry.before.position)
    var destination=Draft.Rules.Winch.point(entry.after.position)
    if original!=destination:board.preparation_moves.append({"from":original,"to":destination})
+  board.raid_targets.clear()
+  var orders=comparison.get("raid_orders",[])
+  if not orders.is_empty():
+   heading(list,"Raid orders",19).name="EditorDeploymentRaidOrders"
+   for order in orders:
+    heading(list,raid_preview_text(order),15).name="EditorDeploymentRaid_"+order.id
+    if raid_sites.has(order.id):
+     var tile=raid_sites[order.id]
+     var at_tile: Array=board.raid_targets.get(tile,[])
+     at_tile.append(order);board.raid_targets[tile]=at_tile
   board.queue_redraw()
   inspect.call(board.cursor if board.has_focus() else board.pointer_tile)
   for enemy in comparison.enemies+comparison.get("reserves",[]):
@@ -1888,6 +1906,10 @@ func show_deployment_preview():
    inspect.call(board.cursor))
  refresh.call(start_pressure)
  popup_editor_dialog(dialog,Vector2i(620,545));fit_editor_dialog(dialog,panel)
+
+func raid_preview_text(order: Dictionary) -> String:
+ var phases="%d → %d"%[order.before,order.after] if order.before!=order.after else str(order.after)
+ return "%s · %s\nEnemy phase %s"%[order.raider,order.target,phases]
 
 func build_field_talk(panel: Control,enemy: Dictionary):
  var people={"":"No field talk"}

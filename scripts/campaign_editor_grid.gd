@@ -38,6 +38,7 @@ var terrain_fill_symbol=""
 var patrol_points: Array
 var arrival_markers: Array
 var preparation_moves: Array
+var raid_targets: Dictionary
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
@@ -309,6 +310,13 @@ func _draw():
   draw_token(level.enemies[index].position,symbol,Color("803c40"))
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
  for marker in arrival_markers:draw_token(marker.position,marker.symbol,marker.color)
+ for tile in raid_targets:
+  if not bounds.has_point(tile):continue
+  var center=rect.position+(Vector2(tile)+Vector2(.78,.21))*cell
+  var radius=maxf(3.0,cell*.19)
+  var diamond=PackedVector2Array([center-Vector2(0,radius),center+Vector2(radius,0),center+Vector2(0,radius),center-Vector2(radius,0)])
+  draw_colored_polygon(diamond,Color("ffd18a"))
+  diamond.append(diamond[0]);draw_polyline(diamond,Color("674327"),1.5,true)
  var crew=drawbridge.get("crew",Vector2i(-1,-1))
  if bounds.has_point(crew):
   var center=rect.position+(Vector2(crew)+Vector2.ONE*.5)*cell

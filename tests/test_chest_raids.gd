@@ -322,6 +322,32 @@ func check_retry_orders(draft,compiled: Dictionary):
    app.ui.find_child("PreviewRallyEnemies",true,false).pressed.emit()
    var orders=app.ui.find_child("RetryRaidOrders",true,false)
    assert(orders.text.contains("Enemy phase 4 → 3") and orders.text.contains("West flour shed"))
+   var editing=Draft.new()
+   assert(editing.decode(draft.encode()).is_empty())
+   for key in ["treasure","chest_raids","supply_raids","reset_pressure"]:editing.data.settings[key]=true
+   var unedited=editing.encode()
+   app.campaign_draft=editing
+   app.campaign_editor_chapter=bent
+   app.campaign_playtest_setup={"fixed_seed":true,"seed":403,"pressure":1}
+   app.show_campaign_editor("title",{"tab":1})
+   var editor=app.campaign_editor
+   editor.show_deployment_preview();await process_frame
+   var dialog=editor.find_child("EditorDeploymentPreview",true,false)
+   var chest_order=dialog.find_child("EditorDeploymentRaid_"+chest.id,true,false)
+   var shed_order=dialog.find_child("EditorDeploymentRaid_"+shed.id,true,false)
+   assert("Enemy phase 4 → 3" in chest_order.text and shed_order.text.ends_with("Enemy phase 3"))
+   dialog.find_child("EditorDeploymentMapToggle",true,false).pressed.emit();await process_frame
+   var board=dialog.find_child("EditorDeploymentMap",true,false)
+   var chest_tile=game.Winch.point(chest.position)
+   assert(board.raid_targets[chest_tile][0].id==chest.id and board.raid_targets.has(game.Winch.point(shed.position)))
+   board.tile_inspected.emit(chest_tile)
+   var status=dialog.find_child("EditorDeploymentMapStatus",true,false)
+   assert(status.text==chest_order.text)
+   dialog.find_child("EditorDeploymentPressure",true,false).value=0;await process_frame
+   board.tile_inspected.emit(chest_tile)
+   assert("Enemy phase 4" in status.text and "→" not in status.text)
+   assert(editing.encode()==unedited and app.campaign_playtest_setup.pressure==1)
+   print("PASS: editor raid target marks and list report the earlier toll chest order, unchanged flour order, and the pressure-zero baseline without modifying the draft")
    await Shutdown.dispose(app)
  print("PASS: Lyra’s defeat in both modes advances the porter’s orders, previews the unchanged reserve arrival, and preserves the new deadline through saves and recall")
 

@@ -252,7 +252,7 @@ static func compare_deployments(reference,prepared) -> Dictionary:
  for order in Settings.raid_orders(reference):before_orders[order.id]=order.turn
  for order in Settings.raid_orders(prepared):
   if before_orders.has(order.id):
-   orders.append({"raider":order.raider,"target":order.target,"before":before_orders[order.id],"after":order.turn})
+   orders.append({"id":order.id,"raider":order.raider,"target":order.target,"before":before_orders[order.id],"after":order.turn})
  if not orders.is_empty():result.raid_orders=orders
  if prepared.enemy_waves.is_empty():return result
  var waiting={}
