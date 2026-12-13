@@ -24,6 +24,7 @@ const DuelistEvasion=preload("res://scripts/duelist_evasion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
+const PERSONAL_TREATMENT_STAVES=["field_staff","mend_staff","beacon_staff","vigil_staff"]
 const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool","CoatFacing","WarmPiping","CollarFacing","WrapWool","WrapHem"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather","EtchedLeatherMask","SwordLeather","BowguardLeather","BowguardEdge"]
 const STEEL=["Steel","Faceplate","Blued steel"]
@@ -255,7 +256,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if passing_cut and id=="nell" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.LOW_FEINT
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  bow_preparation=id if Bow.PREPARATIONS.has(id) and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow" else ""
- field_treatment_id=id if StaffMotion.FIELD_TREATMENTS.has(id) and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff" else ""
+ field_treatment_id=id if StaffMotion.FIELD_TREATMENTS.has(id) and unit.get("weapon","")=="staff" and unit.get("item","") in PERSONAL_TREATMENT_STAVES else ""
  if not field_treatment_id.is_empty():
   var treatment=StaffMotion.FIELD_TREATMENTS[field_treatment_id]
   field_cast_gestures[treatment.clip]=treatment.gesture

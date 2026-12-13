@@ -21,7 +21,7 @@ func run():
  var enemy_models=preload("res://scripts/revised_enemy_models.gd").new()
  await verify_field_treatment(world,enemy_models,field_warden,"imperial_warden",[""])
  world.queue_free();await process_frame
- print("PASS: fitted treatments and Ivo’s distinct revival across all three outfits, both facings, an upright staff and exact planted feet")
+ print("PASS: personal treatment across four healing staves, exact planted feet with both facings, and Ivo’s separate revival")
  await super.run()
 
 func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",promotions=["","luminary","wayfarer"]):
@@ -65,11 +65,20 @@ func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",
     previous=palm
    if id=="ivo":verify_revival(actor,rig,wrist,feet,weapon,home,planted)
   actor.queue_free();await process_frame
- warden.item="beacon_staff"
- var alternate=models.build(world,warden,Vector3.ZERO,true)
- assert(alternate!=null and alternate.poses.cast.clip!=clip)
- assert(alternate.select_staff_motion(false,true)==(id=="ivo"))
- alternate.queue_free();await process_frame
+ for item in ["mend_staff","beacon_staff","vigil_staff"]:
+  warden.item=item
+  var alternate=models.build(world,warden,Vector3.ZERO,true)
+  assert(alternate!=null and alternate.poses.cast.clip==clip)
+  await alternate.pose("cast",.01).finished
+  var weapon=alternate.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Staff/Weapon")
+  assert(weapon.global_basis.y.normalized().dot(Vector3.UP)>.94)
+  assert(weapon.to_global(Vector3(0,.78,0)).is_equal_approx(alternate.socket_position("projectile")))
+  assert(alternate.select_staff_motion(false,true)==(id=="ivo"))
+  alternate.queue_free();await process_frame
+ warden.item="solace_staff"
+ var ward=models.build(world,warden,Vector3.ZERO,true)
+ assert(ward!=null and ward.poses.cast.clip!=clip)
+ ward.queue_free();await process_frame
 
 func verify_revival(actor,rig: Skeleton3D,wrist: int,feet: Array,weapon: Node3D,home: Transform3D,planted: Array):
  var ordinary_cast=actor.poses.cast.duplicate()

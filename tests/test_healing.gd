@@ -221,10 +221,14 @@ func verify_staff_marks(world: Node3D):
    assert(not effect.has_arrived and not effect.glow.visible)
    assert(effect.seal.global_position.is_equal_approx(ground+Vector3.UP*(.08 if on_map else .055)))
    playback.custom_step(duration*.32)
-   assert(effect.has_arrived and effect.seal.visible and effect.seal.material_override.albedo_color.a>.75)
+   assert(effect.has_arrived)
+   if form==Heal.REPAIR and not on_map:
+    assert(not effect.seal.visible and effect.glow.global_position.is_equal_approx(recipient))
+   else:
+    assert(effect.seal.visible and effect.seal.material_override.albedo_color.a>.75)
    assert(not effect.source_spark.visible and effect.glow.visible)
    playback.custom_step(1.0)
  await process_frame
  assert(world.get_child_count()==0,"Every tested cast removed its temporary marks")
  assert(Heal.StaffSeals.for_invocation("")==null and Heal.StaffSeals.for_invocation(Heal.RESISTED)==null)
- print("PASS: %d unique planar staff marks, shared cached geometry in both views, recipient timing and resource cleanup"%forms.size())
+ print("PASS: %d unique staff marks, gear-focused repair in close-up, recipient timing and resource cleanup"%forms.size())
