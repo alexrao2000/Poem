@@ -39,6 +39,7 @@ const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
 const BOW_RANGE_HIT_PER_TILE=9
+const CRITICAL_MULTIPLIER=3
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
 const TERRAIN_RECOVERY_PERCENT=20
@@ -1448,7 +1449,8 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	var intended_target=b.id
 	if backfired:b=a
 	var crit = hit and not backfired and rng.randi_range(0,99)<f.crit
-	var power=int(f.backfire_hp) if backfired else int(f.damage)*(3 if crit else 1)
+	var multiplier=CRITICAL_MULTIPLIER if crit else 1
+	var power=int(f.backfire_hp) if backfired else int(f.damage)*multiplier
 	var damage = mini(int(b.hp),power) if hit else 0
 	var guard=Pair.ready_guard(self,b) if hit and not backfired else null
 	var guard_cost=0
@@ -1461,12 +1463,12 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 			knight.hp-=guard_cost;knight.erase(FieldGuard.ORDER)
 			damage=0;crit=false
 	var found_seam=damage>0 and not backfired and f.has("seam_damage") and rng.randi_range(0,99)<f.seam_chance
-	if found_seam:damage=mini(int(b.hp),int(f.seam_damage)*(3 if crit else 1))
+	if found_seam:damage=mini(int(b.hp),int(f.seam_damage)*multiplier)
 	var last_ward_ready=Skills.last_ward_ready(self,b) if damage>=b.hp or f.has("ward_protection") else false
 	var ward_protection=0
 	if damage>0 and not backfired and guard==null and f.has("ward_protection"):
 		var limit=int(b.hp)-int(last_ward_ready)
-		var unwarded=power+int(f.ward_protection)*(3 if crit else 1)
+		var unwarded=power+int(f.ward_protection)*multiplier
 		ward_protection=mini(limit,unwarded)-mini(limit,damage)
 	var ward=damage>=b.hp and last_ward_ready
 	if ward:

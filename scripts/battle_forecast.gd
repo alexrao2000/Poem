@@ -1,7 +1,8 @@
 extends Control
 # The forecast compares both units over the battlefield. Values come directly
 # from Rules; the card does not resolve hits, predict RNG, or own confirmation.
-# The fall warning assumes ordinary hits land in the displayed strike order.
+# Fall warnings use the displayed strike order and take earlier hits as ordinary.
+const Rules=preload("res://scripts/rules.gd")
 const MatchupMarker=preload("res://scripts/weapon_matchup.gd")
 const Icons=preload("res://scripts/weapon_icons.gd")
 const HUD=preload("res://scripts/combat_hud.gd")
@@ -86,7 +87,7 @@ class OrderStrip extends Control:
    if i<planned.size()-1:
     var arrow=text_node("→",Color("685b43"));arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;arrows.append(arrow)
   resized.connect(arrange);arrange()
- func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> Dictionary:
+ func fall_if_hits_land(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary,critical_strike=-1) -> Dictionary:
   var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
   var maximum_hp={a.id:int(a.get("max_hp",a.hp)),b.id:int(b.get("max_hp",b.hp))}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
@@ -105,9 +106,10 @@ class OrderStrip extends Control:
    if actor==a.id:lead_struck=true
    if protected[target]:protected[target]=false;continue
    var previous_hp=hp[target]
-   if wards[target] and hp[target]>1 and int(form.damage)>=hp[target]:
+   var damage=int(form.damage)*(Rules.CRITICAL_MULTIPLIER if index==critical_strike else 1)
+   if wards[target] and hp[target]>1 and damage>=hp[target]:
     wards[target]=false;hp[target]=1
-   else:hp[target]-=int(form.damage)
+   else:hp[target]-=damage
    if hp.has(actor) and form.has("drain"):
     var lost=previous_hp-maxi(0,hp[target])
     hp[actor]=mini(maximum_hp[actor],hp[actor]+lost/2)
@@ -115,6 +117,17 @@ class OrderStrip extends Control:
     if reserves[target]<=0:return {"target":target,"strike":index+1}
     hp[target]=reserves[target];reserves[target]=0
   return {}
+ func critical_hit_falls(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> Dictionary:
+  var falls={}
+  for index in order.size():
+   var actor=order[index]
+   if actor not in [a.id,b.id]:continue
+   var target=b.id if actor==a.id else a.id
+   var form=attack if actor==a.id else counter
+   if falls.has(target) or int(form.get("crit",0))<=0 or int(form.get("hit",0))<=0:continue
+   var outcome=fall_if_hits_land(a,b,attack,counter,index)
+   if outcome.get("strike")==index+1 and outcome.get("target")==target:falls[target]=index+1
+  return falls
  func mark_deciding_strike(number: int):
   var chip=chips[number-1]
   var style=chip.get_theme_stylebox("normal") as StyleBoxFlat
@@ -333,15 +346,20 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
  strike_order=OrderStrip.new();add_child(strike_order)
  strike_order.configure(a,b,attack,counter);strike_order.visible=rules.can_attack(a,b)
  if strike_order.visible:
-  var fallen=strike_order.ordinary_hit_fall(a,b,attack,counter)
+  var fallen=strike_order.fall_if_hits_land(a,b,attack,counter)
+  var critical=strike_order.critical_hit_falls(a,b,attack,counter)
   if not fallen.is_empty():strike_order.mark_deciding_strike(fallen.strike)
   for record in records:
    var lead=record.unit==a.id
    var fighter=a if lead else b
    var strike=attack if lead else counter
    var fatal_backfire=(lead or attack.counter) and strike.get("backfire_hp",0)>=fighter.hp-int(strike.art_cost) and not rules.Skills.last_ward_ready(rules,fighter) and rules.commander_reserve(fighter)==0
-   if record.unit==fallen.get("target") or fatal_backfire:
-    var suffix=" on backfire" if fatal_backfire else " on %d if all hit"%fallen.strike
+   var ordinary=record.unit==fallen.get("target")
+   if ordinary or fatal_backfire or critical.has(record.unit):
+    var critical_only=not ordinary and not fatal_backfire
+    var suffix=" on backfire"
+    if not fatal_backfire:
+     suffix=" if #%d crits"%critical[record.unit] if critical_only else " on %d if all hit"%fallen.strike
     var consequence="Falls"
     match rules.forecast_fall(fighter):
      &"defeat":consequence="Defeat"
@@ -349,7 +367,8 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
      &"permanent":consequence="Lost"
     var notice=consequence+suffix
     record.fall=label(record.card,notice,14,Color("8b3a40"))
-    record.fall.name="FallForecast"
+    record.fall.name="CriticalFallForecast" if critical_only else "FallForecast"
+    if critical_only:record.fall.tooltip_text="Earlier strikes land as ordinary hits. Critical strike %d would cause this outcome."%critical[record.unit]
     record.fall.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
  resized.connect(arrange);arrange()
 
