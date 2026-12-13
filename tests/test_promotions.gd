@@ -47,7 +47,27 @@ func run():
  medic=g.units.filter(func(u):return u.id=="ivo")[0];hero=g.units[0]
  medic.x=2;medic.y=3;hero.x=3;hero.y=3;hero.hp=hero.max_hp-20
  var hp=hero.hp;assert(g.heal(medic,hero) and hero.hp==hp+16,"Luminary staff bonus changes actual healing")
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-test-promotions-ui.json";root.add_child(app);await process_frame
+ var workspace=OS.get_environment("POEM_PROMOTION_TEST_WORKSPACE")
+ if workspace.is_empty():workspace="/private/tmp"
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path=workspace.path_join("poem-test-promotions-ui-%d.json"%OS.get_process_id())
+ root.add_child(app);await process_frame
+ var ranger=app.game.roster[2];ranger.level=10
+ var before_training=ranger.duplicate(true);var seed_state=app.game.rng.state
+ app.show_promotions(ranger);await process_frame
+ assert(app.ui.find_child("TrainingTechnique_long_sight",true,false).text=="Long sight · Rules off")
+ assert(app.ui.find_child("TrainingTechnique_second_wind",true,false).text=="Second wind · Rules off")
+ app.game.trials.flags.skill_assignment=true
+ app.game.trials.flags.long_sight=true
+ app.show_promotions(ranger);await process_frame
+ assert(app.ui.find_child("TrainingTechnique_long_sight",true,false).text=="Long sight · Active")
+ assert(app.ui.find_child("TrainingTechnique_second_wind",true,false).text=="Second wind · Can prepare")
+ app.confirm_promotion(ranger,app.game.promotion_options(ranger)[0]);await process_frame
+ assert(app.ui.find_child("TrainingTechnique_long_sight",true,false).text=="Long sight · Active")
+ assert(app.ui.find_child("TrainingTechnique_second_wind",true,false)==null)
+ assert(ranger==before_training and app.game.rng.state==seed_state)
+ app.game.trials.flags.skill_assignment=false
+ app.game.trials.flags.long_sight=false
  var unit=app.game.roster[0];unit.level=10
  app.show_promotions(unit);await process_frame;await process_frame
  assert(app.screen=="promotions")

@@ -8342,6 +8342,7 @@ func show_promotions(unit):
 		if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
 			label_in(details,"Also trains with "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+".",18,GOLD)
 		label_in(details,training_gain_text(game.promotion_gains(unit,path.id)),20)
+		add_training_techniques(details,look)
 		var chosen=unit.get("promotion","")==path.id
 		var title="Chosen path" if chosen else ("Choose "+path.name if game.can_promote(unit,path.id) else "Requires level 10" if unit.level<10 else "Path unavailable")
 		if limited and seals==0 and unit.get("promotion","").is_empty() and unit.level>=path.min_level:title="Needs a training seal"
@@ -8354,6 +8355,7 @@ func confirm_promotion(unit,path):
 	var panel=scrolling_column(frame)
 	label_in(panel,unit.name+" · "+path.name,42,GOLD)
 	label_in(panel,path.description,24)
+	add_training_techniques(panel,unit.merged({"promotion":path.id},true),true)
 	label_in(panel,"This training choice cannot be changed. Your level, experience and equipped weapon remain the same.",21)
 	if game.trials.flags.promotion_weapons and game.PROMOTION_WEAPONS.has(path.id):
 		label_in(panel,"You can also equip "+weapon_family_name(game.PROMOTION_WEAPONS[path.id]).to_lower()+" after training.",19,GOLD)
@@ -8363,6 +8365,19 @@ func confirm_promotion(unit,path):
 	button_in(frame,"Preview outfit",func():
 		var preview=unit.duplicate(true);preview.promotion=path.id
 		show_model_view(preview,func():confirm_promotion(unit,path)))
+
+func add_training_techniques(panel: Container,preview: Dictionary,describe=false):
+	for key in game.Skills.BOOK:
+		var technique=game.Skills.BOOK[key]
+		if preview.promotion not in technique.get("promotions",[]):continue
+		var state="Rules off"
+		if game.Skills.known(game,preview,key):state="Active"
+		elif game.trials.flags.skill_assignment:state="Can prepare"
+		var label=label_in(panel,"%s · %s"%[technique.name,state],18,InterfaceSkin.INK)
+		label.name="TrainingTechnique_"+key
+		label.mouse_filter=Control.MOUSE_FILTER_PASS
+		label.tooltip_text=technique.text if state!="Rules off" else "%s Enable %s or Assign combat skills in Campaign rules."%[technique.text,technique.name]
+		if describe:label_in(panel,technique.text,17)
 
 func training_gain_text(gains: Dictionary) -> String:
 	var labels=PackedStringArray()

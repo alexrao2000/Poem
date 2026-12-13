@@ -52,6 +52,7 @@ for name in SUITES:
     scratch_key, scratch_prefix = {
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
         "downed_cinematic": ("POEM_DOWNED_TEST_WORKSPACE", "poem-downed-test-"),
+        "promotions": ("POEM_PROMOTION_TEST_WORKSPACE", "poem-promotion-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
     }.get(name, (None, None))

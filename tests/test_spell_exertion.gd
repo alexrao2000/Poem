@@ -117,7 +117,7 @@ func mothlight_recovery():
  order.order.assign(["caster","guard","caster"])
  var caster={"id":"caster","hp":12,"max_hp":38}
  var guard={"id":"guard","hp":52,"max_hp":52}
- assert(order.ordinary_hit_fall(caster,guard,{"damage":14,"cast_cost":2,"drain":7},{"damage":13}).is_empty())
+ assert(order.fall_if_hits_land(caster,guard,{"damage":14,"cast_cost":2,"drain":7},{"damage":13}).is_empty())
  order.free()
  print("PASS: Mothlight recovers half of actual damage after paying for the spell, caps recovery at missing HP, allows a draining enemy counter and persists through transfer")
 

@@ -1200,6 +1200,8 @@ Enable **Limited promotions** to spend one training seal on each level-ten promo
 
 **Debug → Choose an experiment setup → Two seals at Kingsroad** gives Lyra, Oren, Sera and Ivo level ten and two shared seals. Compare promotions across classes, or save a seal for a later arrival. In the campaign editor’s **Story** tab, **Training seals on arrival** sets an allowance of zero to four for any chapter. **Section allowance** uses the normal section rule.
 
+**Advanced training** shows each promotion’s class techniques and whether the current rules grant them or let you prepare them in the company record. Choose a path to read what its technique does before confirming the promotion.
+
 A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The field sprite takes the new class’s silhouette, weapon and animation, with the recruit’s cloth, hair and skin colors. A closed helmet takes the hair color on its plume. The recruit keeps their portrait and revised combat identity.
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
