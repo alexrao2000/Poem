@@ -322,7 +322,8 @@ func verify_promised_bridge(game,draft):
 
 func verify_epilogues(draft,earlier):
  var app=load("res://main.tscn").instantiate()
- app.settings_path="";app.save_path="/private/tmp/poem-epilogue-%d.json"%Time.get_ticks_usec()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("epilogue","POEM_OUTCOMES_TEST_WORKSPACE")
  root.add_child(app);await process_frame
  verify_reed_cart_bridge(app,draft)
  verify_commander_fate(app,draft)
@@ -588,6 +589,7 @@ func verify_reed_cart_bridge(app,draft):
  var reader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
  reader.x=12;reader.y=18
  assert(game.wait_unit(reader) and game.pending_site_scenes().has(proof))
+ assert(game.site_scene_lines(proof)==proof.lines)
  var token=game.site_scene_token(proof)
  game.complete_site_scene(proof)
  assert(token in game.story_seen)
@@ -630,7 +632,33 @@ func verify_reed_cart_bridge(app,draft):
  assert(draft.route_link_problem(finale).contains("continuous bridge"))
  crossing.bridge=[[12,18],[12,19]]
  editor.free();panel.free()
+ verify_tem_plate(compiled,finale,deck)
  print("PASS: reading the copper proof opens both Reed bridge tiles, cuts the approach from 15 to 3 movement, and works after editor transfer and an earlier save")
+
+func verify_tem_plate(compiled: Dictionary,finale: int,deck: Array):
+ var game=Rules.new(compiled.content)
+ assert(Debug.start(game,"archive_plate_vault",17329))
+ var tem=game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
+ tem.x=12;tem.y=18
+ game.trials.flags.tactical_rewind=true
+ game.rewind.begin_phase(game)
+ var older=game.save_data("battle")
+ var signature="db2478f0d8d5e146d2de43c9ef80a7cc4de3ea6ed3829a83582d4697fda0d1e2"
+ older.campaign_id=signature
+ older.rewind.opening.campaign_id=signature
+ var restored=Rules.new(compiled.content)
+ assert(restored.restore_save(older)=="battle" and restored.at(Vector2i(12,18)).id==tem.id)
+ assert(restored.rewind.opening.campaign_id==compiled.content.authoring_signature)
+ var proof=restored.site_events_at(Vector2i(12,18))[0]
+ assert(restored.wait_unit(restored.at(Vector2i(12,18))) and restored.pending_site_scenes().has(proof))
+ var lines=restored.site_scene_lines(proof)
+ assert(lines==proof.personal_visit.lines and lines[1].speaker==tem.id and "signal tower" in lines[1].text)
+ restored.complete_site_scene(proof)
+ var council=Rules.new(compiled.content)
+ council.chapter=finale;council.story_seen=restored.story_seen.duplicate();council.start_battle()
+ assert(deck.all(func(tile):return council.terrain(tile)=="="))
+ assert(restored.rewind.use(restored) and not restored.site_scene_seen(proof))
+ print("PASS: Tem’s survey scene opens the same war-table bridge and recalls from an earlier campaign save")
 
 func verify_commander_fate(app,draft):
  var compiled=app.roads_between_campaign()

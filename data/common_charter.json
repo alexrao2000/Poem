@@ -2758,7 +2758,16 @@
             "lines": [
               {"speaker": "narrator", "text": "The floor plan has a cart axle drawn across a river. The axle is the width of the footbridge at Reed. An engraver put a nick in the copper for every place the cart could turn."},
               {"speaker": "lyra", "text": "There are sockets for the beams. Bring the proof to the carters at Reed. They’ll know where to look."}
-            ]
+            ],
+            "personal_visit": {
+              "recruit": "recruit_tem",
+              "lines": [
+                {"speaker": "narrator", "text": "Tem wipes silt from the copper. A cart axle marks the bridge at Reed. Farther out, faint ruled lines cross under the old watch posts."},
+                {"speaker": "recruit_tem", "expression": "resolute", "text": "From the signal tower I could see the road turn twice before the abbey. The posts stayed in a line."},
+                {"speaker": "narrator", "text": "He folds a strip of paper over the axle and nicks it where the two beams stood."},
+                {"speaker": "recruit_tem", "text": "Give that to the carters. Bring the plate to the council. I want to see what fits those squares."}
+              ]
+            }
           },
           {
             "id": "marta_intake",

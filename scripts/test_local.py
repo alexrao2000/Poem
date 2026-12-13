@@ -70,6 +70,7 @@ for name in SUITES:
         "reedwing_flight": ("POEM_FLIGHT_TEST_WORKSPACE", "poem-reedwing-test-"),
         "staff_arts": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-arts-test-"),
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
+        "story_outcomes": ("POEM_OUTCOMES_TEST_WORKSPACE", "poem-outcomes-test-"),
         "supply_posts": ("POEM_SUPPLY_TEST_WORKSPACE", "poem-supply-posts-test-"),
         "tactical_rewind": ("POEM_RECALL_TEST_WORKSPACE", "poem-recall-test-"),
         "tide_bells": ("POEM_SIEGE_TEST_WORKSPACE", "poem-siege-test-"),
