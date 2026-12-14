@@ -2,9 +2,9 @@
 
 ## Active checkpoint · 2026-12-13
 
-Use feature branches in the existing Poem checkout. Keep useful reference and showcase captures as compressed images under `build/review/`. Remove disposable capture frames and isolated browser profiles after checking the retained result. The local mirror shares the signed Mac executable and identical resource packs using APFS copy-on-write clones. Keep the normal build locations for both checkouts.
+Use feature branches in the main Poem checkout. The browser and macOS packages are in `build/`. Keep useful reference and showcase captures compressed under `build/review/` and remove disposable frames and isolated browser profiles after verification. The local `build/review/worktree-closeout/retained-files.tsv` lists the older authoring material and reference captures saved when the linked checkout was retired.
 
-**Paused at the user's request.** The local Web and macOS packages include the Windscar canvas landmark from `d17117f0`. When work resumes, extend **Preview arena** in the campaign editor to compare calm air, the scheduled gust, and the raised windbreak. Preserve the selected tile, approach direction, and draft on return. The existing weather comparison is in `show_editor_arena_preview` in `scripts/main.gd`. Human difficulty feedback on permadeath, rescue, retry pressure, and sacrifice remains open.
+**Development is paused at the release-scope checkpoint.** The local Web and macOS packages include the Windscar canvas landmark from `d17117f0`. On resumption, use the main checkout and start with the curated main-campaign rules and the human playtest in the [1.0 release scope](docs/release-scope.md). The Harbor weather comparison remains an editor follow-up. Its existing entry point is `show_editor_arena_preview` in `scripts/main.gd`.
 
 - **See the salvaged canvas at Windscar’s upper bend.** I reopened an earlier Windscar council in the 720-pixel browser build, selected **Canvas screen**, and deployed Bram and Sera beside the cloth. Bram dealt 3 damage to the Crown scout and returned with 17/32 HP. The rock anchors and the cloth carried through the camera cut. The Windscar, Harbor and atmosphere suites checked the earned landmark, its visibility and its motion through the cut. [Watch the skirmish at the upper bend](build/review/windscar-canvas-landmark/skirmish-at-the-upper-bend.mp4).
 

@@ -8,6 +8,8 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 ## Project status
 
+The [1.0 release scope](docs/release-scope.md) sets the target campaign, rules, tools, and remaining playtest and polish work.
+
 ### Completed
 
 - [x] Built **The Roads Between**, the default 26-chapter campaign with 30 regular recruits, equipment, promotions, and bond conversations. The original 12-chapter campaign has a separate save.
