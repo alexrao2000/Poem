@@ -133,11 +133,11 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 ## The Roads Between
 
-**Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
+**Begin the chronicle** opens the 26-chapter **The Roads Between**. Choose Standard or Hard and set the Permadeath toggle before deployment. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
 
-**Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Crown Approach, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Crown Approach, the garden reflector can light either the service moat or the palace gate. You can turn the rule off in Campaign options.
+**Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Crown Approach, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Crown Approach, the garden reflector can light either the service moat or the palace gate. Debug and custom campaign drafts can change the scouting rules.
 
-**Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
+**Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Open the shorter route in **Campaign editor → Open drafts → Copy Poem’s campaign**.
 
 Open **Route** at the war council and choose a completed chapter to read what happened after the battle. **Revisit closing scene** plays its dialogue using the outcomes and surviving company from that chapter.
 
@@ -169,7 +169,7 @@ With **Field surrender** enabled, bring two allies beside the wounded Loose-leaf
 
 ### Standalone chapters
 
-Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Paint east** or **Paint north** to preview the route and the ground it will reveal. Either army can use the crossing. The outer margins also connect the banks.
+Open **Campaign editor → Open drafts → Copy The Unwritten Road**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Paint east** or **Paint north** to preview the route and the ground it will reveal. Either army can use the crossing. The outer margins also connect the banks.
 
 Fog and scouting start enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. On the field chart (**I**), hollow squares mark previously scouted ink wells and door brushes. Select one to pan back to it. Regain sight to check its current routes and ink supply. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 
@@ -177,7 +177,7 @@ Enable **Blot out ink roads** to cut a crossing behind the company. Once the ent
 
 While playing **The Unwritten Road**, enable **Debug mode** in Options. In Debug tools, choose **Choose an experiment setup → The hidden ink well**. Sera can reveal the crossing from her starting square, and Oren can move onto the well and paint it. Turn Debug mode off to restore your original campaign.
 
-**The Last Margin** is a 34 × 24 manuscript battle. Choose **Begin the chronicle → The Last Margin · 1 chapter**. Paint a crossing on each of two ink rivers and evacuate through the Outer margin or the Knife slit. The southern crossing on the second river keeps the far bank in sight once painted. Inspect its nib to preview the area it will reveal. Bring wounded allies along and watch for riders behind you. The final exit determines the closing scene. The chapter has its own continue slot and an editable copy in the campaign library.
+**The Last Margin** is a 34 × 24 manuscript battle. Open **Campaign editor → Open drafts → Copy The Last Margin**. Paint a crossing on each of two ink rivers and evacuate through the Outer margin or the Knife slit. The southern crossing on the second river keeps the far bank in sight once painted. Inspect its nib to preview the area it will reveal. Bring wounded allies along and watch for riders behind you. The final exit determines the closing scene. The chapter has its own continue slot and an editable copy in the campaign library.
 
 ## Campaign editor
 
@@ -255,11 +255,11 @@ Wardens have seven staves. Waymark reaches three tiles with a light heal, Solace
 
 Every item has its own inventory artwork. The arsenal, company cards, selected-unit panel, forecasts and combat HUD show the icon for the actual equipped weapon, spellbook or staff. Legacy supplies and the Debug equipment chooser use the same icons.
 
-**Permadeath** is a toggle on the new-campaign screen and in **Options**. Ordinary permadeath commits casualties after a chapter victory. With **Save every action**, deaths commit during battle and survive a retry; movement cannot be undone. Memorial records and read support scenes remain available. Turning permadeath off preserves earlier losses.
+**Permadeath** starts off in the release campaign setup. Either setting gives fallen allies a rescue window. With Permadeath on, every committed action is saved, expired casualties stay lost, and defeat returns the company to its section rally point. With it off, casualties withdraw for the battle and Lyra’s defeat returns the company to chapter preparation. Two Phase Recalls are available per battle with Permadeath off. A locally saved permanent run rejects older codes for that same run, including any code that omits a committed loss. Memorials and relief arrivals follow the story.
 
 When a downed ally will bleed out at the end of the phase, choose **Review losses** to see the expected withdrawal, recovery penalty, permanent loss, or regroup. Choose a ready ally’s rescue or revival option to put the cursor on a tile where they can intervene.
 
-The new-campaign screen and Options expose independent campaign experiments: section restarts, increasing enemy preparation after resets, rescuable downed allies, stronger enemy forces, death-triggered legacy supplies, and sacrifice costs/openings. Choices on the new-campaign screen remain a draft until you begin; cancelling preserves the current rules and save. Beginning applies the selected switches to a fresh company, and the first deployment saves them. Harder forces also add a healing Field Warden to fresh deployments in chapters 5, 9 and 12; camp announces their presence. See the [experiment rules and initial balance measurements](docs/campaign-experiments.md) for the exact behavior and current limits.
+Debug and the campaign editor expose independent campaign experiments: section restarts, increasing enemy preparation after resets, rescuable downed allies, stronger enemy forces, death-triggered legacy supplies, and sacrifice costs/openings. Choices on the new-campaign screen remain a draft until you begin; cancelling preserves the current rules and save. Beginning applies the selected switches to a fresh company, and the first deployment saves them. Harder forces also add a healing Field Warden to fresh deployments in chapters 5, 9 and 12; camp announces their presence. See the [experiment rules and initial balance measurements](docs/campaign-experiments.md) for the exact behavior and current limits.
 
 Use **Debug tools → Stage a combat encounter** to inspect a fight or healing action. The original campaign also offers eight quick starters. Press Enter to preview an attack, then Enter again to confirm; healing takes one press. These replace only the temporary Debug campaign and retain your model and combat-display choices. During a Debug battle, **M → Combat encounters** reopens the list; Escape returns without changing the current position. Its current/revised buttons compare whole model sets inside Debug without changing the campaign’s presentation preference.
 

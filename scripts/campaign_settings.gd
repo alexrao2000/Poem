@@ -167,6 +167,25 @@ const SWITCHES=[
  }
 ]
 
+const RELEASE_FIELD_RULES=["fog","fog_walls","fog_probe","scouting_reports","enemy_scouting","enemy_search",
+ "engineering","enemy_winches","field_ferries","courier","evacuation","civilians","flood_surges","steam_vents",
+ "forecast_rain","forecast_snow","crosswinds","nightfall","contested_signals","siege_bells","barriers","high_ground",
+ "surrender","treasure","chest_raids","supply_raids","convoy","fallen_kit","durability","canto","enemy_canto",
+ "indoor_dismount","field_talks","staff_arts","status_staves","reserve_pause","ally_reserves","engine_anchors",
+ "armored_press","commander_reserves","commander_withdrawal","commander_standard","route_choices","reedwings",
+ "trade_tonics","field_stabilize","rescue_load"]
+
+static func release_preset(permanent: bool,hard: bool,featured: Dictionary={}) -> Dictionary:
+ var preset={"permadeath":permanent}
+ for setting in SWITCHES:
+  preset[setting.key]=setting.key in RELEASE_FIELD_RULES or featured.get(setting.key,false)
+ preset.death_door=true
+ preset.action_saves=permanent
+ preset.section_restarts=permanent
+ preset.tactical_rewind=not permanent
+ preset.hard_campaign=hard
+ return preset
+
 static func matches_search(keywords: String,words: PackedStringArray) -> bool:
  var searchable=keywords.to_lower()
  for word in words:

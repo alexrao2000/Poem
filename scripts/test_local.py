@@ -54,6 +54,8 @@ for name in SUITES:
         "archive_plate_vault": ("POEM_ARCHIVE_TEST_WORKSPACE", "poem-archive-test-"),
         "bent_mile_road": ("POEM_BENT_MILE_TEST_WORKSPACE", "poem-bent-mile-test-"),
         "campaign_editor": ("POEM_EDITOR_TEST_WORKSPACE", "poem-editor-test-"),
+        "chronicle_migration": ("POEM_CHRONICLE_TEST_WORKSPACE", "poem-chronicle-test-"),
+        "storybook": ("POEM_STORYBOOK_TEST_WORKSPACE", "poem-storybook-test-"),
         "commander_withdrawal": ("POEM_WITHDRAWAL_TEST_WORKSPACE", "poem-withdrawal-test-"),
         "combat_arts": ("POEM_COMBAT_ARTS_TEST_WORKSPACE", "poem-combat-arts-test-"),
         "controls": ("POEM_CONTROLS_TEST_WORKSPACE", "poem-controls-test-"),

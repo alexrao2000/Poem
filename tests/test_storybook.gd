@@ -1534,7 +1534,9 @@ func check_chained_ink_roads():
  print("PASS: a seize or defense objective beyond both crossings is reachable only with field engineering enabled")
 
 func check_title_entry(compiled: Dictionary):
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-storybook-test-%d.json"%Time.get_ticks_usec()
+ var scratch=OS.get_environment("POEM_STORYBOOK_TEST_WORKSPACE")
+ assert(not scratch.is_empty(),"Run through scripts/test_local.py to isolate campaign saves")
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=scratch.path_join("campaign.json")
  root.add_child(app);await process_frame
  var stroke=app.sfx_streams["folio-stroke"] as AudioStreamWAV
  assert(stroke.stereo and stroke.get_length()>.19 and stroke.get_length()<.21)
@@ -1577,9 +1579,16 @@ func check_title_entry(compiled: Dictionary):
 func check_last_margin_title(app):
  app.show_title()
  app.ui.find_child("OpenBindersFolio",true,false).pressed.emit()
+ assert(app.ui.find_child("ReleaseChronicleTitle",true,false).text=="The Binder’s Folio")
+ assert(not app.ui.find_child("Permadeath",true,false).button_pressed)
+ var start=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Begin the chronicle")[0]
+ start.pressed.emit()
+ if app.screen=="dialogue":app.finish_dialogue()
+ assert(app.game.trials.release_rules and app.game.trials.flags.fog and app.game.trials.flags.engineering and app.game.trials.flags.enemy_ink_erasers)
+ app.close_campaign_preview()
+ app.show_campaign_rules("The Binder’s Folio")
  var shortcut=app.ui.find_child("ChronicleChoice",true,false)
  assert(shortcut.get_item_text(shortcut.selected)=="The Binder’s Folio · 3 chapters")
- assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
  var field=app.ui.find_child("ChronicleFieldRules",true,false)
  var roads=app.ui.find_child("engineering",true,false)
  assert(field.is_visible_in_tree() and field.is_ancestor_of(roads) and roads.text=="Draw ink roads")

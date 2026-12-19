@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
@@ -121,18 +122,87 @@ func verify_prior_ending(compiled: Dictionary,previous: Dictionary,path: String)
  for candidate in [path,path+".bak",path+".tmp"]:DirAccess.remove_absolute(candidate)
  print("PASS: a finished 13-chapter save loads Chapter 14 with its veterans, options, retry pressure, and converted section checkpoint")
 
+func verify_release_rules(content: Dictionary):
+ var permanent=Rules.new(content)
+ Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
+ permanent.trials.release_rules=true
+ var recoverable=Rules.new(content)
+ Draft.prepare_playtest(recoverable,Settings.release_preset(false,false),0,73,0)
+ recoverable.trials.release_rules=true
+ assert(permanent.death_door and recoverable.death_door)
+ assert(permanent.action_saves and not recoverable.action_saves)
+ assert(permanent.trials.flags.section_restarts and not recoverable.trials.flags.section_restarts)
+ assert(recoverable.trials.flags.tactical_rewind and not permanent.trials.flags.tactical_rewind)
+ for profile in [permanent,recoverable]:
+  assert(profile.must_deploy_leader() and profile.leader_fall_is_defeat())
+  assert(not profile.trials.flags.reset_pressure and not profile.trials.flags.death_legacies and not profile.trials.flags.sacrifice_cost)
+  assert(not profile.trials.flags.pair_up and profile.trials.flags.crosswinds and profile.trials.flags.engineering)
+ assert(permanent.enemy_formation().size()>recoverable.enemy_formation().size())
+ assert(permanent.trials.enemy_modifiers(0).max_hp==0)
+ permanent.run_id="0123456789abcdef01234567"
+ permanent.start_battle();recoverable.start_battle()
+ var journal=OS.get_environment("POEM_CHRONICLE_TEST_WORKSPACE").path_join("committed-transfer.json")
+ assert(permanent.save_game(journal,"battle"))
+ var before_loss=permanent.decode_save_code(permanent.export_code("battle"))
+ assert(not recoverable.finish_chapter())
+ var ivo=permanent.units.filter(func(unit):return unit.id=="ivo")[0]
+ ivo.hp=0
+ permanent.commit_casualties()
+ assert("ivo" in permanent.lost_ids() and permanent.trials.memorial_losses=={"ivo":0})
+ assert(permanent.trials.credits==0 and permanent.trials.volunteers.is_empty())
+ assert(permanent.trials.earned_scenes.has("memorial_0"))
+ assert(permanent.save_game(journal,"battle"))
+ var committed=permanent.read_saved_data(journal)
+ var current=permanent.decode_save_code(permanent.export_code("battle"))
+ assert(not permanent.permits_committed_transfer(before_loss,committed))
+ assert(permanent.permits_committed_transfer(current,committed))
+ before_loss.trials.commit_revision=committed.trials.commit_revision
+ assert(not permanent.permits_committed_transfer(before_loss,committed))
+ var saved=Rules.new(content)
+ assert(saved.import_code(permanent.export_code("battle"))=="battle" and saved.trials.release_rules)
+ assert(saved.trials.memorial_losses==permanent.trials.memorial_losses and "ivo" in saved.lost_ids())
+ permanent.chapter=1
+ permanent.start_battle()
+ var commander=permanent.units.filter(func(unit):return unit.id=="lyra")[0]
+ commander.hp=0
+ assert(permanent.result()=="defeat" and permanent.retry_battle() and permanent.chapter==0)
+ assert(permanent.trials.release_rules and "ivo" in permanent.lost_ids() and permanent.trials.pressure==0)
+ permanent.chapter=permanent.trials.section_starts[1]
+ permanent.trials.arrive(permanent)
+ assert(permanent.trials.volunteers.has("maelin") and permanent.available().any(func(unit):return unit.id=="maelin"))
+ assert(permanent.trials.credits==0 and not permanent.trials.flags.death_legacies)
+ assert(permanent.valid_save(permanent.save_data("camp")))
+ recoverable.chapter=1;recoverable.start_battle()
+ commander=recoverable.units.filter(func(unit):return unit.id=="lyra")[0]
+ commander.hp=0
+ assert(recoverable.result()=="defeat" and recoverable.retry_battle() and recoverable.chapter==1)
+ assert(recoverable.trials.pressure==0 and recoverable.lost_ids().is_empty())
+ var sandbox=preload("res://scripts/debug_session.gd").new()
+ sandbox.begin(permanent,"camp")
+ assert(not permanent.trials.release_rules)
+ permanent.trials.flags.reset_pressure=true
+ assert(sandbox.end(permanent)=="camp" and permanent.trials.release_rules and not permanent.trials.flags.reset_pressure)
+ print("PASS: release presets, authored Hard formations, leader defeat in both modes, saved memorials, relief volunteers without credits, and isolated Debug")
+
 func verify_roads_chronicle(app,normal_disk: String):
  app.show_title();await process_frame
  assert(app.ui.find_children("*","Button",true,false).all(func(button):return button.text!="Continue The Roads Between"))
  press(app,"Begin the chronicle")
- var chronicle=app.ui.find_child("ChronicleChoice",true,false)
- assert(chronicle.selected==1 and chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
- assert(app.ui.find_child("fog",true,false).button_pressed)
+ assert(app.ui.find_child("ReleaseChronicleTitle",true,false).text=="The Roads Between")
+ assert(app.ui.find_child("ReleaseDifficulty",true,false).selected==0)
+ assert(not app.ui.find_child("Permadeath",true,false).button_pressed)
+ assert(app.ui.find_child("reset_pressure",true,false)==null and app.ui.find_child("action_saves",true,false)==null)
+ var difficulty=app.ui.find_child("ReleaseDifficulty",true,false)
+ difficulty.select(1);difficulty.item_selected.emit(1)
  app.ui.find_child("Permadeath",true,false).button_pressed=true
- app.ui.find_child("action_saves",true,false).button_pressed=true
  press(app,"Begin the chronicle");await finish_presentation(app)
  assert(app.screen=="camp" and app.game.chapter==0 and app.game.content.chapters.size()==26)
  assert(app.game.permadeath and app.game.action_saves and app.game.run_id.length()==24)
+ assert(app.game.trials.release_rules and app.game.trials.flags.hard_campaign and not app.game.trials.flags.tactical_rewind)
+ verify_release_rules(app.roads_between_campaign().content)
+ app.show_options("camp")
+ assert(app.ui.find_child("Permadeath",true,false).disabled and app.ui.find_child("reset_pressure",true,false)==null)
+ app.show_camp()
  var fog_fields=[]
  for chapter in app.game.content.chapters.size():
   var field=Rules.new(app.game.content);field.chapter=chapter;field.trials.flags.fog=app.game.trials.flags.fog
@@ -188,7 +258,9 @@ func verify_roads_chronicle(app,normal_disk: String):
 
 func run():
  root.size=Vector2i(1440,900)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-draft-history-greywood-%d.json"%Time.get_ticks_usec()
+ var scratch=OS.get_environment("POEM_CHRONICLE_TEST_WORKSPACE")
+ assert(not scratch.is_empty(),"Run through scripts/test_local.py to isolate campaign saves")
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=scratch.path_join("campaign.json")
  root.add_child(app);await process_frame
  app.preferences.values.combat="map";app.preferences.values.auto_end=false
  app.game.start_battle()

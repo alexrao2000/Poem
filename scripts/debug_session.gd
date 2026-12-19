@@ -31,6 +31,7 @@ func begin(game,screen: String,revised_models=false):
  return_screen=screen;combat_seed=Rules.DEFAULT_COMBAT_SEED
  for field in MODEL_FLAGS:set(field,revised_models)
  checkpoint=game.save_data("battle" if screen=="battle" else "camp").duplicate(true)
+ game.trials.release_rules=false
  active=true
  trace.begin(game,"battle" if screen=="battle" else "camp")
 

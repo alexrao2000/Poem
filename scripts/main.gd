@@ -808,7 +808,7 @@ func show_title():
 	var motto=label_in(v,"A broken banner. A borrowed sun.\nA company caught between them.",25,Color("eee1bd"))
 	motto.add_theme_font_override("font",InterfaceSkin.reading_font())
 	v.add_child(InterfaceSkin.Divider.new())
-	var begin=InterfaceSkin.primary(button_in(v,"Begin the chronicle",show_campaign_rules))
+	var begin=InterfaceSkin.primary(button_in(v,"Begin the chronicle",show_campaign_rules if debug_session.active else show_release_campaign_rules))
 	begin.custom_minimum_size.y=48
 	InterfaceSkin.title_action(button_in(v,"Continue saved campaign",load_campaign,game.read_saved_data(campaign_save_path()).is_empty()))
 	if not debug_session.active and not save_path.is_empty():
@@ -819,7 +819,7 @@ func show_title():
 				InterfaceSkin.title_action(button_in(v,"Continue "+name,start_campaign_preview.bind(compiled,0,true,"title")))
 	InterfaceSkin.title_action(button_in(v,"Transfer a local save",func():show_save_transfer("title")))
 	if not debug_session.active:
-		InterfaceSkin.title_action(button_in(v,"Enter the Binder’s Folio",show_campaign_rules.bind("The Binder’s Folio"))).name="OpenBindersFolio"
+		InterfaceSkin.title_action(button_in(v,"Enter the Binder’s Folio",show_release_campaign_rules.bind("The Binder’s Folio"))).name="OpenBindersFolio"
 	var extras=HBoxContainer.new();extras.add_theme_constant_override("separation",8);v.add_child(extras)
 	InterfaceSkin.title_action(button_in(extras,"Options",func():show_options("title"))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	InterfaceSkin.title_action(button_in(extras,"Credits",show_credits)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -834,6 +834,31 @@ func show_title():
 		plate.position=Vector2(clampf(host.size.x*.045,26,62),maxf(14.0,(host.size.y-plate.size.y)*.5))
 	host.resized.connect(arrange);v.minimum_size_changed.connect(arrange)
 	arrange.call();MenuLayout.configure(host)
+
+func show_release_campaign_rules(chronicle_name="The Roads Between"):
+	screen="campaign_rules";reset_ui();title_backdrop()
+	var edition=title_chronicles()[chronicle_name]
+	var frame=menu_panel(640,false,650.0);var panel=scrolling_column(frame)
+	label_in(panel,"NEW CHRONICLE",17,GOLD)
+	label_in(panel,chronicle_name,38).name="ReleaseChronicleTitle"
+	label_in(panel,"%d chapters"%edition.content.chapters.size(),18,GOLD)
+	label_in(panel,"Difficulty",22,GOLD)
+	var difficulty=OptionButton.new();difficulty.name="ReleaseDifficulty";difficulty.custom_minimum_size.y=42
+	difficulty.add_item("Standard");difficulty.add_item("Hard");panel.add_child(difficulty)
+	var challenge=label_in(panel,"Campaign enemy formations.",18)
+	difficulty.item_selected.connect(func(index):
+		challenge.text="Additional enemies and timed reserves." if index==1 else "Campaign enemy formations.")
+	var permanent=CheckButton.new();permanent.name="Permadeath";permanent.text="Permadeath";panel.add_child(permanent)
+	var consequence=label_in(panel,"Fallen allies can be rescued or healed. If their countdown expires, they withdraw until the next chapter. Two Phase Recalls are available per battle.",19)
+	permanent.toggled.connect(func(enabled):
+		consequence.text="Fallen allies who cannot be rescued or healed in time stay lost. Every action is saved. Lyra’s defeat returns you to the section rally point." if enabled else "Fallen allies can be rescued or healed. If their countdown expires, they withdraw until the next chapter. Two Phase Recalls are available per battle.")
+	label_in(panel,"Lyra must deploy. If her countdown expires, the company loses the attempt.",17,GOLD)
+	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
+		var featured=edition.settings if chronicle_name=="The Binder’s Folio" else {}
+		edition.settings=CampaignSettings.release_preset(permanent.button_pressed,difficulty.selected==1,featured)
+		edition.release_rules=true
+		start_campaign_preview(edition,0,false,"title")))
+	button_in(frame,"Return to title",show_title)
 
 func show_campaign_rules(initial_chronicle=""):
 	screen="campaign_rules";reset_ui();title_backdrop()
@@ -1844,6 +1869,7 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 		show_notice("No playtest has been saved for this version.");return
 	if not resume:
 		CampaignDraftModel.prepare_playtest(preview,compiled.settings,start,seed_value,pressure,return_to!="route",scenario.get("losses",[]))
+		preview.trials.release_rules=compiled.get("release_rules",false)
 		if scenario.get("completed",false):preview.story_seen.append(scenario.token)
 		if scenario.has("events"):
 			preview.story_seen.append_array(scenario.events)
@@ -1984,7 +2010,9 @@ func show_camp():
 		var conditions=VBoxContainer.new();conditions.name="CampaignPreparation"
 		conditions.add_theme_constant_override("separation",4);briefing.add_child(conditions)
 		for line in preparation:label_in(conditions,line,16,GOLD)
-	if trials.flags.values().has(true) or trial_history:
+	if trials.release_rules and not debug_session.active:
+		if trial_history:button_in(briefing,"Company memories",show_campaign_trials)
+	elif trials.flags.values().has(true) or trial_history:
 		button_in(briefing,"Campaign experiments & legacy supplies",show_campaign_trials)
 	label_in(briefing,mission_brief(game.info()),18,Color("6f6c5e"))
 	var rain=game.Rain.briefing(game)
@@ -7484,7 +7512,7 @@ func show_battle_result(outcome: String):
 				if condition.recovering:recovering.append("%s (%d HP, %d tonic)"%[unit.name,condition.hp,condition.tonics])
 			if not recovering.is_empty():
 				label_in(v,"Next deployment recovery · "+", ".join(recovering),18,GOLD).name="DefeatRecovery"
-		label_in(v,"Retry from the beginning of this section. Deaths, legacy supplies and reset pressure remain." if game.trials.flags.section_restarts and game.permadeath else "Retry from preparation. Committed deaths remain lost." if (game.action_saves or game.trials.flags.death_legacies) and game.permadeath else "Retry from chapter preparation. Losses and gains from this failed attempt are discarded; earlier permanent losses remain." if game.permadeath else "Regroup at the war council and choose a new approach.",20)
+		label_in(v,("Retry from the section rally point. Permanent losses remain." if game.trials.release_rules else "Retry from the beginning of this section. Deaths, legacy supplies and reset pressure remain.") if game.trials.flags.section_restarts and game.permadeath else "Retry from preparation. Committed deaths remain lost." if (game.action_saves or game.trials.flags.death_legacies) and game.permadeath else "Retry from chapter preparation. Losses and gains from this failed attempt are discarded; earlier permanent losses remain." if game.permadeath else "Regroup at the war council and choose a new approach.",20)
 		var retreat=label_in(v,restart_summary(),18,GOLD);retreat.name="RestartPreview"
 		var section_return=game.trials.restart_preview(game).chapter<game.chapter
 		if section_return or game.trials.flags.reset_pressure:
@@ -8615,6 +8643,11 @@ func import_pasted_save():
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)
+	if not receiving.valid_save(data):show_notice("This code is incomplete or invalid. Your campaign has not changed.");return
+	if not debug_session.active:
+		var destination=campaign_save_path() if receiving==game else title_campaign_path(compiled)
+		if not receiving.permits_committed_transfer(data,receiving.read_saved_data(destination)):
+			show_notice("This code predates your committed progress or omits permanent losses.");return
 	var saved=receiving.restore_save(data)
 	if saved=="":show_notice("This code is incomplete or invalid. Your campaign has not changed.");return
 	if receiving!=game:enter_campaign_preview(receiving,compiled.story,title_campaign_path(compiled),"title")
@@ -9072,6 +9105,7 @@ func show_options(return_to: String):
 	label_in(panel,"Options",44,GOLD)
 	label_in(panel,"Presentation settings stay on this device. Permadeath is saved with the campaign.",19)
 	var campaign_heading=label_in(panel,"Campaign rules",21,GOLD)
+	var locked_rules=game.trials.release_rules and not debug_session.active
 	var rule_search=LineEdit.new()
 	rule_search.name="CampaignRuleSearch"
 	rule_search.placeholder_text="Find a campaign rule"
@@ -9080,11 +9114,14 @@ func show_options(return_to: String):
 	rule_search.add_theme_color_override("font_color",InterfaceSkin.INK)
 	rule_search.add_theme_color_override("font_placeholder_color",Color("756447"))
 	rule_search.add_theme_color_override("caret_color",InterfaceSkin.INK)
-	panel.add_child(rule_search)
+	panel.add_child(rule_search);rule_search.visible=not locked_rules
 	var rule_rows=[]
 	var permanent=CheckButton.new();permanent.name="Permadeath";permanent.text="Permadeath";permanent.button_pressed=game.permadeath;panel.add_child(permanent)
 	permanent.toggled.connect(func(value):game.permadeath=value)
 	var permanent_help=label_in(panel,"Turning this off keeps earlier losses. Use Debug tools to experiment with revival.",16)
+	if locked_rules:
+		permanent.disabled=true
+		permanent_help.text="%s difficulty. Campaign rules are set when the chronicle begins. Debug mode opens a separate sandbox."%("Hard" if game.trials.flags.hard_campaign else "Standard")
 	rule_rows.append({"keywords":permanent.text+" "+permanent_help.text,"controls":[permanent,permanent_help]})
 	var debugging=CheckButton.new();debugging.name="DebugMode";debugging.text="Debug mode · temporary sandbox";debugging.button_pressed=debug_session.active;panel.add_child(debugging)
 	debugging.disabled=not campaign_preview.is_empty() and campaign_preview.return not in ["editor","title"]
@@ -9100,6 +9137,7 @@ func show_options(return_to: String):
 	if debug_session.active:debug_controls.append(button_in(panel,"Open debug tools",func():show_debug_tools(options_return)))
 	rule_rows.append({"keywords":debugging.text+" "+debug_help.text,"controls":debug_controls})
 	for setting in CampaignSettings.SWITCHES:
+		if locked_rules:break
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=CampaignSettings.enabled(game,setting.key);panel.add_child(toggle)
 		toggle.toggled.connect(func(value):CampaignSettings.set_enabled(game,setting.key,value))
 		var description=game.trials.sacrifice_description() if setting.key=="sacrifice_cost" and game.content.has("sacrifice_tuning") else setting.text
@@ -9163,7 +9201,7 @@ func show_options(return_to: String):
 	automatic.toggled.connect(func(value):preferences.values.auto_end=value)
 	for section in [{"title":"Presentation","heading":presentation_heading,"control":mode},{"title":"Audio","heading":audio_heading,"control":panel.find_child("MusicVolume",true,false)},{"title":"Campaign","heading":campaign_heading,"control":permanent}]:
 		var jump=button_in(sections,section.title,func():
-			var control=rule_search if section.control==permanent and not permanent.visible else section.control
+			var control=debugging if section.control==permanent and locked_rules else rule_search if section.control==permanent and not permanent.visible else section.control
 			control.grab_focus()
 			panel.get_parent().scroll_vertical=roundi(section.heading.position.y))
 		jump.name="OptionsSection_"+section.title;jump.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -9584,7 +9622,8 @@ func restart_summary() -> String:
 	var preview=game.trials.restart_preview(game);var modifiers=preview.enemies
 	var text="Return to Chapter %02d"%(preview.chapter+1)
 	if game.trials.flags.reset_pressure:text+=" · Pressure %d → %d"%[game.trials.pressure,preview.pressure]
-	if game.trials.flags.reset_pressure or game.trials.flags.hard_campaign:
+	if game.trials.release_rules and game.trials.flags.hard_campaign:text+="\nHard enemy formation"
+	elif game.trials.flags.reset_pressure or game.trials.flags.hard_campaign:
 		text+="\nNext enemies: +%d HP · +%d attack · +%d speed · +%d defense"%[modifiers.max_hp,modifiers.pow,modifiers.speed,modifiers.defense]
 	if game.trials.flags.reset_pressure:
 		text+="\nHeld tonics: %d"%modifiers.held_tonics
@@ -9918,7 +9957,7 @@ func show_field_reports(focus_report=-1):
 func show_campaign_trials():
 	screen="campaign_trials";reset_ui()
 	var frame=menu_panel(880);var panel=scrolling_column(frame)
-	label_in(panel,"Company memories" if game.completed else "Campaign experiments",34,GOLD).name="CampaignTrialsTitle"
+	label_in(panel,"Company memories" if game.completed or (game.trials.release_rules and not debug_session.active) else "Campaign experiments",34,GOLD).name="CampaignTrialsTitle"
 	var legacy_enabled=not game.completed and game.permadeath and game.trials.flags.death_legacies
 	if not game.completed:
 		var lines=CampaignSettings.preparation_lines(game)

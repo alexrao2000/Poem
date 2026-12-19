@@ -533,7 +533,7 @@ func ally_holds_standard(tile: Vector2i) -> bool:
 	return standard_claim(tile) in ["player","local"]
 
 func must_deploy_leader() -> bool:
-	return trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath) or commander_standard(info())
+	return trials.release_rules or trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath) or commander_standard(info())
 
 func ensure_leader():
 	Fatigue.replace_resting(self)
@@ -1646,7 +1646,7 @@ func raise_stat(unit: Dictionary,key: String,amount: int) -> int:
 	return int(unit[key])-before
 
 func leader_fall_is_defeat() -> bool:
-	return permadeath or trials.flags.reset_pressure or commander_standard_active()
+	return trials.release_rules or permadeath or trials.flags.reset_pressure or commander_standard_active()
 
 func commits_losses_during_battle() -> bool:
 	return permadeath and (action_saves or trials.flags.section_restarts or trials.flags.death_legacies)
@@ -1693,7 +1693,7 @@ func defense_clock_complete() -> bool:
 	return turn>info().turn_limit or (living("enemy").is_empty() and not enemy_waves.any(reserve_alerted))
 
 func finish_chapter(road: int=-1) -> bool:
-	if completed or ((permadeath or road>=0) and result()!="victory"):return false
+	if completed or ((trials.release_rules or permadeath or road>=0) and result()!="victory"):return false
 	if Forks.offered(self):
 		if road not in [0,1]:return false
 		story_seen.append(Forks.token(chapter,road))
@@ -2018,6 +2018,17 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 func save_game(path: String,stage: String) -> bool:
 	var previous=read_saved_data(path)
 	var data=save_data(stage)
+	if trials.release_rules and permadeath and action_saves:
+		var same_run=not previous.is_empty() and previous.get("run_id","")==run_id
+		var recorded=int(previous.get("trials",{}).get("commit_revision",0)) if same_run else 0
+		var same_checkpoint=false
+		if same_run:
+			var last=previous.duplicate(true)
+			last.erase("save_sequence");last.trials.erase("commit_revision")
+			data.trials.erase("commit_revision")
+			same_checkpoint=JSON.parse_string(JSON.stringify(data))==last
+		trials.commit_revision=maxi(trials.commit_revision,recorded)+(0 if same_checkpoint else 1)
+		data.trials.commit_revision=trials.commit_revision
 	data.save_sequence=int(previous.get("save_sequence",0))+1
 	var serialized=JSON.stringify(data)
 	var file=FileAccess.open(path+".tmp",FileAccess.WRITE)
@@ -2029,6 +2040,18 @@ func save_game(path: String,stage: String) -> bool:
 		if DirAccess.rename_absolute(path+".bak.tmp",path+".bak")!=OK:return false
 	elif FileAccess.file_exists(path) and DirAccess.copy_absolute(path,path+".bak")!=OK:return false
 	return DirAccess.rename_absolute(path+".tmp",path)==OK
+
+func permits_committed_transfer(incoming: Dictionary,current: Dictionary) -> bool:
+	var identity=current.get("run_id","")
+	if identity.is_empty() or incoming.get("run_id","")!=identity:return true
+	var ledger=current.get("trials",{})
+	if not ledger.get("release_rules",false) or not current.permadeath or not current.action_saves:return true
+	var imported=incoming.get("trials",{})
+	if not imported.get("release_rules",false) or not incoming.get("permadeath",false) or not incoming.get("action_saves",false):return false
+	if int(imported.get("commit_revision",0))<int(ledger.get("commit_revision",0)):return false
+	var lost=current.roster.filter(func(unit):return unit.get("fallen",false)).map(func(unit):return unit.id)
+	var incoming_lost=incoming.roster.filter(func(unit):return unit.get("fallen",false)).map(func(unit):return unit.id)
+	return lost.all(func(id):return id in incoming_lost)
 
 func read_saved_data(path: String) -> Dictionary:
 	var newest={}

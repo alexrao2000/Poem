@@ -33,6 +33,9 @@ var scene_titles: Dictionary=SCENE_TITLES
 var earned_scenes: Array=[]
 var read_scenes: Array=[]
 var flags=FLAGS.duplicate()
+var release_rules=false
+var commit_revision=0
+var memorial_losses: Dictionary={}
 var pressure=0
 var losses: Dictionary={}
 var injuries: Dictionary={}
@@ -64,7 +67,7 @@ func configure_section_starts(starts: Array,chapter_count: int):
  section_starts=configured
 
 func reset():
- flags=FLAGS.duplicate();pressure=0;losses.clear();injuries.clear();volunteers.clear();purchases.clear();credits=0;events.clear();checkpoint.clear();earned_scenes.clear();read_scenes.clear()
+ flags=FLAGS.duplicate();release_rules=false;commit_revision=0;memorial_losses.clear();pressure=0;losses.clear();injuries.clear();volunteers.clear();purchases.clear();credits=0;events.clear();checkpoint.clear();earned_scenes.clear();read_scenes.clear()
 
 func queue_scene(id: String):
  if scenes.has(id) and id not in earned_scenes:earned_scenes.append(id)
@@ -85,8 +88,9 @@ func scene_lines(game,id: String) -> Array:
  if not id.begins_with("memorial_"):return lines
  var start=int(id.trim_prefix("memorial_"))
  var names: Array[String]=[]
+ var remembered=memorial_losses.merged(losses,true)
  for recruit in game.roster:
-  if losses.has(recruit.id) and section_start(int(losses[recruit.id]))==start:names.append(recruit.name)
+  if remembered.has(recruit.id) and section_start(int(remembered[recruit.id]))==start:names.append(recruit.name)
  var insert_at=1
  for offset in range(0,names.size(),4):
   var group=names.slice(offset,offset+4)
@@ -173,6 +177,10 @@ func record_losses(game) -> Dictionary:
     var health="reduced health and " if sacrifice_tuning.hp_penalty>0 else ""
     dispatch+=subject+" will start deployments during recovery with "+health+recovery_supplies()+"."
    if not dispatch.is_empty():log_event(dispatch)
+  if release_rules and game.permadeath and unit.id!="lyra" and not memorial_losses.has(unit.id):
+   memorial_losses[unit.id]=game.chapter
+   queue_scene("memorial_"+str(section_start(game.chapter)))
+   log_event(unit.name+" is remembered in the company book.")
   if not awards_legacy_credit(game,unit):continue
   losses[unit.id]=game.chapter;credits+=1
   var outcome=consequences.get(unit.id,{})
@@ -214,7 +222,7 @@ func enemy_modifiers(chapter: int,pressure_override: int=-1) -> Dictionary:
  var stock=maxi(0,ENEMY_TONICS-extra*int(retry_tuning.tonics)) if flags.reset_pressure else 0
  var modifiers={"max_hp":extra*int(retry_tuning.max_hp),"pow":extra*int(retry_tuning.pow),"speed":0,"defense":0,
   "held_tonics":stock,"raiders_advance":moves>0,"raider_moves":moves,"raid_phases":extra*int(retry_tuning.raid_phases)}
- if flags.hard_campaign:
+ if flags.hard_campaign and not release_rules:
   var bonuses=chapter_hard_bonuses.get(chapter,default_hard_bonuses(chapter))
   for stat in HARD_BONUS_STATS:modifiers[stat]+=int(bonuses[stat])
  return modifiers
@@ -296,7 +304,9 @@ func restart(game) -> bool:
     if recruit.id==casualty.id:recruit.fallen=true;recruit.fallen_chapter=casualty.fallen_chapter;recruit.hp=0
   game.deployed=game.available().slice(0,int(game.info().deployment)).map(func(unit):return unit.id)
   queue_scene("retreat_"+str(game.chapter))
-  log_event("The company withdraws to the start of section %d. The fallen remain lost; enemy preparations and legacy supplies remain."%(section_index(game.chapter)+1))
+  var message="The company withdraws to the start of section %d. The fallen remain lost."%(section_index(game.chapter)+1)
+  if not release_rules:message+=" Enemy preparations and legacy supplies remain."
+  log_event(message)
  else:
   if game.permadeath:game.supports.state=game.battle_supports.duplicate(true)
  game.Raids.reset_transit(game)
@@ -322,6 +332,20 @@ func arrive(game):
  else:
   var relief="" if names.is_empty() else "Relief columns reach the rally point: "+", ".join(names)+". "
   log_event("A new section begins. "+relief+"The company carries its losses forward.")
+ if release_rules:relieve_missing_roles(game)
+
+func relieve_missing_roles(game):
+ for legacy in game.content.legacy_recruits:
+  var recruit=legacy.unit
+  if recruit.id in volunteers:continue
+  var job=legacy.after_loss_job
+  var lost_role=memorial_losses.keys().any(func(id):return game.recruit_templates[id].job==job)
+  if not lost_role:continue
+  if game.available().filter(func(member):return member.job==job).size()>=2:continue
+  volunteers.append(recruit.id)
+  game.enlist_legacy_recruit(recruit)
+  queue_scene("volunteer_"+recruit.id)
+  log_event(recruit.name+" has reached the rally point to help the depleted company.")
 
 func can_buy(game,id: String) -> bool:
  if not flags.death_legacies or not game.permadeath or id in purchases:return false
@@ -340,11 +364,19 @@ func buy(game,id: String) -> bool:
  return true
 
 func to_data() -> Dictionary:
- return {"earned_scenes":earned_scenes.duplicate(),"read_scenes":read_scenes.duplicate(),"flags":flags.duplicate(),"pressure":pressure,"losses":losses.duplicate(),"injuries":injuries.duplicate(),"volunteers":volunteers.duplicate(),"purchases":purchases.duplicate(),"credits":credits,"events":events.duplicate(),"checkpoint":checkpoint.duplicate(true)}
+ var data={"earned_scenes":earned_scenes.duplicate(),"read_scenes":read_scenes.duplicate(),"flags":flags.duplicate(),"pressure":pressure,"losses":losses.duplicate(),"injuries":injuries.duplicate(),"volunteers":volunteers.duplicate(),"purchases":purchases.duplicate(),"credits":credits,"events":events.duplicate(),"checkpoint":checkpoint.duplicate(true)}
+ if release_rules:data.release_rules=true
+ if commit_revision>0:data.commit_revision=commit_revision
+ if not memorial_losses.is_empty():data.memorial_losses=memorial_losses.duplicate()
+ return data
 
 func from_data(data: Dictionary):
  reset()
  if data.is_empty():return
+ release_rules=data.get("release_rules",false)
+ commit_revision=int(data.get("commit_revision",0))
+ memorial_losses=data.get("memorial_losses",{}).duplicate()
+ for id in memorial_losses:memorial_losses[id]=int(memorial_losses[id])
  earned_scenes=data.get("earned_scenes",[]).duplicate();read_scenes=data.get("read_scenes",[]).duplicate()
  flags.merge(data.flags,true);pressure=int(data.pressure);losses=data.losses.duplicate();injuries=data.injuries.duplicate();volunteers=data.volunteers.duplicate();purchases=data.purchases.duplicate();credits=int(data.credits);events=data.events.duplicate();checkpoint=data.checkpoint.duplicate(true)
 
@@ -364,6 +396,12 @@ func valid(game,data) -> bool:
   for id in data[key]:
    var last_chapter=game.content.chapters.size()-(1 if key=="losses" else 0)
    if id not in ids or not integer(data[key][id],0,last_chapter):return false
+ if not data.get("release_rules",false) is bool:return false
+ if not integer(data.get("commit_revision",0),0,9007199254740990):return false
+ var memories=data.get("memorial_losses",{})
+ if not memories is Dictionary or memories.size()>ids.size():return false
+ for id in memories:
+  if id not in ids or id=="lyra" or not integer(memories[id],0,game.content.chapters.size()-1):return false
  if data.losses.has("lyra"):return false
  for key in ["volunteers","purchases"]:
   if not data[key] is Array or data[key].size()>ids.size():return false
@@ -374,7 +412,8 @@ func valid(game,data) -> bool:
    seen.append(id)
  for legacy in game.content.legacy_recruits:
   if legacy.unit.id in data.volunteers:
-   var qualifying=data.losses.keys().any(func(id):return id!=legacy.unit.id and game.recruit_templates[id].job==legacy.after_loss_job)
+   var recorded=data.losses.merged(memories,true)
+   var qualifying=recorded.keys().any(func(id):return id!=legacy.unit.id and game.recruit_templates[id].job==legacy.after_loss_job)
    if not qualifying:return false
  var spent=0
  for id in data.purchases:
