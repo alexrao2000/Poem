@@ -744,6 +744,20 @@ func verify_charter_treatment():
   for dimensions in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900)]:
    viewport.size=dimensions;director.establish(healer.position,patient.position,true)
    var wide_height=actor_height(view,healer.position)
+   # An adjacent standing treatment puts the pair within conversational reach.
+   healer.position.x=35-direction*1.4;patient.position.x=35+direction*1.4
+   director.establish(healer.position,patient.position,true)
+   assert(actor_height(view,healer.position)>wide_height*1.10)
+   for subject in [healer,patient]:
+    for height in [.05,1.82]:assert(projects_inside(view,subject.position+Vector3.UP*height,dimensions))
+   director.cut_to_staff_speaker(healer.position,patient.position,false)
+   assert(director.subject_coverage==Vector2(1,0) and view.position.z>0)
+   assert(projects_inside(view,healer.socket_position("projectile"),dimensions))
+   director.cut_to_staff_speaker(healer.position,patient.position,true)
+   assert(director.subject_coverage==Vector2(0,1) and view.position.z>0)
+   assert(projects_inside(view,patient.position+Vector3.UP*1.82,dimensions))
+   healer.position.x=35-direction*2;patient.position.x=35+direction*2
+   director.establish(healer.position,patient.position,true)
    var motion=director.shot(healer.position,patient.position,"gesture",true,false,.28)
    motion.pause()
    for step in 16:

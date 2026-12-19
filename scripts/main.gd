@@ -6307,7 +6307,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
-	var spacing=2.0 if ranged else 1.6
+	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
+	var near_treatment=staff_exchange and a.team==b.team and game.distance(a,b)==1 and not mounted and not events[0].get("revived",false) and events[0].get("healing",0)>0 and events[0].get("staff_art","").is_empty()
+	var spacing=1.4 if near_treatment else 2.0 if ranged else 1.6
 	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
 	if solo_art.is_empty() and not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
@@ -6344,10 +6346,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events[0].get("staff_art","")!="Sleep" and game.Conditions.has(game,b,"asleep"):
 		defender.set_sleeping(true)
 	if events[0].get("revived",false):defender.pose("down",.01)
+	var resting_patient=near_treatment and defender is ImportedFighter and defender.prepare_treatment()
+	if resting_patient:defender.pose("treatment_ready",defender.poses.treatment_ready.duration)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange,game.distance(a,b)==1)
 	if director.company_models:
 		scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting,arena_context.get("greywood_horizon",false))
-	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# Hold the opening shot under the veil while the renderer prepares it.
 	var entrance=director.enter(actor.position,defender.position,ranged,mounted)
 	entrance.pause()
@@ -6390,9 +6393,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var map_defeat={}
 	var dodge: Tween
 	if challenge.is_empty():await combat_pause(.18 if director.follows_studied_duel(ranged,mounted) else .3)
-	elif challenge.has("lines") and not staff_exchange:
+	elif challenge.has("lines") and (not staff_exchange or near_treatment):
 		await present_commander_challenge(challenge,false,func(speaker):
-			if speaker==a.id:director.cut_to_speaker(actor,defender)
+			if near_treatment:director.cut_to_staff_speaker(actor.position,defender.position,speaker==b.id)
+			elif speaker==a.id:director.cut_to_speaker(actor,defender)
 			else:director.cut_to_speaker(defender,actor))
 		if not skip_combat:director.establish(actor.position,defender.position,ranged,mounted)
 	else:await present_commander_challenge(challenge,false)
@@ -6470,7 +6474,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
 					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
 			else:director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
-			if revived:recovery.follow_recipient(whom)
+			if revived or resting_patient:recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
@@ -6485,12 +6489,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var rise: Tween
 			if revived:
 				rise=whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
+			elif resting_patient:
+				rise=whom.pose("receive_treatment",whom.poses.receive_treatment.duration)
 			var follow_through: Tween
 			if who is ImportedFighter and who.poses.has("cast_recover"):
 				follow_through=who.pose("cast_recover",who.poses.cast_recover.get("duration",.54))
 			var show_follow_through=detail and (treatment or staff_spent) and not revived
 			if show_follow_through:
-				if not await combat_pause(.23):
+				if not await combat_pause(.34 if resting_patient else .23):
 					if is_instance_valid(recovery):recovery.queue_free()
 					break
 				director.shot(who.position,whom.position,"treatment_recovery",true,false,.22)

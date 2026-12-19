@@ -1,6 +1,7 @@
 extends "res://tests/test_healing.gd"
 
 const Staff=preload("res://scripts/charter_staff_motion.gd")
+const Recovery=preload("res://scripts/fighter_recovery.gd")
 const Studies=preload("res://scripts/debug_source_models.gd")
 
 func _initialize():
@@ -22,7 +23,66 @@ func run():
  await verify_field_treatment(world,enemy_models,field_warden,"imperial_warden",[""])
  world.queue_free();await process_frame
  print("PASS: personal treatment across four healing staves, exact planted feet with both facings, and Ivo’s separate revival")
+ await verify_standing_patients()
  await super.run()
+
+func verify_standing_patients():
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ app.preferences.values.music=0.0;app.preferences.values.effects=0.0
+ root.add_child(app);await process_frame
+ var compiled=app.roads_between_campaign();app.game=Rules.new(compiled.content);app.story=compiled.story
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"village"})
+ var count=0;var minimum_height=INF;var maximum_drift=0.0;var maximum_blade_y=-1.0
+ for recruit in app.game.roster.filter(func(member):return member.job!="Rider"):
+  for promotion in [""]+app.game.promotion_options(recruit).map(func(path):return path.id):
+   var unit=recruit.merged({"promotion":promotion,"team":"player"},true)
+   var actor=app.make_fighter(unit,Vector3(35,0,0));assert(actor is Imported and actor.portrait_art!=null)
+   await process_frame
+   for direction in [-1,1]:
+    actor.rotation.y=direction*PI/2
+    actor.pose("idle",.01)
+    actor.player.stop();actor.player.play(actor.poses.idle.clip,0.0)
+    actor.player.seek(actor.poses.idle.from,true,true);actor.player.pause();actor.refresh_skeleton()
+    var rig=actor.portrait_art.rig
+    var feet=[rig.find_bone("ball_l"),rig.find_bone("ball_r")]
+    var planted=feet.map(func(bone):return rig.to_global(rig.get_bone_global_pose(bone).origin))
+    var hip=rig.find_bone("pelvis")
+    var initial_hip=rig.get_bone_global_pose(hip).origin
+    assert(actor.prepare_treatment())
+    actor.pose("treatment_ready",Recovery.TREATMENT_READY);actor.player.pause()
+    var relaxed_hip=initial_hip
+    for frame in range(15):
+     actor.player.seek(Recovery.TREATMENT_READY*float(frame+1)/15.0,true,true);actor.refresh_skeleton()
+     maximum_drift=maxf(maximum_drift,check_patient_feet(rig,feet,planted))
+    relaxed_hip=rig.get_bone_global_pose(hip).origin
+    if unit.weapon=="sword" and unit.item!="estoc":
+     var edge=actor.weapon_trail_points()
+     var blade=rig.global_basis.inverse()*edge[0].direction_to(edge[1])
+     maximum_blade_y=maxf(maximum_blade_y,blade.y)
+     assert(blade.y<-.25 and blade.z<-.1,"The sword is lowered away from the healer: %s %s %s"%[unit.id,promotion,blade])
+     for point in edge:minimum_height=minf(minimum_height,point.y)
+    actor.pose("receive_treatment",Recovery.TREATMENT_RECEIVE);actor.player.pause()
+    var greatest_rise=0.0
+    for frame in range(41):
+     actor.player.seek(Recovery.TREATMENT_READY+Recovery.TREATMENT_RECEIVE*float(frame+1)/41.0,true,true);actor.refresh_skeleton()
+     maximum_drift=maxf(maximum_drift,check_patient_feet(rig,feet,planted))
+     greatest_rise=maxf(greatest_rise,rig.get_bone_global_pose(hip).origin.y-relaxed_hip.y)
+     if unit.weapon=="sword":
+      for point in actor.weapon_trail_points():minimum_height=minf(minimum_height,point.y)
+    assert(rig.get_bone_global_pose(hip).origin.distance_to(relaxed_hip)<.002)
+    if unit.id=="lyra":assert(relaxed_hip.y>initial_hip.y+.045 and greatest_rise>.012,"Lyra visibly relaxes and straightens during the seal: %s %s %.3f %.3f"%[promotion,direction,relaxed_hip.y-initial_hip.y,greatest_rise])
+    count+=1
+   actor.queue_free();await process_frame
+ assert(count>=120 and maximum_drift<.009 and minimum_height>.05)
+ print("PASS: %d mirrored standing treatment poses, planted feet (%.3f m drift), sword clearance %.3f m and maximum lowered blade vertical %.2f"%[count,maximum_drift,minimum_height,maximum_blade_y])
+ await Shutdown.dispose(app)
+
+func check_patient_feet(rig: Skeleton3D,feet: Array,planted: Array) -> float:
+ var drift=0.0
+ for index in 2:drift=maxf(drift,rig.to_global(rig.get_bone_global_pose(feet[index]).origin).distance_to(planted[index]))
+ assert(drift<.009,"Standing treatment keeps both feet in place (%.3f m)"%drift)
+ return drift
 
 func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",promotions=["","luminary","wayfarer"]):
  var id=warden.id if identity.is_empty() else identity

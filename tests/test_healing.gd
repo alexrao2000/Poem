@@ -94,6 +94,7 @@ func run():
   var caster_hp=healer.hp;var caster_max=healer.max_hp;var saw_growth=false
   var saw_cast_detail=false
   var saw_recipient_detail=false
+  var saw_patient_ready=false;var saw_patient_response=false
   app.refresh_pieces();app.selected=healer
   var camera_position=app.camera.position;var rng=app.game.rng.state;var effect_count=light_count;var observed_hp=[];var did_skip=false
   app.click_tile(app.game.pos(recipient))
@@ -114,7 +115,12 @@ func run():
    if app.stage.visible and actors.size()==2:
     if revised_models:assert(actors[0] is Imported and actors[0].model.get_meta("character_identity")==healer_id,"Real field healing honors the campaign appearance preference")
     if not promotion_id.is_empty():assert(actors[0].get_meta("promotion_look")==promotion_id,"Real field healing retains the selected advanced outfit")
-    assert(actors[1].pose_name=="idle","Ally never recoils, dodges or falls during recovery")
+    assert(actors[1].pose_name in ["idle","treatment_ready","receive_treatment"],"Ally never recoils, dodges or falls during recovery")
+    if actors[1].pose_name=="treatment_ready":saw_patient_ready=true
+    if actors[1].pose_name=="receive_treatment":
+     saw_patient_response=true
+     var recovery=app.stage.get_node_or_null("CombatHeal")
+     if recovery!=null and not recovery.is_queued_for_deletion():assert(recovery.has_arrived,"The patient responds only when the seal opens")
     var directors=app.stage.get_children().filter(func(node):return node is Director)
     if not directors.is_empty():
      var director=directors[0]
@@ -134,6 +140,7 @@ func run():
   if mode in ["all","player","growth"]:
    var expect_detail=revised_models and mode!="player"
    assert(saw_cast_detail==expect_detail and saw_recipient_detail==expect_detail)
+   assert(saw_patient_ready==expect_detail and saw_patient_response==expect_detail,"Standing revised patients relax and respond; mounted and original models use their existing stance")
   assert(app.game.save_data("battle")==resolved and app.game.rng.state==rng,"Animation, repeated input and skip preserve HP, XP, support and RNG")
   assert(app.world.visible and app.pieces.visible and not app.stage.visible and app.camera.position==camera_position and app.camera.projection==Camera3D.PROJECTION_ORTHOGONAL,"Staff cutaway restores the complete map view")
   assert(app.unit_nodes[healer.id].spent and app.selected==null,"Completed recovery consumes exactly one field action")

@@ -3,6 +3,7 @@ extends Node3D
 # Travel leaves weapon attachments to the deferred update that publishes the skin pose.
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const InfantryApproach=preload("res://scripts/infantry_approach.gd")
+const FighterRecovery=preload("res://scripts/fighter_recovery.gd")
 var pose_name="idle"
 var kind="sword"
 var player: AnimationPlayer
@@ -223,6 +224,11 @@ func has_ward_motion() -> bool:
 func has_gather_motion() -> bool:
  return player.has_animation(CharterStaff.GATHER)
 
+func prepare_treatment() -> bool:
+ if not is_instance_valid(portrait_art):return false
+ refresh_skeleton()
+ return FighterRecovery.install_treatment(player,portrait_art.rig,poses,kind=="sword")
+
 func can_plant_approach(critical=false) -> bool:
  return is_instance_valid(portrait_art) and (portrait_art.sable_motion or portrait_art.arden_motion or (portrait_art.passing_cut and not critical))
 
@@ -254,6 +260,7 @@ func play_pose(key: String,duration: float,variation: String,plant_destination=V
  var source_pose="down" if reversing else key
  var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else "down" if key=="revive" else source_pose
  if advancing:reaction="advance"
+ if key in ["treatment_ready","receive_treatment"]:reaction="idle"
  var grip_pose=source_pose if kind=="bow" or (kind=="lance" and key in ["braced_hit","hit_recover"]) else reaction
  grip_pose=poses.get(source_pose,{}).get("grip_pose",grip_pose)
  for listener in pose_listeners:listener.combat_pose(grip_pose if listener==equipment else reaction)
@@ -273,7 +280,7 @@ func play_pose(key: String,duration: float,variation: String,plant_destination=V
  var seconds=maxf(float(duration),.001)
  var speed=1.0 if looping else (mapping.to-mapping.from)/seconds
  if portrait_art!=null:portrait_art.begin_motion(key,mapping,reversing)
- player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key=="revive" or planting else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
+ player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key in ["revive","treatment_ready","receive_treatment"] or planting else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
  if (advancing and stride_length>0) or planting:player.pause()
  else:refresh_skeleton()

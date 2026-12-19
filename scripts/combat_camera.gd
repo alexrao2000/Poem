@@ -437,7 +437,9 @@ static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted
  var middle=(caster+recipient)*.5
  var direction=1.0 if recipient.x>=caster.x else -1.0
  var angle=.31
- var radius=maxf(7.8 if mounted else 6.15,caster.distance_to(recipient)*1.42)
+ var separation=caster.distance_to(recipient)
+ var close_treatment=not mounted and separation<=2.85
+ var radius=maxf(7.8 if mounted else 5.0 if close_treatment else 6.15,separation*1.42)
  var aim=middle+Vector3.UP*(1.34 if mounted else 1.02)
  var lens_angle=46.0
  if phase=="invoke":
@@ -464,6 +466,13 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
  var angle=-direction*.43 if receiving else direction*.57
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
+
+func cut_to_staff_speaker(caster: Vector3,recipient: Vector3,receiving: bool):
+ if movement and movement.is_valid():movement.kill()
+ var frame=staff_detail(caster,recipient,receiving)
+ subject_coverage=Vector2(0,1) if receiving else Vector2(1,0)
+ anchor=frame.anchor;focus=frame.focus;lens=frame.lens
+ apply_frame()
 
 func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false,mounted_recipient=false,gear_contact=Vector3.INF):
  if movement and movement.is_valid():movement.kill()

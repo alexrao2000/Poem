@@ -5,6 +5,9 @@ extends RefCounted
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Gesture=preload("res://scripts/charter_staff_motion.gd")
 const ShieldMotion=preload("res://scripts/sable_knight_motion.gd")
+const STANDING_TREATMENT="StandingTreatment"
+const TREATMENT_READY=.25
+const TREATMENT_RECEIVE=.68
 const CLIP="CharterWardenRise"
 const RANGER_CLIP="SeraBracedRise"
 const RANGER_DURATION=.93
@@ -60,6 +63,81 @@ const PROFILES={
 const LEFT=["thigh_l","calf_l","foot_l","ball_l"]
 const RIGHT=["thigh_r","calf_r","foot_r","ball_r"]
 const FREE_ARM=["upperarm_l","lowerarm_l","hand_l"]
+
+# Bake the patient's stance from the current idle pose. The first section
+# relaxes the guard before the dialogue; the second reacts to the seal.
+static func install_treatment(player: AnimationPlayer,rig: Skeleton3D,poses: Dictionary,lower_sword: bool) -> bool:
+ var hips=rig.find_bone("pelvis");var chest=rig.find_bone("spine_02");var neck=rig.find_bone("neck_01")
+ var legs=[LEFT.map(rig.find_bone),RIGHT.map(rig.find_bone)]
+ if (legs[0]+legs[1]+[hips,chest,neck]).has(-1):return false
+ var left=FREE_ARM.map(rig.find_bone);var right=["upperarm_r","lowerarm_r","hand_r"].map(rig.find_bone)
+ var tip=Vector3.ZERO;var axis=Vector3.ZERO
+ if lower_sword and not rig.has_node("EstocArm") and not (left+right).has(-1):
+  var grip=rig.get_node_or_null("WeaponHand/Grip")
+  if grip!=null and grip.has_node("Weapon/TrailTip") and grip.has_node("Weapon/TrailInner"):
+   var weapon=grip.get_node("Weapon")
+   tip=grip.transform*weapon.transform*weapon.get_node("TrailTip").position
+   var inner=grip.transform*weapon.transform*weapon.get_node("TrailInner").position
+   axis=inner.direction_to(tip)
+ var initial=local_poses(rig)
+ var feet=legs.map(func(leg):return foot_pose(rig,leg))
+ var available_lift=.14
+ for leg in legs:
+  var hip=Pose.global_pose(rig,leg[0]).origin
+  var knee=Pose.global_pose(rig,leg[1]).origin
+  var ankle=Pose.global_pose(rig,leg[2]).origin
+  var extension=hip.distance_to(knee)+knee.distance_to(ankle)-.014
+  var horizontal=Vector2(hip.x-ankle.x,hip.z-ankle.z).length()
+  available_lift=minf(available_lift,maxf(0.0,sqrt(maxf(0.0,extension*extension-horizontal*horizontal))-(hip.y-ankle.y)))
+ var ready=player.get_animation(poses.idle.clip)
+ var clip=Animation.new();clip.length=TREATMENT_READY+TREATMENT_RECEIVE
+ var tracks=make_tracks(rig,clip,ready,ready)
+ var times=[]
+ for frame in range(16):times.append(TREATMENT_READY*frame/15.0)
+ for frame in range(1,42):times.append(TREATMENT_READY+TREATMENT_RECEIVE*frame/41.0)
+ for time in times:
+  apply(rig,initial)
+  var relax=smoothstep(0.0,TREATMENT_READY,time)
+  var response=clampf((time-TREATMENT_READY)/TREATMENT_RECEIVE,0.0,1.0)
+  var breathe=smoothstep(.06,.43,response)*(1.0-smoothstep(.63,1.0,response))
+  if relax>0.0:
+   var parent=Pose.global_pose(rig,rig.get_bone_parent(hips)).basis.inverse()
+   var rise=(.76*relax+.24*breathe)*available_lift
+   rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent*Vector3.UP*rise)
+   for side in 2:Pose.place_foot(rig,legs[side],feet[side].ankle,feet[side].toe,feet[side].pole)
+   Pose.turn(rig,chest,Basis(Vector3.RIGHT,-.19*relax-.08*breathe))
+   Pose.turn(rig,neck,Basis(Vector3.RIGHT,.09*relax+.04*breathe))
+   if axis.length_squared()>.01:relax_blade(rig,left,right,tip,axis,relax,breathe)
+  write_tracks(rig,clip,tracks,time)
+ apply(rig,initial);rig.force_update_all_bone_transforms()
+ var library=player.get_animation_library("")
+ if library.has_animation(STANDING_TREATMENT):library.remove_animation(STANDING_TREATMENT)
+ if library.add_animation(STANDING_TREATMENT,clip)!=OK:return false
+ poses.treatment_ready={"clip":STANDING_TREATMENT,"from":0.0,"to":TREATMENT_READY,"duration":TREATMENT_READY}
+ poses.receive_treatment={"clip":STANDING_TREATMENT,"from":TREATMENT_READY,"to":clip.length,"duration":TREATMENT_RECEIVE}
+ return true
+
+static func relax_blade(rig: Skeleton3D,left: Array,right: Array,tip: Vector3,axis: Vector3,relax: float,breathe: float):
+ var shoulder=Pose.global_pose(rig,right[0]).origin
+ var hand=Pose.global_pose(rig,right[2])
+ var lowered=shoulder+Vector3(-.06,-.43,-.02)
+ var wrist=hand.origin.lerp(lowered,relax)
+ # Angle the blade down and away from the healer, preserving the grip and
+ # enough clearance for each blade's length.
+ var downward=clampf((lowered.y-.19)/maxf(.3,tip.length()),.10,.52)
+ var away=Vector3(-.9,0,-.44).normalized()*sqrt(1.0-downward*downward)-Vector3.UP*downward
+ var blade=Basis(Pose.Contact.rotation_between((hand.basis*axis).normalized(),away))*hand.basis
+ var elbow=Pose.global_pose(rig,right[1]).origin
+ var bend=(elbow-shoulder).slide(shoulder.direction_to(hand.origin)).normalized()
+ Pose.place_chain(rig,right,wrist,bend.slerp(Vector3(-.8,-.6,-.25).normalized(),relax))
+ Pose.align(rig,right[2],hand.basis.orthonormalized().slerp(blade.orthonormalized(),relax))
+ shoulder=Pose.global_pose(rig,left[0]).origin;hand=Pose.global_pose(rig,left[2])
+ var resting=shoulder+Vector3(.02,-.41,.05)
+ var chestward=shoulder+Vector3(-.13,-.18,.27)
+ elbow=Pose.global_pose(rig,left[1]).origin
+ bend=(elbow-shoulder).slide(shoulder.direction_to(hand.origin)).normalized()
+ Pose.place_chain(rig,left,hand.origin.lerp(resting.lerp(chestward,breathe),relax),bend.slerp(Vector3(.72,-.55,-.28).normalized(),relax))
+ Pose.align(rig,left[2],hand.basis.orthonormalized())
 
 static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Dictionary) -> String:
  var down=poses.down
