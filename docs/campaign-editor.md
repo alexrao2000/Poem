@@ -14,7 +14,7 @@ With **Permadeath** enabled, choose a later chapter and open **Rules → Play af
 
 Use **Find chapter…** to jump by chapter number, title, or location. For example, enter `Drowned Archive` to open **Beneath the Flood Line**. Press Enter to open the highlighted chapter in your current editor tab.
 
-Under **Story**, write the ordinary Tactical notes and the separate **Hard formation notes**. The latter appears at the war council when Hard is enabled. In Cinderford, the Hard placement and a tile event that stops the Ferry levy both appear in the draft.
+Under **Story**, write the ordinary Tactical notes and the separate **Hard formation notes**. The latter appears at the war council when Hard is enabled. In Cinderford, the Hard placement and a tile event that stops the Ferry levy both appear in the draft. In Reed Crossing, inspect the Hard Tollhouse relief under Enemy arrivals. The toll lamp is its field trigger and enemy phase five is its scheduled deadline.
 
 Use **Move to…** above the Battle workspace to move the selected chapter to a specific number. The preview shows where it will land in the current order. Chapter-linked recruits, scenes, and standards follow their chapter. Check campaign flags links that reorder a war table ahead of a required route location.
 

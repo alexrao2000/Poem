@@ -159,12 +159,14 @@ func _init(campaign: Dictionary={}):
 	var stock_story: Array=[]
 	if campaign.is_empty():
 		stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")).chapters
-		var reed_legacy={"chapter":1,"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json"))}
+		var reed_legacy={"chapter":1,"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json")),"remove":["hard_brief"]}
 		content.battle_revisions={}
 		for signature in ["659aa3c80481e86e0e8659b9704230746f51834db4324297054d6b5213f8150b","c5673b5ed261a6c9888ff40c4fd759cf79c296479ece0727f42cd06cbd80ebb3","07c512efc6da5f3f2f5d12b8b59ad57aabd7b44b3dcf591a0320f2fbd65a76f4"]:
 			content.battle_revisions[signature]=reed_legacy
 		content.battle_revisions["92dee1d663c5cd9c54d7f10dc7e06db7e379f1a812eb10e2361402c858283776"]={
-			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1])}
+			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1]),"remove":["hard_brief"]}
+		content.battle_revisions["fbd5c31bde14dfde3f450f7fe153bbcb1b2c01374b7f0c39678d417e856a2a02"]={
+			"chapter":1,"fields":reed_before_toll_relief(content.chapters[1]),"remove":["hard_brief"]}
 		content.battle_revisions["8558eb677c16218679f292408da367233b710464dd31ad8729c2f7c246e9d37f"]={
 			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
 		register_hallow_infirmary_revisions(content.battle_revisions,content.chapters[3],3)
@@ -2168,12 +2170,19 @@ static func register_kingsroad_wagon_barn_revision(revisions: Dictionary,level: 
 		for previous in PRIOR_BATTLE_LAYOUTS[signature]:
 			revisions[previous]=revision
 
+static func reed_before_toll_relief(level: Dictionary) -> Dictionary:
+	var sites=level.site_scenes.duplicate(true)
+	for site in sites:
+		if site.id=="reed_toll_lamp":site.lines=site.lines.slice(0,2)
+	return {"hard_enemies":level.hard_enemies.filter(func(entry):return entry.get("name","")!="Tollhouse relief"),"site_scenes":sites}
+
 static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
+	var previous=reed_before_toll_relief(level)
 	var map=level.map.duplicate()
 	map[4]=".....~~.f.ppoppppp.ppp..fp~~hf.f"
-	var sites=level.site_scenes.filter(func(site):return site.id!="reed_toll_lamp")
+	var sites=previous.site_scenes.filter(func(site):return site.id!="reed_toll_lamp")
 	var brief: String=level.tactical_brief.replace(" In fog, light the toll lamp just beyond the bridge to see Renn's position.","")
-	return {"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief}
+	return previous.merged({"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief},true)
 
 static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
 	var map=level.map.duplicate()

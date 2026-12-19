@@ -1382,7 +1382,7 @@ func roads_between_campaign() -> Dictionary:
 		for signature in ["9b850ad74e4b98af061ca2658ce1c39b65ec839e22f0c679938f8961c404deb8","1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014","e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"]:
 			roads_between_template.content.battle_revisions[signature]=bent_mile_legacy
 		var reed_legacy={"chapter":draft.index_for("chapter_02"),
-			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json"))}
+			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json")),"remove":["hard_brief"]}
 		reed_legacy.fields.enemies[0].name=draft.data.chapters[reed_legacy.chapter].level.enemies[0].name
 		for signature in ["1fdf50d7bd74c350d82dd3e1824c44f8c6387f03757cbbd60969d5ccb94b655c","4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e","44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"]:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
@@ -1461,7 +1461,9 @@ func roads_between_campaign() -> Dictionary:
 		for signature in [before_reflector]+Rules.PRIOR_BATTLE_LAYOUTS[before_reflector]:
 			roads_between_template.content.battle_revisions[signature]=crown_legacy
 		roads_between_template.content.battle_revisions["854d7472f7e5904acee94d708305d98ae3fcfa2b823f5c5abcce3f03a8cdd3ea"]={
-			"chapter":reed_index,"fields":Rules.reed_before_toll_lamp(roads_between_template.content.chapters[reed_index])}
+			"chapter":reed_index,"fields":Rules.reed_before_toll_lamp(roads_between_template.content.chapters[reed_index]),"remove":["hard_brief"]}
+		roads_between_template.content.battle_revisions["ee1b1fe2f7ee2b834c7a4c9e140e2a9db4dedb8784c6ee0d3c2bd30f337aca71"]={
+			"chapter":reed_index,"fields":Rules.reed_before_toll_relief(roads_between_template.content.chapters[reed_index]),"remove":["hard_brief"]}
 		var drowned_archive_legacy={
 			"chapter":draft.index_for("archive"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/drowned_archive_legacy.json"))}
@@ -1510,6 +1512,7 @@ func roads_between_campaign() -> Dictionary:
 		for signature in ["ef56d2026f405b95be24f61a14a52199610a028efe4f2b9beadc748cea585a9d","b792b708dd652f9c4a202135c982aa262d7759ab5e848b98dd59fe90244fb712"]:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures.push_front("46fe262e377c9902120864f47c10711b9f129bcdeb3a8992a237f0a9a92c9f2c")
 		roads_between_template.content.prior_charter_signatures.push_front("0eb556118aef03b209c5a54393187330d63b9b82e22d2e851c3138fb82f79c18")
 		roads_between_template.content.prior_charter_signatures.push_front("196152a3e60494512829aae2de1bf0043352d20e593e8721596ac6ce93dce84a")
 		roads_between_template.content.prior_charter_signatures.push_front("7d00a5c28199db8606c23bb79a44e3cec2ac085a226cd69fe2f8e07f9299f608")

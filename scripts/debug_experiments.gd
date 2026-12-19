@@ -332,6 +332,7 @@ const SETUPS=[
  {"id":"reed_two_wagon_roads","title":"Two roads for the flour","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"The wagons reached the fork. Mara can guide them into the drying shed or cover the longer road to the mill.","steps":"Select Mara and choose Guide to the drying shed, then end the phase. Recall the phase and let the wagons take the mill road instead. Keep an ally near the wagons until they arrive, then claim Renn’s standard to see what changes at Greywood."},
  {"id":"reed_millrace_orders","title":"An order for the charcoal road","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Lyra is at the millrace winch. Sera is one tile north and can reach the copyhouse as soon as the deck comes down. The Lock-road collector arrives this enemy phase.","steps":"Lower the deck with Lyra. Send Sera to the copyhouse and finish her action to recall the collector. The false order sends the Greywood Lantern patrol to the charcoal road two phases late. Recall the phase to try missing the deadline."},
  {"id":"reed_toll_lamp","title":"A light at the tollhouse","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","tactical_rewind"],"rules":"Lyra is at the unlit toll lamp beyond the north bridge. Renn and the steps lie in fog to the east.","steps":"Select Lyra and wait to light the lamp. Sera can see the stairs and move through the newly scouted ground. Recall the phase to close the shutters again."},
+ {"id":"reed_toll_relief","title":"A light beneath the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","staff_arts","durability","reserve_pause","tactical_rewind"],"rules":"The toll lamp reveals Renn, but lighting it calls the Tollhouse relief onto the field this enemy phase. Ivo has a three-charge Lantern staff. Leave the shutter closed and the relief arrives on enemy phase five.","steps":"Have Ivo Kindle light at (11, 3) to reveal Renn without raising the signal. Recall the phase, then have Lyra wait on the toll lamp to compare the reserve warning and the exposed road. End the phase if you want to see the relief arrive."},
  {"id":"reed_command_range","title":"Orders under the chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["command_range","tactical_rewind"],"rules":"Renn calls the crossing guard’s steps from the tollhouse. Tarin can hear Renn but is just out of reach of Lyra’s orders. Oren has reached the tollhouse door.","steps":"Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin into command range. Have Oren defeat Renn one tile north to take away the guard’s bonus. Compare Tarin’s forecast after each move."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
@@ -1293,7 +1294,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
   if id=="greywood_plank_lamp" and not level.get("opening_signals",{}).has(id):return false
  if creek_study and not has_greywood_rain(game):return false
- if id in ["reed_south_approach","reed_flour_wagons","reed_two_wagon_roads","reed_millrace_orders","reed_toll_lamp","reed_command_range"]:
+ if id in ["reed_south_approach","reed_flour_wagons","reed_two_wagon_roads","reed_millrace_orders","reed_toll_lamp","reed_toll_relief","reed_command_range"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
@@ -1310,10 +1311,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not ["mara","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if size!=Vector2i(32,22) or not level.site_scenes.any(func(site):return site.id=="millrace_orders" and site.get("stop_reserve","")=="Lock-road collector"):return false
    if not level.site_scenes.any(func(site):return site.id=="millrace_deck" and site.has("floodgate")):return false
-  if id=="reed_toll_lamp":
+  if id in ["reed_toll_lamp","reed_toll_relief"]:
    if size!=Vector2i(32,22) or not game.Fog.supports_fog(level):return false
    if not level.site_scenes.any(func(site):return site.id=="reed_toll_lamp" and site.get("signal_light",false)):return false
    if not ["oren","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+   if id=="reed_toll_relief":
+    if game.recruit_templates.get("ivo",{}).get("job","")!="Warden":return false
+    if not level.hard_enemies.any(func(enemy):return enemy.get("name","")=="Tollhouse relief" and enemy.get("arrival_site","")=="reed_toll_lamp" and enemy.get("arrival_on_schedule",false) and enemy.get("arrival_turn")==5):return false
   if id=="reed_command_range":
    if size!=Vector2i(32,22) or game.Winch.point(level.enemies[0].position)!=Vector2i(12,4):return false
    if not level.enemies.any(func(unit):return unit.job=="Vanguard" and game.Winch.point(unit.position)==Vector2i(11,6)):return false
@@ -1874,6 +1878,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(0,"ferry_slate"))
  if id=="reed_millrace_orders":game.deployed=["lyra","mara","sera","tarin"]
  if id in ["reed_toll_lamp","reed_command_range"]:game.deployed=["lyra","oren","sera","tarin"]
+ if id=="reed_toll_relief":
+  game.deployed=["lyra","oren","sera","ivo"]
+  # The release chronicle issues this staff at Reed Crossing. Stock Debug
+  # fixtures use the full catalog, where the ordinary unlock is much later.
+  for member in game.roster:
+   if member.id=="ivo":
+    member.item=game.StaffArts.LANTERN_ITEM
+    game.normalize_equipment(member)
  if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="kingsroad_freight":
   game.deployed=["lyra","bram","sera","ivo"]
@@ -2452,11 +2464,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
   game.rewind.begin_phase(game)
- elif id=="reed_toll_lamp":
-  var placements={"lyra":Vector2i(8,4),"oren":Vector2i(7,5),"sera":Vector2i(6,2),"tarin":Vector2i(7,3)}
+ elif id in ["reed_toll_lamp","reed_toll_relief"]:
+  var placements={"lyra":Vector2i(8,4),"oren":Vector2i(7,5),"sera":Vector2i(6,2),"tarin":Vector2i(7,3),"ivo":Vector2i(7,4)}
+  if id=="reed_toll_relief":game.turn=3
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  if id=="reed_toll_relief":
+   game.scouted_ground.clear();game.scouting_reports.clear()
+   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="reed_command_range":
   var placements={"lyra":Vector2i(7,5),"oren":Vector2i(12,5),"sera":Vector2i(7,6),"tarin":Vector2i(10,6)}

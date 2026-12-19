@@ -133,7 +133,7 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 ## The Roads Between
 
-**Begin the chronicle** opens the 26-chapter **The Roads Between**. Choose Standard or Hard and set the Permadeath toggle before deployment. In Hard Cinderford, a longbow watch guards the mill signal post. Seize the post before the third enemy phase to turn back the Ferry levy. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
+**Begin the chronicle** opens the 26-chapter **The Roads Between**. Choose Standard or Hard and set the Permadeath toggle before deployment. In Hard Cinderford, a longbow watch guards the mill signal post. Seize the post before the third enemy phase to turn back the Ferry levy. At Hard Reed Crossing, the toll lamp calls the Tollhouse relief early. Use Ivo’s Lantern staff to scout temporarily and keep the phase-five schedule. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
 
 **Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Crown Approach, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Crown Approach, the garden reflector can light either the service moat or the palace gate. Debug and custom campaign drafts can change the scouting rules.
 

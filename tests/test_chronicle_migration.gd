@@ -141,6 +141,36 @@ func verify_mill_watch_migration(content: Dictionary):
   assert(restored.living("enemy").any(func(enemy):return enemy.name=="Mill bridge watch")==harder)
  print("PASS: pre-watch Standard and Hard battle transfers keep the saved units and waves, while a fresh Hard deployment uses the new formation")
 
+func verify_toll_relief_migration(content: Dictionary):
+ for edition in [Rules.new().content,content]:
+  var prior=edition.duplicate(true)
+  var layout="fbd5c31bde14dfde3f450f7fe153bbcb1b2c01374b7f0c39678d417e856a2a02"
+  if prior.has("authoring_signature"):
+   prior.authoring_signature="46fe262e377c9902120864f47c10711b9f129bcdeb3a8992a237f0a9a92c9f2c"
+   layout="ee1b1fe2f7ee2b834c7a4c9e140e2a9db4dedb8784c6ee0d3c2bd30f337aca71"
+  var reed=prior.chapters[1]
+  reed.hard_enemies=reed.hard_enemies.filter(func(enemy):return enemy.name!="Tollhouse relief")
+  reed.erase("hard_brief")
+  for site in reed.site_scenes:
+   if site.id=="reed_toll_lamp":site.lines=site.lines.slice(0,2)
+  for harder in [false,true]:
+   var old=Rules.new(prior)
+   Draft.prepare_playtest(old,Settings.release_preset(false,harder),1,309,0)
+   old.trials.release_rules=true
+   var camp=old.save_data("camp").duplicate(true)
+   old.start_battle()
+   assert(old.layout_signature()==layout)
+   var restored=Rules.new(edition)
+   assert(restored.import_code(old.export_code("battle"))=="battle")
+   assert(canonical(restored.units)==canonical(old.units) and canonical(restored.enemy_waves)==canonical(old.enemy_waves))
+   assert(restored.layout_signature()==layout and not restored.info().has("hard_brief"))
+   assert(restored.rewind.reason(restored)==old.rewind.reason(old))
+   assert(restored.restore_save(camp)=="camp")
+   restored.start_battle()
+   assert(restored.info().hard_brief.contains("Tollhouse relief"))
+   assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Tollhouse relief")==harder)
+ print("PASS: stock and expanded Reed Standard/Hard transfers keep their original formations and layouts; the new relief arrives only in fresh Hard deployments")
+
 func verify_release_rules(content: Dictionary):
  var permanent=Rules.new(content)
  Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
@@ -224,6 +254,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(hard_brief.get_index()<general_brief.get_index())
  verify_release_rules(app.roads_between_campaign().content)
  verify_mill_watch_migration(app.roads_between_campaign().content)
+ verify_toll_relief_migration(app.roads_between_campaign().content)
  app.show_options("camp")
  assert(app.ui.find_child("Permadeath",true,false).disabled and app.ui.find_child("reset_pressure",true,false)==null)
  app.show_camp()

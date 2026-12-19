@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Surface=preload("res://scripts/map_surface.gd")
 
@@ -61,6 +62,7 @@ func run():
  await verify_wagon_routes(draft,edition)
  verify_millrace(edition)
  verify_toll_lamp(edition)
+ verify_toll_relief(edition)
  verify_reed_flats(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
@@ -139,6 +141,72 @@ func verify_toll_lamp(edition: Dictionary):
  resumed.trials.flags.fog=false
  assert(not resumed.Fog.active(resumed) and resumed.Fog.known(resumed,game.pos(renn)))
  print("PASS: the toll lamp reveals Renn, persists in the battle save, and loses sight on recall")
+
+func verify_toll_relief(edition: Dictionary):
+ for content in [{},edition.content]:
+  var standard=Rules.new(content);var hard=Rules.new(content)
+  for game in [standard,hard]:
+   Draft.prepare_playtest(game,Settings.release_preset(false,game==hard),1,309,0)
+   game.trials.release_rules=true
+   game.start_battle()
+  assert(standard.living("enemy").size()==8 and hard.living("enemy").size()==8)
+  assert(standard.enemy_waves.map(func(wave):return wave.unit.name)==["East stair watch","Lock-road collector"])
+  assert(hard.enemy_waves.map(func(wave):return wave.unit.name)==["East stair watch","Lock-road collector","Mill stair relief","Tollhouse relief"])
+  assert(hard.info().hard_brief.contains("phase five"))
+  for member in standard.living("enemy"):
+   var opponent=unit(hard,member.id)
+   assert(opponent.max_hp==member.max_hp and opponent.pow==member.pow and opponent.defense==member.defense)
+  var game=Rules.new(content)
+  assert(Debug.start(game,"reed_toll_relief",5210))
+  var lamp=game.site_events_at(Vector2i(8,4))[0]
+  var caster=unit(game,"ivo");var renn=unit(game,"enemy_0")
+  var landing=Vector2i(14,3);var aim=Vector2i(11,3)
+  assert(game.turn==3 and not game.Fog.known(game,game.pos(renn)))
+  assert(game.site_reserve_warning(lamp).contains("Tollhouse relief") and game.reserve_landings().is_empty())
+  assert(game.item_for(caster).id==game.StaffArts.LANTERN_ITEM and game.Wear.remaining(game,caster,game.item_for(caster))==3)
+  var starting=game.export_code("battle")
+  assert(game.StaffArts.lantern_targets(game,caster)[aim].has(game.pos(renn)))
+  assert(game.StaffArts.kindle(game,caster,aim))
+  assert(game.Fog.known(game,game.pos(renn)) and game.staff_lights==[aim] and game.Wear.remaining(game,caster,game.item_for(caster))==2)
+  assert(not game.Fog.signal_lit(game,lamp) and game.reserve_landings().is_empty())
+  var saved=Rules.new(content)
+  assert(saved.import_code(game.export_code("battle"))=="battle")
+  assert(saved.staff_lights==[aim] and saved.reserve_landings().is_empty())
+  game.begin_enemy_phase()
+  assert(game.at(landing)==null and game.staff_lights==[aim])
+  game.next_player_turn()
+  assert(game.staff_lights.is_empty() and not game.Fog.known(game,game.pos(renn)))
+  assert(saved.rewind.use(saved) and saved.staff_lights.is_empty() and saved.reserve_landings().is_empty())
+  caster=unit(saved,"ivo")
+  assert(saved.Wear.remaining(saved,caster,saved.item_for(caster))==3)
+  assert(saved.wait_unit(unit(saved,"lyra")))
+  var lit=saved.complete_site_scene(lamp)
+  assert(lit.lit and lit.reserve_warning.contains("Tollhouse relief"))
+  assert(saved.Fog.known(saved,saved.pos(unit(saved,"enemy_0"))) and saved.reserve_landings()[landing]=="Tollhouse relief")
+  var opened=Rules.new(content)
+  assert(opened.import_code(saved.export_code("battle"))=="battle" and opened.reserve_landings()==saved.reserve_landings())
+  opened.begin_enemy_phase()
+  var relief=opened.at(landing)
+  assert(relief.name=="Tollhouse relief" and relief.acted and opened.reserve_waiting(relief))
+  assert(not opened.enemy_waves.any(func(wave):return wave.unit.name=="Tollhouse relief"))
+  opened.next_player_turn();opened.begin_enemy_phase()
+  assert(not opened.reserve_waiting(relief) and opened.at(Vector2i(23,8)).name=="Mill stair relief")
+  for fog in [true,false]:
+   var closed=Rules.new(content)
+   assert(closed.import_code(starting)=="battle")
+   closed.trials.flags.fog=fog
+   if not fog:
+    assert(closed.site_reserve_warning(lamp).is_empty())
+    assert(closed.wait_unit(unit(closed,"lyra")))
+    assert(not closed.complete_site_scene(lamp).has("lit"))
+   for turn in range(3,6):
+    closed.begin_enemy_phase()
+    if turn==5:
+     assert(closed.at(landing).name=="Tollhouse relief")
+    else:
+     assert(closed.at(landing)==null)
+     closed.next_player_turn()
+ print("PASS: both Reed campaigns keep Standard formations; Hard lamp light accelerates the new relief, Kindle preserves the later wave, and transfer, phase recall, fog off and both scheduled reserves retain the correct state")
 
 func verify_wagons(game,edition):
  game.chapter=1

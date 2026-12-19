@@ -6,6 +6,7 @@ From the title screen, open **Options → Campaign** and switch on **Debug mode*
 
 | Decision | Matched comparison | Record |
 | --- | --- | --- |
+| First fog battle | Open **A light beneath the toll chain**. Reveal Renn with Ivo’s Lantern staff, then recall and open the toll lamp with Lyra. Compare the scheduled relief and the early arrival. | Did the temporary light give enough sight to plan an attack? Was the earlier reserve worth the permanent lamp? |
 | Permanent loss | Open **Last chance rescue**. Let Oren’s countdown expire, then repeat with **Permadeath** off. Finish or redeploy as the game allows. | Would you spend an action to save him under either rule? What consequence did you expect? |
 | Rescue | Replay **Last chance rescue**. Rescue Oren with Lyra, wait for Ivo’s next turn, then heal Oren while Lyra carries him. Compare with allowing the countdown to expire. | What was the cost of committing Lyra’s turn? Was the countdown and recovery clear before acting? |
 | Retry pressure | Open **Enemies prepare after Lyra falls**. Compare the pressure-zero and retry deployments using **View experiment report → Compare enemies**. Repeat with enemy preparation switched off. | Did the advanced raiders, enemy stats, or consumed tonics change where you deployed or which target you chose? |

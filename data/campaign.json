@@ -845,7 +845,11 @@
         {"position": [29, 8], "name": "Millrace bow", "job": "Ranger", "ai": "sentry", "item": "scout_bow"},
         {"position": [31, 18], "name": "Lock-road collector", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 9, "arrival_phase": "enemy"}
       ],
-      "hard_enemies": [{"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}],
+      "hard_enemies": [
+        {"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"},
+        {"position": [14, 3], "name": "Tollhouse relief", "job": "Vanguard", "ai": "pursue", "item": "iron_sword", "arrival_turn": 5, "arrival_phase": "enemy", "arrival_site": "reed_toll_lamp", "arrival_on_schedule": true}
+      ],
+      "hard_brief": "Lighting the toll lamp calls the Tollhouse relief onto the east road next enemy phase. Keep the shutter closed and the relief arrives on enemy phase five instead. Ivo’s Lantern staff can reveal Renn temporarily without raising the signal. The Mill stair rider reaches the flour wagons on phase four.",
       "tactical_brief": "Take the northern bridge to Renn, or escort the flour wagons from the towpath. Guide them to the nearby drying shed for a warning at Greywood, or cover the longer road to the mill to earn a landing. Light the toll lamp to see Renn in fog. The millrace winch bypasses the bow. Read the toll copyhouse order before enemy phase nine to recall the Lock-road collector. Pell’s Ropewright’s lane can start two fighters beside the lower deck.",
       "site_scenes": [
         {
@@ -856,7 +860,8 @@
           "signal_radius": 5,
           "lines": [
             {"speaker": "narrator", "text": "{visitor} pulls the toll lamp's shutter open. Beyond the bridge, a second chain runs right up to the tollhouse door."},
-            {"speaker": "lyra", "text": "There’s Renn. Get a bow across while we can see the steps."}
+            {"speaker": "lyra", "text": "There’s Renn. Get a bow across while we can see the steps."},
+            {"speaker": "lyra", "expression": "resolute", "text": "The chainhouse can see that flame, too. Watch the road behind the tollmaster."}
           ]
         },
         {
