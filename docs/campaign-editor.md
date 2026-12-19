@@ -14,6 +14,8 @@ With **Permadeath** enabled, choose a later chapter and open **Rules → Play af
 
 Use **Find chapter…** to jump by chapter number, title, or location. For example, enter `Drowned Archive` to open **Beneath the Flood Line**. Press Enter to open the highlighted chapter in your current editor tab.
 
+Under **Story**, write the ordinary Tactical notes and the separate **Hard formation notes**. The latter appears at the war council when Hard is enabled. In Cinderford, the Hard placement and a tile event that stops the Ferry levy both appear in the draft.
+
 Use **Move to…** above the Battle workspace to move the selected chapter to a specific number. The preview shows where it will land in the current order. Chapter-linked recruits, scenes, and standards follow their chapter. Check campaign flags links that reorder a war table ahead of a required route location.
 
 In **Story → Linked chapters**, **Events used here** lists the battlefield events this chapter responds to. **Consequences elsewhere** shows which other chapters use events from the selected battle. Each entry shows its condition, when it takes effect, and any dialogue or field changes. **Edit consequence** jumps to the exact opening or closing rule. **Show source** opens the underlying tile event, delivery, conversation, or recruitment encounter. For example, open chapter 25 in **Copy The Roads Between** to follow the Archive’s Counterproof Box to the crossing it opens at the Council.

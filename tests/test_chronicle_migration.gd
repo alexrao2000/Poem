@@ -122,6 +122,25 @@ func verify_prior_ending(compiled: Dictionary,previous: Dictionary,path: String)
  for candidate in [path,path+".bak",path+".tmp"]:DirAccess.remove_absolute(candidate)
  print("PASS: a finished 13-chapter save loads Chapter 14 with its veterans, options, retry pressure, and converted section checkpoint")
 
+func verify_mill_watch_migration(content: Dictionary):
+ var prior=content.duplicate(true)
+ prior.authoring_signature="0eb556118aef03b209c5a54393187330d63b9b82e22d2e851c3138fb82f79c18"
+ var first=prior.chapters[0]
+ first.hard_enemies=first.hard_enemies.filter(func(enemy):return enemy.name!="Mill bridge watch")
+ first.site_scenes=first.site_scenes.filter(func(site):return site.id!="mill_dispatch")
+ first.erase("hard_brief")
+ for harder in [false,true]:
+  var old=Rules.new(prior)
+  Draft.prepare_playtest(old,Settings.release_preset(false,harder),0,309,0)
+  old.trials.release_rules=true;old.start_battle()
+  var restored=Rules.new(content)
+  assert(restored.import_code(old.export_code("battle"))=="battle")
+  assert(canonical(restored.units)==canonical(old.units) and canonical(restored.enemy_waves)==canonical(old.enemy_waves))
+  assert(restored.rewind.reason(restored)==old.rewind.reason(old))
+  restored.start_battle()
+  assert(restored.living("enemy").any(func(enemy):return enemy.name=="Mill bridge watch")==harder)
+ print("PASS: pre-watch Standard and Hard battle transfers keep the saved units and waves, while a fresh Hard deployment uses the new formation")
+
 func verify_release_rules(content: Dictionary):
  var permanent=Rules.new(content)
  Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
@@ -199,7 +218,12 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="camp" and app.game.chapter==0 and app.game.content.chapters.size()==26)
  assert(app.game.permadeath and app.game.action_saves and app.game.run_id.length()==24)
  assert(app.game.trials.release_rules and app.game.trials.flags.hard_campaign and not app.game.trials.flags.tactical_rewind)
+ var hard_brief=app.ui.find_child("HardFormationBrief",true,false)
+ assert(hard_brief.text.contains("Mill bridge watch"))
+ var general_brief=hard_brief.get_parent().get_children().filter(func(control):return control is Label and control.text==app.mission_brief(app.game.info()))[0]
+ assert(hard_brief.get_index()<general_brief.get_index())
  verify_release_rules(app.roads_between_campaign().content)
+ verify_mill_watch_migration(app.roads_between_campaign().content)
  app.show_options("camp")
  assert(app.ui.find_child("Permadeath",true,false).disabled and app.ui.find_child("reset_pressure",true,false)==null)
  app.show_camp()
@@ -211,6 +235,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  var path=app.campaign_save_path()
  assert(path==app.save_path+".roads-between" and not FileAccess.file_exists(path))
  press(app,"Deploy company  >");await finish_presentation(app)
+ var watch=app.game.living("enemy").filter(func(enemy):return enemy.name=="Mill bridge watch")[0]
+ app.click_tile(app.game.pos(watch))
+ assert(app.side.find_child("EnemyIntent",true,false).text=="Holds position")
+ assert(app.side.find_child("EnemyReachLegend",true,false).text=="Red tiles show attack reach from this square.")
+ app.cancel_selection()
  var first=canonical(app.game.save_data("battle"))
  app.show_battle_menu();press(app,"Save and return to title");await process_frame
  assert(app.screen=="title" and FileAccess.get_file_as_string(app.save_path)==normal_disk)

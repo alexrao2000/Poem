@@ -64,6 +64,7 @@ for name in SUITES:
         "export": ("POEM_EXPORT_TEST_WORKSPACE", "poem-export-test-"),
         "far_guard": ("POEM_FAR_GUARD_TEST_WORKSPACE", "poem-far-guard-test-"),
         "field_surrender": ("POEM_SURRENDER_TEST_WORKSPACE", "poem-surrender-test-"),
+        "hard_support": ("POEM_HARD_SUPPORT_TEST_WORKSPACE", "poem-hard-support-test-"),
         "forecast": ("POEM_FORECAST_TEST_WORKSPACE", "poem-forecast-test-"),
         "formation_ui": ("POEM_FORMATION_TEST_WORKSPACE", "poem-formation-test-"),
         "map_camera": ("POEM_CAMERA_TEST_WORKSPACE", "poem-camera-test-"),

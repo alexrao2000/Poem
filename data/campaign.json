@@ -562,7 +562,11 @@
         },
         {"position": [18, 13], "name": "Ropewalk bow", "job": "Ranger", "ai": "pursue", "item": "scout_bow"}
       ],
-      "hard_enemies": [{"position": [21, 11], "name": "Ferry levy", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"}],
+      "hard_enemies": [
+        {"position": [21, 11], "name": "Ferry levy", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"},
+        {"position": [10, 7], "name": "Mill bridge watch", "job": "Ranger", "ai": "guard", "item": "longbow"}
+      ],
+      "hard_brief": "The Mill bridge watch uses a bow with three-tile reach from the east bank of the middle crossing. It cannot shoot an adjacent fighter. Clear the watch and finish an action at its signal post before enemy phase three to turn back the Ferry levy.",
       "tactical_brief": "Oren can hold the main bridge while Sera covers him. The mill bridge opens a second line to Voss. The lowest crossing reaches the ferry along the ropewalk, beyond the orchard. Read the ferry slate to find the missing wagons. With Escort civilians on, guard Pell on the ropewalk or guide him over the ferry cut so he can lead two fighters into Reed Crossing by the lower lane. With Supply raids on, reach the orchard baskets before enemy phase four to deliver medicine and earn a crossing at Greywood.",
       "site_scenes": [
         {
@@ -590,6 +594,15 @@
           "escort": {"name": "Pell", "shelter": [24, 14], "refuge": {"name": "ferry slip", "position": [24, 16]}},
           "lines": [
             {"speaker": "narrator", "text": "Pell pulls the rope-shed door shut. He finds a sailor's knife under the coil he left that morning, and sets it on the sill where the next hand can find it."}
+          ]
+        },
+        {
+          "id": "mill_dispatch",
+          "position": [10, 7],
+          "stop_reserve": "Ferry levy",
+          "lines": [
+            {"speaker": "narrator", "text": "Blue wax seals the order at the mill's signal post. At the third bell the flag is to go up, calling the levy from the orchard road to the ferry."},
+            {"speaker": "lyra", "expression": "resolute", "text": "Take the flag and cut the cord. The riders can wait for their signal until the last wagon is across."}
           ]
         }
       ],

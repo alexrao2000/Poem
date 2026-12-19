@@ -303,6 +303,7 @@ const SETUPS=[
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
+ {"id":"cinderford_mill_dispatch","title":"Before the third mill bell","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","tactical_rewind"],"rules":"The Mill bridge watch has seven HP and holds the signal post. The Ferry levy is due this enemy phase.","steps":"Lyra and Sera can attack the weakened watch. Move Oren onto (10, 7) and wait to remove the levy order. Recall the phase to compare allowing the riders to arrive."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"cinderford_ropewalk","title":"Leave a coil on the bank","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"Pell is one step from his rope shed. The company can guide him over the ferry cut, but the Ropewalk bow is watching him.","steps":"Select Lyra and guide Pell to the ferry slip. Keep someone beside him as he crosses. Or end the phase to let him take shelter in the shed. The ferry alternate opens Ropewright’s lane at Reed Crossing."},
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
@@ -1196,7 +1197,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<6 or level.map[4].substr(3,5)!="pppp=" or level.map[5][3]!="p" or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training"]:
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training","cinderford_mill_dispatch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<16 or level.map[0].length()<24 or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
@@ -1211,6 +1212,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id in ["cinderford_reposition","cinderford_art_training"]:
    if level.map[14].substr(23,5)!="fpppp":return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
+  if id=="cinderford_mill_dispatch":
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="mill_dispatch" and site.get("stop_reserve","")=="Ferry levy" and game.Winch.point(site.position)==Vector2i(10,7)):return false
+   if not level.get("hard_enemies",[]).any(func(enemy):return enemy.get("name","")=="Mill bridge watch" and enemy.get("item","")=="longbow" and game.Winch.point(enemy.position)==Vector2i(10,7)):return false
   if id=="cinderford_ferry":
    if not level.get("site_scenes",[]).any(func(site):return site.id=="ferry_slate" and Vector2i(site.position[0],site.position[1])==Vector2i(20,13)):return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow" and Vector2i(enemy.position[0],enemy.position[1])==Vector2i(18,13)):return false
@@ -1619,7 +1623,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite","cinderford_reposition","cinderford_art_training","cinderford_mill_dispatch"]:game.deployed=["lyra","oren","sera","ivo"]
  if id=="wounded_bridge":game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace","aqueduct_overflow"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
@@ -2276,6 +2280,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id=="ivo":member.potions=1
   for enemy in game.living("enemy"):
    if enemy.name!="Orchard raider":enemy.ai="guard"
+ elif id=="cinderford_mill_dispatch":
+  var placements={"lyra":Vector2i(9,7),"oren":Vector2i(8,6),"sera":Vector2i(8,7),"ivo":Vector2i(7,7)}
+  game.turn=3
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):
+   enemy.ai="guard"
+   if enemy.name=="Mill bridge watch":enemy.hp=mini(enemy.max_hp,7)
+  game.rewind.begin_phase(game)
  elif id=="cinderford_ferry":
   var placements={"lyra":Vector2i(20,12),"oren":Vector2i(13,14),"sera":Vector2i(17,14),"ivo":Vector2i(6,14)}
   game.turn=3

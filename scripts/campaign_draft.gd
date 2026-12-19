@@ -51,7 +51,7 @@ const EQUIPMENT_TUNING={
  "uses":{"label":"Durability","minimum":1,"maximum":60},
  "required_rank":{"label":"Required rank","minimum":0,"maximum":5},
 }
-const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
+const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","hard_brief","map","route_position","environment","score_theme",
  "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","hold_enemy_phases","reveal_position","dispatch","field_setting","exits","flood","rain","snow","crosswinds","nightfall_turn","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
@@ -1202,7 +1202,7 @@ func bond_structure_problem(bonds,people: Dictionary,chapter_keys: Dictionary) -
  return ""
 
 func map_structure_problem(level: Dictionary) -> String:
- for field in ["title","place","intro","outro","tactical_brief"]:
+ for field in ["title","place","intro","outro","tactical_brief","hard_brief"]:
   if not valid_text(level.get(field,""),1800):return "A chapter contains invalid text."
  if level.get("field_setting","standard") not in FIELD_SETTINGS:return "Choose a field setting from the map scenery list."
  if level.get("environment") not in ENVIRONMENTS or level.get("score_theme") not in music_ids:

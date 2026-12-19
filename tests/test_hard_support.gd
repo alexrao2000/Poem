@@ -15,8 +15,12 @@ func run():
  for chapter in range(12):
   for hard in [false,true]:
    for pressure in [-1,0,2,10]:
-    var game=fresh(chapter,hard,pressure);var base=game.info().enemies.size();var extra=1 if hard and chapter in CHAPTERS else 0
-    assert(game.living("enemy").size()+game.enemy_waves.size()==base+extra,"Only the three selected Hard formations gain one staff unit")
+    var game=fresh(chapter,hard,pressure);var base=game.info().enemies.size()
+    var extra=game.info().get("hard_enemies",[]).size() if hard else 0
+    var expected_medics=1 if hard and chapter in CHAPTERS else 0
+    var medics=game.living("enemy").filter(func(unit):return unit.name=="Field Warden")
+    assert(game.living("enemy").size()+game.enemy_waves.size()==base+extra,"Hard deployments include every authored guard and reserve")
+    assert(medics.size()==expected_medics,"Only the three selected Hard formations gain a Field Warden")
     var occupied={};var ids={}
     for unit in game.units:
      assert(not occupied.has(game.pos(unit)) and not ids.has(unit.id),"Pressure movement and optional support keep unique legal deployments")
@@ -25,9 +29,10 @@ func run():
     var snapshot=game.save_data("battle").duplicate(true);var source=game.content.duplicate(true)
     var formation=game.enemy_formation();assert(formation.size()==base+extra)
     assert(game.save_data("battle")==snapshot and game.content==source,"Formation inspection changes neither source content nor live state/RNG")
-    if extra:
-     var medic=game.living("enemy")[-1]
-     assert(medic.id=="enemy_"+str(base) and medic.name=="Field Warden" and medic.job=="Warden" and medic.item=="field_staff" and not medic.boss)
+    if expected_medics:
+     var medic=medics[0]
+     var index=formation.find_custom(func(entry):return entry.get("name","")=="Field Warden")
+     assert(medic.id=="enemy_"+str(index) and medic.name=="Field Warden" and medic.job=="Warden" and medic.item=="field_staff" and not medic.boss)
      assert(medic.max_hp==game.content.classes.Warden.hp+chapter*2+game.trials.enemy_modifiers(chapter).max_hp)
      assert(planner.threatened_tiles(game,medic).is_empty(),"Staff support creates no invented attack range")
      if pressure>=0:assert(medic.held_tonics==maxi(0,2-pressure) and not medic.get("raider",false))
@@ -43,19 +48,22 @@ func run():
     count+=1
  for chapter in CHAPTERS:
   var game=fresh(chapter,true);var signature=game.layout_signature();var base=game.info().enemies.size()
-  # Earlier version-6 Hard saves contain only the base garrison.
-  var earlier=game.save_data("battle").duplicate(true);earlier.units.pop_back();earlier.units[0].acted=true;earlier.units[-1].hp-=3
+  # A save made before the Field Warden was authored keeps its other reserves.
+  var extras=game.info().hard_enemies.size()
+  var earlier=game.save_data("battle").duplicate(true)
+  var medic_index=earlier.units.find_custom(func(unit):return unit.name=="Field Warden")
+  earlier.units.remove_at(medic_index);earlier.units[0].acted=true;earlier.units[-1].hp-=3
   assert(game.restore_save(earlier)=="battle" and game.units.size()==earlier.units.size())
   assert(canonical(game.save_data("battle"))==canonical(earlier),"Earlier Hard battles retain their exact units instead of gaining a healer on reload")
-  game.start_battle();assert(game.living("enemy").size()+game.enemy_waves.size()==base+1)
-  game.trials.flags.hard_campaign=false;assert(game.living("enemy").size()+game.enemy_waves.size()==base+1,"Changing Hard during a battle does not remove a live enemy")
+  game.start_battle();assert(game.living("enemy").size()+game.enemy_waves.size()==base+extras)
+  game.trials.flags.hard_campaign=false;assert(game.living("enemy").size()+game.enemy_waves.size()==base+extras,"Changing Hard during a battle does not remove a live enemy")
   game.start_battle();assert(game.living("enemy").size()+game.enemy_waves.size()==base and game.layout_signature()==signature,"The next ordinary deployment restores the base formation without changing layout compatibility")
  await verify_campaign_playback()
  print("PASS: ",count," formation/pressure cases, three older-save shapes, legal unique spawns, real staff planning, zero enemy XP/RNG use, actual revised campaign healing, three-size briefs/inspection and committed save restoration")
  quit()
 
 func verify_campaign_playback():
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-hard-support-%d.json"%Time.get_ticks_usec();root.add_child(app);await process_frame
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=Shutdown.fixture_save("hard-support","POEM_HARD_SUPPORT_TEST_WORKSPACE");root.add_child(app);await process_frame
  app.preferences.values.character_models="revised";app.preferences.values.auto_end=false
  for chapter in CHAPTERS:
   app.game.new_campaign(true);app.game.chapter=chapter;app.game.action_saves=true;app.game.story_seen=["opening_"+str(chapter)]
@@ -81,7 +89,9 @@ func verify_campaign_playback():
    assert(Rect2(Vector2.ZERO,dimensions).encloses(bounds))
    var labels=app.side.find_children("*","Label",true,false)
    assert(labels.any(func(label):return label.text=="HEAL %d"%app.game.healing_power(medic)))
-   assert(labels.any(func(label):return "cannot attack" in label.text),"Inspection explains enemy staff support instead of claiming attack reach")
+   var intent=app.side.find_child("EnemyIntent",true,false)
+   var legend=app.side.find_child("EnemyReachLegend",true,false)
+   assert(intent!=null and intent.text.to_lower().contains("heal") and legend.text=="Heals nearby enemies.","Inspection explains enemy staff support instead of claiming attack reach")
    for child in app.side.get_children():assert(bounds.grow(1).encloses(child.get_global_rect()))
   app.selected=null;app.target=null;app.preferences.values.combat="all" if chapter==11 else "map"
   patient.hp=1;app.game.begin_enemy_phase()

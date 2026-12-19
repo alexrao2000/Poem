@@ -2087,10 +2087,15 @@ func build_story(panel: VBoxContainer):
   if enabled:layout.camp_experience_award=int(award.value)
   else:layout.erase("camp_experience_award");award.set_value_no_signal(Draft.Rules.CAMP_EXPERIENCE_AWARD)
   changed())
- for field in [["intro","Briefing"],["tactical_brief","Tactical notes"],["outro","Outcome and finale text"]]:
+ for field in [["intro","Briefing"],["tactical_brief","Tactical notes"],["hard_brief","Hard formation notes"],["outro","Outcome and finale text"]]:
   var key=field[0]
   heading(panel,field[1],17)
-  panel.add_child(multiline(layout.get(key,""),76,func(value):layout[key]=value;changed()))
+  var notes=multiline(layout.get(key,""),76,func(value):
+   if key=="hard_brief" and value.is_empty():layout.erase(key)
+   else:layout[key]=value
+   changed())
+  if key=="hard_brief":notes.name="EditorHardBrief"
+  panel.add_child(notes)
  heading(panel,"Dialogue uses one line per speaker. Enter an ID, a vertical bar, then their words.",15)
  for kind in ["opening","closing"]:
   heading(panel,kind.capitalize()+" dialogue",17)

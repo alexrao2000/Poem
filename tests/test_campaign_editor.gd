@@ -2980,6 +2980,16 @@ func verify_guest_speakers():
  var tabs=editor.find_child("CampaignEditorTabs",true,false)
  tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
  await process_frame
+ var hard_brief=editor.find_child("EditorHardBrief",true,false)
+ var authored_brief=draft.data.chapters[0].level.hard_brief
+ assert(hard_brief.text==authored_brief)
+ hard_brief.text="A rider arrives before the third mill bell.";hard_brief.text_changed.emit()
+ var hard_copy=Draft.new();assert(hard_copy.decode(draft.encode()).is_empty())
+ assert(hard_copy.compile().content.chapters[0].hard_brief==hard_brief.text)
+ hard_brief.text="";hard_brief.text_changed.emit()
+ assert(not draft.data.chapters[0].level.has("hard_brief"))
+ hard_brief.text=authored_brief;hard_brief.text_changed.emit()
+ assert(draft.encode()==baseline)
  editor.find_child("EditorGuestSpeakers",true,false).pressed.emit()
  var dialog=editor.find_child("EditorGuestCast",true,false)
  dialog.find_child("EditorGuestAdd",true,false).pressed.emit()

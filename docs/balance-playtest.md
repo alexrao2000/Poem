@@ -14,7 +14,11 @@ From the title screen, open **Options → Campaign** and switch on **Debug mode*
 
 For each pair, note experience with tactics games, the two choices made, the actual outcomes, and any point where the interface withheld information needed for the decision. A Debug report can preserve an exact position for a follow-up check. Keep personal details out of the report. [Debug guide](campaign-experiments.md)
 
-## Automated comparison
+## Opening release comparison
+
+Begin a fresh Roads Between campaign on Standard, then Hard with the same Permadeath setting. On Hard, compare the main bridge approach with clearing the mill signal post before enemy phase three. Record the phases spent, rescue actions and casualties, whether the Ferry levy arrived, and whether the orchard medicine was recovered. Choose the same rules when comparing later chapters. The new opening formation still needs human balance feedback.
+
+## Earlier automated comparison
 
 Five matched seeds on the original 13-chapter Roads Between used the same legal planner on both sides, with carrying allowed when a patient could otherwise bleed out before reaching a healer. The nine profiles produced 45 campaign records. The figures describe the route through the Sun Engine. The 13 Common Charter chapters need their own difficulty review.
 

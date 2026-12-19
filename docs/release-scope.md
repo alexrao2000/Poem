@@ -17,7 +17,7 @@ This is the target for 1.0. The current local builds are the development baselin
 
 ## Rules for the main campaign
 
-The first campaign screen should offer a difficulty choice and one **Permadeath** toggle. Start with Permadeath off and let players choose before deployment. The campaign stays demanding in either setting. Tune Standard and Hard around objectives, enemy positions, and reserve timing. Broad stat scaling is useful for testing and needs balance review before it defines Hard.
+The first campaign screen should offer a difficulty choice and one **Permadeath** toggle. Start with Permadeath off and let players choose before deployment. The campaign stays demanding in either setting. Tune Standard and Hard around objectives, enemy positions, and reserve timing. Cinderford’s Hard formation now uses the Mill bridge watch and a signal-post interception before the third enemy phase. Broad stat scaling is useful for testing and needs balance review before it defines Hard.
 
 | Rule | Release decision |
 | --- | --- |
