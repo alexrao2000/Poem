@@ -231,10 +231,10 @@ func check_bow_exchange(app,foe: Dictionary,skip_finish: bool):
 		if actor.pose_name in ["windup","critical_windup"]:
 			assert(actor.player.assigned_animation==expected_clip)
 			assert(app.camera.position.distance_to(actor.position)<app.camera.position.distance_to(defender.position))
-			if absf(app.camera.fov-(42.0 if critical else 45.0))<.1:
+			if absf(app.camera.fov-(42.0 if critical else 44.0))<.1:
 				var coverage=app.camera.unproject_position(actor.socket_position("gaze")).distance_to(app.camera.unproject_position(actor.position))
 				var height=app.camera.get_viewport().get_visible_rect().size.y
-				assert(coverage>height*(.32 if critical else .14))
+				assert(coverage>height*.32)
 				saw_draw=true
 		if actor.pose_name=="recover" and saw_flight:
 			assert(actor.player.assigned_animation==expected_clip)

@@ -6668,7 +6668,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			windup_duration=float(timing.get("duration",windup_duration))
 		var windup_pose=who.poses.get("windup",{}) if who is ImportedFighter else {}
 		var enemy_preparation=not event.crit and windup_pose.get("camera","")=="ranged_preparation" and (attacking_side or windup_pose.get("camera_on_counter",false))
-		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
+		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not (pinning_draw or sighted_draw or close_critical_draw) and not director.guard_active and not director.support_active and not director.crossing_active
 		var open_longbow_lane=close_preparation and not event.crit and unit.weapon=="bow" and range_tiles>=3
 		if not recurve_repeat:
 			if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
@@ -6678,7 +6678,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
 			gathering.begin(who,spell,windup_duration,"trail_tip" if magic_edge else "projectile")
 		var bow_strain: Tween
-		if pinning_draw or (open_longbow_lane and game.item_for(unit).id=="longbow"):
+		if pinning_draw or ((open_longbow_lane or tem_bow) and game.item_for(unit).id=="longbow"):
 			bow_strain=create_tween()
 			bow_strain.tween_interval(windup_duration*.46)
 			bow_strain.tween_callback(play_sfx.bind("draw_watchtower"))
@@ -6712,7 +6712,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			caption.hide()
 			if not await combat_wait(who.pose("idle",.19)):break
 			continue
-		if sighted_draw and not await combat_pause(.16):break
+		if (sighted_draw or (tem_bow and open_longbow_lane)) and not await combat_pause(.16 if sighted_draw else .11):break
 		if event.crit:
 			await critical_cutin(unit,direction<0)
 			if skip_combat:
@@ -6750,7 +6750,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		elif mounted_lance:director.shot(who.position,whom.position,"release",false,true,strike_duration,camera_weapon)
 		elif open_longbow_lane:
-			director.shot(who.position,whom.position,"wide",true,shot_mounted,strike_duration,camera_weapon)
+			director.shot(who.position,whom.position,"release" if tem_bow else "wide",true,shot_mounted,strike_duration,camera_weapon)
 		var release_motion=who.pose(release_pose,strike_duration,release_variant) if not release_variant.is_empty() else who.pose(release_pose,strike_duration)
 		if not await combat_wait(release_motion):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()

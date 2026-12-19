@@ -4,6 +4,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Reach=preload("res://scripts/action_range.gd")
 const Camera=preload("res://scripts/combat_camera.gd")
+const Encounters=preload("res://scripts/debug_encounters.gd")
+const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const BEND=Vector2i(30,13)
 const LOOKOUT=Vector2i(34,13)
@@ -99,9 +101,60 @@ func run():
  assert(samples.sighted and samples.flight and samples.impact and app.world.visible and not app.stage.visible)
  assert(tem.acted and tem.hp==health and game.Wear.remaining(game,tem,game.item_for(tem))==uses-forecast.hit_count)
  assert(game.rewind.use(game) and game.long_sight_range(game.at(BEND))==4)
+ await verify_ordinary_draw(app)
  await Shutdown.dispose(app)
  print("PASS: Long sight projects only from a held position, survives transfer, charges normal wear, preserves ordinary assists and flies four tiles in a full exchange")
  quit()
+
+func verify_ordinary_draw(app: Node):
+ var game=app.game
+ app.preferences.values.character_models="revised"
+ for item in ["scout_bow","longbow"]:
+  var setup=Encounters.start_recruit(game,"recruit_tem","",309,item)
+  assert(not setup.is_empty())
+  app.make_map();app.show_battle();app.busy=true
+  var tem=game.units.filter(func(unit):return unit.id==setup.actor)[0]
+  var target=game.units.filter(func(unit):return unit.id==setup.target)[0]
+  var range_tiles=game.distance(tem,target)
+  var lane=Camera.archery_spacing(range_tiles)*2.0
+  var prior=game.save_data("battle").duplicate(true);var view=app.map_navigation.capture_view();var rng=game.rng.state
+  var samples={"draw_frames":0,"flight":false,"impact":false,"held_at":0,"held_ms":0}
+  var watch=func():
+   if not app.stage.visible:return
+   var directors=app.stage.get_children().filter(func(node):return node is Camera)
+   if directors.is_empty():return
+   var director=directors[0]
+   var actor=director.subjects.filter(func(node):return node.get("model")!=null and node.model.get_meta("company_art","")=="recruit_tem")[0]
+   var defender=director.subjects.filter(func(node):return node!=actor)[0]
+   if actor.pose_name=="windup" and actor.equipment.draw>.98:
+    assert(actor.player.assigned_animation==TemMotion.CLIP and absf(app.camera.fov-44.0)<.08)
+    var index=director.subjects.find(actor)
+    assert(director.subject_coverage[index]==1.0 and director.subject_coverage[1-index]==0.0)
+    var bounds=app.camera.get_viewport().get_visible_rect().grow(-8)
+    var bow=actor.equipment.get_node("Weapon")
+    for point in [actor.position,actor.socket_position("gaze"),bow.get_node("BowStringTop").global_position,bow.get_node("BowStringBottom").global_position]:
+     assert(bounds.has_point(app.camera.unproject_position(point)))
+    var height=app.camera.unproject_position(actor.position).distance_to(app.camera.unproject_position(actor.socket_position("gaze")))
+    assert(height>bounds.size.y*.32 and not actor.equipment.projectile_spent)
+    if samples.held_at==0:samples.held_at=Time.get_ticks_msec()
+    samples.held_ms=Time.get_ticks_msec()-samples.held_at
+    samples.draw_frames+=1
+   var projectile=app.stage.get_node_or_null("CombatProjectile")
+   if projectile!=null:
+    assert(projectile.kind=="bow" and director.subject_coverage.is_equal_approx(Vector2.ONE))
+    assert(absf(actor.position.distance_to(defender.position)-lane)<.001 and projectile.origin.distance_to(projectile.destination)>lane-2.0)
+    var bounds=app.camera.get_viewport().get_visible_rect().grow(-8)
+    for point in [projectile.origin,projectile.destination,actor.socket_position("gaze"),defender.socket_position("gaze")]:
+     assert(bounds.has_point(app.camera.unproject_position(point)))
+    samples.flight=true
+   elif samples.flight and app.stage.has_node("CombatImpact"):samples.impact=true
+  process_frame.connect(watch)
+  await app.cinematic(tem,target,[{"actor":tem.id,"target":target.id,"damage":7,"remaining":target.hp-7,"hit":true,"crit":false}],{tem.id:tem.hp,target.id:target.hp})
+  process_frame.disconnect(watch)
+  assert(samples.draw_frames>0 and samples.flight and samples.impact,str(samples))
+  if range_tiles>=3:assert(samples.held_ms>=100,"Watchtower bow settles at full draw before the long release: %s"%samples.held_ms)
+  assert(game.save_data("battle")==prior and game.rng.state==rng and app.map_navigation.capture_view()==view and app.world.visible and not app.stage.visible)
+  print("PASS: Tem’s ",range_tiles,"-tile ordinary draw holds close for ",samples.held_ms," ms, then opens the complete ",lane," m arrow lane")
 
 func verify_bow_range_accuracy(content: Dictionary,state: Dictionary):
  var game=Rules.new(content)

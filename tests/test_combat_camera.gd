@@ -109,6 +109,7 @@ func run():
  await verify_roster_framing()
  verify_bow_orbits()
  verify_ranged_preparation("bow")
+ verify_ranged_preparation("bow",true)
  verify_ranged_preparation("magic")
  verify_shield_throw()
  verify_mounted_throw()
@@ -639,11 +640,14 @@ func verify_bow_orbits():
  print("PASS: %d continuous ranged frames with archers, including two/three/four-tile lanes, magical follow-up, mounted clearance and %0.1f px minimum horizontal margin"%[samples,minimum])
  print("PASS: landed bow hits move in on either receiver, including a rider and a narrow viewport, after the full release shot")
 
-func verify_ranged_preparation(weapon: String):
+func verify_ranged_preparation(weapon: String,tem=false):
  var viewport=SubViewport.new();root.add_child(viewport)
  var view=Camera3D.new();viewport.add_child(view);view.current=true
  var director=Director.new();viewport.add_child(director);director.set_process(false)
- var left=ArcherFigure.new();var right=ArcherFigure.new()
+ var left=WeaponFigure.new() if tem else ArcherFigure.new();var right=WeaponFigure.new() if tem else ArcherFigure.new()
+ if tem:
+  left.model=left;left.set_meta("company_art","recruit_tem")
+  right.model=right;right.set_meta("company_art","recruit_tem")
  left.kind=weapon;right.kind=weapon
  viewport.add_child(left);viewport.add_child(right)
  director.configure(view,[left,right])
@@ -677,7 +681,7 @@ func verify_ranged_preparation(weapon: String):
      assert(director.subject_coverage==(Vector2(1,0) if fighter==left else Vector2(0,1)))
      if weapon=="bow" and distance>=Director.archery_spacing(3):
       var start=view.position
-      var flight_lane=director.shot(fighter.position,target.position,"wide",true,mounted,.19,weapon)
+      var flight_lane=director.shot(fighter.position,target.position,"release" if tem else "wide",true,mounted,.19,weapon)
       flight_lane.pause()
       assert(view.position==start,"The distant shot pulls back from the held draw")
       for step in range(19):
@@ -700,10 +704,10 @@ func verify_ranged_preparation(weapon: String):
         assert(clear.has_point(view.unproject_position(figure.position)))
         assert(clear.has_point(view.unproject_position(figure.position+Vector3.UP*(2.68 if mounted else 1.8))))
       var along=signf(target.position.x-fighter.position.x)
-      assert((director.focus.x-start_focus.x)*along>distance*.29)
+      assert((director.focus.x-start_focus.x)*along>distance*(.17 if tem else .29))
       assert(view.unproject_position(target.position+Vector3.UP).distance_to(Vector2(size)*.5)<size.x*.24)
  director.stop();viewport.free()
- print("PASS: closer %s preparations in both directions at three resolutions, with the full flight lane restored on release"%weapon)
+ print("PASS: closer %s preparations in both directions at three resolutions, with the full flight lane restored on release"%("Tem bow" if tem else weapon))
 
 func verify_staff_shots():
  var viewport=SubViewport.new();root.add_child(viewport)
