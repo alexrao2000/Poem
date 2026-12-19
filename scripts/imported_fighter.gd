@@ -2,6 +2,7 @@ extends Node3D
 # Presentation adapter for authored scenes. The simulation owns all combat outcomes.
 # Travel leaves weapon attachments to the deferred update that publishes the skin pose.
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
+const SwordMotion=preload("res://assets/models/lyra/sword_motion.gd")
 var pose_name="idle"
 var kind="sword"
 var player: AnimationPlayer
@@ -219,10 +220,23 @@ func has_ward_motion() -> bool:
 func has_gather_motion() -> bool:
  return player.has_animation(CharterStaff.GATHER)
 
+func plant_sword_approach(destination: Vector3) -> Tween:
+ if not is_instance_valid(portrait_art) or not portrait_art.passing_cut:return null
+ var rig=portrait_art.rig
+ var travel=rig.global_basis.inverse()*(get_parent_node_3d().to_global(destination)-global_position)
+ var error=SwordMotion.configure_plant(player,rig,travel)
+ if not error.is_empty():return null
+ poses.sword_plant={"clip":SwordMotion.PLANT_CLIP,"from":0.0,"to":SwordMotion.PLANT_DURATION}
+ return play_pose("sword_plant",SwordMotion.PLANT_DURATION,"",destination)
+
 func pose(key: String,duration=.18,variation="") -> Tween:
+ return play_pose(key,duration,variation)
+
+func play_pose(key: String,duration: float,variation: String,plant_destination=Vector3.INF) -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()
  pose_name=key
  var advancing=is_advancing()
+ var planting=key=="sword_plant" and plant_destination.is_finite()
  if advancing:travel_previous=global_position;stride_phase=0.0
  var reversing=key=="revive" and not poses.has(key)
  var source_pose="down" if reversing else key
@@ -247,12 +261,21 @@ func pose(key: String,duration=.18,variation="") -> Tween:
  var seconds=maxf(float(duration),.001)
  var speed=1.0 if looping else (mapping.to-mapping.from)/seconds
  if portrait_art!=null:portrait_art.begin_motion(key,mapping,reversing)
- player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key=="revive" else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
+ player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key=="revive" or planting else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
- if advancing and stride_length>0:player.pause()
+ if (advancing and stride_length>0) or planting:player.pause()
  else:refresh_skeleton()
  pose_tween=create_tween()
- if contact!=null:
+ if planting:
+  var origin=position
+  pose_tween.tween_method(func(progress):
+   position=origin.lerp(plant_destination,smoothstep(0.0,1.0,progress))
+   player.seek(lerpf(mapping.from,mapping.to,progress),true,true);player.pause()
+   if portrait_art!=null:portrait_art.motion.held_progress=progress
+   refresh_skeleton(),0.0,1.0,seconds)
+  pose_tween.parallel().tween_callback(func():
+   travel_contact.emit(contact_index);contact_index+=1).set_delay(seconds*SwordMotion.REAR_PLANT_PHASE)
+ elif contact!=null:
   pose_tween.tween_property(contact,"influence",1.0 if key=="strike" and contact.has_target else 0.0,seconds)
  else:pose_tween.tween_interval(seconds)
  if not looping:pose_tween.tween_callback(func():

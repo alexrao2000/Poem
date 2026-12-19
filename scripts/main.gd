@@ -6583,18 +6583,22 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				who.pose("charge_advance" if charged_advance else "advance",.14 if full_run else .2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
 				var strike_spot=base+Vector3(direction*distance_to_close,0,0)
+				var plant_distance=minf(.44,distance_to_close*.30) if passing_cut and distance_to_close>.55 and who is ImportedFighter else 0.0
+				var approach_end=strike_spot-Vector3(direction*plant_distance,0,0)
 				if full_run:
 					travel_duration=clampf(distance_to_close/5.4,.20,.88)
 					director.shot(strike_spot,whom.position,"charge_approach",false,true,travel_duration,unit.weapon)
 				elif studied_duel:
 					if passing_cut:travel_duration*=.87
-					director.shot(strike_spot,whom.position,"approach",false,false,travel_duration)
+					if plant_distance>0.0:travel_duration*=1.0-plant_distance/distance_to_close
+					var camera_duration=travel_duration+(ImportedFighter.SwordMotion.PLANT_DURATION if plant_distance>0.0 else 0.0)
+					director.shot(strike_spot,whom.position,"approach",false,false,camera_duration)
 				elif mounted_lance:
 					director.shot(strike_spot,whom.position,"approach",false,true,travel_duration,camera_weapon)
 				elif director.guard_active:
 					director.shot(strike_spot,whom.position,"approach",false,shot_mounted,travel_duration)
 				var approach=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-				approach.tween_property(who,"position:x",strike_spot.x,travel_duration)
+				approach.tween_property(who,"position:x",approach_end.x,travel_duration)
 				if who.has_method("update_locomotion"):
 					approach.tween_method(func(_progress):who.update_locomotion(),0.0,1.0,travel_duration)
 				while approach.is_running():
@@ -6602,6 +6606,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 					await get_tree().process_frame
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
+				if plant_distance>0.0:
+					var planting=who.plant_sword_approach(strike_spot)
+					if planting==null:
+						planting=create_tween().set_parallel(true)
+						var remaining_time=ImportedFighter.SwordMotion.PLANT_DURATION
+						planting.tween_property(who,"position:x",strike_spot.x,remaining_time)
+						planting.tween_method(func(_progress):who.update_locomotion(),0.0,1.0,remaining_time)
+					if not await combat_wait(planting):break
 		if stand_fast:
 			caption.show_line("STAND FAST · "+unit.name,"revival")
 			if not is_ranged and not shot_mounted:
