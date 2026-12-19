@@ -8145,8 +8145,11 @@ func show_equipment(unit,kind=""):
 		label_in(summary,"One ingot arrives with each new chapter. Smithwork stays with the item.",16)
 	var scroll=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_child(scroll)
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",12);scroll.add_child(list)
-	for stock_item in game.equipment:
-		if stock_item.kind!=kind:continue
+	var catalog=game.equipment.filter(func(item):return item.kind==kind)
+	if game.trials.release_rules and kind=="staff":
+		catalog=catalog.filter(func(item):return game.StaffArts.in_release_catalog(item) or game.Supply.owns(game,unit,item.id))
+		catalog.sort_custom(func(a,b):return game.equipment_unlock(a)<game.equipment_unlock(b))
+	for stock_item in catalog:
 		var item=game.Workshop.adjusted(game,unit,stock_item)
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
@@ -8192,7 +8195,7 @@ func show_equipment(unit,kind=""):
 		if not equipped:
 			var comparison=label_in(details,EquipmentComparison.preview(game,unit,item).text,18)
 			comparison.name="EquipmentComparison_"+item.id
-		var label="Legacy purchase required" if game.trials.legacy_only(item.id) else "Available in chapter %d"%(int(item.unlock)+1)
+		var label="Legacy purchase required" if game.trials.legacy_only(item.id) else "Available in chapter %d"%(game.equipment_unlock(item)+1)
 		if game.trials.flags.convoy and game.item_accessible(item):label="Collect from the convoy" if game.Supply.available(game).any(func(choice):return choice.copy.id==item.id) else "Issued to the company"
 		var action_label="Equipped" if equipped else label if locked else "Requires rank "+grade if not trained else "Equip"
 		var broken=game.trials.flags.durability and game.Wear.remaining(game,unit,item)==0

@@ -1150,8 +1150,12 @@ func item_for(u: Dictionary) -> Dictionary:
 func normalize_equipment(u: Dictionary):
 	var item=item_for(u);u.item=item.id;u.reach=int(item.max_range)
 
+func equipment_unlock(item: Dictionary) -> int:
+	return StaffArts.release_unlock(item) if trials.release_rules else int(item.unlock)
+
 func item_accessible(item: Dictionary) -> bool:
-	return item.id in trials.purchases or (not trials.legacy_only(item.id) and int(item.unlock)<=chapter)
+	if trials.release_rules and not StaffArts.in_release_catalog(item):return false
+	return item.id in trials.purchases or (not trials.legacy_only(item.id) and equipment_unlock(item)<=chapter)
 
 func equip(u: Dictionary,id: String) -> bool:
 	if not roster.has(u) or not trials.joined(self,u) or u.get("fallen",false):return false

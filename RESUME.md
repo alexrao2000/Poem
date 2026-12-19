@@ -1,10 +1,12 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-13
+## Active checkpoint · 2026-12-19
 
 Use feature branches in the main Poem checkout. The browser and macOS packages are in `build/`. Keep useful reference and showcase captures compressed under `build/review/` and remove disposable frames and isolated browser profiles after verification. The local `build/review/worktree-closeout/retained-files.tsv` lists the older authoring material and reference captures saved when the linked checkout was retired.
 
-**Release rules are now playable through the normal title screen.** Use the [1.0 release scope](docs/release-scope.md) to guide the remaining work. The next pass is the curated staff roster and resources, followed by the opening campaign’s difficulty and the 3D combat polish. Human difficulty feedback is still open.
+**Release rules are now playable through the normal title screen.** Use the [1.0 release scope](docs/release-scope.md) to guide the remaining work. The curated staff roster is also playable. The next pass extends Recall to fallen allies who still have a rescue window, followed by the opening campaign’s difficulty and the 3D combat polish. Human difficulty feedback is still open.
+
+- **Equip Ivo for the first fog battle.** Lantern is available at Reed Crossing with three charges and appears directly after the Field staff. I reopened a transfer from before the catalog change in the 720-pixel browser build, withdrew the Lantern staff from the convoy, and equipped it. Commons arrives at Chapter 10. Five focused suites and the final ordered-arsenal check passed, including older over-capacity supplies, the full Debug catalog, and the packed export check. [See Ivo’s arsenal](build/review/release-staff-arsenal/lantern-at-reed-crossing.jpg).
 
 - **Choose the company’s rules before Cinderford.** The title offers Standard or Hard and a Permadeath toggle. I opened a Hard permanent-loss run in the 720-pixel browser and deployed the four starting allies. The rule and migration checks covered authored Hard reserves, chapter and section retreats, recall, saved memorials, relief recruits, transfer protection and the separate Debug sandbox. The manuscript, trial, transfer and recall suites also passed. [Compare both choices](build/review/release-campaign-rules/choose-your-chronicle.jpg).
 

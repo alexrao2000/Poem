@@ -2,6 +2,11 @@ extends RefCounted
 ## Each recruit owns one working copy of each issued item. Basic equipment
 ## remains available when an advanced weapon or staff needs the camp smith.
 static func capacity(game,item: Dictionary) -> int:
+ var maximum=catalog_capacity(game,item)
+ if maximum<0 or game is Script or not game.trials.release_rules:return maximum
+ return mini(maximum,int(game.StaffArts.RELEASE_STAVES.get(item.id,{}).get("uses",maximum)))
+
+static func catalog_capacity(game,item: Dictionary) -> int:
  if game.DEFAULT_ITEMS.get(item.kind)==item.id:return -1
  if item.has("uses"):return int(item.uses)
  if item.kind=="staff":return 8
@@ -10,7 +15,7 @@ static func capacity(game,item: Dictionary) -> int:
 
 static func remaining(game,unit: Dictionary,item: Dictionary) -> int:
  var maximum=capacity(game,item)
- return int(unit.get("weapon_uses",{}).get(item.id,maximum)) if maximum>0 else -1
+ return mini(maximum,int(unit.get("weapon_uses",{}).get(item.id,maximum))) if maximum>0 else -1
 
 static func usable(game,unit: Dictionary,uses=1) -> bool:
  if not game.trials.flags.durability:return true
@@ -51,5 +56,5 @@ static func valid(game,unit: Dictionary) -> bool:
  if not unit.weapon_uses is Dictionary or unit.weapon_uses.size()>game.equipment.size():return false
  for id in unit.weapon_uses:
   var index=game.equipment.find_custom(func(item):return item.id==id and (game.can_wield(unit,item.kind) or id in unit.get("pack",[])))
-  if index<0 or not game.trials.integer(unit.weapon_uses[id],0,capacity(game,game.equipment[index])):return false
+  if index<0 or not game.trials.integer(unit.weapon_uses[id],0,catalog_capacity(game,game.equipment[index])):return false
  return true

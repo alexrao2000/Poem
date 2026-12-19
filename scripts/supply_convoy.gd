@@ -37,7 +37,7 @@ static func add(game,unit: Dictionary,copy: Dictionary):
  var ids=pack(game,unit);ids.append(copy.id);unit.pack=ids
  if copy.has("uses"):
   if not unit.has("weapon_uses"):unit.weapon_uses={}
-  unit.weapon_uses[copy.id]=copy.uses
+  unit.weapon_uses[copy.id]=mini(int(copy.uses),game.Wear.capacity(game,stock_item(game,copy.id)))
  if copy.has("forge"):
   if not unit.has("forge_levels"):unit.forge_levels={}
   unit.forge_levels[copy.id]=copy.forge
@@ -98,7 +98,7 @@ static func combine_preview(game,unit: Dictionary,slot: int,donor: Dictionary) -
  if item.is_empty() or donor.id not in pack(game,unit):return {}
  var capacity=game.Wear.capacity(game,item)
  var carried=game.Wear.remaining(game,unit,item)
- var spare=int(donor.get("uses",capacity))
+ var spare=mini(capacity,int(donor.get("uses",capacity)))
  var result=mini(capacity,carried+spare)
  if result<=carried:return {}
  return {"carried":carried,"spare":spare,"result":result,"capacity":capacity,"surplus":carried+spare-result}
@@ -169,7 +169,7 @@ static func item_label(game,copy: Dictionary) -> String:
   var label=str(item.name)
   if copy.has("forge"):label+=" +%d"%int(copy.forge)
   var maximum=game.Wear.capacity(game,item)
-  if game.trials.flags.durability and maximum>0:label+=" · %d/%d uses"%[int(copy.get("uses",maximum)),maximum]
+  if game.trials.flags.durability and maximum>0:label+=" · %d/%d uses"%[mini(maximum,int(copy.get("uses",maximum))),maximum]
   return label
  return ""
 
@@ -198,6 +198,6 @@ static func valid_stock(game,stock) -> bool:
   if not copy is Dictionary or not copy.get("id") is String:return false
   var item=stock_item(game,copy.id)
   if item.is_empty():return false
-  if copy.has("uses") and not game.trials.integer(copy.uses,0,game.Wear.capacity(game,item)):return false
+  if copy.has("uses") and not game.trials.integer(copy.uses,0,game.Wear.catalog_capacity(game,item)):return false
   if copy.has("forge") and not game.trials.integer(copy.forge,1,game.Workshop.MAX_FORGE):return false
  return true

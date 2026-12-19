@@ -23,6 +23,15 @@ const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
+const RELEASE_STAVES={"field_staff":{},"mend_staff":{},"beacon_staff":{},"vigil_staff":{"uses":6},
+ "waymark_staff":{"uses":4},"solace_staff":{"uses":6},"horizon_staff":{"uses":3},"vesper_staff":{"uses":4},
+ "commons_staff":{"unlock":9,"uses":4},"lantern_staff":{"unlock":1,"uses":3}}
+
+static func in_release_catalog(item: Dictionary) -> bool:
+ return item.kind!="staff" or RELEASE_STAVES.has(item.id)
+
+static func release_unlock(item: Dictionary) -> int:
+ return int(RELEASE_STAVES.get(item.id,{}).get("unlock",item.unlock))
 
 static func preview_name(item: String) -> String:
  return PREVIEW_NAMES.get(item,NAMES.get(item,"Cast"))

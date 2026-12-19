@@ -76,6 +76,7 @@ for name in SUITES:
         "staff_conditions": ("POEM_STAFF_TEST_WORKSPACE", "poem-staff-conditions-test-"),
         "story_outcomes": ("POEM_OUTCOMES_TEST_WORKSPACE", "poem-outcomes-test-"),
         "supply_posts": ("POEM_SUPPLY_TEST_WORKSPACE", "poem-supply-posts-test-"),
+        "supply_convoy": ("POEM_CONVOY_TEST_WORKSPACE", "poem-convoy-test-"),
         "tactical_rewind": ("POEM_RECALL_TEST_WORKSPACE", "poem-recall-test-"),
         "tide_bells": ("POEM_SIEGE_TEST_WORKSPACE", "poem-siege-test-"),
         "tracked_threats": ("POEM_TRACKING_TEST_WORKSPACE", "poem-tracking-test-"),

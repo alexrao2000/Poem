@@ -251,7 +251,7 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 
 Open a recruit's portrait at the war council, then **Equipment**, to choose from 27 weapons and staves. Supplies unlock by chapter. Enable **Supply convoy and trading** to limit specialty stock and pass individual items between recruits. Each alternative previews the recruit’s resulting attack or healing and effective speed, with changes from their equipped item. Enemy equipment appears in models, inspection panels, and forecasts.
 
-Wardens have seven staves. Waymark reaches three tiles with a light heal, Solace provides strong treatment up close, and Horizon trades nearby coverage for strong healing at exactly three tiles.
+The release campaign offers ten staves. Lantern arrives at Chapter 2, Reed Crossing, and Commons enables group healing at Chapter 10. Waymark can Recall an ally with four charges, Solace wards against magic with six charges, Horizon can Warp an ally with three charges, and Vesper has four uses for treatment or Sleep. Debug and custom campaigns retain the full staff catalog.
 
 Every item has its own inventory artwork. The arsenal, company cards, selected-unit panel, forecasts and combat HUD show the icon for the actual equipped weapon, spellbook or staff. Legacy supplies and the Debug equipment chooser use the same icons.
 

@@ -1,5 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 func _initialize():call_deferred("run")
 
 func recruit(units: Array,id: String) -> Dictionary:
@@ -61,9 +63,51 @@ func run():
  var classic=Rules.new().save_data("camp");classic.trials.flags.erase("convoy")
  assert(resumed.restore_save(classic)=="camp" and resumed.convoy.is_empty() and not resumed.trials.flags.convoy)
  check_combination()
+ check_release_arsenal()
  await check_menu()
  print("PASS: convoy issues, full packs, trades, durability, smithwork, supply combination and save persistence")
  quit()
+
+func release_company():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var game=Rules.new(draft.compile().content)
+ Draft.prepare_playtest(game,Settings.release_preset(false,false),1,73,0)
+ game.trials.release_rules=true
+ return game
+
+func check_release_arsenal():
+ var game=release_company()
+ var ivo=recruit(game.roster,"ivo")
+ var item=func(id):return game.equipment.filter(func(entry):return entry.id==id)[0]
+ var lantern=item.call("lantern_staff")
+ var commons=item.call("commons_staff")
+ var waymark=item.call("waymark_staff")
+ assert(game.Fog.active(game) and game.equipment_unlock(lantern)==1 and game.item_accessible(lantern))
+ assert(not game.item_accessible(commons) and not game.item_accessible(waymark))
+ assert(issue(game,ivo,lantern.id) and game.equip(ivo,lantern.id))
+ assert(game.StaffArts.item_art(game,lantern.id)=="Kindle light" and game.Wear.remaining(game,ivo,lantern)==3)
+ game.chapter=9
+ assert(issue(game,ivo,commons.id) and issue(game,ivo,waymark.id))
+ assert(game.equip(ivo,commons.id) and game.Wear.capacity(game,commons)==4)
+ assert(game.Wear.capacity(game,waymark)==4 and game.Wear.capacity(game,item.call("horizon_staff"))==3)
+ ivo.weapon_uses={commons.id:8}
+ assert(game.Wear.remaining(game,ivo,commons)==4)
+ assert(game.Supply.deposit(game,ivo,commons.id))
+ var stored=game.convoy.stored[0]
+ assert(game.Supply.item_label(game,stored).ends_with("4/4 uses"))
+ assert(game.valid_save(game.save_data("camp")))
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("camp"))=="camp" and restored.trials.release_rules)
+ var recipient=recruit(restored.roster,"ivo")
+ assert(restored.Supply.withdraw(restored,recipient,0,restored.convoy.stored[0]))
+ assert(restored.Wear.remaining(restored,recipient,commons)==4)
+ restored.chapter=25
+ for id in ["latch_staff","mirror_staff","rivet_staff","briar_staff","discord_staff","wane_staff","tether_staff"]:
+  assert(not restored.item_accessible(item.call(id)))
+ restored.trials.release_rules=false
+ assert(restored.item_accessible(item.call("mirror_staff")) and restored.Wear.capacity(restored,waymark)==8)
+ assert(restored.equipment_unlock(lantern)==20)
+ print("PASS: the release arsenal offers scouting early, group healing mid-campaign, limited strong staves, compatible old supply copies and the full Debug catalog")
 
 func check_combination():
  var game=Rules.new()
@@ -119,7 +163,9 @@ func check_combination():
 func check_menu():
  var app=load("res://main.tscn").instantiate()
  app.settings_path=""
- app.save_path="/private/tmp/poem-convoy-menu.json"
+ var scratch=OS.get_environment("POEM_CONVOY_TEST_WORKSPACE")
+ assert(not scratch.is_empty(),"Run through scripts/test_local.py to isolate saved data")
+ app.save_path=scratch.path_join("campaign.json")
  root.add_child(app)
  await process_frame
  app.game.trials.flags.convoy=true
@@ -178,5 +224,12 @@ func check_menu():
  assert(scroll.get_global_rect().grow(1).encloses(offers.back().get_global_rect()))
  assert(panel.get_global_rect().encloses(back.get_global_rect()))
  print("PASS: a small field pack leaves the battlefield open, and all nine swaps and the return button remain reachable at a narrow size.")
+ app.game=release_company()
+ var warden=recruit(app.game.roster,"ivo")
+ app.show_equipment(warden)
+ assert(app.ui.find_child("Equip_lantern_staff",true,false)!=null and app.ui.find_child("Equip_commons_staff",true,false)!=null)
+ assert(app.ui.find_child("Equip_mirror_staff",true,false)==null)
+ var equipment_buttons=app.ui.find_children("Equip_*","Button",true,false)
+ assert(equipment_buttons[0].name=="Equip_field_staff" and equipment_buttons[1].name=="Equip_lantern_staff")
  await preload("helpers/game_shutdown.gd").dispose(app)
  await process_frame
