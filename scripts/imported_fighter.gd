@@ -220,11 +220,16 @@ func has_ward_motion() -> bool:
 func has_gather_motion() -> bool:
  return player.has_animation(CharterStaff.GATHER)
 
-func plant_sword_approach(destination: Vector3) -> Tween:
- if not is_instance_valid(portrait_art) or not portrait_art.passing_cut:return null
+func can_plant_sword_approach(critical=false) -> bool:
+ return is_instance_valid(portrait_art) and (portrait_art.arden_motion or (portrait_art.passing_cut and not critical))
+
+func plant_sword_approach(destination: Vector3,critical=false) -> Tween:
+ if not can_plant_sword_approach(critical):return null
  var rig=portrait_art.rig
  var travel=rig.global_basis.inverse()*(get_parent_node_3d().to_global(destination)-global_position)
- var error=SwordMotion.configure_plant(player,rig,travel)
+ var ready_pose=poses.get("critical_windup" if critical else "windup",poses.windup)
+ var rear_side=0 if portrait_art.arden_uses_estoc else 1
+ var error=SwordMotion.configure_plant(player,rig,travel,ready_pose,rear_side)
  if not error.is_empty():return null
  poses.sword_plant={"clip":SwordMotion.PLANT_CLIP,"from":0.0,"to":SwordMotion.PLANT_DURATION}
  return play_pose("sword_plant",SwordMotion.PLANT_DURATION,"",destination)

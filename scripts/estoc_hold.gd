@@ -41,8 +41,8 @@ func configure_animations(player: AnimationPlayer):
  library.remove_animation("Sword_Attack");library.add_animation("Sword_Attack",attack)
 
 func combat_pose(key: String):
- recovery_carry=0.0 if key=="revive" else 1.0
- holding=key in ["idle","guard","windup","critical_windup","strike","recover"]
+ recovery_carry=0.0 if key in ["revive","sword_plant"] else 1.0
+ holding=key in ["idle","guard","windup","critical_windup","strike","recover","sword_plant"]
  if key not in ["strike","recover"]:lift=0;thrust=0
 
 func aim_at(point: Vector3):

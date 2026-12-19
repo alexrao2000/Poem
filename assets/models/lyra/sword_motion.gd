@@ -177,9 +177,9 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
 # pose. Foot targets are measured in world travel before subtracting the
 # actor's remaining root movement, so the rear foot can carry weight while
 # the lead foot steps forward. The cut itself still uses its fitted contacts.
-static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vector3) -> String:
- if not player.has_animation(CLIP):return "Sword approach needs the authored cut"
- var ready=player.get_animation(CLIP)
+static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vector3,ready_pose: Dictionary,rear_side: int) -> String:
+ if not player.has_animation(ready_pose.clip):return "Sword approach needs the authored ready pose"
+ var ready=player.get_animation(ready_pose.clip)
  var legs=[leg(rig,"l"),leg(rig,"r")]
  if legs.any(func(chain):return chain.has(-1)):return "Sword approach needs both leg chains"
  var initial=[]
@@ -194,7 +194,7 @@ static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vect
   if bone<0:continue
   var track=animation.add_track(type);animation.track_set_path(track,path)
   tracks.append([index,track,bone,type])
- Pose.sample(ready,tracks,rig,0.0)
+ Pose.sample(ready,tracks,rig,ready_pose.from)
  var goal=[]
  for bone in rig.get_bone_count():goal.append(rig.get_bone_pose(bone))
  var ready_stances=legs.map(func(chain):return stance(rig,chain))
@@ -204,7 +204,7 @@ static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vect
   if frame>0 and frame<16:
    for side in 2:
     var from=start_stances[side];var to=ready_stances[side]
-    var step_fraction=smoothstep(.24,1.0,t) if side==0 else smoothstep(.0,REAR_PLANT_PHASE,t)
+    var step_fraction=smoothstep(.0,REAR_PLANT_PHASE,t) if side==rear_side else smoothstep(.24,1.0,t)
     var target: Transform3D=to.foot;target.origin+=travel
     target=from.foot.interpolate_with(target,step_fraction)
     target.origin-=travel*root_fraction
@@ -216,6 +216,12 @@ static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vect
     POS:animation.position_track_insert_key(entry[1],time,rig.get_bone_pose_position(bone))
     ROT:animation.rotation_track_insert_key(entry[1],time,rig.get_bone_pose_rotation(bone))
     SCL:animation.scale_track_insert_key(entry[1],time,rig.get_bone_pose_scale(bone))
+ if rig.has_node("EstocArm"):
+  var carry=animation.add_track(Animation.TYPE_VALUE)
+  animation.track_set_path(carry,NodePath("Armature/Skeleton3D/EstocArm:recovery_carry"))
+  for frame in range(17):
+   var t=float(frame)/16.0
+   animation.track_insert_key(carry,t*PLANT_DURATION,smoothstep(0.0,1.0,t))
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,initial[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")

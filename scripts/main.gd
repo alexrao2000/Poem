@@ -6584,12 +6584,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				who.pose("charge_advance" if charged_advance else "advance",.14 if full_run else .2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
 				var strike_spot=base+Vector3(direction*distance_to_close,0,0)
-				var plant_distance=minf(.44,distance_to_close*.30) if passing_cut and distance_to_close>.55 and who is ImportedFighter else 0.0
+				var fitted_approach=not full_run and not shot_mounted and not director.guard_active and who is ImportedFighter and who.can_plant_sword_approach(event.crit) and (studied_duel or who.portrait_art.arden_motion)
+				var plant_distance=minf(.44,distance_to_close*.30) if fitted_approach and distance_to_close>.55 else 0.0
 				var approach_end=strike_spot-Vector3(direction*plant_distance,0,0)
 				if full_run:
 					travel_duration=clampf(distance_to_close/5.4,.20,.88)
 					director.shot(strike_spot,whom.position,"charge_approach",false,true,travel_duration,unit.weapon)
-				elif studied_duel:
+				elif studied_duel or plant_distance>0.0:
 					if passing_cut:travel_duration*=.87
 					if plant_distance>0.0:travel_duration*=1.0-plant_distance/distance_to_close
 					var camera_duration=travel_duration+(ImportedFighter.SwordMotion.PLANT_DURATION if plant_distance>0.0 else 0.0)
@@ -6608,7 +6609,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
 				if plant_distance>0.0:
-					var planting=who.plant_sword_approach(strike_spot)
+					var planting=who.plant_sword_approach(strike_spot,event.crit)
 					if planting==null:
 						planting=create_tween().set_parallel(true)
 						var remaining_time=ImportedFighter.SwordMotion.PLANT_DURATION
