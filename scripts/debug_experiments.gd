@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
 const GARDEN_COMPANY=["lyra","oren","ivo","elian","hale","sera"]
+const THREE_STAVES_COMPANY={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
 const BRIAR_COMPANY={"lyra":Vector2i(10,5),"recruit_meret":Vector2i(9,6),"sera":Vector2i(9,5),"recruit_linnet":Vector2i(8,5)}
 const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const LOCKKEEPERS_COMPANY=["lyra","oren","sera","recruit_meret","recruit_sable","bram"]
@@ -361,6 +362,7 @@ const SETUPS=[
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
  {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s Casting axe can answer two tiles away. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
+ {"id":"recall_patient","title":"One phase to bring Sera home","chapter":10,"permadeath":true,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Sera is downed with one phase remaining. Ivo can Recall her to a square next to him, using a Waymark charge.","steps":"Recall Sera to (2, 4). Lyra can carry her from (3, 4), or Esme can move to (2, 5) and heal her with Solace before ending the phase."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"lantern_staff","title":"A light over the ridge","chapter":20,"permadeath":false,"action_saves":true,"death_door":false,"flags":["fog","staff_arts","durability"],"rules":"Ivo carries a Lantern staff. Lyra is wounded beside him, and the raiders are still out of sight.","steps":"Select Ivo and choose Kindle light. Aim at (8, 4) to see how many squares it would reveal. Confirm to expose the crew beyond the ridge, or heal Lyra instead. The light lasts through enemy phase."},
@@ -1348,6 +1350,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not BRIAR_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not game.Briar.bare_plot(level,Vector2i(10,6)):return false
   if not level.enemies.any(func(enemy):return enemy.name=="East road raider" and game.Winch.point(enemy.position)==Vector2i(11,6)):return false
+ if id=="recall_patient":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Crown Approach" or level.deployment<THREE_STAVES_COMPANY.size():return false
+  if not THREE_STAVES_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not ["ivo","esme","galen"].all(func(recruit):return game.recruit_templates[recruit].job=="Warden"):return false
+  var required_tiles=THREE_STAVES_COMPANY.values()+[Vector2i(2,4),Vector2i(2,5)]
+  var board=Rect2i(0,0,level.map[0].length(),level.map.size())
+  if not required_tiles.all(func(tile):return board.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+  if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in required_tiles):return false
  if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id in ["charter_lanterns","charter_transfers","charter_mirror"]:
   var level=game.content.chapters[setup.chapter]
@@ -1520,8 +1531,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   var commands={"lyra":"runners","oren":"wardens","ivo":"cooks"}
   for member in game.roster:
    if commands.has(member.id):game.Battalions.assign(game,member,commands[member.id])
- if id=="three_staves":
-  game.deployed=["lyra","oren","sera","ivo","esme","galen"]
+ if id in ["three_staves","recall_patient"]:
+  game.deployed.assign(THREE_STAVES_COMPANY.keys())
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
   for member in game.roster:
    if staves.has(member.id):game.equip(member,staves[member.id])
@@ -2236,10 +2247,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var raider=game.at(Vector2i(4,7))
    if raider==null or raider.team!="enemy" or raider.weapon!="axe":return false
    raider.item="casting_axe";game.normalize_equipment(raider)
- elif id=="three_staves":
-  var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
+ elif id in ["three_staves","recall_patient"]:
   for member in game.living("player"):
-   member.x=positions[member.id].x;member.y=positions[member.id].y
+   var point=THREE_STAVES_COMPANY[member.id]
+   member.x=point.x;member.y=point.y
+   if id=="recall_patient" and member.id=="sera":
+    member.hp=0;game.DeathDoor.fall(game,member);member.bleed_turns=1
  elif id=="growth_study":
   var learners=game.living("player").filter(func(unit):return unit.id in ["lyra","sera","ivo"])
   for learner in learners:learner.xp=90

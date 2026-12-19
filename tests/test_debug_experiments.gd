@@ -3,7 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Session=preload("res://scripts/debug_session.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
-const SETUP_IDS=["committed_losses","last_edge","shield_pair","three_staves","ford_relay","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
+const SETUP_IDS=["committed_losses","last_edge","shield_pair","three_staves","recall_patient","ford_relay","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 func unit(game,id):return game.units.filter(func(u):return u.id==id)[0]
@@ -29,6 +29,11 @@ func consequences(game,session,id):
   assert(game.trials.buy(game,"tempered_sword"))
  elif id=="three_staves":
   assert(not game.StaffArts.destinations(game,unit(game,"ivo"),unit(game,"sera")).is_empty())
+ elif id=="recall_patient":
+  var patient=unit(game,"sera")
+  assert(game.DeathDoor.downed(patient) and patient.bleed_turns==1)
+  assert(game.StaffArts.invoke(game,unit(game,"ivo"),patient,Vector2i(2,4)))
+  assert(game.DeathDoor.can_rescue(game,unit(game,"lyra"),patient))
  elif id=="shield_pair":
   assert(game.Pair.join(game,unit(game,"oren"),unit(game,"lyra")) and game.Pair.bonus(game,unit(game,"lyra"),"DEF")==2)
  elif id=="last_edge":

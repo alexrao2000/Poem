@@ -43,6 +43,7 @@ func run():
  assert(game.StaffArts.destinations(game,ivo,scout).is_empty())
  scout.hp-=3;assert(game.can_heal(ivo,scout))
  verify_fog_warp()
+ verify_patient_recall()
  await verify_charter_wards()
  await verify_group_staff()
  await verify_group_staff_cutaway()
@@ -61,6 +62,51 @@ func run():
  await verify_charter_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
+
+func verify_patient_recall():
+ var draft=preload("res://scripts/campaign_draft.gd").new()
+ draft.load_roads_between_template()
+ var game=Rules.new(draft.compile().content);assert(Drills.start(game,"recall_patient",73))
+ var ivo=member(game,"ivo");var sera=member(game,"sera");var lyra=member(game,"lyra")
+ var landing=Vector2i(2,4)
+ assert(game.DeathDoor.downed(sera) and sera.bleed_turns==1 and sera.hp==0)
+ var original=game.save_data("battle").duplicate(true)
+ assert(game.StaffArts.candidates(game,ivo).front()==sera)
+ assert(landing in game.StaffArts.destinations(game,ivo,sera))
+ assert(not game.StaffArts.invoke(game,ivo,sera,game.pos(lyra)) and not ivo.acted)
+ sera.carried_by=member(game,"oren").id
+ assert(sera not in game.StaffArts.candidates(game,ivo) and game.StaffArts.destinations(game,ivo,sera).is_empty())
+ sera.erase("carried_by")
+ sera.erase("downed");sera.erase("bleed_turns")
+ assert(sera not in game.StaffArts.candidates(game,ivo) and game.StaffArts.destinations(game,ivo,sera).is_empty())
+ assert(game.restore_save(original)=="battle")
+ ivo=member(game,"ivo");sera=member(game,"sera")
+ var wear=game.Wear.remaining(game,ivo,game.item_for(ivo))
+ assert(game.StaffArts.invoke(game,ivo,sera,landing) and ivo.acted)
+ assert(game.Wear.remaining(game,ivo,game.item_for(ivo))==wear-1)
+ assert(game.pos(sera)==landing and sera.acted and sera.hp==0 and sera.bleed_turns==1)
+ assert(game.at(landing)==sera and game.valid_save(game.save_data("battle")))
+ var committed=game.save_data("battle").duplicate(true)
+ for response in ["carry","heal","abandon"]:
+  var resumed=Rules.new(game.content);assert(resumed.restore_save(committed)=="battle")
+  var patient=member(resumed,"sera")
+  var galen=member(resumed,"galen");var esme=member(resumed,"esme")
+  galen.x=1;galen.y=4
+  assert(resumed.StaffArts.destinations(resumed,galen,patient).is_empty())
+  galen.x=3;galen.y=6
+  if response=="carry":
+   assert(resumed.DeathDoor.rescue(resumed,member(resumed,"lyra"),patient))
+   resumed.begin_enemy_phase()
+   assert(patient.bleed_turns==1 and "sera" not in resumed.lost_ids())
+  elif response=="heal":
+   assert(resumed.move_unit(esme,Vector2i(2,5)))
+   assert(resumed.StaffArts.destinations(resumed,esme,patient).is_empty() and resumed.heal(esme,patient))
+   resumed.begin_enemy_phase()
+   assert(patient.hp>0 and patient.acted and not resumed.DeathDoor.downed(patient) and "sera" not in resumed.lost_ids())
+  else:
+   resumed.begin_enemy_phase()
+   assert("sera" in resumed.lost_ids() and not resumed.DeathDoor.downed(patient))
+ print("PASS: Recall moves a downed ally without curing or pausing bleeding, preserves the charge and countdown on reload, and leaves the choice to carry, heal or risk a permanent loss")
 
 func verify_briar_staff():
  var draft=preload("res://scripts/campaign_draft.gd").new()
@@ -502,11 +548,12 @@ func verify_ally_transfers():
  app.save_path=Shutdown.staff_fixture_save("staff-transfer")
  root.add_child(app);await process_frame
  app.preferences.values.combat="all";app.preferences.values.auto_end=false
- for index in 3:
-  var form="Recall" if index==0 else "Warp"
-  var skip=index==2
+ for index in 5:
+  var patient=index>=3
+  var form="Recall" if index==0 or patient else "Warp"
+  var skip=index in [2,4]
   var game=Rules.new();app.game=game
-  assert(Drills.start(game,"three_staves",73))
+  assert(Drills.start(game,"recall_patient" if patient else "three_staves",73))
   var caster=member(game,"ivo" if form=="Recall" else "galen")
   var ally=member(game,"sera" if form=="Recall" else "oren")
   if form=="Warp":
@@ -515,7 +562,7 @@ func verify_ally_transfers():
   var sight=game.Fog.sight(game)
   var legal=game.StaffArts.destinations(game,caster,ally)
   assert(not legal.is_empty())
-  var tile=legal.back()
+  var tile=Vector2i(2,4) if patient else legal.back()
   if form=="Warp":
    for candidate in legal:
     ally.x=candidate.x;ally.y=candidate.y
@@ -527,12 +574,14 @@ func verify_ally_transfers():
   app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
   var command=app.ui.find_child("StaffTarget_"+ally.id,true,false) as Button
   assert(command!=null and command.text.begins_with(form+" "+ally.name))
+  if patient:assert("1 phase left" in command.text and command.get_index()==0)
   command.pressed.emit();assert(app.drop_mode)
   var fog_before=app.markers.get_meta(game.Fog.MAP_STATE,[])
   if form=="Warp":assert(fog_before[4]==sight)
   app.click_tile(tile)
   var restored=Rules.new(game.content);assert(restored.load_game(app.save_path)=="battle")
   assert(restored.pos(member(restored,ally.id))==tile and member(restored,caster.id).acted)
+  if patient:assert(restored.DeathDoor.downed(member(restored,ally.id)) and member(restored,ally.id).bleed_turns==1)
   var paired=false;var vanished=false;var arrived=false;var skipped=false
   var limit=Time.get_ticks_msec()+6500
   while app.busy and Time.get_ticks_msec()<limit:
@@ -544,6 +593,9 @@ func verify_ally_transfers():
     assert(transfer.landing.global_position.is_equal_approx(app.map_position(tile)+Vector3.UP*.08))
     if form=="Warp":assert(app.markers.get_meta(game.Fog.MAP_STATE)[4]==sight)
     var traveler=app.unit_nodes[ally.id]
+    if patient:
+     assert(traveler.downed and traveler.rescue_marker.get_meta("turns")==1)
+     assert(is_equal_approx(traveler.rescue_marker.modulate.a,traveler.sprite.modulate.a))
     paired=paired or (transfer.departure.visible and transfer.landing.visible)
     vanished=vanished or (traveler.global_position.is_equal_approx(app.map_position(before)) and traveler.sprite.modulate.a<.1)
     arrived=arrived or (traveler.global_position.is_equal_approx(app.map_position(tile)) and traveler.sprite.modulate.a>.90)
@@ -552,7 +604,10 @@ func verify_ally_transfers():
    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
   assert(not app.busy and not app.pieces.has_node("MapStaffTransfer"))
   assert(app.unit_nodes[ally.id].global_position.is_equal_approx(app.map_position(tile)))
-  assert(app.unit_nodes[ally.id].sprite.modulate.a>.99 and not game.at(tile).acted)
+  assert(app.unit_nodes[ally.id].sprite.modulate.a>.99 and game.at(tile).acted==patient)
+  if patient:
+   var patient_visual=app.unit_nodes[ally.id]
+   assert(patient_visual.downed and patient_visual.rescue_marker.get_meta("turns")==1 and patient_visual.rescue_marker.modulate.a>.99)
   assert(skipped if skip else paired and vanished and arrived)
  await Shutdown.dispose(app)
  print("PASS: Recall and Warp show both tiles, vanish and reappear without a duplicate, keep fog on the old sight until arrival, and settle the saved destination when skipped")

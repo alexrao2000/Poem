@@ -58,7 +58,12 @@ static func relocates(art: String) -> bool:
 static func candidates(game,actor: Dictionary) -> Array:
  var art=name_for(game,actor)
  if art in game.Conditions.BASE_ACCURACY:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
- return game.living(actor.team)
+ var available=game.living(actor.team)
+ if art=="Recall" and actor.team=="player":
+  var patients=game.units.filter(func(unit):return unit.team==actor.team and game.DeathDoor.downed(unit) and unit.get("carried_by","").is_empty())
+  patients.sort_custom(func(first,second):return first.bleed_turns<second.bleed_turns)
+  available=patients+available
+ return available
 
 static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[Vector2i]:
  var result: Array[Vector2i]=[]
@@ -69,7 +74,8 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  if art==RIVET_ART:
   if not repair_choices(game,actor,recipient).is_empty():result.append(game.pos(recipient))
   return result
- if actor.team!="player" or actor.id==recipient.id or recipient.hp<=0:return result
+ if actor.team!="player" or actor.id==recipient.id:return result
+ if recipient.hp<=0 and (art!="Recall" or not game.DeathDoor.downed(recipient) or recipient not in game.units):return result
  if art==TETHER_ART:
   if recipient.team!="enemy" or recipient.get("boss",false) or game.Press.part(recipient):return result
   if actor not in game.units or recipient not in game.units:return result

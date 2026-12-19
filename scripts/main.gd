@@ -3186,6 +3186,9 @@ func update_side(presentation_sight=null):
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			if not staff_recipient.is_empty():
+				if game.DeathDoor.downed(staff_recipient):
+					var phases=int(staff_recipient.bleed_turns)
+					label_in(side,"Downed · %d phase%s left. Needs treatment or carrying."%[phases,"" if phases==1 else "s"],16)
 				if game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
 					label_in(side,"Copper shows the target’s weapon reach from that square.",16)
 				if game.StaffArts.destinations(game,selected,staff_recipient).size()>1:
@@ -10061,7 +10064,7 @@ func staff_forecast_panel(art: String,description: String,rows: int,charges: int
 func show_staff_arts():
 	if selected==null or not game.can_act(selected):return
 	var art=game.StaffArts.name_for(game,selected)
-	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
+	var help={"Recall":"Bring an ally two or three tiles away beside the caster. A downed ally keeps their countdown.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
 		game.StaffArts.TETHER_ART:"Pull an enemy two or three tiles away onto a free square beside the caster. Commanders hold their ground.",
 		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds."}
 	var choices=[]
@@ -10081,6 +10084,8 @@ func show_staff_arts():
 		if art==game.Conditions.WITHER or (art=="Restore" and recipient.has("unwithered_hp")):
 			var limit=game.Conditions.wither_limit(recipient.max_hp) if art==game.Conditions.WITHER else int(recipient.unwithered_hp)
 			description="%s · %d → %d max HP"%[recipient.name,recipient.max_hp,limit]
+		if art=="Recall" and game.DeathDoor.downed(recipient):
+			description+=" · %d phase%s left"%[recipient.bleed_turns,"" if recipient.bleed_turns==1 else "s"]
 		if chance<100:description+=" · %d%%"%chance
 		if relocates:description+=" · %d landing%s"%[tiles.size(),"" if tiles.size()==1 else "s"]
 		var opening=""

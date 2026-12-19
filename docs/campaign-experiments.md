@@ -665,7 +665,7 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Ea
 
 | Staff | Command | Effect |
 | --- | --- | --- |
-| Waymark | Recall | Draw a standing ally two or three tiles away to a free square beside the caster. |
+| Waymark | Recall | Draw an ally two or three tiles away to a free square beside the caster. A downed ally keeps their rescue countdown. |
 | Solace | Ward | Give an adjacent ally five resistance until the next player phase. |
 | Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
 | Rivet | Mend gear | Restore up to four uses to damaged equipment held by an adjacent ally when Weapon durability is enabled. |
@@ -675,6 +675,8 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Ea
 | Briar | Raise brambles | Give an open square two cover and fifteen avoid until the next player phase. Entering costs two ground movement. |
 
 Try **The wind at Scribe’s Close** in Debug. Use Meret’s **Ward** on Lyra and end the phase. On a magical hit that costs fewer HP because of the ward, its crest lights up on contact and shows how much health it preserved. The forecast still shows the effect of all five points of resistance. The contact cue counts the HP the target had left to lose.
+
+In **One phase to bring Sera home**, Ivo can Recall Sera with one player phase left. Lyra can then carry her or Esme can move into healing range. Recall spends a charge and preserves the rescue window. Warp and Ward require a standing recipient.
 
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The invocation list shows the eligible targets’ portraits and the number of open landings. On the map, **Next landing** or **J** cycles through those squares at the current zoom. Press **Enter** to cast at the highlighted square. Recall and Warp show both squares as the ally disappears and reappears. Draw in pulls its target along a blue tether. New sight appears when the transfer lands.
 
