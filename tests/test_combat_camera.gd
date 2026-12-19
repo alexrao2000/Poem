@@ -365,6 +365,14 @@ func verify_mounted_melee_pair():
        assert(safe.has_point(camera.unproject_position(point)),"Both sides of the mounted melee remain in frame throughout the shot")
    var critical=director.frame_for(rider.position,guard.position,"windup",false,true,"lance",true)
    assert(critical.anchor.distance_to(critical.focus)>close.anchor.distance_to(close.focus))
+  guard.kind="bow"
+  director.configure(camera,[rider,guard],false,false)
+  var ranged_shot=director.frame_for(guard.position,rider.position,"release",true,true,"bow")
+  director.configure(camera,[rider,guard],false,true)
+  assert(director.mounted_melee_pair and director.follows_lance_pair("approach",false,true,"lance"))
+  assert(director.frame_for(rider.position,guard.position,"windup",false,true,"lance")==close)
+  assert(not director.follows_lance_pair("release",true,true,"bow") and director.frame_for(guard.position,rider.position,"release",true,true,"bow")==ranged_shot)
+  guard.kind="lance"
   outrider.position=guard.position
   director.configure(camera,[rider,outrider],false,true)
   assert(director.mounted_duel)
@@ -389,7 +397,7 @@ func verify_mounted_melee_pair():
        for edge in [Vector3.LEFT*1.28,Vector3.RIGHT*1.28,Vector3.UP*2.85]:
         assert(safe.has_point(camera.unproject_position(mount.position+edge)),"Both horses and raised lances stay in frame during the exchange")
  viewport.free()
- print("PASS: closer mounted melee, two-horse lance and counter framing, and unaltered ranged spear camera")
+ print("PASS: closer mounted melee, adjacent archer, two-horse lance and counter framing, and unaltered ranged spear and bow camera")
 
 func verify_shield_throw():
  var viewport=SubViewport.new();root.add_child(viewport)

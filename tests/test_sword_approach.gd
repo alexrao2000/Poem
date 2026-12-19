@@ -2,6 +2,10 @@ extends SceneTree
 const Imported=preload("res://scripts/imported_fighter.gd")
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
+const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const Rider=preload("res://scripts/imported_rider.gd")
+const Stride=preload("res://scripts/mount_stride.gd")
+const Mount=preload("res://scripts/mount_visuals.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Encounters=preload("res://scripts/debug_encounters.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
@@ -40,6 +44,7 @@ func run():
  await verify_live(app)
  await verify_arden(app)
  await verify_sable(app)
+ await verify_jory(app)
  await Shutdown.dispose(app)
  quit()
 
@@ -190,6 +195,95 @@ func verify_sable(app: Node):
  assert(thrown.plant_frames==0 and thrown.windup and thrown.strike and app.world.visible and not app.stage.visible)
  print("PASS: the two-tile javelin still opens directly into her shielded throw")
 
+func hooves(actor: Node3D) -> Array:
+ var sole=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+ return range(4).map(func(index):return actor.mount.bones["HorseFoot"+str(index)].to_global(sole))
+
+func verify_jory(app: Node):
+ app.prepare_stage_preview({"environment":"village"})
+ var recruit=app.game.recruit_templates["recruit_jory"]
+ var samples=0;var worst_drift=0.0;var max_step=0.0;var stirrup_gap=0.0;var rein_gap=0.0
+ for promotion in [""]+app.game.promotion_options(recruit).map(func(path):return path.id):
+  for item in ["light_lance","javelin"]:
+   var unit=recruit.merged({"promotion":promotion,"item":item,"team":"player"},true)
+   var actor=app.make_fighter(unit,Vector3(35,0,0));assert(actor is Rider and actor.can_plant_approach())
+   await process_frame
+   for direction in [-1,1]:
+    actor.rotation.y=-direction*PI/2
+    for distance in [.46,.92,1.46]:
+     for charge in [false,true]:
+      actor.position=Vector3(35-direction*distance,0,0)
+      actor.pose("idle",.01).custom_step(.02);actor.mount.transition.custom_step(.02)
+      actor.pose("charge_advance" if charge else "advance",.2);actor.mount.transition.custom_step(.12)
+      for step in 18:
+       actor.position.x+=direction*distance/18;actor.update_locomotion()
+      actor.refresh_skeleton()
+      var initial=hooves(actor);var previous=initial
+      var destination=actor.position+Vector3(direction*.44,0,0)
+      var cues=[]
+      var listen=func(_index):cues.append(actor.ground_contact_position())
+      actor.travel_contact.connect(listen)
+      var landing=actor.plant_approach(destination)
+      var rear=actor.mount.landing_support
+      var planted: Array=[]
+      var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+      for frame in range(1,25):
+       landing.custom_step(actor.LANDING_DURATION/24.0)
+       var feet=hooves(actor)
+       var progress=float(frame)/24.0
+       if progress>=actor.mount.FIRST_LANDING and planted.is_empty():planted=feet
+       for index in 4:
+        max_step=maxf(max_step,previous[index].distance_to(feet[index]))
+        assert(feet[index].y>-.003,"Landing hoof clears the floor: %s"%feet[index])
+        var drift=0.0
+        if progress<=actor.mount.FIRST_LANDING and Stride.PAIRS[index]==rear:drift=feet[index].distance_to(initial[index])
+        elif not planted.is_empty() and Stride.PAIRS[index]!=rear:drift=feet[index].distance_to(planted[index])
+        worst_drift=maxf(worst_drift,drift)
+        assert(drift<.006,"A diagonal support hoof stays planted: %s"%drift)
+       var arms=rig.get_node("WeaponHand/Grip").arms
+       var originals=arms.solve()
+       for side in ["r","l"]:
+        var boot=rig.to_global(rig.get_bone_global_pose(rig.find_bone("ball_"+side)).origin)
+        var stirrup=actor.mount.bones.Horse.get_node("RightStirrup" if side=="r" else "LeftStirrup")
+        stirrup_gap=maxf(stirrup_gap,boot.distance_to(stirrup.global_position+Vector3.UP*.0275))
+       for index in arms.chain.size():rig.set_bone_pose_rotation(arms.chain[index],originals[index])
+       rig.force_update_all_bone_transforms();actor.mount.refresh_reins()
+       var pad=rig.get_node("ReinHand").to_global(rig.get_node("WeaponHand/Grip").rein_pad)
+       for path in actor.mount.reins.paths:rein_gap=maxf(rein_gap,actor.mount.reins.to_global(path[-1]).distance_to(pad))
+       previous=feet
+      landing.custom_step(.001)
+      actor.travel_contact.disconnect(listen)
+      assert(actor.mount.landing_origins.is_empty() and actor.position.distance_to(destination)<.001)
+      assert(cues.size()==2 and absf(cues[0].y)<.003 and absf(cues[1].y)<.003,"Two actual diagonal landings provide ground contact cues")
+      var ready=hooves(actor)
+      for foot in ready:assert(absf(foot.y)<.003)
+      var pose="charge_windup" if charge else "windup"
+      actor.pose(pose,.28);actor.refresh_skeleton()
+      var next=hooves(actor)
+      for index in 4:assert(next[index].distance_to(ready[index])<.003,"The thrust begins with all four hooves set")
+      samples+=1
+   actor.queue_free();await process_frame
+ assert(samples==72 and max_step<.20 and stirrup_gap<.001 and rein_gap<.0121,str([max_step,stirrup_gap,rein_gap]))
+ print("PASS: %d Jory mounted landings with both lances, mirrored outfits and charge, %.3f m maximum support drift, %.3f m largest display step, %.3f m stirrup and %.3f m rein gap"%[samples,worst_drift,max_step,stirrup_gap,rein_gap])
+ var setup=Encounters.start_recruit(app.game,"recruit_jory","",309,"light_lance")
+ assert(not setup.is_empty())
+ app.make_map();app.show_battle();app.busy=true
+ var jory=app.game.units.filter(func(unit):return unit.id==setup.actor)[0]
+ var target=app.game.units.filter(func(unit):return unit.id==setup.target)[0]
+ assert(app.game.distance(jory,target)==1)
+ for index in range(4):
+  var critical=index==1;var skip=index==3;var charge=index==2
+  var clip=JoryMotion.CRITICAL if critical else JoryMotion.CHARGE if charge else JoryMotion.THRUST
+  var saved=app.game.save_data("battle").duplicate(true);var rng=app.game.rng.state;var view=app.map_navigation.capture_view()
+  var trace={"running":true,"plant_frames":0,"windup":false,"strike":false}
+  observe(app,trace,skip,"recruit_jory","critical_windup" if critical else "charge_windup" if charge else "windup",clip,"charge_strike" if charge else "strike")
+  await app.cinematic(jory,target,[{"actor":jory.id,"target":target.id,"damage":7,"remaining":target.hp-7,"hit":true,"crit":critical,"cavalry_charge":charge}],{jory.id:jory.hp,target.id:target.hp})
+  trace.running=false;await process_frame
+  assert(trace.plant_frames>0 and trace.windup!=skip and trace.strike!=skip)
+  assert(app.game.save_data("battle")==saved and app.game.rng.state==rng and app.map_navigation.capture_view()==view)
+  assert(app.world.visible and not app.stage.visible)
+ print("PASS: Jory lands before ordinary, critical and charging thrusts, including Skip during landing")
+
 func observe(app: Node,trace: Dictionary,skip: bool,identity="lyra",windup="windup",clip="",action="strike",require_plant=true):
  var prior=false
  while trace.running:
@@ -198,7 +292,7 @@ func observe(app: Node,trace: Dictionary,skip: bool,identity="lyra",windup="wind
   var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")==identity)
   if actors.is_empty():continue
   var actor=actors[0]
-  if actor.pose_name=="approach_plant":
+  if actor.pose_name in ["approach_plant","mount_plant"]:
    trace.plant_frames+=1;prior=true
    if skip:app.skip_combat=true
   elif actor.pose_name==windup and (prior or not require_plant):

@@ -21,6 +21,12 @@ var elapsed=0.0
 var pose_name="idle"
 var transition: Tween
 var configured=false
+var landing_origins: Array[Vector3]=[]
+var landing_travel=Vector3.ZERO
+var landing_height=0.0
+var landing_progress=0.0
+var landing_support=0
+const FIRST_LANDING=.56
 var mount_motion=preload("res://scripts/mount_motion.gd").new()
 var brace=Vector3.ZERO:
  set(value):
@@ -65,15 +71,67 @@ func refresh_reins():
  if is_instance_valid(reins) and is_inside_tree():reins.update()
 func begin_pose(key: String,duration: float):
  if transition and transition.is_valid():transition.kill()
+ if not landing_origins.is_empty():finish_landing()
  pose_name=key
  if key not in ["windup","critical_windup","strike","critical_strike","recover","charge_strike","charge_recover","throw_windup","critical_throw_windup","throw","critical_throw","throw_recover","evade_recover","hit_recover","critical_hit_recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
  if key!="critical_hit_recover" and forehoof_step!=Vector2.ZERO:forehoof_step=Vector2.ZERO
  if key=="advance":clock=0.0
  transition=create_tween();transition.tween_property(self,"gait_weight",1.0 if key=="advance" else 0.0,maxf(.001,duration)).set_trans(Tween.TRANS_SINE)
+# Retain world-space support from the trot while the two diagonal pairs
+# step into the standing stance. The saddle follows the fitted support height.
+func begin_landing(travel: Vector3):
+ if transition and transition.is_valid():transition.kill()
+ pose_name="settling"
+ landing_origins.clear()
+ for index in 4:landing_origins.append(to_local(bones["HorseFoot"+str(index)].global_position))
+ landing_travel=global_basis.inverse()*travel
+ landing_height=bones.Horse.position.y
+ landing_progress=0.0
+ landing_support=0 if Stride.phase_for(clock,0)<=.5 else 1
+
+func land(progress: float):
+ landing_progress=progress
+ update_pose()
+
+func finish_landing():
+ landing_origins.clear();gait_weight=0.0;clock=0.0
+ update_pose()
+
+static func landing_travel_progress(progress: float) -> float:
+ return 1.0-pow(1.0-progress,2.0)
+
+func update_landing():
+ var horse=bones.Horse
+ var travelled=landing_travel*landing_travel_progress(landing_progress)
+ var height=lerpf(landing_height,rest.Horse.position.y,smoothstep(0.0,1.0,landing_progress))
+ var targets: Array[Vector3]=[]
+ for index in 4:
+  var leg=bones["HorseLeg"+str(index)]
+  var last=Stride.PAIRS[index]==landing_support
+  var phase=clampf((landing_progress-FIRST_LANDING)/(1.0-FIRST_LANDING) if last else landing_progress/FIRST_LANDING,0.0,1.0)
+  var destination=rest.Horse.position+leg.position-Vector3.UP*(Stride.UPPER+Stride.LOWER)+landing_travel
+  var target=landing_origins[index].lerp(destination,smoothstep(0.0,1.0,phase))-travelled
+  target.y+=sin(phase*PI)*(.08 if last else .13)
+  targets.append(target)
+  var horizontal=Vector2(target.x-leg.position.x,target.z-leg.position.z).length()
+  var reach=Stride.UPPER+Stride.LOWER
+  height=minf(height,target.y-leg.position.y+sqrt(maxf(0.0,reach*reach-horizontal*horizontal)))
+ horse.position=Vector3(0,height,0);horse.rotation.x=0.0
+ support_height=height-rest.Horse.position.y
+ for index in 4:
+  var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
+  var offset=targets[index]-horse.position-leg.position
+  var joint=Stride.angles(Vector2(offset.z,-offset.y),index)
+  leg.rotation.x=joint.x;knee.rotation.x=joint.y
+  foot.quaternion=(leg.basis*knee.basis).get_rotation_quaternion().inverse()
+ source_rig.position=rig_rest+transform.basis*Vector3.UP*support_height
+
 func set_clock(value: float):
  clock=value;update_pose()
 func update_pose():
  if not configured:return
+ if not landing_origins.is_empty():
+  update_landing();return
  var poses=Stride.solve(clock)
  for key in poses:bones[key].rotation=poses[key]*gait_weight
  var lowest=INF
@@ -110,9 +168,10 @@ func _process(delta):
  elapsed+=maxf(0,delta);update_pose()
  mount_motion.update(bones.HorseHead,bones.HorseTail,elapsed,clock,pose_name,delta)
  refresh_reins()
-func ground_contact_position() -> Vector3:
+func ground_contact_position(pair=-1) -> Vector3:
  var point=Vector3(0,INF,0)
  for index in range(4):
+  if pair>=0 and Stride.PAIRS[index]!=pair:continue
   var foot=bones["HorseFoot"+str(index)];var axes=foot.global_basis.scaled_local(Mount.HOOF_RADII)
   var extent=Vector3(axes.x.y,axes.y.y,axes.z.y).length()
   var candidate=foot.to_global(Mount.LEVEL_HOOF_CENTER)-(axes.x*axes.x.y+axes.y*axes.y.y+axes.z*axes.z.y)/maxf(extent,.00001)

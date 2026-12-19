@@ -6596,19 +6596,21 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				var fitted_approach=false
 				if not full_run and not shot_mounted and not director.guard_active and who is ImportedFighter and who.can_plant_approach(event.crit):
 					fitted_approach=studied_duel or who.portrait_art.arden_motion or who.portrait_art.sable_motion
-				var plant_distance=minf(.44,distance_to_close*.30) if fitted_approach and distance_to_close>.55 else 0.0
+				var mounted_plant=who is CombatCamera.ImportedRider and who.can_plant_approach(event.crit) and not director.guard_active and not director.support_active and distance_to_close>.55
+				var plant_distance=minf(.44,distance_to_close*.30) if (fitted_approach or mounted_plant) and distance_to_close>.55 else 0.0
 				var plant_duration=who.approach_plant_duration() if plant_distance>0.0 else 0.0
 				var approach_end=strike_spot-Vector3(direction*plant_distance,0,0)
 				if full_run:
-					travel_duration=clampf(distance_to_close/5.4,.20,.88)
-					director.shot(strike_spot,whom.position,"charge_approach",false,true,travel_duration,unit.weapon)
-				elif studied_duel or plant_distance>0.0:
+					travel_duration=clampf((distance_to_close-plant_distance)/5.4,.20,.88)
+					director.shot(strike_spot,whom.position,"charge_approach",false,true,travel_duration+plant_duration,unit.weapon)
+				elif studied_duel or (plant_distance>0.0 and not mounted_plant):
 					if passing_cut:travel_duration*=.87
 					if plant_distance>0.0:travel_duration*=1.0-plant_distance/distance_to_close
 					var camera_duration=travel_duration+plant_duration
 					director.shot(strike_spot,whom.position,"approach",false,false,camera_duration)
 				elif mounted_lance:
-					director.shot(strike_spot,whom.position,"approach",false,true,travel_duration,camera_weapon)
+					if mounted_plant:travel_duration=clampf((distance_to_close-plant_distance)/3.8,.16,.65)
+					director.shot(strike_spot,whom.position,"approach",false,true,travel_duration+plant_duration,camera_weapon)
 				elif director.guard_active:
 					director.shot(strike_spot,whom.position,"approach",false,shot_mounted,travel_duration)
 				var approach=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)

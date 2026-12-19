@@ -57,7 +57,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  lance_rider=null;keep_lance_pair=false
  mounted_melee_pair=false
  var adjacent_pair=adjacent_on_map and not staff_exchange and kinds.size()==2
- var mounted_melee=adjacent_pair and kinds.all(func(kind):return kind in SHORT_MELEE or kind in POLEARMS)
+ var mounted_melee=adjacent_pair and kinds.all(func(kind):return kind in SHORT_MELEE or kind in POLEARMS or kind=="bow")
  var mounted_caster=adjacent_pair and ("magic" in kinds or "staff" in kinds)
  var mounted_count=0
  company_models=false

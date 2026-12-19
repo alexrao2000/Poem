@@ -82,7 +82,7 @@ When Tem survives a critical hit from a physical weapon, he rolls the bow across
 
 After a decisive shot, Tem rolls his bow low and looks down the lane with both feet planted. The camera moves to his side for the gesture and widens before the map return. His bow stays empty through the finish. Select **Finishing flourish** in the model viewer to play it on Ranger, Sharpshooter or Pathfinder.
 
-Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
+Jory leans into the mounted approach. In the final step, the mare plants a diagonal pair of hooves ahead of the body, then picks up and sets the remaining pair as she comes to a stop. The saddle height follows the supporting hooves, and Jory’s stirrups and reins stay fitted. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
 On foot, Jory draws the lance back as he loads his rear leg, then bends through the front knee to deliver the point. Both boots stay planted through the ordinary thrust and recovery. Rider, Outrider and Iron Lancer use the gesture after dismounting. The melee camera closes on the preparation when both fighters are on foot.
 
