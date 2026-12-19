@@ -1,5 +1,6 @@
 extends SceneTree
 const Audio=preload("res://scripts/travel_audio.gd")
+const Imported=preload("res://scripts/imported_fighter.gd")
 const Dust=preload("res://scripts/combat_dust.gd")
 const SnowPrint=preload("res://scripts/snow_contact_print.gd")
 const Ground=preload("res://scripts/map_ground.gd")
@@ -152,15 +153,22 @@ func run():
  var dust_a=app.game.units[0];var dust_b=app.game.living("enemy")[0];dust_a.x=8;dust_a.y=4;dust_b.x=9;dust_b.y=4
  saved=app.game.save_data("battle").duplicate(true);rng=app.game.rng.state
  var previous_models=app.preferences.values.character_models
- var expected_contacts={"current":2,"revised":1}
+ var expected_contacts={"current":2,"revised":2}
+ var revised_contacts=[]
+ var watch_fighter=func(node):
+  if node is Imported:
+   node.travel_contact.connect(func(_index):revised_contacts.append(node.pose_name))
+ app.stage.child_entered_tree.connect(watch_fighter)
  for models in expected_contacts:
   app.preferences.values.character_models=models
-  dust_contacts.clear()
+  dust_contacts.clear();revised_contacts.clear()
   await app.cinematic(dust_a,dust_b,[{"actor":dust_a.id,"target":dust_b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{dust_a.id:20,dust_b.id:20})
-  assert(dust_contacts.size()==expected_contacts[models],"%s sword approach emits the contacts for its own stride while muted"%models)
+  assert(dust_contacts.size()==expected_contacts[models],"%s sword approach emits %d contacts (observed %d) while muted"%[models,expected_contacts[models],dust_contacts.size()])
+  if models=="revised":assert(revised_contacts==["advance","approach_plant"],"Revised sword contacts include the final planted step")
   assert(dust_contacts.all(func(reference):return reference.get_ref()==null),"Every ground accent releases when the map returns")
   assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"Ground accents leave resolved simulation untouched")
  app.preferences.values.character_models=previous_models
+ app.stage.child_entered_tree.disconnect(watch_fighter)
  app.stage.child_entered_tree.disconnect(watch_dust)
  app.preferences.values.effects=.5;app.apply_audio_preferences()
  app.game.chapter=5;app.game.start_battle();app.make_map();app.show_battle()

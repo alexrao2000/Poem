@@ -64,7 +64,7 @@ Sable wears a folded watch scarf fastened by the heron from her portrait. Two fr
 
 The same watch heron appears in gold on Sable’s combat shield. It follows the curved face through her guard, strike and recovery. The Knight keeps the narrow rim, and the Bastion’s broader rim carries the same mark.
 
-Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
+Sable slows into the last step, sets her rear boot, and closes her leading boot into the spear-and-shield stance. The contact cue uses the planted boot. She brings the shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 On a critical javelin throw, Sable sinks behind her shield and draws the spear back over her shoulder. Both feet stay down as she drives her arm forward. The camera moves closer for the brace and opens the lane as the spear flies. She lifts the shield back into guard with an empty hand. The model viewer’s **Critical throw** plays the entire movement.
 

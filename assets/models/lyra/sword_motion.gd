@@ -4,9 +4,6 @@ extends RefCounted
 
 const CLIP="LyraPassingCut"
 const SLIP_CLIP="LyraSlipsTheGuard"
-const PLANT_CLIP="SwordApproachPlant"
-const PLANT_DURATION=.26
-const REAR_PLANT_PHASE=.53
 const WINDUP=.34
 const CONTACT=.50
 const FINISH=.91
@@ -71,7 +68,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
   tracks.append([index,track,bone,type])
  var pelvis=rig.find_bone("pelvis")
  var chest=rig.find_bone("spine_02")
- var legs=[leg(rig,"l"),leg(rig,"r")]
+ var legs=[Pose.leg(rig,"l"),Pose.leg(rig,"r")]
  var free_arm=["upperarm_l","lowerarm_l","hand_l"].map(func(name_value):return rig.find_bone(name_value))
  var blade_arm=["upperarm_r","lowerarm_r","hand_r"].map(func(name_value):return rig.find_bone(name_value))
  var joints=[pelvis,chest];joints.append_array(free_arm)
@@ -173,69 +170,6 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
  library.add_animation(clip,authored)
  return ""
 
-# Bake the last half-step from the actual stride pose into the sword's ready
-# pose. Foot targets are measured in world travel before subtracting the
-# actor's remaining root movement, so the rear foot can carry weight while
-# the lead foot steps forward. The cut itself still uses its fitted contacts.
-static func configure_plant(player: AnimationPlayer,rig: Skeleton3D,travel: Vector3,ready_pose: Dictionary,rear_side: int) -> String:
- if not player.has_animation(ready_pose.clip):return "Sword approach needs the authored ready pose"
- var ready=player.get_animation(ready_pose.clip)
- var legs=[leg(rig,"l"),leg(rig,"r")]
- if legs.any(func(chain):return chain.has(-1)):return "Sword approach needs both leg chains"
- var initial=[]
- for bone in rig.get_bone_count():initial.append(rig.get_bone_pose(bone))
- var start_stances=legs.map(func(chain):return stance(rig,chain))
- var animation=Animation.new();animation.length=PLANT_DURATION
- var tracks=[]
- for index in ready.get_track_count():
-  var type=ready.track_get_type(index)
-  if type not in [POS,ROT,SCL]:continue
-  var path=ready.track_get_path(index);var bone=rig.find_bone(path.get_concatenated_subnames())
-  if bone<0:continue
-  var track=animation.add_track(type);animation.track_set_path(track,path)
-  tracks.append([index,track,bone,type])
- Pose.sample(ready,tracks,rig,ready_pose.from)
- var goal=[]
- for bone in rig.get_bone_count():goal.append(rig.get_bone_pose(bone))
- var ready_stances=legs.map(func(chain):return stance(rig,chain))
- for frame in range(17):
-  var t=float(frame)/16.0;var root_fraction=smoothstep(0.0,1.0,t)
-  for bone in rig.get_bone_count():rig.set_bone_pose(bone,initial[bone].interpolate_with(goal[bone],root_fraction))
-  if frame>0 and frame<16:
-   for side in 2:
-    var from=start_stances[side];var to=ready_stances[side]
-    var step_fraction=smoothstep(.0,REAR_PLANT_PHASE,t) if side==rear_side else smoothstep(.24,1.0,t)
-    var target: Transform3D=to.foot;target.origin+=travel
-    target=from.foot.interpolate_with(target,step_fraction)
-    target.origin-=travel*root_fraction
-    target.origin.y+=.060*sin(PI*step_fraction)
-    Pose.place_foot(rig,legs[side],target,from.toe.slerp(to.toe,step_fraction),from.bend.lerp(to.bend,root_fraction).normalized())
-  for entry in tracks:
-   var bone=entry[2];var time=t*PLANT_DURATION
-   match entry[3]:
-    POS:animation.position_track_insert_key(entry[1],time,rig.get_bone_pose_position(bone))
-    ROT:animation.rotation_track_insert_key(entry[1],time,rig.get_bone_pose_rotation(bone))
-    SCL:animation.scale_track_insert_key(entry[1],time,rig.get_bone_pose_scale(bone))
- if rig.has_node("EstocArm"):
-  var carry=animation.add_track(Animation.TYPE_VALUE)
-  animation.track_set_path(carry,NodePath("Armature/Skeleton3D/EstocArm:recovery_carry"))
-  for frame in range(17):
-   var t=float(frame)/16.0
-   animation.track_insert_key(carry,t*PLANT_DURATION,smoothstep(0.0,1.0,t))
- for bone in rig.get_bone_count():rig.set_bone_pose(bone,initial[bone])
- rig.force_update_all_bone_transforms()
- var library=player.get_animation_library("")
- if library.has_animation(PLANT_CLIP):library.remove_animation(PLANT_CLIP)
- library.add_animation(PLANT_CLIP,animation)
- return ""
-
-static func stance(rig: Skeleton3D,chain: Array) -> Dictionary:
- var hip=Pose.global_pose(rig,chain[0]).origin
- var knee=Pose.global_pose(rig,chain[1]).origin
- var foot=Pose.global_pose(rig,chain[2])
- var axis=hip.direction_to(foot.origin)
- return {"foot":foot,"toe":rig.get_bone_pose_rotation(chain[3]),"bend":(knee-hip-axis*(knee-hip).dot(axis)).normalized()}
-
 static func beat(time: float) -> Array:
  for i in range(KEYS.size()-1):
   var a=KEYS[i];var b=KEYS[i+1]
@@ -248,6 +182,3 @@ static func beat(time: float) -> Array:
    values[0]=clampf(values[0],a[1],b[1])
    return values
  return KEYS.back().slice(1)
-
-static func leg(rig: Skeleton3D,side: String) -> Array:
- return ["thigh","calf","foot","ball"].map(func(name_value):return rig.find_bone(name_value+"_"+side))

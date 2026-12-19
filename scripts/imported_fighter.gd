@@ -2,7 +2,7 @@ extends Node3D
 # Presentation adapter for authored scenes. The simulation owns all combat outcomes.
 # Travel leaves weapon attachments to the deferred update that publishes the skin pose.
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
-const SwordMotion=preload("res://assets/models/lyra/sword_motion.gd")
+const InfantryApproach=preload("res://scripts/infantry_approach.gd")
 var pose_name="idle"
 var kind="sword"
 var player: AnimationPlayer
@@ -151,8 +151,11 @@ func advance_stride(travelled: float):
 
 func ground_contact_position() -> Vector3:
  if stride_skeleton==null:return global_position
+ var feet=stride_feet
+ if pose_name=="approach_plant":
+  feet=[stride_skeleton.find_bone("ball_l" if portrait_art.arden_uses_estoc else "ball_r")]
  var point=Vector3(0,INF,0)
- for index in stride_feet:
+ for index in feet:
   var foot=stride_skeleton.to_global(stride_skeleton.get_bone_global_pose(index).origin)
   if foot.y<point.y:point=foot
  point.y=global_position.y
@@ -220,19 +223,23 @@ func has_ward_motion() -> bool:
 func has_gather_motion() -> bool:
  return player.has_animation(CharterStaff.GATHER)
 
-func can_plant_sword_approach(critical=false) -> bool:
- return is_instance_valid(portrait_art) and (portrait_art.arden_motion or (portrait_art.passing_cut and not critical))
+func can_plant_approach(critical=false) -> bool:
+ return is_instance_valid(portrait_art) and (portrait_art.sable_motion or portrait_art.arden_motion or (portrait_art.passing_cut and not critical))
 
-func plant_sword_approach(destination: Vector3,critical=false) -> Tween:
- if not can_plant_sword_approach(critical):return null
+func approach_plant_duration() -> float:
+ return InfantryApproach.SHIELDED_DURATION if portrait_art.sable_motion else InfantryApproach.PLANT_DURATION
+
+func plant_approach(destination: Vector3,critical=false) -> Tween:
+ if not can_plant_approach(critical):return null
  var rig=portrait_art.rig
  var travel=rig.global_basis.inverse()*(get_parent_node_3d().to_global(destination)-global_position)
  var ready_pose=poses.get("critical_windup" if critical else "windup",poses.windup)
  var rear_side=0 if portrait_art.arden_uses_estoc else 1
- var error=SwordMotion.configure_plant(player,rig,travel,ready_pose,rear_side)
+ var duration=approach_plant_duration()
+ var error=InfantryApproach.configure(player,rig,travel,ready_pose,rear_side,duration)
  if not error.is_empty():return null
- poses.sword_plant={"clip":SwordMotion.PLANT_CLIP,"from":0.0,"to":SwordMotion.PLANT_DURATION}
- return play_pose("sword_plant",SwordMotion.PLANT_DURATION,"",destination)
+ poses.approach_plant={"clip":InfantryApproach.PLANT_CLIP,"from":0.0,"to":duration}
+ return play_pose("approach_plant",duration,"",destination)
 
 func pose(key: String,duration=.18,variation="") -> Tween:
  return play_pose(key,duration,variation)
@@ -241,7 +248,7 @@ func play_pose(key: String,duration: float,variation: String,plant_destination=V
  if pose_tween and pose_tween.is_valid():pose_tween.kill()
  pose_name=key
  var advancing=is_advancing()
- var planting=key=="sword_plant" and plant_destination.is_finite()
+ var planting=key=="approach_plant" and plant_destination.is_finite()
  if advancing:travel_previous=global_position;stride_phase=0.0
  var reversing=key=="revive" and not poses.has(key)
  var source_pose="down" if reversing else key
@@ -279,7 +286,7 @@ func play_pose(key: String,duration: float,variation: String,plant_destination=V
    if portrait_art!=null:portrait_art.motion.held_progress=progress
    refresh_skeleton(),0.0,1.0,seconds)
   pose_tween.parallel().tween_callback(func():
-   travel_contact.emit(contact_index);contact_index+=1).set_delay(seconds*SwordMotion.REAR_PLANT_PHASE)
+   travel_contact.emit(contact_index);contact_index+=1).set_delay(seconds*InfantryApproach.REAR_PLANT_PHASE)
  elif contact!=null:
   pose_tween.tween_property(contact,"influence",1.0 if key=="strike" and contact.has_target else 0.0,seconds)
  else:pose_tween.tween_interval(seconds)

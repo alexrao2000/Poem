@@ -1,7 +1,7 @@
 extends SceneTree
 const Imported=preload("res://scripts/imported_fighter.gd")
-const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
+const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Encounters=preload("res://scripts/debug_encounters.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
@@ -39,6 +39,7 @@ func run():
  print("PASS: %d mirrored fitted sword approaches across base and promoted outfits, with rear foot drift at most %.3f m and continuous windup"%[samples,worst_drift])
  await verify_live(app)
  await verify_arden(app)
+ await verify_sable(app)
  await Shutdown.dispose(app)
  quit()
 
@@ -52,34 +53,53 @@ func check_step(actor: Node3D,direction: int,distance: float,critical: bool,rear
  var before=world_feet(actor)
  var destination=actor.position+Vector3(direction*.44,0,0)
  var first_contact=actor.contact_index
- var motion=actor.plant_sword_approach(destination,critical)
+ var plant_contacts=[]
+ var listen=func(_index):
+  plant_contacts.append(actor.ground_contact_position())
+ actor.travel_contact.connect(listen)
+ var motion=actor.plant_approach(destination,critical)
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  var toes=[rig.find_bone("ball_l"),rig.find_bone("ball_r")]
- assert(motion!=null and actor.pose_name=="sword_plant" and world_feet(actor)[0].distance_to(before[0])<.012)
+ assert(motion!=null and actor.pose_name=="approach_plant" and world_feet(actor)[0].distance_to(before[0])<.012)
  var planted=Vector3.INF;var worst_drift=0.0
  var carrier=rig.get_node_or_null("EstocArm")
- for frame in range(1,17):
-  motion.custom_step(Cut.PLANT_DURATION/16.0)
+ var shielded=actor.portrait_art.sable_motion
+ var sample_count=20 if shielded else 16
+ var previous_feet=before
+ for frame in range(1,sample_count+1):
+  var progress=float(frame)/sample_count
+  motion.custom_step(actor.approach_plant_duration()/sample_count)
   var feet=world_feet(actor)
+  if shielded:
+   for side in 2:
+    assert(previous_feet[side].distance_to(feet[side])<.18,"Sable’s boot should move continuously at display-rate intervals")
+  previous_feet=feet
   for foot in feet:assert(foot.y>.035,"Both ankles stay above the arena floor")
   for toe in toes:
    var toe_point=rig.to_global(rig.get_bone_global_pose(toe).origin)
    assert(toe_point.y>-.012,"Toe joint must clear the ground: %s"%toe_point.y)
-  if frame>=10:
+  if progress>=.60:
    if not planted.is_finite():planted=feet[rear_side]
    var drift=feet[rear_side].distance_to(planted)
    worst_drift=maxf(worst_drift,drift)
    assert(drift<.026,"Rear foot must stay grounded while the root closes: %s"%drift)
   if carrier!=null:
-   assert(carrier.holding and absf(carrier.recovery_carry-smoothstep(0.0,1.0,float(frame)/16.0))<.001)
+   assert(carrier.holding and absf(carrier.recovery_carry-smoothstep(0.0,1.0,progress))<.001)
+ actor.travel_contact.disconnect(listen)
  assert(actor.position.distance_to(destination)<.001 and actor.contact_index==first_contact+1)
+ var rear_contact=rig.to_global(rig.get_bone_global_pose(toes[rear_side]).origin)
+ rear_contact.y=actor.global_position.y
+ assert(plant_contacts.size()==1 and plant_contacts[0].distance_to(rear_contact)<.016,"The cue belongs to the planted rear boot")
  var ready=world_feet(actor)
  var points=actor.weapon_trail_points()
+ var guard_point=actor.socket_position("guard")
  actor.pose("critical_windup" if critical else "windup",.34);actor.refresh_skeleton()
  var next=world_feet(actor)
  for side in 2:assert(ready[side].distance_to(next[side])<.012,"Windup opens in the planted stance")
  var next_points=actor.weapon_trail_points()
  for side in points.size():assert(points[side].distance_to(next_points[side])<.035,"The weapon stays continuous into windup")
+ if actor.portrait_art.sable_motion:
+  assert(actor.socket_position("guard").distance_to(guard_point)<.015,"Sable’s shield stays continuous into her brace")
  return worst_drift
 
 func verify_arden(app: Node):
@@ -121,7 +141,56 @@ func verify_arden(app: Node):
    assert(app.world.visible and not app.stage.visible)
  print("PASS: Arden plants before all four ordinary and critical sword and estoc exchanges, using their respective authored strike clips")
 
-func observe(app: Node,trace: Dictionary,skip: bool,identity="lyra",windup="windup",clip=""):
+func verify_sable(app: Node):
+ app.prepare_stage_preview({"environment":"village"})
+ var recruit=app.game.recruit_templates["recruit_sable"]
+ var samples=0;var worst_drift=0.0
+ for promotion in [""]+app.game.promotion_options(recruit).map(func(path):return path.id):
+  for item in ["iron_lance","javelin"]:
+   var unit=recruit.merged({"promotion":promotion,"item":item,"team":"player"},true)
+   var actor=app.make_fighter(unit,Vector3(35,0,0));assert(actor is Imported and actor.portrait_art.sable_motion)
+   assert(is_equal_approx(actor.approach_plant_duration(),.34))
+   await process_frame
+   for direction in [-1,1]:
+    actor.rotation.y=-direction*PI/2
+    for distance in [.75,1.36]:
+     for critical in [false,true]:
+      worst_drift=maxf(worst_drift,check_step(actor,direction,distance,critical,1));samples+=1
+   actor.queue_free();await process_frame
+ assert(samples==48)
+ print("PASS: %d Sable approaches with lance and javelin, both windups, all outfits, rear foot drift at most %.3f m"%[samples,worst_drift])
+ var setup=Encounters.start_recruit(app.game,"recruit_sable","",309,"iron_lance")
+ assert(not setup.is_empty())
+ app.make_map();app.show_battle();app.busy=true
+ var sable=app.game.units.filter(func(unit):return unit.id==setup.actor)[0]
+ var target=app.game.units.filter(func(unit):return unit.id==setup.target)[0]
+ assert(app.game.distance(sable,target)==1)
+ for index in range(3):
+  var critical=index==1;var skip=index==2
+  var clip=SableMotion.CRITICAL if critical else SableMotion.THRUST
+  var saved=app.game.save_data("battle").duplicate(true);var rng=app.game.rng.state;var view=app.map_navigation.capture_view()
+  var trace={"running":true,"plant_frames":0,"windup":false,"strike":false}
+  observe(app,trace,skip,"recruit_sable","critical_windup" if critical else "windup",clip)
+  await app.cinematic(sable,target,[{"actor":sable.id,"target":target.id,"damage":7,"remaining":target.hp-7,"hit":true,"crit":critical}],{sable.id:sable.hp,target.id:target.hp})
+  trace.running=false;await process_frame
+  assert(trace.plant_frames>0 and trace.windup!=skip and trace.strike!=skip)
+  assert(app.game.save_data("battle")==saved and app.game.rng.state==rng and app.map_navigation.capture_view()==view)
+  assert(app.world.visible and not app.stage.visible)
+ print("PASS: Sable plants before the ordinary and critical thrust, and Skip during the step restores the committed battle")
+ setup=Encounters.start_recruit(app.game,"recruit_sable","",309,"javelin")
+ assert(not setup.is_empty())
+ app.make_map();app.show_battle();app.busy=true
+ sable=app.game.units.filter(func(unit):return unit.id==setup.actor)[0]
+ target=app.game.units.filter(func(unit):return unit.id==setup.target)[0]
+ assert(app.game.distance(sable,target)==2)
+ var thrown={"running":true,"plant_frames":0,"windup":false,"strike":false}
+ observe(app,thrown,false,"recruit_sable","throw_windup",SableMotion.THROW,"throw",false)
+ await app.cinematic(sable,target,[{"actor":sable.id,"target":target.id,"damage":7,"remaining":target.hp-7,"hit":true,"crit":false}],{sable.id:sable.hp,target.id:target.hp})
+ thrown.running=false;await process_frame
+ assert(thrown.plant_frames==0 and thrown.windup and thrown.strike and app.world.visible and not app.stage.visible)
+ print("PASS: the two-tile javelin still opens directly into her shielded throw")
+
+func observe(app: Node,trace: Dictionary,skip: bool,identity="lyra",windup="windup",clip="",action="strike",require_plant=true):
  var prior=false
  while trace.running:
   await process_frame
@@ -129,13 +198,13 @@ func observe(app: Node,trace: Dictionary,skip: bool,identity="lyra",windup="wind
   var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")==identity)
   if actors.is_empty():continue
   var actor=actors[0]
-  if actor.pose_name=="sword_plant":
+  if actor.pose_name=="approach_plant":
    trace.plant_frames+=1;prior=true
    if skip:app.skip_combat=true
-  elif actor.pose_name==windup and prior:
+  elif actor.pose_name==windup and (prior or not require_plant):
    assert(clip.is_empty() or actor.player.assigned_animation==clip)
    trace.windup=true;prior=false
-  elif actor.pose_name=="strike" and trace.windup:
+  elif actor.pose_name==action and trace.windup:
    assert(clip.is_empty() or actor.player.assigned_animation==clip)
    trace.strike=true
 
