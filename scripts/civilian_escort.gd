@@ -136,16 +136,22 @@ static func step_preview(game,site: Dictionary) -> Array[Vector2i]:
  if next==here:return []
  return [here,next]
 
+static func shelter_guard(game,site: Dictionary,visible=null):
+ var goal=destination(game,site)
+ if visible!=null and not visible.has(goal):return null
+ var occupant=game.at(goal)
+ return occupant if occupant!=null and occupant.team=="enemy" and occupant.hp>0 else null
+
 static func next_tile(game,site: Dictionary,visible=null) -> Vector2i:
  var here=position(game,site);var goal=destination(game,site)
  if here==goal or (visible!=null and not visible.has(goal)):return here
- var occupant=game.at(goal)
- if occupant!=null and occupant.team=="enemy" and occupant.hp>0:return here
+ var blocked=shelter_guard(game,site,visible)!=null
+ if blocked and not site.escort.get("approach_occupied_shelter",false):return here
  var costs=Tactics.new().distance_field(game,WALKER,[goal],visible)
  var least=INF;var next=here
  for step in STEPS:
   var candidate=here+step
-  if not costs.has(candidate):continue
+  if not costs.has(candidate) or (blocked and candidate==goal):continue
   var distance=float(costs[candidate])+game.travel_cost(WALKER,game.terrain(candidate),candidate)
   if distance<least:least=distance;next=candidate
  if costs.has(here) and least>costs[here]:return here
@@ -176,6 +182,11 @@ static func advance(game) -> Array:
   var text=site.escort.name+" reached "+(site.escort.refuge.name if alternate else "shelter")+"." if status=="safe" else site.escort.name+" fell into enemy hands." if status=="taken" else ""
   if status=="held":text="%s was taken to %s."%[site.escort.name,site.escort.holding.name]
   if not text.is_empty():game.trials.log_event(text)
+  if status=="waiting":
+   var visible=game.Fog.sight(game) if game.Fog.active(game) else null
+   var guard=shelter_guard(game,site,visible)
+   if guard!=null and (visible==null or visible.has(here)):
+    text="%s waits. %s holds the shelter."%[site.escort.name,guard.name]
   var lines=[]
   if status=="safe":lines=site.escort.refuge.get("lines",[]) if alternate else site.lines
   updates.append({"id":site.id,"lines":lines,"name":site.escort.name,"status":status,"from":here,"to":here if status in ["taken","held"] else next,"notice":text})

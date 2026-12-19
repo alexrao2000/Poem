@@ -1092,6 +1092,7 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("escort"):
    var escort=scene.escort
    if not escort is Dictionary or not valid_text(escort.get("name"),40) or escort.name.strip_edges().is_empty() or not point_valid(escort.get("shelter")):return false
+   if not escort.get("approach_occupied_shelter",false) is bool:return false
    if escort.has("refuge"):
     var refuge=escort.refuge
     if not refuge is Dictionary or not valid_text(refuge.get("name"),40) or refuge.name.strip_edges().is_empty() or not point_valid(refuge.get("position")):return false

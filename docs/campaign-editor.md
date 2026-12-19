@@ -200,6 +200,8 @@ Choose **Print Room** for an archive floor over stone. Each tile scene that stop
 
 On a **Storybook** map, an escort can cross a painted road when **Field engineering** is enabled. Connect the civilian and shelter by land or through ink wells the company can reach. The fold at the shelter is revealed by scouting or by nearby gilded ink.
 
+In a civilian tile event, enable **Approach an occupied shelter** if the civilian should walk toward the destination while an enemy holds it. They wait outside the occupied square until the enemy leaves or falls. The visible shelter marker turns orange and the terrain card names its guard. The option travels with the draft and applies to either destination. Greywood uses it for Eda’s charcoal shelter.
+
 In a civilian tile event, enable **Allow a second refuge** and choose its name and map square. A nearby ally can spend an action to redirect the civilian. Both destinations must be reachable. The Story tab can use **Sheltered at alternate refuge** for the new outcome. The original **Sheltered** condition applies to the primary shelter.
 
 Use **Dialogue at the second refuge** for the scene that plays when the civilian reaches that square. The tile event’s original dialogue plays on arrival at the primary shelter.

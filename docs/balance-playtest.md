@@ -7,6 +7,7 @@ From the title screen, open **Options → Campaign** and switch on **Debug mode*
 | Decision | Matched comparison | Record |
 | --- | --- | --- |
 | First fog battle | Open **A light beneath the toll chain**. Reveal Renn with Ivo’s Lantern staff, then recall and open the toll lamp with Lyra. Compare the scheduled relief and the early arrival. | Did the temporary light give enough sight to plan an attack? Was the earlier reserve worth the permanent lamp? |
+| Guarded shelter | Open **The blocked charcoal shelter**. Cover Eda through the enemy phase with the guard alive, then restart the setup and attack the guard with Tarin before ending the phase. | Did you understand the occupied shelter, its healing terrain, and Eda’s deadline? How many actions would you commit to clearing the fresh Hard guard? |
 | Permanent loss | Open **Last chance rescue**. Let Oren’s countdown expire, then repeat with **Permadeath** off. Finish or redeploy as the game allows. | Would you spend an action to save him under either rule? What consequence did you expect? |
 | Rescue | Replay **Last chance rescue**. Rescue Oren with Lyra, wait for Ivo’s next turn, then heal Oren while Lyra carries him. Compare with allowing the countdown to expire. | What was the cost of committing Lyra’s turn? Was the countdown and recovery clear before acting? |
 | Retry pressure | Open **Enemies prepare after Lyra falls**. Compare the pressure-zero and retry deployments using **View experiment report → Compare enemies**. Repeat with enemy preparation switched off. | Did the advanced raiders, enemy stats, or consumed tonics change where you deployed or which target you chose? |
@@ -17,7 +18,7 @@ For each pair, note experience with tactics games, the two choices made, the act
 
 ## Opening release comparison
 
-Begin a fresh Roads Between campaign on Standard, then Hard with the same Permadeath setting. On Hard, compare the main bridge approach with clearing the mill signal post before enemy phase three. Record the phases spent, rescue actions and casualties, whether the Ferry levy arrived, and whether the orchard medicine was recovered. Choose the same rules when comparing later chapters. The new opening formation still needs human balance feedback.
+Begin a fresh Roads Between campaign on Standard, then Hard with the same Permadeath setting. On Hard, compare the main bridge approach with clearing the mill signal post before enemy phase three. Record the phases spent, rescue actions and casualties, whether the Ferry levy arrived, and whether the orchard medicine was recovered. At Greywood, compare escort progress, the actions spent clearing the sanctuary, and whether the company can still reach the eastern lamp. Choose the same rules when comparing later chapters. These new opening formations still need human balance feedback.
 
 ## Earlier automated comparison
 

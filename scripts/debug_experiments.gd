@@ -325,6 +325,7 @@ const SETUPS=[
  {"id":"harbor_breakwater","title":"Before the relief sees the light","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","hard_campaign","tactical_rewind"],"rules":"Dax is by the breakwater ferry at the south landing. The Mole relief is due on enemy phase eight. A keeper stands at the far end of the stone walk.","steps":"Take the ferry with Dax. On the next player phase, have him finish an action at the mole signal to turn the relief back. Nell can call the boat back, or use Phase Recall to restore the first landing."},
  {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
+ {"id":"greywood_charcoal_guard","title":"The blocked charcoal shelter","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","civilians","fog","reserve_pause","tactical_rewind"],"rules":"It is player phase five. Eda is one square from the charcoal shelter, but the wounded Charcoal guard occupies the door. Tarin can attack him from two tiles away. The Lantern patrol is also beside Eda.","steps":"Inspect the orange shelter and its next-step preview. End the phase with Tarin beside Eda to see her wait at the closed door. Restart this setup and have Tarin defeat the guard before ending the phase. Eda can then reach the shelter."},
  {"id":"greywood_kiln_lamp","title":"The lamp under the eaves","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign"],"rules":"Ivo is near the high lamp at the east creek. The Kiln relief follows it on this enemy phase. A watcher with a Longbow stands beyond the upper crossing.","steps":"Have Ivo read the order in the lamp shelter. Watch for the Creek watch when the lower window lights. Sera can move onto the bridge and take a three-tile shot. Try leaving the lamp high to see the relief cross."},
  {"id":"greywood_plank_lamp","title":"A lamp for the ferryman’s boy","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"The ferry family laid two boards and lit the east bank after receiving medicine at Cinderford. The Creek watch above the landing is visible from across the water.","steps":"Send Oren east across the new crossing. Keep him clear of the Creek watch’s longbow range, or bring a second fighter across to challenge the bow."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
@@ -1284,11 +1285,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.deployment<4 or game.Crosswinds.stop_scene(level)!="salt_pier_windbreak":return false
   if game.recruit_templates.get("vela",{}).get("join",99)>setup.chapter:return false
- if id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp"]:
+ if id in ["greywood_wheel","greywood_charcoal_guard","greywood_kiln_lamp","greywood_plank_lamp"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Greywood" or level.deployment<4:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
-  if id=="greywood_wheel":
+  if id=="greywood_charcoal_guard":
+   if size!=Vector2i(30,22) or not game.Fog.supports_fog(level):return false
+   if game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
+   if not level.get("hard_enemies",[]).any(func(enemy):return enemy.get("name","")=="Charcoal guard" and game.Winch.point(enemy.position)==Vector2i(2,10)):return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort") and game.Civilians.point(site.escort.shelter)==Vector2i(2,10)):return false
+  elif id=="greywood_wheel":
    if size not in [Vector2i(20,16),Vector2i(30,22)]:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
@@ -1865,6 +1871,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    for member in game.roster:
     if member.id=="dax" and not game.equip(member,"casting_axe"):return false
  if creek_study or id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id=="greywood_charcoal_guard":game.deployed=["lyra","oren","tarin","ivo"]
  if id=="greywood_plank_lamp":
   game.story_seen.append(game.authored_chapters[setup.chapter].opening_signals[id].token)
  if creek_study or id=="greywood_kiln_lamp":
@@ -2411,6 +2418,21 @@ static func start(game,id: String,seed_value: int) -> bool:
    else:
     unit.ai="guard"
     if unit.name=="Lantern patrol":unit.x=4;unit.y=10
+ elif id=="greywood_charcoal_guard":
+  var placements={"lyra":Vector2i(3,7),"oren":Vector2i(2,9),"tarin":Vector2i(3,9),"ivo":Vector2i(3,8)}
+  game.turn=4;game.phase="enemy";game.bring_in_enemy_waves()
+  game.turn=5;game.phase="player"
+  game.civilian_tiles["eda_wheel"]=[3,10]
+  for unit in game.units:
+   if unit.team=="player":
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+   else:
+    unit.ai="guard"
+    if unit.name=="Lantern patrol":unit.x=4;unit.y=10
+  var guard=game.at(Vector2i(2,10));var tarin=game.at(Vector2i(3,9))
+  guard.hp=mini(guard.hp,maxi(1,game.forecast(tarin,guard).damage))
+  game.scouted_ground.clear();game.scouting_reports.clear();game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="greywood_kiln_lamp":
   var placements={"lyra":Vector2i(3,4),"oren":Vector2i(17,11),"ivo":Vector2i(20,8),"sera":Vector2i(22,9)}
   game.turn=5;game.bring_in_enemy_waves()

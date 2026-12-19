@@ -272,6 +272,13 @@ func inspect(game,point: Vector2i,selected=null):
   withdrawal=game.Withdrawal.order(game)
   place.text="%s · Exit"%withdrawal.name
  if known:
+  for site in game.Civilians.active(game):
+   var goal=game.Civilians.destination(game,site)
+   if point!=goal and point!=game.Civilians.position(game,site):continue
+   if point==goal and place.text.is_empty():place.text="Civilian shelter"
+   var guard=game.Civilians.shelter_guard(game,site,seen if limited else null)
+   if guard!=null:detail.text+="\nShelter occupied by "+guard.name
+   elif point==goal:detail.text+="\nShelter for "+site.escort.name
   for site in game.Civilians.detained(game):
    if point!=game.Civilians.position(game,site):continue
    place.text=site.escort.holding.name.capitalize()

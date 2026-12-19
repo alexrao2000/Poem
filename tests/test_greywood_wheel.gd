@@ -67,10 +67,56 @@ func run():
  assert(game.Civilians.advance(game).is_empty())
  field.queue_free();await process_frame
  print("PASS: expanded Greywood, southern patrol enters on turn two, two shelters, escort protected or detained, saved outcome and distinct closing scenes")
+ verify_charcoal_guard(edition)
  verify_lamp(draft,edition)
  verify_fog_rim(edition.content)
  await verify_old_escort()
  quit()
+
+func verify_charcoal_guard(edition: Dictionary):
+ for harder in [false,true]:
+  var game=Rules.new(edition.content);game.chapter=2
+  game.trials.flags.hard_campaign=harder;game.trials.flags.civilians=true;game.start_battle()
+  var site=game.Civilians.active(game)[0]
+  var guard=game.Civilians.shelter_guard(game,site)
+  assert((guard!=null)==harder and game.enemy_waves.size()==(3 if harder else 2))
+  if harder:
+   assert(guard.name=="Charcoal guard" and guard.ai=="guard" and game.pos(guard)==Vector2i(2,10))
+   assert(site.escort.approach_occupied_shelter)
+   var goal=game.Civilians.destination(game,site)
+   for step in range(5):
+    var from=game.Civilians.position(game,site)
+    var next=game.Civilians.next_tile(game,site)
+    assert(next!=from and next!=goal,"The occupied shelter must not halt the escort before the final step")
+    game.civilian_tiles[site.id]=[next.x,next.y]
+   var at_door=game.Civilians.position(game,site)
+   assert(absi(at_door.x-goal.x)+absi(at_door.y-goal.y)==1 and game.Civilians.next_tile(game,site)==at_door)
+   guard.hp=0
+   assert(game.Civilians.next_tile(game,site)==goal,"Clearing the shelter allows Eda to arrive on the sixth phase")
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"greywood_charcoal_guard",Rules.DEFAULT_COMBAT_SEED))
+ var site=game.Civilians.active(game)[0]
+ var guard=game.Civilians.shelter_guard(game,site);var tarin=game.at(Vector2i(3,9));var goal=game.Civilians.destination(game,site)
+ var original=game.save_data("battle").duplicate(true)
+ assert(game.Fog.known(game,goal) and guard!=null and game.Civilians.step_preview(game,site).is_empty())
+ assert(game.Civilians.shelter_guard(game,site,{})==null,"A hidden shelter guard stays concealed")
+ assert(game.Civilians.near(game,"player",game.Civilians.position(game,site)))
+ game.begin_enemy_phase()
+ var waited=game.Civilians.advance(game)[0]
+ assert(waited.status=="waiting" and waited.from==waited.to and game.Civilians.shelter_guard(game,site)==guard)
+ assert(waited.notice.contains("Charcoal guard holds the shelter"))
+ assert(game.restore_save(original)=="battle")
+ site=game.Civilians.active(game)[0];guard=game.Civilians.shelter_guard(game,site);tarin=game.at(Vector2i(3,9))
+ assert(game.can_attack(tarin,guard) and game.forecast(tarin,guard).damage>=guard.hp and not game.forecast(tarin,guard).counter)
+ var events=game.combat(tarin,guard)
+ assert(not events.is_empty() and guard.hp==0,"The staged ordinary attack opens the shelter")
+ assert(game.Civilians.shelter_guard(game,site)==null and game.Civilians.step_preview(game,site)==[Vector2i(3,10),goal])
+ game.begin_enemy_phase()
+ var safe=game.Civilians.advance(game)[0]
+ assert(safe.status=="safe" and safe.to==goal and game.site_scene_token(site) in game.story_seen)
+ assert(game.Outcomes.lines(edition.story,2,"closing",game.story_seen)[-1].speaker=="bram")
+ assert(game.valid_save(game.save_data("battle")))
+ print("PASS: the Hard charcoal shelter is blocked by an actual guard; a protected escort waits, defeats the guard, and reaches shelter with the existing story outcome")
 
 func verify_lantern_story(game,story: Dictionary):
  game.chapter=1

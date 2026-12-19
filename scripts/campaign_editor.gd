@@ -3241,6 +3241,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coord=spin(scene.escort.shelter[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.escort.shelter[axis]=int(value);changed())
     field_label(shelter,"Shelter X" if axis==0 else "Shelter Y",coord)
+   var approach=CheckButton.new();approach.name="EditorApproachOccupiedShelter"
+   approach.text="Approach an occupied shelter";approach.button_pressed=scene.escort.get("approach_occupied_shelter",false);panel.add_child(approach)
+   approach.tooltip_text="The civilian follows the road and waits beside the shelter until armed enemies leave the destination."
+   approach.toggled.connect(func(enabled):
+    if enabled:scene.escort.approach_occupied_shelter=true
+    else:scene.escort.erase("approach_occupied_shelter")
+    changed())
    var alternate=CheckButton.new();alternate.name="EditorEscortRefuge"
    alternate.text="Allow a second refuge";alternate.button_pressed=scene.escort.has("refuge");panel.add_child(alternate)
    alternate.toggled.connect(func(enabled):

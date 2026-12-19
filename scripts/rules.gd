@@ -168,7 +168,9 @@ func _init(campaign: Dictionary={}):
 		content.battle_revisions["fbd5c31bde14dfde3f450f7fe153bbcb1b2c01374b7f0c39678d417e856a2a02"]={
 			"chapter":1,"fields":reed_before_toll_relief(content.chapters[1]),"remove":["hard_brief"]}
 		content.battle_revisions["8558eb677c16218679f292408da367233b710464dd31ad8729c2f7c246e9d37f"]={
-			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
+			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2]),"remove":["hard_brief"]}
+		content.battle_revisions["51e9185b7a33c687a774ed16a2d033bba49c1c9d7d126bec3143752850c029ab"]={
+			"chapter":2,"fields":greywood_before_charcoal_guard(content.chapters[2]),"remove":["hard_brief"]}
 		register_hallow_infirmary_revisions(content.battle_revisions,content.chapters[3],3)
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
 		register_glass_breakwater_revisions(content.battle_revisions,content.chapters[5],5)
@@ -2184,12 +2186,19 @@ static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
 	var brief: String=level.tactical_brief.replace(" In fog, light the toll lamp just beyond the bridge to see Renn's position.","")
 	return previous.merged({"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief},true)
 
+static func greywood_before_charcoal_guard(level: Dictionary) -> Dictionary:
+	var sites=level.site_scenes.duplicate(true)
+	for site in sites:
+		if site.id=="eda_wheel":site.escort.erase("approach_occupied_shelter")
+	return {"hard_enemies":level.hard_enemies.filter(func(entry):return entry.get("name","")!="Charcoal guard"),"site_scenes":sites}
+
 static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
+	var previous=greywood_before_charcoal_guard(level)
 	var map=level.map.duplicate()
 	map[12]="ffpppppppppppppppppppppfh~~pff"
-	var sites=level.site_scenes.filter(func(site):return site.id!="greywood_plank_lamp")
+	var sites=previous.site_scenes.filter(func(site):return site.id!="greywood_plank_lamp")
 	var brief: String=level.tactical_brief.replace(" If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.","")
-	return {"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief}
+	return previous.merged({"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief},true)
 
 static func register_glass_breakwater_revisions(revisions: Dictionary,level: Dictionary,index: int):
 	var map=level.map.slice(0,19).map(func(row):return row.left(29))

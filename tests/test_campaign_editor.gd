@@ -4195,6 +4195,16 @@ func run():
  refuge_lines.text_changed.emit()
  var wagon_site=template.data.chapters[crossing_chapter].level.site_scenes.filter(func(site):return site.id=="flour_wagons")[0]
  assert(wagon_site.escort.refuge.lines[-1].text=="The last wagon pulls under the cloth." and template.playtest_problem().is_empty())
+ var shelter_approach=app.campaign_editor.find_child("EditorApproachOccupiedShelter",true,false)
+ assert(shelter_approach.is_visible_in_tree() and not shelter_approach.button_pressed)
+ shelter_approach.button_pressed=true
+ assert(wagon_site.escort.approach_occupied_shelter and template.playtest_problem().is_empty())
+ var approach_copy=Draft.new()
+ assert(approach_copy.decode(template.encode()).is_empty())
+ var copied_wagon=approach_copy.compile().content.chapters[crossing_chapter].site_scenes.filter(func(site):return site.id=="flour_wagons")[0]
+ assert(copied_wagon.escort.approach_occupied_shelter)
+ shelter_approach.button_pressed=false
+ assert(not wagon_site.escort.has("approach_occupied_shelter"))
  refuge_lines.text=opening_lines;refuge_lines.text_changed.emit()
  var routes=app.campaign_editor.find_child("CampaignEditorTabs",true,false)
  routes.current_tab=routes.get_tab_idx_from_control(app.campaign_editor.find_child("Route",true,false))

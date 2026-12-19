@@ -171,6 +171,37 @@ func verify_toll_relief_migration(content: Dictionary):
    assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Tollhouse relief")==harder)
  print("PASS: stock and expanded Reed Standard/Hard transfers keep their original formations and layouts; the new relief arrives only in fresh Hard deployments")
 
+func verify_charcoal_guard_migration(content: Dictionary):
+ for edition in [Rules.new().content,content]:
+  var prior=edition.duplicate(true)
+  var layout="51e9185b7a33c687a774ed16a2d033bba49c1c9d7d126bec3143752850c029ab"
+  if prior.has("authoring_signature"):
+   prior.authoring_signature="ff91a0aa51852c41d4ee03df6e44fbdbdda5b3515c71cd4e20c8fab822c0c519"
+   layout="e89be5ea98d99beca44e32f3ec61249c6460cbcdf852bfca20a47cf826bb95a7"
+  var greywood=prior.chapters[2]
+  greywood.hard_enemies=greywood.hard_enemies.filter(func(enemy):return enemy.name!="Charcoal guard")
+  greywood.erase("hard_brief")
+  for site in greywood.site_scenes:
+   if site.id=="eda_wheel":site.escort.erase("approach_occupied_shelter")
+  for harder in [false,true]:
+   var old=Rules.new(prior)
+   Draft.prepare_playtest(old,Settings.release_preset(false,harder),2,309,0)
+   old.trials.release_rules=true
+   var camp=old.save_data("camp").duplicate(true)
+   old.start_battle()
+   assert(old.layout_signature()==layout)
+   var restored=Rules.new(edition)
+   assert(restored.import_code(old.export_code("battle"))=="battle")
+   assert(canonical(restored.units)==canonical(old.units) and canonical(restored.enemy_waves)==canonical(old.enemy_waves))
+   assert(restored.layout_signature()==layout and not restored.info().has("hard_brief"))
+   assert(restored.rewind.reason(restored)==old.rewind.reason(old))
+   assert(restored.restore_save(camp)=="camp")
+   restored.start_battle()
+   assert(restored.info().hard_brief.contains("Charcoal guard"))
+   var guard=restored.at(Vector2i(2,10))
+   assert((guard!=null and guard.name=="Charcoal guard")==harder)
+ print("PASS: older Greywood transfers preserve the original active units and reserves in both rulesets and editions; fresh Hard starts with the guarded shelter")
+
 func verify_release_rules(content: Dictionary):
  var permanent=Rules.new(content)
  Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
@@ -255,6 +286,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  verify_release_rules(app.roads_between_campaign().content)
  verify_mill_watch_migration(app.roads_between_campaign().content)
  verify_toll_relief_migration(app.roads_between_campaign().content)
+ verify_charcoal_guard_migration(app.roads_between_campaign().content)
  app.show_options("camp")
  assert(app.ui.find_child("Permadeath",true,false).disabled and app.ui.find_child("reset_pressure",true,false)==null)
  app.show_camp()

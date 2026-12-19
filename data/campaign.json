@@ -1089,8 +1089,10 @@
         {"position": [28, 15], "name": "Kiln relief", "job": "Vanguard", "ai": "pursue", "item": "iron_sword", "arrival_turn": 5, "arrival_phase": "enemy"}
       ],
       "hard_enemies": [
-        {"position": [28, 18], "name": "Kilnbank rider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
+        {"position": [28, 18], "name": "Kilnbank rider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+        {"position": [2, 10], "name": "Charcoal guard", "job": "Knight", "ai": "guard", "item": "iron_lance"}
       ],
+      "hard_brief": "The Charcoal guard has taken Eda’s shelter. She can follow the road but waits outside the door until it is clear. Clear the shelter and cover her last steps before the sixth enemy phase. The Lantern patrol approaches from the south, and the Kilnbank rider arrives beyond the creek on phase four.",
       "tactical_brief": "Hold for six enemy phases. Keep a company on the southern track for Eda and the lantern patrol. A bow watches the eastern creek. Read the lamp shelter’s order before the Kiln relief arrives. If the flour wagons reached the mill, choose Millers’ landing in Positions to reach that lamp sooner. A warning from the drying shed delays the relief to enemy phase six. Cinderford’s medicine can open and light a third crossing.",
       "site_scenes": [
         {
@@ -1116,7 +1118,7 @@
         {
           "id": "eda_wheel",
           "position": [5, 7],
-          "escort": {"name": "Eda, the wheelwright", "shelter": [2, 10]},
+          "escort": {"name": "Eda, the wheelwright", "shelter": [2, 10], "approach_occupied_shelter": true},
           "lines": [
             {"speaker": "narrator", "text": "Eda sets a spare wheel under the shelter’s eaves. She wedged a strip of sailcloth between the spokes to keep the rain off the hub."},
             {"speaker": "nell", "expression": "relieved", "text": "Bram thought he had ridden his last dry mile. Wait till he sees what you brought.", "when_absent": [{"speaker": "lyra", "text": "Leave a lantern in the shelter. I’ll send a runner back for the new wheel."}]}
