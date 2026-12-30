@@ -187,6 +187,7 @@ const SETUPS=[
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
  {"id":"aqueduct_overflow","title":"Two decks on one chain","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","flood_surges","tactical_rewind"],"rules":"Petra is at the overflow winch. Lyra stands on the east deck, which rises when the shorter span lowers. High water is due this phase.","steps":"Move Lyra to dry paving before using the winch. Send Sera over the new span. Have Bram wait at the upper sluice, or end the phase with Sera on the marked landing to see the surge."},
+ {"id":"starfall_accounts","title":"The hours the mills lost","chapter":8,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","engineering","siege_bells","reserve_pause","tactical_rewind"],"rules":"The inspection gauge and basin ledger give Noor two ways into Starfall. The Lens stair reaches the east grille. The Millers’ road leads to the post-house. The Outer stair relief arrives on enemy phase three.","steps":"Open Positions and compare both routes. On the Lens stair, have Galen raise the grille and Noor read the mirror log. On the Millers’ road, open the dispatch gate and watch for the post-house bow."},
  {"id":"starfall_bell","title":"The bell behind the telescope","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Noor’s group has reached Starfall’s east balcony. The calibration bell can hit Sen across the chamber wall.","steps":"Move Noor onto the calibration bell. Open its command and ring for Sen. Check the damage forecast and remaining charge, then read the recovered ledger."},
  {"id":"starfall_apprentice_stair","title":"Two empty beds at Starfall","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Galen and Noor stand together in the court, within reach of a wounded Astrologer Sen.","steps":"Select Galen and choose Talk to Noor. Then attack Sen two tiles north with Noor. After victory, open Positions at Reddeep and choose Apprentices’ stair to send the last two slots to the catwalk."},
  {"id":"starfall_east_grille","title":"The nights the mirror stayed warm","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The Far gauge led Noor to the east galleries. Galen is one tile west of the grille control. The outer relief enters from the gardens this phase.","steps":"Have Galen wait at the control. Send Noor through the raised grille to read the log or challenge the terrace archer. End the phase to see the gardens' relief march in."},
@@ -768,6 +769,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Old Aqueduct" or level.map.size()!=22 or level.map[0].length()!=36 or level.deployment<4:return false
   if not ["petra","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="overflow_winch" and site.has("floodgate")):return false
+ if id=="starfall_accounts":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Starfall" or level.deployment!=6:return false
+  if not ["lyra","oren","sera","ivo","noor","galen"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  var accounts=["inspection_mark","basin_ledger"].map(func(event):return game.Outcomes.token(setup.chapter-1,event))
+  var routes=game.forward_approaches(level,accounts)
+  if routes.size()!=2:return false
+  var sites=level.get("site_scenes",[])
+  if not ["east_grille","mirror_log","dispatch_gate","dispatch_register"].all(func(key):return sites.any(func(site):return site.id==key)):return false
  if id in ["starfall_bell","starfall_east_grille","starfall_apprentice_stair","starfall_dispatch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Starfall" or level.deployment<4:return false
@@ -1533,6 +1543,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_SEAM.id:
   game.deployed.assign(COVER_COMPANY.keys())
   game.story_seen.append(game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription"))
+  return game.set_formation_order(game.deployed)
+ if id=="starfall_accounts":
+  game.deployed=["lyra","oren","sera","ivo","noor","galen"]
+  for event in ["inspection_mark","basin_ledger"]:game.story_seen.append(game.Outcomes.token(game.chapter-1,event))
+  game.story_seen.append("opening_"+str(game.chapter))
   return game.set_formation_order(game.deployed)
  if id=="aqueduct_guide_stair":
   game.deployed=["lyra","bram","ivo","oren","sera","petra"]

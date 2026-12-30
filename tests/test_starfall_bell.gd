@@ -67,6 +67,8 @@ func run():
  assert(lost_reader.any(func(line):return "bell again to bring the messengers" in line.text))
  assert(not lost_reader.any(func(line):return "Noor copied" in line.text))
  field.queue_free();await process_frame
+ verify_accounts(edition.content,edition.story)
+ verify_accounts({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
  verify_outer_galleries(edition)
  verify_dispatch({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
  verify_dispatch(edition.content,edition.story)
@@ -100,6 +102,41 @@ func verify_painted_valley(scenery,game,actor,foe,garden: bool):
   assert(absf(span)-bounds.size.x*.5>=5.0,"The meridian stays open between the two wings")
   assert(arch.position.z+bounds.end.z<center.z-5.0,"The arches stay behind both combatants")
  arena.free()
+
+func verify_accounts(content,story):
+ for index in [0,1]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"starfall_accounts",472019))
+  var routes=game.forward_approaches(game.info(),game.story_seen)
+  assert(routes.size()==2)
+  var token=game.Outcomes.token(7,["inspection_mark","basin_ledger"][index])
+  var earned=game.forward_approaches(game.info(),[token])
+  assert(earned.size()==1 and earned[0].name==["Lens stair","Millers’ road"][index])
+  var lines=Survivors.resolve(game.Outcomes.lines(story,8,"opening",[token]),["noor","galen"])
+  assert(lines.any(func(line):return ["east stair","millers’ road"][index] in line.text))
+  game.forward_deployment=true
+  game.forward_approach_token=earned[0].token
+  game.start_battle()
+  var noor=game.at(game.Winch.point(earned[0].positions[0]))
+  var galen=game.at(game.Winch.point(earned[0].positions[1]))
+  assert(noor.id=="noor" and galen.id=="galen")
+  var control=Vector2i(22,6) if index==0 else Vector2i(28,11)
+  var target=Vector2i(23,3) if index==0 else Vector2i(33,12)
+  assert(game.movement_path(noor,target).is_empty())
+  var site=game.site_events_at(control)[0]
+  assert(game.move_unit(galen,control))
+  assert(game.wait_unit(galen))
+  game.complete_site_scene(site)
+  if index==0:
+   assert(game.move_unit(noor,target))
+   assert(game.site_action_label(game.site_events_at(target)[0])=="Read mirror log")
+  else:
+   assert(game.movement_path(noor,target).is_empty())
+   assert(game.move_unit(noor,Vector2i(31,11)))
+   assert(not game.move_unit(noor,target))
+  var restored=Rules.new(content)
+  assert(restored.import_code(game.export_code("battle"))=="battle")
+  assert(restored.at(game.pos(noor)).id=="noor")
 
 func verify_outer_galleries(edition):
  var game=Rules.new(edition.content)
