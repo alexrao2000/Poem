@@ -335,6 +335,7 @@ const SETUPS=[
  {"id":"reed_toll_lamp","title":"A light at the tollhouse","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","tactical_rewind"],"rules":"Lyra is at the unlit toll lamp beyond the north bridge. Renn and the steps lie in fog to the east.","steps":"Select Lyra and wait to light the lamp. Sera can see the stairs and move through the newly scouted ground. Recall the phase to close the shutters again."},
  {"id":"reed_toll_relief","title":"A light beneath the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","staff_arts","durability","reserve_pause","tactical_rewind"],"rules":"The toll lamp reveals Renn, but lighting it calls the Tollhouse relief onto the field this enemy phase. Ivo has a three-charge Lantern staff. Leave the shutter closed and the relief arrives on enemy phase five.","steps":"Have Ivo Kindle light at (11, 3) to reveal Renn without raising the signal. Recall the phase, then have Lyra wait on the toll lamp to compare the reserve warning and the exposed road. End the phase if you want to see the relief arrive."},
  {"id":"reed_command_range","title":"Orders under the chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["command_range","tactical_rewind"],"rules":"Renn calls the crossing guard’s steps from the tollhouse. Tarin can hear Renn but is just out of reach of Lyra’s orders. Oren has reached the tollhouse door.","steps":"Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin into command range. Have Oren defeat Renn one tile north to take away the guard’s bonus. Compare Tarin’s forecast after each move."},
+ {"id":"kingsroad_approaches","title":"The two roads from Hallow","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The carters brought flour through the screen and the infirmary patients reached the garden door. Both groups have offered a route into Kingsroad. The towpath lamp is still dark.","steps":"Open Positions. Choose Sisters’ track and select Bram in slot six to see whether he can reach the lamp. Try Carters’ track to put him near the eastern crossings. Compare the ground he can cover from the main road."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
  {"id":"kingsroad_wagon_barn","title":"The carts below the weigh-yard","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The toll escorts have turned away. The East gate rider arrives on enemy phase eight. Cassian can release the wagons before the rider reaches the barn.","steps":"Send Bram over the south crossing. Sera can shoot the barn guard from three tiles away. Move Cassian two tiles east and wait at the barn. Choose Flour wagons in Positions when you reach Glass Harbor."},
@@ -1333,6 +1334,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.get("site_scenes",[]).any(func(site):return site.id=="flour_wagons" and site.has("escort")):return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(0,"ferry_slate")):return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="East stair watch" and enemy.get("arrival_turn")==5):return false
+ if id=="kingsroad_approaches":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Kingsroad" or level.deployment!=6:return false
+  if not ["lyra","ivo","faye","cassian","sera","bram"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var paths=game.authored_approaches(level)
+  var tokens=paths.map(func(path):return path.token)
+  if not [game.Outcomes.token(setup.chapter-1,"granary_screen"),game.Outcomes.token(setup.chapter-1,"@refuge_infirmary_patients")].all(func(token):return token in tokens):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="towpath_lamp" and site.get("signal_light",false)):return false
  if id=="kingsroad_quay":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kingsroad" or level.deployment<4 or not ["bram","faye","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -1450,6 +1459,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="kingsroad_approaches":
+  game.deployed=["lyra","ivo","faye","cassian","sera","bram"]
+  game.set_formation_order(game.deployed)
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"granary_screen"))
+  game.story_seen.append(game.Civilians.guided(setup.chapter-1,"infirmary_patients"))
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@refuge_infirmary_patients"))
+  game.story_seen.append("opening_"+str(game.chapter))
+  return true
  if id=="second_colors":
   game.story_seen.append("opening_"+str(game.chapter))
   return true

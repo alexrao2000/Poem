@@ -4,9 +4,46 @@ extends SceneTree
 
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
+
+func check_kingsroad_routes(app,viewport):
+ var original=app.game
+ var game=Rules.new()
+ assert(Debug.start(game,"kingsroad_approaches",Rules.DEFAULT_COMBAT_SEED))
+ app.game=game
+ var before=canonical(game.save_data("camp"))
+ assert(game.valid_save(before))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ app.show_formation();await process_frame
+ var board=app.ui.find_child("FormationBoard",true,false)
+ var picker=app.ui.find_child("FormationApproachChoice",true,false)
+ var hint=app.ui.find_child("FormationHint",true,false)
+ assert(board.draft[5]=="bram" and picker.item_count==3)
+ var lamp=Vector2i(11,12)
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions;await process_frame;await process_frame
+  for index in range(3):
+   picker.select(index);picker.item_selected.emit(index)
+   assert(board.opening_moves.is_empty())
+   board.slots[5].pressed.emit()
+   var preview=board.preview_rules
+   var bram=preview.living("player").filter(func(unit):return unit.id=="bram")[0]
+   assert(board.opening_moves.keys().all(func(tile):return board.opening_sight.has(tile) and not preview.movement_path(bram,tile).is_empty()))
+   assert(not board.opening_moves.has(Rules.Winch.point(board.start_tiles[4])))
+   assert(board.opening_moves.has(lamp)==(index==2))
+   assert(board.opening_moves.has(Vector2i(22,15))==(index==1))
+   if index==2:
+    assert(board.opening_sites[lamp]=="Towpath lamp" and "Towpath lamp" in hint.text)
+    assert("Towpath lamp" in board._get_tooltip(board.map_position(lamp)+Vector2.ONE*board.cell_size*.5))
+   assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(hint.get_global_rect()))
+   board.slots[5].pressed.emit()
+   assert(board.opening_moves.is_empty() and board.opening_sites.is_empty())
+ assert(canonical(game.save_data("camp"))==before and FileAccess.get_file_as_string(app.save_path)==disk)
+ app.game=original
+ print("PASS: three Kingsroad approaches, movement costs and visible sites, lamp reach, eastern crossings, and private formation preview at two sizes")
 
 func check_exit_planning(app,viewport):
  var draft=Draft.new();draft.load_last_margin_template()
@@ -148,7 +185,7 @@ func check_large_formation(app,viewport):
  await process_frame
  var last_button=last.get_global_rect()
  tenth.pressed.emit();await process_frame;await process_frame
- assert(last.get_global_rect()==last_button and list.scroll_vertical==offset,"Selecting a slot keeps the other buttons under the pointer")
+ assert(last.get_global_rect()==last_button and list.scroll_vertical==offset,"Selecting a slot keeps the other buttons under the pointer. Expected %s at %d, got %s at %d."%[last_button,offset,last.get_global_rect(),list.scroll_vertical])
  last.pressed.emit();await process_frame
  assert(list.scroll_vertical==offset and board.draft[9]==required[11] and board.draft[11]==required[9])
  var order=board.draft.duplicate()
@@ -286,6 +323,7 @@ func run():
  await check_large_formation(app,viewport)
  await check_opening_fog(app,viewport)
  await check_exit_planning(app,viewport)
+ await check_kingsroad_routes(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

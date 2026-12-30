@@ -2238,14 +2238,14 @@ func show_formation():
 	var slot_list=VBoxContainer.new();list.add_child(slot_list)
 	for index in range(board.draft.size()):
 		var choice=button_in(slot_list,"",func():board.choose(index));choice.name="FormationChoice"+str(index+1);choices.append(choice)
-	var hint=label_in(details,"",16);hint.name="FormationHint"
+	var hint=label_in(details,"",16);hint.name="FormationHint";hint.clip_text=true
 	hint.autowrap_mode=TextServer.AUTOWRAP_OFF;hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	button_in(details,"Restore default positions",board.restore_defaults).name="DefaultFormation"
 	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
 	var objective_key="Teal: exits" if evacuation else "Gold: objective"
 	var legend_text="Dark tiles: unscouted · !: threatened start · "+objective_key if board.fog_active else "!: threatened start · "+objective_key+" · Red: inspected / pale red: all foes"
 	var legend=label_in(legend_row,legend_text,15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	legend.name="FormationMapLegend"
+	legend.name="FormationMapLegend";legend.clip_text=true;legend.autowrap_mode=TextServer.AUTOWRAP_OFF
 	var all_reach=CheckButton.new();all_reach.name="FormationAllReach"
 	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
 	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
@@ -2261,6 +2261,9 @@ func show_formation():
 		inspector.visible=inspecting;slot_list.visible=not inspecting
 		if inspecting:inspector.inspect(board.preview_rules,enemy)
 		legend.text=legend_text
+		if not board.opening_moves.is_empty():
+			legend.text="Blue: move · Square: site · !: danger"
+			if board.show_all_reach:legend.text+=" · Red: enemy reach"
 		if not board.patrol_stops.is_empty():
 			legend.text="Small diamonds mark patrol stops."
 			if true in board.patrol_stops.values():legend.text+=" Filled marks the next stop."
@@ -2284,6 +2287,10 @@ func show_formation():
 			choices[index].tooltip_text=game.class_name_for(unit) if not unit.is_empty() else "An ally can start here."
 		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Inspect a foe from the list."
 		if not inspecting and board.selected<0 and ids.is_empty():hint.text="Swap allies to scout."
+		if not board.opening_sites.is_empty():
+			hint.text="In reach · "+", ".join(board.opening_sites.values())
+			hint.tooltip_text=hint.text
+		else:hint.tooltip_text=""
 		if previous_view!=inspecting:scroll.scroll_vertical=0
 	board.changed.connect(refresh);refresh.call()
 	var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",12);frame.add_child(actions)
