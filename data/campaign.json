@@ -1536,6 +1536,8 @@
       "site_scenes": [
         {
           "id": "north_bridge_lamp",
+          "name": "North bridge lamp",
+          "action_label": "Light bridge lamp",
           "position": [6, 3],
           "signal_light": true,
           "signal_range": 6,
@@ -1545,6 +1547,8 @@
         },
         {
           "id": "towpath_lamp",
+          "name": "Towpath lamp",
+          "action_label": "Light towpath lamp",
           "position": [11, 12],
           "signal_light": true,
           "signal_range": 6,
@@ -1579,6 +1583,8 @@
         },
         {
           "id": "wagon_barn",
+          "name": "Wagon barn",
+          "action_label": "Release wagons",
           "position": [30, 16],
           "refill_tonics": true,
           "lines": [

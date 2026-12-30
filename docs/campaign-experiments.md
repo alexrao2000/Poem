@@ -101,6 +101,8 @@ At the war council, choose **Positions** to arrange the selected company before 
 
 Position choices carry forward to the next chapter’s numbered starting tiles. Removing or losing an ally leaves the surviving placements intact, and new selections fill free slots. Experiments that require Lyra still require her deployment, but she can use any starting tile. Old saves without a formation keep their previous placement; loading an active battle preserves its existing unit positions.
 
+Select an occupied starting slot to see the blue squares that ally can reach on the first turn. A small square marks a named field site or signal lamp in reach. Hover over a tile to see its movement cost. With fog active, the preview uses the company’s opening sight. Choose the same slot again to clear the preview or another slot to swap places.
+
 With **Fog and scouting** enabled, the map shades tiles outside the draft formation’s opening sight. Moving a Ranger between starting tiles updates sight immediately, including the enemy picker and the **Scouted reach** overlay. Apply the formation to open the battle with the sight shown in the preview.
 
 Inspect a sentry to see small gold diamonds for their patrol stops. The filled diamond marks the next stop. In fog, the sentry and each stop need to be in the draft formation’s opening sight. If an inspected enemy is outside **Focus starting tiles**, the map opens back out to show where they are.
@@ -830,7 +832,9 @@ Try **Two lights in the gallery** in Debug to scout the Drowned Archive with a L
 
 To author this choice, create a signal lamp under **Story → Tile events**. In **Encounters**, select that lamp for **Arrive on field trigger** and set the scheduled enemy phase. The landing marker appears once the signal has been given and the company has sight of the approach.
 
-At Kingsroad, the **North bridge lamp** reveals the bridge patrol and the road toward the checkpoint standard. The **Towpath lamp** reveals the Quay watch and the toll register along the southern road. The clerk leaves the Towpath lamp lit at deployment if the company read the attendance roll in Hallow Abbey. You can also finish an action at either lamp to light it yourself. The Crown relief rider still receives his orders on enemy phase four unless you reach the register first.
+Try **The two roads from Hallow** in Debug. The carters carried flour through the granary screen and the infirmary patients reached the garden door. Both routes are available in **Positions**. With Bram in slot six, the **Sisters’ track** puts the Towpath lamp within one move. The **Carters’ track** starts him on the east bank near the southern crossing. The main road puts him within reach of the bridge patrol.
+
+At Kingsroad, the **North bridge lamp** reveals the bridge patrol and the road toward the checkpoint standard. The **Towpath lamp** reveals the Quay watch and the toll register along the southern road. The clerk leaves the Towpath lamp lit at deployment if the company read the attendance roll in Hallow Abbey. Use **Light bridge lamp** or **Light towpath lamp** on the corresponding tile to keep that road in sight. The Crown relief rider still receives his orders on enemy phase four unless you reach the register first.
 
 Choose **Read toll register** before the relief rider arrives to start Glass Harbor with the **Market quay lamp** lit. **Read freight orders** at the east landing before enemy phase six to turn back the toll escort and earn the sling bridge. The porters match the drivers’ receipts and open the lamp along the first warehouse approach. The farther **Bonded quay lamp** answers to Faye’s separate conversation with Marshal Orr. Either lamp can still be lit by hand.
 

@@ -309,7 +309,7 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text=" · ".join(benefits) if benefits.size()>1 else "Recruit on action"
  for site in events:
   var action_label=site.get("action_label","").strip_edges()
-  if action_label.is_empty() or site.has("stop_reserve") or site.has("opens_tile"):continue
+  if action_label.is_empty() or site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):continue
   dialogue.text=action_label
   if action_label.begins_with("Read ") and not site.get("name","").is_empty():dialogue.text="Read on action"
   break

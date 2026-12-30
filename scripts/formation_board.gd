@@ -40,6 +40,8 @@ var danger={}
 var patrol_stops={}
 var show_all_reach=false
 var all_danger={}
+var opening_moves={}
+var opening_sites={}
 var tactics=preload("res://scripts/tactics.gd").new()
 var slots: Array[Button]=[]
 var selected=-1
@@ -60,7 +62,7 @@ func configure(game,catalog: RefCounted):
  if preview_rules.restore_save(game.save_data("camp"))!="camp":
   push_error("Formation preview could not restore the preparation state");return
  for unit in game.deployment_units():units[unit.id]=unit.duplicate(true)
- mouse_filter=Control.MOUSE_FILTER_IGNORE;size_flags_horizontal=Control.SIZE_EXPAND_FILL;size_flags_vertical=Control.SIZE_EXPAND_FILL
+ mouse_filter=Control.MOUSE_FILTER_STOP;size_flags_horizontal=Control.SIZE_EXPAND_FILL;size_flags_vertical=Control.SIZE_EXPAND_FILL
  custom_minimum_size=Vector2(360,300)
  for index in range(draft.size()):
   var button=Button.new();button.name="StartingSlot"+str(index+1);button.z_index=1;button.toggle_mode=true;button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -166,6 +168,7 @@ func refresh():
  var inspected=inspected_unit()
  danger=tactics.threatened_tiles(preview_rules,inspected) if not inspected.is_empty() else {}
  patrol_stops=tactics.scouted_patrol_stops(preview_rules,inspected,opening_sight) if not inspected.is_empty() else {}
+ refresh_opening_moves()
  for index in range(slots.size()):
   var unit=units.get(draft[index],{})
   slots[index].set_pressed_no_signal(index==selected)
@@ -174,6 +177,34 @@ func refresh():
   slots[index].tooltip_text="Slot %d · %s"%[index+1,unit.get("name","Empty")]+("\nInside possible enemy attack reach" if threatened else "")
   slots[index].get_node("AllySprite").texture=map_sprites.preview_sprite(unit) if not unit.is_empty() else null
  arrange()
+
+# Use the private deployment, including the blockers and sight of this exact draft.
+func refresh_opening_moves():
+ opening_moves.clear()
+ opening_sites.clear()
+ if selected<0 or draft[selected].is_empty():return
+ var actor=preview_rules.at(Rules.Winch.point(start_tiles[selected]))
+ if actor==null or not preview_rules.can_act(actor):return
+ var occupied=preview_rules.occupied_tiles()
+ var costs=preview_rules.reachable(actor,occupied)
+ for tile in costs:
+  if tile==preview_rules.pos(actor) or not occupied.has(tile):opening_moves[tile]=costs[tile]
+ for site in preview_rules.available_site_scenes():
+  var tile=Rules.Winch.point(site.position)
+  if not opening_moves.has(tile):continue
+  var label=site.get("name","").strip_edges()
+  if label.is_empty() and site.get("signal_light",false) and fog_active:label="Signal lamp"
+  if label.is_empty():continue
+  opening_sites[tile]=label
+
+func _get_tooltip(point: Vector2) -> String:
+ if cell_size<=0 or not map_rect.has_point(point):return ""
+ var tile=map_area.position+Vector2i((point-map_rect.position)/cell_size)
+ if not opening_moves.has(tile):return ""
+ var cost=opening_moves[tile]
+ var text="Movement cost %d"%cost
+ if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
+ return text
 
 func arrange():
  if chapter.is_empty():return
@@ -286,10 +317,22 @@ func _draw():
    if fog_active and not opening_sight.has(tile):
     draw_rect(rect,Color("301d3ab8" if folio else "142739b8"))
    draw_rect(rect,Color(1,1,.9,.085),false,1)
+ for tile in opening_moves:
+  if not map_area.has_point(tile):continue
+  var rect=Rect2(map_position(tile),Vector2.ONE*cell_size).grow(-1)
+  draw_rect(rect,Color("247eb578"))
+  draw_rect(rect,Color("a7e1ffba"),false,1)
  for point in all_danger:
   if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:
   if map_area.has_point(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.34))
+ for tile in opening_sites:
+  if not map_area.has_point(tile):continue
+  var center=map_position(tile)+Vector2.ONE*cell_size*.5
+  var size_value=Vector2.ONE*cell_size*.46
+  var badge=Rect2(center-size_value*.5,size_value)
+  draw_rect(badge,Color("143e52"))
+  draw_rect(badge,Color("e4fff4"),false,1.5)
  for tile in patrol_stops:
   if map_area.has_point(tile):draw_patrol_stop(tile,patrol_stops[tile])
  for enemy in enemy_markers:

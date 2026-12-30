@@ -46,14 +46,21 @@ func check_lamps(edition: Dictionary):
   assert(game.Fog.known(game,watch)==read_roll and game.Fog.known(game,register)==read_roll)
   assert(not game.Fog.known(game,bridge_guard) and scheduled(game)==["Crown relief rider","East toll escort"])
   var runner=unit(game,"lyra");runner.x=5;runner.y=3
-  assert(game.move_unit(runner,Vector2i(6,3)) and game.wait_unit(runner))
+  assert(game.move_unit(runner,Vector2i(6,3)))
+  assert(game.site_action_label(north)=="Light bridge lamp")
+  game.trials.flags.fog=false
+  assert(game.site_action_label(north).is_empty())
+  game.trials.flags.fog=true
+  assert(game.wait_unit(runner))
   var before=game.Fog.sight(game)
   assert(game.complete_site_scene(north).lit and game.Fog.discoveries(game,before).enemies.has(bridge_guard))
   assert(game.Fog.known(game,watch)==read_roll)
   if not read_roll:
    var torch=game.living("player").filter(func(member):return member.id!="lyra")[0]
    torch.x=10;torch.y=12
-   assert(game.move_unit(torch,Vector2i(11,12)) and game.wait_unit(torch))
+   assert(game.move_unit(torch,Vector2i(11,12)))
+   assert(game.site_action_label(south)=="Light towpath lamp")
+   assert(game.wait_unit(torch))
    assert(not game.Fog.known(game,watch) and game.complete_site_scene(south).lit)
   var copy=Rules.new(edition.content)
   assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Fog.known(copy,watch))
@@ -246,7 +253,9 @@ func check_wagon_barn(game,edition: Dictionary):
  var cassian=unit(game,"cassian")
  var release=game.available_site_scenes().filter(func(site):return site.id=="wagon_barn")[0]
  var position=Vector2i(30,16)
- assert(game.move_unit(cassian,position) and game.wait_unit(cassian))
+ assert(game.move_unit(cassian,position))
+ assert(game.site_action_label(release)=="Release wagons")
+ assert(game.wait_unit(cassian))
  assert(release in game.pending_site_scenes())
  game.complete_site_scene(release)
  var remembered=game.site_scene_token(release)
