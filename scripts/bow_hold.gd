@@ -58,6 +58,7 @@ func target_pose() -> Transform3D:
   return rig.get_bone_global_pose(left_chain[0]).interpolate_with(Transform3D(basis,nock-basis*bow.finger_pad),smoothstep(0,1,bow.lift))
  var shoulder=rig.get_bone_global_pose(right_chain[2]).origin
  var goal=shoulder+Vector3(.05,lerpf(-.30,-.03,bow.lift),lerpf(.18,.40,bow.lift))
+ goal+=bow.sight_offset*smoothstep(.60,1,bow.lift)
  var settle=smoothstep(0,1,bow.finish)
  goal+=Vector3(-.03,.04,-.03)*settle
  var forward=Vector3.BACK;var basis=Basis.IDENTITY
@@ -81,12 +82,15 @@ func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Ve
   # the drawing pole at any positive lift snaps the nearly idle left arm.
   var original=super(desired,upper,elbow).normalized()
   return original.slerp(desired.basis.z.normalized(),smoothstep(0,1,bow.lift))
- # Keep the resting elbow plane while the finishing wrist rolls the bow.
- # Driving the elbow from that rolled wrist twists the forearm unnecessarily.
- if bow.holding and not solving_left and bow.finish>0:return Vector3.UP
- if bow.holding and not solving_left and bow.recovery_carry<1.0:
-  return super(desired,upper,elbow).normalized().slerp(desired.basis.z,bow.recovery_carry)
- return desired.basis.z if bow.holding else super(desired,upper,elbow)
+ if not bow.holding:return super(desired,upper,elbow)
+ # Keep the same elbow plane through the wrist roll and the return to guard.
+ var pole=Vector3.UP if bow.finish>0 else desired.basis.z
+ if not is_zero_approx(bow.sight_elbow_turn):
+  var axis=upper.origin.direction_to(desired.origin)
+  pole=pole.rotated(axis,bow.sight_elbow_turn)
+ if bow.recovery_carry<1.0:
+  return super(desired,upper,elbow).normalized().slerp(pole,bow.recovery_carry)
+ return pole
 
 func solve() -> Array[Quaternion]:
  var combined: Array[int]=right_chain+left_chain;combined.append(torso);combined.append(head);var originals: Array[Quaternion]=[]

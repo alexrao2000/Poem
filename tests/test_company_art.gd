@@ -891,6 +891,13 @@ func check_tem_draw(actor,rig: Skeleton3D):
     var nock=weapon.to_global(Vector3(0,0,.22+bow.draw_length()))
     assert(is_equal_approx(bow.draw,1.0) and bow.follow_through==0.0)
     assert(rig.get_bone_global_pose(pelvis).origin.y<height-(.13 if critical else .03))
+    var head=rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
+    var arm=bow.arms.solve()
+    var elbow=rig.to_global(rig.get_bone_global_pose(rig.find_bone("lowerarm_r")).origin)
+    for index in bow.arms.chain.size():rig.set_bone_pose_rotation(bow.arms.chain[index],arm[index])
+    assert(head.y-elbow.y>.10,"Tem’s bow elbow stays below his sightline.")
+    var clearance=head.y-nock.y
+    assert(clearance>.025 and clearance<.10,"Tem anchors the string under the jaw in both directions, clearance %f m"%clearance)
     assert(BowFit.draw_pad(rig).distance_to(nock)<.001)
     assert((-arrow.global_basis.z.normalized()).dot(arrow.global_position.direction_to(target))>.9999)
    actor.player.seek(TemMotion.RELEASE,true,true);actor.refresh_skeleton()
