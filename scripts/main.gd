@@ -2220,6 +2220,16 @@ func show_formation():
 		focus_starts=CheckButton.new();focus_starts.name="FormationFocusStarts";focus_starts.text="Focus starting tiles"
 		details.add_child(focus_starts);interface_audio.watch(focus_starts)
 		focus_starts.toggled.connect(board.set_focus_starts)
+	var hazard: CheckButton
+	if not board.hazard_text.is_empty():
+		hazard=CheckButton.new();hazard.name="FormationHazard"
+		hazard.button_pressed=board.show_hazard
+		hazard.text=game.Flood.warning_name(game.info())+" · T"+str(game.Flood.due_phase(board.preview_rules))
+		hazard.tooltip_text=board.hazard_text
+		hazard.clip_text=true
+		hazard.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		details.add_child(hazard);interface_audio.watch(hazard)
+		hazard.toggled.connect(board.set_hazard_visible)
 	var evacuation=game.Evac.active(game)
 	var objective_choice: OptionButton
 	if not board.objective_labels.is_empty():
@@ -2274,6 +2284,10 @@ func show_formation():
 		if not board.opening_moves.is_empty():
 			legend.text="Blue: move · Square: site · !: danger"
 			if board.show_all_reach:legend.text+=" · Red: enemy reach"
+		if hazard!=null and board.show_hazard and not board.hazard_tiles.is_empty():
+			legend.text=board.hazard_text
+			legend.tooltip_text=board.hazard_text
+		else:legend.tooltip_text=""
 		if not board.patrol_stops.is_empty():
 			legend.text="Small diamonds mark patrol stops."
 			if true in board.patrol_stops.values():legend.text+=" Filled marks the next stop."

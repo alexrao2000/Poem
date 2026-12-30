@@ -182,6 +182,7 @@ const SETUPS=[
  {"id":"council_abbey_medicine","title":"Two bottles before the bell","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","tactical_rewind"],"rules":"Meret has reached the abbey road. Her tonic bag is empty and the North signal company is close enough to seize the medicine this phase.","steps":"Move Meret one tile east and finish her action to secure the medicine. Start the setup again and end the phase with the post empty to see the raid."},
  {"id":"council_infirmary_order","title":"The nurse’s second list","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","tactical_rewind"],"rules":"The infirmary ledger delays the Abbey medicine raid until enemy phase five. Meret’s tonic bag is empty.","steps":"Inspect the supply post one tile east of Meret to read the new phase. Leave the crate for one phase to see the North signal company hold off. Then send Meret to secure it."},
  {"id":"council_two_approaches","title":"Two ways into the council","chapter":25,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","field_ferries","tactical_rewind"],"rules":"Kes and the Lantern Quay pilots found two routes onto the Council War Table. The mill garrison watches the pilots’ landing, and the signal company holds the abbey road.","steps":"Open Positions. Compare Main road, North saddle and Pilots’ landing. Switch on All enemy reach to inspect slots five and six before you apply and deploy."},
+ {"id":"aqueduct_guide_stair","title":"The guides’ two crossings","chapter":7,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","flood_surges","engineering","high_ground","reserve_pause","tactical_rewind"],"rules":"The guides brought their copy of the order to the aqueduct. They laid a bridge across the tailrace and opened the cistern stair. The lower walk floods after enemy phase three.","steps":"In Positions, turn on Cistern stair. Select Petra or Sera to check the tally and the Cistern watch’s reach. The guide bridge lies south of the stair. Send one ally toward the sluice from the west."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
@@ -743,6 +744,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    if truce.get("token")!=game.Outcomes.token(setup.chapter-1,"roll_call") or not truce.get("seen",false):return false
    if game.standard_tiles(level).size()!=2 or game.Winch.point(level.enemies[0].position)!=Vector2i(34,9) or level.map[9][35] in ["#","~"]:return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
+ if id=="aqueduct_guide_stair":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Old Aqueduct" or level.deployment!=6 or game.Flood.stop_scene(level)!="upper_sluice":return false
+  if not ["lyra","bram","ivo","oren","sera","petra"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  var route=game.forward_approach(level,[game.Outcomes.token(setup.chapter-1,"ravine_recall")])
+  if route.is_empty() or route.positions.map(game.Winch.point)!=[Vector2i(14,13),Vector2i(15,13)]:return false
+  if not level.get("promised_bridges",[]).any(func(span):return span.token==game.Outcomes.token(setup.chapter-1,"embassy_road_camp") and game.Winch.point(span.position)==Vector2i(18,16)):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="cistern_tally" and game.Winch.point(site.position)==Vector2i(16,12)):return false
  if id=="aqueduct_cistern":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Old Aqueduct" or level.deployment<4:return false
@@ -1524,6 +1533,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_SEAM.id:
   game.deployed.assign(COVER_COMPANY.keys())
   game.story_seen.append(game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription"))
+  return game.set_formation_order(game.deployed)
+ if id=="aqueduct_guide_stair":
+  game.deployed=["lyra","bram","ivo","oren","sera","petra"]
+  for event in ["ravine_recall","embassy_road_camp"]:game.story_seen.append(game.Outcomes.token(game.chapter-1,event))
+  game.story_seen.append("opening_"+str(game.chapter))
   return game.set_formation_order(game.deployed)
  if id=="windscar_dispatch_start":
   game.deployed=["lyra","silas","bram","ivo","una","sera"]

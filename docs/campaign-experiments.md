@@ -419,7 +419,11 @@ If you sounded the **Drainage signal** at the Sun Engine, the crew brings a skif
 
 Wave marks identify exposed squares. Select the forecast above **End player phase** to cycle through them. On a surge turn the command panel names exposed allies. Hover over the forecast or give it keyboard focus to see teal landing marks for allies the current could move if positions hold. In fog, the forecast uses the company’s current sight. Water leaves each standing fighter at one HP or more. Paired companions and carried patients stay sheltered. Saving and resuming preserves the phase and its schedule.
 
-At **Old Aqueduct** in Chapter 8, the lower walk surges after enemy phases three and six. Finish an action at the upper sluice on (7, 1) to open the old millrace and clear the warnings. The closing scene follows the water down to the village. **Turn the old sluice** in Debug starts just before the first surge.
+In **Positions**, the hazard switch marks the affected tiles and gives the first turn of high water, steam or ink. Hover over a marked tile to check timing and damage. You can keep the hazard marks visible while checking enemy reach. Fog hides unscouted ink tides.
+
+Try **The guides’ two crossings** in Debug at Old Aqueduct. The guides’ copy from Windscar opens the tailrace bridge at (18, 16). Sending the ravine recall earned **Cistern stair** for slots five and six. Either forward ally can reach the tally on turn one. Check the watch’s reach before choosing who will take it.
+
+At **Old Aqueduct** in Chapter 8, the lower walk surges after enemy phases three and six. Choose **Open upper sluice** at (7, 1) to open the old millrace and clear the warnings. The closing scene follows the water down to the village. **Turn the old sluice** in Debug starts just before the first surge.
 
 At **Pale Weir**, the tailrace can carry exposed grounded fighters one clear tile east after enemy phase four and again every two phases. Arrowheads mark the direction. Flying and carried units take no damage. A paired unit travels with its carrier, and an occupied or impassable landing stops the move. Finish an action at the spillway brake to stop both the current and the HP loss. Try **Half a tooth before the white scratch** in Debug.
 
