@@ -23,6 +23,27 @@ func crossing_length(game,start: Vector2i,destination: Vector2i,excluded: Array)
    frontier.append(neighbor)
  return -1
 
+func check_guides(game):
+ assert(Debug.start(game,"aqueduct_guide_stair",Rules.DEFAULT_COMBAT_SEED))
+ var camp=game.save_data("camp")
+ assert(game.valid_save(camp))
+ game.start_battle()
+ assert(game.terrain(Vector2i(18,16))=="=" and game.movement_path(unit(game,"petra"),Vector2i(16,12)).is_empty())
+ assert(game.restore_save(camp)=="camp")
+ game.forward_deployment=true
+ game.start_battle()
+ var petra=unit(game,"petra");var tally=Vector2i(16,12)
+ assert(game.pos(petra)==Vector2i(15,13) and game.Flood.due_phase(game)==3)
+ assert(game.move_unit(petra,tally))
+ var site=game.site_events_at(tally)[0]
+ assert(game.site_action_label(site)=="Copy the tally" and game.wait_unit(petra))
+ game.complete_site_scene(site)
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.site_scene_seen(site))
+ assert(restored.rewind.use(restored) and restored.pos(unit(restored,"petra"))==Vector2i(15,13))
+ assert(not restored.site_scene_seen(site) and restored.terrain(Vector2i(18,16))=="=")
+ print("PASS: the two earned routes coexist, the tally is reachable on turn one, and the crossing survives phase recall")
+
 func check_tailrace(game,story: Dictionary):
  assert(Debug.start(game,"aqueduct_tailrace",Rules.DEFAULT_COMBAT_SEED))
  var before=game.save_data("battle").duplicate(true)
@@ -111,6 +132,7 @@ func run():
  assert(copy.site_scene_token(tally) in copy.story_seen and copy.rng.state==rng)
  var closing=game.Outcomes.lines(edition.story,7,"closing",copy.story_seen)
  assert("cistern list" in closing[-1].text)
+ check_guides(game)
  check_tailrace(game,edition.story)
  verify_overflow(game,edition.story)
  print("PASS: 792-tile Old Aqueduct, guide bridge saves four moves, both old surge routes and their cancellation, far inspection record and Starfall continuity, saved cistern tally and Hard reserve")

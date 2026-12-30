@@ -78,6 +78,39 @@ func check_dispatch_planning(app,viewport):
  app.game=original
  print("PASS: the Windscar packet and station can be located in fog, carrier swaps match real pickup, and the private draft preserves both live saves")
 
+func check_aqueduct_planning(app,viewport):
+ var original=app.game
+ var game=Rules.new()
+ assert(Debug.start(game,"aqueduct_guide_stair",Rules.DEFAULT_COMBAT_SEED))
+ app.game=game
+ var saved=canonical(game.save_data("camp"))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ assert(game.valid_save(saved))
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions;app.show_formation();await process_frame;await process_frame
+  var board=app.ui.find_child("FormationBoard",true,false)
+  var hazard=app.ui.find_child("FormationHazard",true,false)
+  var legend=app.ui.find_child("FormationMapLegend",true,false)
+  var stair=app.ui.find_child("FormationForwardApproach",true,false)
+  assert(board.hazard_tiles.size()==19 and board.terrain_at(Vector2i(18,16))=="=")
+  assert(hazard.button_pressed and "phase 3" in legend.text and "6 HP" in legend.text)
+  var tile=board.map_position(Vector2i(7,10))+Vector2.ONE*board.cell_size*.5
+  assert(board._get_tooltip(tile)==board.hazard_text)
+  hazard.button_pressed=false
+  assert(board._get_tooltip(tile).is_empty() and legend.text!=board.hazard_text)
+  hazard.button_pressed=true;stair.button_pressed=true
+  board.slots[5].pressed.emit()
+  assert(board.opening_sites[Vector2i(16,12)]=="Cistern tally")
+  board.set_all_reach(true)
+  assert(board.all_danger.has(Vector2i(16,12)) and board.slots[5].get_node("ThreatBadge").visible)
+  assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(hazard.get_global_rect()))
+ assert(canonical(game.save_data("camp"))==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+ game.trials.flags.flood_surges=false
+ app.show_formation();await process_frame
+ assert(app.ui.find_child("FormationHazard",true,false)==null)
+ app.game=original
+ print("PASS: guide bridge, stair, first surge, hazard toggle and enemy reach in one unsaved formation at two sizes")
+
 func check_exit_planning(app,viewport):
  var draft=Draft.new();draft.load_last_margin_template()
  var compiled=draft.compile()
@@ -358,6 +391,7 @@ func run():
  await check_exit_planning(app,viewport)
  await check_kingsroad_routes(app,viewport)
  await check_dispatch_planning(app,viewport)
+ await check_aqueduct_planning(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

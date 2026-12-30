@@ -43,6 +43,9 @@ var show_all_reach=false
 var all_danger={}
 var opening_moves={}
 var opening_sites={}
+var hazard_tiles: Array[Vector2i]=[]
+var hazard_text=""
+var show_hazard=true
 var tactics=preload("res://scripts/tactics.gd").new()
 var slots: Array[Button]=[]
 var selected=-1
@@ -159,6 +162,11 @@ func refresh():
   preview_rules.start_battle();preview_order=draft.duplicate()
   if terrain_rows.is_empty():cache_terrain()
   refresh_contacts()
+  hazard_tiles.clear()
+  hazard_text=""
+  if preview_rules.Flood.active(preview_rules):
+   hazard_tiles=preview_rules.Flood.known_points(preview_rules)
+   hazard_text=preview_rules.Flood.forecast(preview_rules)+" · Up to %d HP"%chapter.flood.damage
   objective_labels.clear()
   if preview_rules.Evac.active(preview_rules):
    for gate in chapter.exits:objective_labels[Rules.Winch.point(gate.position)]=gate.name
@@ -212,11 +220,18 @@ func refresh_opening_moves():
 func _get_tooltip(point: Vector2) -> String:
  if cell_size<=0 or not map_rect.has_point(point):return ""
  var tile=map_area.position+Vector2i((point-map_rect.position)/cell_size)
- if not opening_moves.has(tile):return objective_labels.get(tile,"")
- var cost=opening_moves[tile]
- var text="Movement cost %d"%cost
- if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
+ var text=objective_labels.get(tile,"")
+ if opening_moves.has(tile):
+  text="Movement cost %d"%opening_moves[tile]
+  if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
+ if show_hazard and tile in hazard_tiles:
+  if not text.is_empty():text+="\n"
+  text+=hazard_text
  return text
+
+func set_hazard_visible(enabled: bool):
+ show_hazard=enabled
+ queue_redraw();changed.emit()
 
 func arrange():
  if chapter.is_empty():return
@@ -338,6 +353,9 @@ func _draw():
   if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:
   if map_area.has_point(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.34))
+ if show_hazard:
+  for tile in hazard_tiles:
+   if map_area.has_point(tile):draw_hazard(tile)
  for tile in opening_sites:
   if not map_area.has_point(tile):continue
   var center=map_position(tile)+Vector2.ONE*cell_size*.5
@@ -364,6 +382,16 @@ func _draw():
   if objective==inspected_objective:
    draw_arc(center,cell_size*.66,0,TAU,24,Color("1b3438"),4,true)
    draw_arc(center,cell_size*.66,0,TAU,24,Color("fff2bf"),2,true)
+
+func draw_hazard(tile: Vector2i):
+ var center=map_position(tile)+Vector2.ONE*cell_size*.5
+ var color=Color("ffcb86") if preview_rules.Flood.is_steam(chapter) else Color("ffd29e") if folio else Color("d5fff6")
+ var outline=Color("5d3459") if folio else Color("28445c")
+ var path=PackedVector2Array()
+ for index in range(5):
+  path.append(center+Vector2(-.36+index*.18,.18 if index%2==0 else .05)*cell_size)
+ draw_polyline(path,outline,3.5,true)
+ draw_polyline(path,color,1.5,true)
 
 func draw_patrol_stop(tile: Vector2i,next: bool):
  var center=map_position(tile)+Vector2.ONE*cell_size*.71

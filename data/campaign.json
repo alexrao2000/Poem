@@ -2372,6 +2372,7 @@
       "site_scenes": [
         {
           "id": "overflow_winch",
+          "name": "Overflow winch",
           "position": [30, 14],
           "floodgate": {"direction": "north", "length": 3, "raises": [34, 13]},
           "lines": [
@@ -2380,6 +2381,8 @@
         },
         {
           "id": "basin_ledger",
+          "name": "Basin ledger",
+          "action_label": "Take the ledger",
           "position": [32, 7],
           "refill_tonics": true,
           "lines": [
@@ -2389,6 +2392,8 @@
         },
         {
           "id": "upper_sluice",
+          "name": "Upper sluice",
+          "action_label": "Open upper sluice",
           "position": [7, 1],
           "lines": [
             {"speaker": "narrator", "text": "A slate at the sluice shows three marks cut by the same hand. The lowest says mill. The middle says ferry. At the top is the Crown."},
@@ -2398,6 +2403,8 @@
         },
         {
           "id": "cistern_tally",
+          "name": "Cistern tally",
+          "action_label": "Copy the tally",
           "position": [16, 12],
           "lines": [
             {"speaker": "narrator", "text": "The cistern gate still carries a tally from the last dry year. The numbers drop by one every morning. Whole households are crossed out below them."},
@@ -2407,6 +2414,8 @@
         },
         {
           "id": "inspection_mark",
+          "name": "Inspection gauge",
+          "action_label": "Read the gauge",
           "position": [23, 16],
           "lines": [
             {"speaker": "petra", "expression": "somber", "text": "The Crown added a second row to the gauge. It records the hours of water sent to Starfall, even after the mills had gone dry.", "when_absent": [{"speaker": "lyra", "text": "This second row counts the hours of water sent to Starfall. Someone kept the gate open after the mills went dry."}]},
