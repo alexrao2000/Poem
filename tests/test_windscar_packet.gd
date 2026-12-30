@@ -199,6 +199,25 @@ func check_harbor_canvas(edition: Dictionary,scenery):
  field.free();stage.free()
  print("PASS: the Harbor canvas carries a new upper-road deployment and survivor dialogue into Windscar, alongside the flour cart track")
 
+func check_dispatch_start(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"windscar_dispatch_start",Rules.DEFAULT_COMBAT_SEED))
+ var state=game.save_data("camp")
+ assert(game.valid_save(state) and game.forward_approaches(game.info(),game.story_seen).size()==3)
+ for choice in game.forward_approaches(game.info(),game.story_seen):
+  assert(game.restore_save(state)=="camp")
+  game.forward_deployment=true;game.forward_approach_token=choice.token
+  game.start_battle()
+  var silas=unit(game,"silas");var bram=unit(game,"bram")
+  assert(game.dispatch_is_objective() and game.Courier.action(game,silas)=="collect")
+  assert(game.distance(silas,bram)==1 and game.Courier.take_action(game,silas))
+  game.next_player_turn()
+  assert(Assists.apply(game,silas,bram,"dispatch") and game.Courier.carrying(game,bram))
+  assert(game.valid_save(game.save_data("battle")))
+  assert(game.rewind.use(game) and game.Courier.carrying(game,unit(game,"silas")))
+  assert(not game.Fog.known(game,game.Courier.destination(game)))
+ print("PASS: three earned Windscar starts leave Silas beside Bram for a packet handoff and recall")
+
 func check_pilot_stair(content: Dictionary,story: Dictionary):
  var game=Rules.new(content)
  assert(Debug.start(game,"harbor_breakwater",Rules.DEFAULT_COMBAT_SEED))
@@ -335,6 +354,7 @@ func run():
  check_road_camp(game,edition.story,scenery,draft)
  check_flour_track(edition)
  check_harbor_canvas(edition,scenery)
+ check_dispatch_start(edition.content)
  check_pilot_stair(edition.content,edition.story)
  check_pilot_stair({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
  check_personal_visit(edition.content)

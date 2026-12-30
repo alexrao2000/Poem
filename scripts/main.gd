@@ -2221,17 +2221,21 @@ func show_formation():
 		details.add_child(focus_starts);interface_audio.watch(focus_starts)
 		focus_starts.toggled.connect(board.set_focus_starts)
 	var evacuation=game.Evac.active(game)
-	if evacuation:
-		var exit_choice=OptionButton.new();exit_choice.name="FormationExitChoice"
-		exit_choice.clip_text=true;exit_choice.fit_to_longest_item=false
-		exit_choice.add_item("Locate an exit…");exit_choice.set_item_metadata(0,Vector2i(-1,-1))
-		for gate in game.info().exits:
-			exit_choice.add_item(gate.name);exit_choice.set_item_metadata(exit_choice.item_count-1,Vector2i(gate.position[0],gate.position[1]))
-		details.add_child(exit_choice);interface_audio.watch(exit_choice)
-		exit_choice.item_selected.connect(func(index):
-			var tile: Vector2i=exit_choice.get_item_metadata(index)
+	var objective_choice: OptionButton
+	if not board.objective_labels.is_empty():
+		objective_choice=OptionButton.new()
+		objective_choice.name="FormationExitChoice" if evacuation else "FormationDispatchChoice"
+		objective_choice.clip_text=true;objective_choice.fit_to_longest_item=false
+		objective_choice.add_item("Locate an exit…" if evacuation else "Locate dispatch…")
+		objective_choice.set_item_metadata(0,Vector2i(-1,-1))
+		for tile in board.objective_labels:
+			objective_choice.add_item(board.objective_labels[tile])
+			objective_choice.set_item_metadata(objective_choice.item_count-1,tile)
+		details.add_child(objective_choice);interface_audio.watch(objective_choice)
+		objective_choice.item_selected.connect(func(index):
+			var tile: Vector2i=objective_choice.get_item_metadata(index)
 			if index>0 and focus_starts!=null and not board.map_area.has_point(tile):focus_starts.button_pressed=false
-			board.inspect_exit(tile))
+			board.inspect_objective(tile))
 	var list=scrolling_column(details);var choices=[]
 	var scroll=list.get_parent();scroll.follow_focus=true
 	var inspector=preload("res://scripts/formation_inspector.gd").new();list.add_child(inspector);inspector.configure(portraits)
@@ -2250,6 +2254,12 @@ func show_formation():
 	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
 	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var refresh=func():
+		if objective_choice!=null and not evacuation:
+			var pickup=board.preview_rules.Courier.position(board.preview_rules)
+			var occupant=board.preview_rules.at(pickup)
+			var pickup_label="Pickup · "+occupant.name if occupant!=null and occupant.team=="player" else "Pickup · Empty"
+			objective_choice.set_item_text(1,pickup_label)
+			objective_choice.set_item_tooltip(1,"%s at (%d, %d)"%[pickup_label,pickup.x,pickup.y])
 		if forward!=null:forward.set_pressed_no_signal(board.forward_deployment)
 		if focus_starts!=null:focus_starts.set_pressed_no_signal(board.focus_starts)
 		if approach_choice!=null:
@@ -2289,6 +2299,8 @@ func show_formation():
 		if not inspecting and board.selected<0 and ids.is_empty():hint.text="Swap allies to scout."
 		if not board.opening_sites.is_empty():
 			hint.text="In reach · "+", ".join(board.opening_sites.values())
+			if board.preview_rules.Courier.pending(board.preview_rules) and board.opening_sites.has(board.preview_rules.Courier.position(board.preview_rules)):
+				hint.text=board.opening_sites[board.preview_rules.Courier.position(board.preview_rules)]
 			hint.tooltip_text=hint.text
 		else:hint.tooltip_text=""
 		if previous_view!=inspecting:scroll.scroll_vertical=0

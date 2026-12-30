@@ -85,6 +85,8 @@ The Debug setups **One edge left at Cinderford** and **Nell’s relay at Greywoo
 
 ## Courier objectives
 
+At Windscar Pass, **Courier objectives** makes delivery the victory condition. Use **Locate dispatch** in **Positions** to check the pickup at (1, 5) and the receiving station at (20, 14). The pickup entry names the ally starting there. In **The embassy packet at dawn**, Silas starts on the packet, with Bram beside him. Compare the earned routes for the other slots, or swap Bram into slot two so he can collect the packet himself. With courier objectives off, the company holds the pass for six enemy phases.
+
 Enable **Courier objectives** for Chapter 19, **Weights and Measures**. The original desks and soldiers stay in place. The scales ledger begins in the eastern counterseal room at (13, 2). Bring it to the receiving station on the west road at (0, 8). Look for the brass balance at the office and the green-pennant cart at the handoff. The late escort enters near that road on enemy phase four.
 
 On the pickup square, choose **Collect scales ledger**. A carrier can spend an action on **Assist an ally → Pass dispatch**, or carry the ledger all the way to the station and choose **Deliver scales ledger**. A downed courier drops the ledger immediately. A standing ally can recover a dropped dispatch on its tile or from an adjacent tile while the drop is clear of enemies. Press **G** to locate the dispatch or its destination. A resumed battle keeps the holder or drop position.

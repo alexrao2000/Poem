@@ -2137,6 +2137,8 @@
       "site_scenes": [
         {
           "id": "embassy_road_camp",
+          "name": "Embassy road camp",
+          "action_label": "Leave a copy",
           "position": [11, 17],
           "refill_tonics": true,
           "lines": [
@@ -2148,6 +2150,8 @@
         },
         {
           "id": "south_road_recall",
+          "name": "South road recall",
+          "action_label": "Send south recall",
           "position": [4, 5],
           "shared_order": "Kest’s recall",
           "stop_reserve": "South road patrol",
@@ -2158,6 +2162,8 @@
         },
         {
           "id": "ravine_recall",
+          "name": "Ravine recall",
+          "action_label": "Send ravine recall",
           "position": [6, 10],
           "shared_order": "Kest’s recall",
           "stop_reserve": "Ravine patrol",
