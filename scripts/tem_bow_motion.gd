@@ -15,6 +15,9 @@ const RECOIL="TemBowRecoil"
 const STAGGER="TemCatchesHisStep"
 const FINISH="TemWatchTheLane"
 const NOCK="TemNock"
+# Tem settles the string beside his jaw while sighting down the shaft.
+const SIGHT_OFFSET=Vector3(0,.085,.020)
+const SIGHT_ELBOW_TURN=2.15
 const DRAWN=.67
 const AIM=.82
 const RELEASE=.99

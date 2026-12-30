@@ -307,7 +307,10 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if ranger_recovery:motion.authored_clips.append(FighterRecovery.RANGER_CLIP)
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH,FighterRecovery.SABLE_CLIP]
  if tem_motion:
-  rig.get_node("WeaponHand/Bow").fit_quiver(rig)
+  var bow=rig.get_node("WeaponHand/Bow")
+  bow.sight_offset=TemMotion.SIGHT_OFFSET
+  bow.sight_elbow_turn=TemMotion.SIGHT_ELBOW_TURN
+  bow.fit_quiver(rig)
   motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK,FighterRecovery.TEM_CLIP]
   if tem_pinning:motion.authored_clips.append(TemMotion.PINNING)
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.CHARGE_APPROACH,JoryMotion.THRUST,JoryMotion.CHARGE,JoryMotion.THROW,JoryMotion.CRITICAL_THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH,FighterRecovery.JORY_CLIP]
