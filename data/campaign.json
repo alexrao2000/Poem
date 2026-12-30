@@ -1306,6 +1306,8 @@
         },
         {
           "id": "gallery_wicket",
+          "name": "Gallery wicket",
+          "action_label": "Open gallery wicket",
           "position": [22, 13],
           "opens_tile": [22, 12],
           "lines": [
@@ -1315,6 +1317,8 @@
         },
         {
           "id": "attendance_roll",
+          "name": "Attendance roll",
+          "action_label": "Read attendance roll",
           "position": [23, 16],
           "lines": [
             {"speaker": "narrator", "text": "Eleven names have been ruled through. Some have a destination beside them, some have a kept date."},
@@ -1550,6 +1554,8 @@
         },
         {
           "id": "toll_register",
+          "name": "Toll register",
+          "action_label": "Read toll register",
           "position": [12, 9],
           "stop_reserve": "Crown relief rider",
           "lines": [
@@ -1561,6 +1567,8 @@
         },
         {
           "id": "freight_orders",
+          "name": "Freight orders",
+          "action_label": "Read freight orders",
           "position": [24, 12],
           "stop_reserve": "East toll escort",
           "lines": [

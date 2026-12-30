@@ -3179,6 +3179,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   picker.set_item_text(index,tile_scene_label(scene));changed())
  site_name.name="EditorTileSceneName"
  field_label(panel,"Site name",site_name)
+ if not buried and not ink_seal and not ["chest","barrier","siege","floodgate","armory","escort","engine_anchor","ferry"].any(func(key):return scene.has(key)):
+  var action_label=line_edit(scene.get("action_label",""),"Optional · e.g. Read the orders",Draft.SITE_NAME_LIMIT,func(value):
+   var text=value.strip_edges()
+   if text.is_empty():scene.erase("action_label")
+   else:scene.action_label=text
+   changed())
+  action_label.name="EditorTileActionLabel"
+  field_label(panel,"Action button",action_label)
  var trigger=row(panel)
  for axis in 2:
   var title="X tile" if axis==0 else "Y tile"
