@@ -323,22 +323,27 @@ static func crosswind_marks(parent: Node3D,points: Array[Vector2i],active: bool,
    ribbon(surface,start,bend,.014,.004,light);ribbon(surface,bend,end,.014,.004,light)
  finish(parent,surface,"CrosswindMarks")
 
-static func crossing_reserve_marks(parent: Node3D,points: Array,elevation: Callable):
+static func crossing_reserve_marks(parent: Node3D,points: Array,elevation: Callable,preview=false):
  if points.is_empty():return
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in points:
   var center=Vector2(tile)
   var height=float(elevation.call(tile))+.072
-  var ink=Color("793c43");var paper=Color("ffdb9f")
+  var ink=Color("533419") if preview else Color("793c43")
+  var paper=Color("fff19e") if preview else Color("ffdb9f")
   for side in [-1.0,1.0]:
-   rectangle(surface,center+Vector2(0,.35*side),Vector2(.38,.027),height,ink)
-   rectangle(surface,center+Vector2(.35*side,0),Vector2(.027,.35),height,ink)
+   if preview:
+    rectangle(surface,center+Vector2(0,.35*side),Vector2(.38,.055),height,paper)
+    rectangle(surface,center+Vector2(.35*side,0),Vector2(.055,.35),height,paper)
+   rectangle(surface,center+Vector2(0,.35*side),Vector2(.38,.027),height+.002,ink)
+   rectangle(surface,center+Vector2(.35*side,0),Vector2(.027,.35),height+.002,ink)
    var foot=center+Vector2(.115*side,.09*side)
    rectangle(surface,foot,Vector2(.079,.13),height,ink)
    rectangle(surface,foot+Vector2(0,.035),Vector2(.048,.078),height+.004,paper)
- var mark=finish(parent,surface,"CrossingReserveApproaches")
+ var mark=finish(parent,surface,"ReserveApproachPreview" if preview else "CrossingReserveApproaches")
  var paint=mark.material_override.duplicate() as StandardMaterial3D
  paint.render_priority=1
+ paint.no_depth_test=true
  mark.material_override=paint
 
 static func summon_marks(parent: Node3D,points: Array,elevation: Callable):

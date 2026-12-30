@@ -57,11 +57,41 @@ func run():
  assert(game.Barriers.closed(game).is_empty() and game.terrain(breach)=="#")
  field.queue_free();cleared.queue_free();await process_frame
  verify_gallery(game,edition)
+ await verify_approach_preview(edition.content)
  verify_infirmary(edition)
  verify_grate(game,edition)
  await verify_legacy()
  print("PASS: Hallow Abbey’s screen and wicket, Greywood’s earned deployment, the Tithe guard’s two schedules, the attendance roll and Kingsroad lamp, phase recall and earlier saves")
  quit()
+
+func verify_approach_preview(content):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path=""
+ app.save_path=Shutdown.fixture_save("wicket","POEM_ABBEY_TEST_WORKSPACE")
+ root.add_child(app);await process_frame
+ app.game=Rules.new(content)
+ var game=app.game
+ assert(Debug.start(game,"hallow_attendance_roll",Rules.DEFAULT_COMBAT_SEED))
+ app.make_map();app.show_battle()
+ var wicket=Vector2i(22,13)
+ var before=game.export_code("battle")
+ app.preview_route(wicket)
+ assert(app.route_preview.has_node("ReserveApproachPreview"))
+ assert(app.terrain_card.reserve_preview==[Vector2i(24,11)])
+ assert("Enemy phase 2" in app.terrain_card.dialogue.text and "Approach (24, 11)" in app.terrain_card.dialogue.text)
+ app.preview_route(Vector2i(22,15))
+ assert(not app.route_preview.has_node("ReserveApproachPreview"))
+ app.click_tile(wicket)
+ var command=app.side.get_node("OpenGateAlarm")
+ assert(command.text=="Open gallery wicket" and "Tithe guard" in command.tooltip_text)
+ assert(app.markers.has_node("ReserveApproachPreview") and not app.markers.has_node("CrossingReserveApproaches"))
+ assert(before==game.export_code("battle"))
+ var scene=game.site_events_at(wicket)[0]
+ assert(game.wait_unit(app.selected))
+ game.complete_site_scene(scene)
+ app.highlight()
+ assert(not app.markers.has_node("ReserveApproachPreview") and app.markers.has_node("CrossingReserveApproaches"))
+ await Shutdown.dispose(app)
 
 func verify_gallery(game,edition):
  assert(Debug.start(game,"hallow_attendance_roll",Rules.DEFAULT_COMBAT_SEED))
@@ -75,8 +105,13 @@ func verify_gallery(game,edition):
  var roll=sites.filter(func(scene):return scene.id=="attendance_roll")[0]
  var initial=game.save_data("battle").duplicate(true)
  assert(game.turn==2 and game.site_reserve_warning(wicket).contains("Tithe guard"))
+ assert(game.site_reserve_approaches(wicket)==[Vector2i(24,11)])
+ game.turn=3
+ assert(game.site_reserve_approaches(wicket).is_empty())
+ game.turn=2
  game.trials.flags.engineering=false
  assert(game.site_reserve_warning(wicket).is_empty() and wicket not in game.available_site_scenes())
+ assert(game.site_reserve_approaches(wicket).is_empty())
  game.trials.flags.engineering=true
  assert(game.terrain(gate)=="#" and not game.reachable(sera).has(gallery))
  assert(game.wait_unit(rook) and wicket in game.pending_site_scenes())

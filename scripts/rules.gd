@@ -799,13 +799,32 @@ func reserve_site_triggered(wave: Dictionary) -> bool:
 	if reserve_signal(info(),wave.arrival_site) and not Fog.active(self):return false
 	return site_scene_token({"id":wave.arrival_site}) in story_seen
 
-func site_reserve_warning(scene: Dictionary) -> String:
+func site_reserve_waves(scene: Dictionary) -> Array:
 	if scene.get("signal_light",false):
-		if not Fog.active(self):return ""
-	elif not trials.flags.engineering:return ""
-	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id and (not wave.get("arrival_on_schedule",false) or wave.turn>turn))
+		if not Fog.active(self):return []
+	elif not trials.flags.engineering:return []
+	return enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id and (not wave.get("arrival_on_schedule",false) or wave.turn>turn))
+
+# Mark the authored approach. A blocked arrival can still divert at phase change.
+func site_reserve_approaches(scene: Dictionary,seen=null) -> Array:
+	var waiting=site_reserve_waves(scene)
+	if waiting.is_empty() or not unread_site_scene(scene):return []
+	var limited=Fog.active(self)
+	if limited and seen==null:seen=Fog.sight(self)
+	if limited and not seen.has(Winch.point(scene.position)):return []
+	var points=[]
+	for wave in waiting:
+		var tile=pos(wave.unit)
+		if not reserve_site_triggered(wave) and (not limited or seen.has(tile)):points.append(tile)
+	return points
+
+func site_reserve_warning(scene: Dictionary,approaches: Array=[]) -> String:
+	var waiting=site_reserve_waves(scene)
 	if waiting.is_empty():return ""
 	var who=waiting[0].unit.name if waiting.size()==1 else "%d reserves"%waiting.size()
+	if waiting.size()==1 and approaches.size()==1:
+		var tile=approaches[0]
+		return "%s · Enemy phase %d · Approach (%d, %d)"%[who,turn,tile.x,tile.y]
 	return who+" · Assembles next enemy phase"
 
 func reserve_landings() -> Dictionary:

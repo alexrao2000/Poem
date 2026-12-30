@@ -28,6 +28,7 @@ var places: Dictionary={}
 var crossing_names: Dictionary={}
 var tile=Vector2i(-1,-1)
 var signal_preview: Array
+var reserve_preview: Array
 
 func configure(parent: Control):
  name="TerrainCard";mouse_filter=Control.MOUSE_FILTER_IGNORE;parent.add_child(self)
@@ -176,6 +177,7 @@ func inspect(game,point: Vector2i,selected=null):
  set_command_preview("")
  set_route_preview(0,0)
  signal_preview.clear()
+ reserve_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:
   set_recovery_preview(game,point,null,false)
@@ -459,7 +461,8 @@ func inspect(game,point: Vector2i,selected=null):
     dialogue.show()
   for control in game.reserve_controls(game.info()):
    if game.Winch.point(control.position)!=point:continue
-   var warning=game.site_reserve_warning(control)
+   reserve_preview=game.site_reserve_approaches(control,seen)
+   var warning=game.site_reserve_warning(control,reserve_preview)
    if warning.is_empty():continue
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+warning.replace(" · ","\n")
    dialogue.show()

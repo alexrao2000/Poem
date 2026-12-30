@@ -1,19 +1,21 @@
 # Poem — development handoff
 
-## Paused checkpoint · 2026-12-19
+## Active checkpoint · 2026-12-29
 
-The work is paused at the user’s request. Resume when asked to "go". The sole checkout is `/Users/alexr/Poem`; the retired chat worktree can remain removed.
+The sole checkout is `/Users/alexr/Poem`.
 
 Use feature branches in the main Poem checkout. The browser and macOS packages are in `build/`. Keep useful reference and showcase captures compressed under `build/review/` and remove disposable frames and isolated browser profiles after verification. The local `build/review/worktree-closeout/retained-files.tsv` lists the older authoring material and reference captures saved when the linked checkout was retired.
 
 ### Work to pick up next
 
-- Continue the authored Hard opening arc beyond Greywood, comparing the existing Hallow Abbey and Kingsroad objectives and reserve timing. Keep human difficulty feedback open, especially for permadeath, relief and recovery.
+- Review the two Kingsroad routes and their reserve timing on Hard. Compare the west towpath and the carters’ track after the Hallow Abbey decisions. Keep human difficulty feedback open, especially for permadeath, relief and recovery.
 - Review the remaining model, animation and arena presentation issues with the actual game, especially individual gestures, bow hand placement, camera continuity, and distinctive environments. Use the recorded complete exchanges as references.
 - Keep strengthening story, map objectives and campaign editor authoring within the 26-chapter release scope. The experimental rule set stays available in Debug and custom drafts for comparison.
 - Finish release validation on the local browser and macOS packages and maintain the compact showcase archive. Avoid additional worktrees and automated campaign playthroughs.
 
 **Release rules are now playable through the normal title screen.** Use the [1.0 release scope](docs/release-scope.md) to guide the remaining work. The curated staff roster is also playable. Recall now brings fallen allies within reach of rescue without pausing their countdown. The revised sword approach now plants the rear foot before Lyra’s strike. The first Hard battle now adds a guarded mill signal and interceptable reinforcement. Arden now lands in his own sword and estoc stances before ordinary and critical attacks. Sable now enters her shielded thrust with a slower grounded step, and the landing cue follows the correct rear boot. Reed Crossing now gives the company a choice between the permanent toll lamp and Ivo’s temporary staff light before the Tollhouse relief arrives. Standing patients now lower their guard during adjacent treatment and respond when the seal opens. Jory’s mounted approach now sets the mare’s diagonal pairs before the thrust, and the adjacent archer uses the closer mounted shot. Tem’s ordinary bows now show the close draw and a deliberate Watchtower release across the full lane. Greywood now has a guarded shelter on Hard, an editable approach-to-blocked-shelter rule, and visible feedback for an escort waiting at the door. Human difficulty feedback is still open.
+
+- **See a reserve’s approach before sounding the alarm.** Inspect a linked gate, winch or signal to see gold footprints on visible approaches. On Hard at Hallow Abbey, Rook can open the gallery wicket on turn two and put the Tithe guard on the road a phase early. In the 720-pixel browser I opened the wicket, moved Sera through, recalled the phase and read the attendance roll with Esme. Eight focused suites passed, including checks for fog, the scheduled arrival and unchanged saves during inspection. The browser and macOS packages passed export checks. [Before opening the wicket](build/review/abbey-alarm-preview/wicket.jpg) and [after the alarm](build/review/abbey-alarm-preview/assembly.jpg).
 
 - **Clear Eda’s shelter at Greywood.** Hard begins with eight active foes, including the new Charcoal guard holding the sanctuary at (2, 10), and three planned reserves. The sanctuary heals 6 HP each turn. Eda can reach the door and still arrive by the sixth enemy phase if the company clears it in time. Visible blocked shelters turn orange and name the guard. The editor’s **Approach an occupied shelter** switch preserves the option through export and import. In the 720-pixel browser, I read the normal Hard briefing, let Eda wait through enemy phase five, restarted **The blocked charcoal shelter**, and used Tarin’s 12-damage ranged spell to defeat the wounded guard. Eda reached the shelter on the next enemy phase and her wheel scene played. The Greywood route, earlier-stock and Roads Standard/Hard save transfers, civilian, field visibility, Hard formation, Debug, editor, and packaged export checks passed. [See the briefing and matched outcomes](build/review/greywood-charcoal-guard/edas-shelter.jpg).
 

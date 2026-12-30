@@ -3373,20 +3373,24 @@ func update_side(presentation_sight=null):
 			var wait_label="Wait / secure position"
 			if not archive_lamps.is_empty():
 				wait_label="Reopen shutter lamp" if game.Fog.signal_snuffed(game,archive_lamps[0]) else "Open shutter lamp"
-			var signal_alarm=""
-			if game.Fog.active(game):
-				for site in game.site_events_at(game.pos(selected)):
-					if not site.get("signal_light",false):continue
-					signal_alarm=game.site_reserve_warning(site)
-					if not signal_alarm.is_empty():break
-			if not signal_alarm.is_empty() and archive_lamps.is_empty():wait_label="Light signal lamp"
+			var alarm=""
+			var alarm_site={}
+			for site in game.site_events_at(game.pos(selected)):
+				if not site.get("signal_light",false) and (not site.has("opens_tile") or game.Winch.paper_door(game.info(),site)):continue
+				alarm=game.site_reserve_warning(site,game.site_reserve_approaches(site))
+				if not alarm.is_empty():
+					alarm_site=site
+					break
+			if not alarm.is_empty() and archive_lamps.is_empty():
+				wait_label="Light signal lamp" if alarm_site.get("signal_light",false) else "Open "+alarm_site.id.replace("_"," ")
 			if at_primary:wait_label="Claim primary standard"
 			var wait_button=button_in(side,wait_label,wait_action,busy)
 			if not archive_lamps.is_empty() and not at_primary:
 				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
-			if not signal_alarm.is_empty():
-				wait_button.tooltip_text=signal_alarm
-				if archive_lamps.is_empty():wait_button.name="LightSignalAlarm"
+			if not alarm.is_empty():
+				wait_button.tooltip_text=alarm
+				if archive_lamps.is_empty() and not at_primary:
+					wait_button.name="LightSignalAlarm" if alarm_site.get("signal_light",false) else "OpenGateAlarm"
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy).name="FieldAssists"
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
@@ -4006,6 +4010,12 @@ func highlight(presentation_sight=null):
 		var tile=game.pos(wave.unit)
 		if tile not in approaches:approaches.append(tile)
 	MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
+	if selected!=null and selected.team=="player" and game.can_act(selected):
+		for site in game.site_events_at(game.pos(selected)):
+			var preview=game.site_reserve_approaches(site)
+			if preview.is_empty():continue
+			MapOverlay.crossing_reserve_marks(markers,preview,map_height,true)
+			break
 	MapOverlay.summon_marks(markers,game.Summons.marks(game).keys(),map_height)
 	var raid_exits=game.Raids.visible_exits(game,presentation_sight)
 	if not raid_exits.is_empty():MapOverlay.tiles(markers,raid_exits.keys(),Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
@@ -9072,6 +9082,9 @@ func preview_route(destination: Vector2i):
 			MapOverlay.tiles(route_preview,known,Color(.91,.42,.23,.43),.036,"TetherReach",map_height)
 		return
 	if busy or drop_mode or not scout_targets.is_empty():return
+	if card_ready and not terrain_card.reserve_preview.is_empty() and not markers.has_node("ReserveApproachPreview"):
+		if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+		MapOverlay.crossing_reserve_marks(route_preview,terrain_card.reserve_preview,map_height,true)
 	if is_instance_valid(terrain_card) and not terrain_card.signal_preview.is_empty():
 		if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
