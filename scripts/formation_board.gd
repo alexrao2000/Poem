@@ -35,7 +35,8 @@ var contacts: Array
 var enemy_markers=[]
 var foes: Array[Button]=[]
 var inspected_id=""
-var inspected_exit=Vector2i(-1,-1)
+var inspected_objective=Vector2i(-1,-1)
+var objective_labels={}
 var danger={}
 var patrol_stops={}
 var show_all_reach=false
@@ -114,8 +115,8 @@ func set_focus_starts(enabled: bool):
  focus_starts=enabled
  arrange()
 
-func inspect_exit(tile: Vector2i):
- inspected_exit=tile
+func inspect_objective(tile: Vector2i):
+ inspected_objective=tile
  queue_redraw()
 
 func deployment_area(dimensions: Vector2i) -> Rect2i:
@@ -158,6 +159,12 @@ func refresh():
   preview_rules.start_battle();preview_order=draft.duplicate()
   if terrain_rows.is_empty():cache_terrain()
   refresh_contacts()
+  objective_labels.clear()
+  if preview_rules.Evac.active(preview_rules):
+   for gate in chapter.exits:objective_labels[Rules.Winch.point(gate.position)]=gate.name
+  elif preview_rules.Courier.pending(preview_rules):
+   objective_labels[preview_rules.Courier.position(preview_rules)]="Packet pickup"
+   objective_labels[preview_rules.Courier.destination(preview_rules)]="Receiving station"
  for index in range(foes.size()):
   var unit=contacts[index]
   foes[index].tooltip_text=unit.name+" · "+preview_rules.class_name_for(unit);foes[index].set_pressed_no_signal(unit.id==inspected_id)
@@ -175,6 +182,8 @@ func refresh():
   var tile=start_tiles[index];var threatened=danger.has(Vector2i(tile[0],tile[1])) or all_danger.has(Vector2i(tile[0],tile[1]))
   slots[index].get_node("ThreatBadge").visible=threatened
   slots[index].tooltip_text="Slot %d · %s"%[index+1,unit.get("name","Empty")]+("\nInside possible enemy attack reach" if threatened else "")
+  if objective_labels.has(Rules.Winch.point(tile)):
+   slots[index].tooltip_text+="\n"+objective_labels[Rules.Winch.point(tile)]
   slots[index].get_node("AllySprite").texture=map_sprites.preview_sprite(unit) if not unit.is_empty() else null
  arrange()
 
@@ -189,18 +198,21 @@ func refresh_opening_moves():
  var costs=preview_rules.reachable(actor,occupied)
  for tile in costs:
   if tile==preview_rules.pos(actor) or not occupied.has(tile):opening_moves[tile]=costs[tile]
+ if preview_rules.Courier.pending(preview_rules):
+  var pickup=preview_rules.Courier.position(preview_rules)
+  if opening_moves.has(pickup):opening_sites[pickup]="Collect "+chapter.dispatch.name
  for site in preview_rules.available_site_scenes():
   var tile=Rules.Winch.point(site.position)
   if not opening_moves.has(tile):continue
   var label=site.get("name","").strip_edges()
   if label.is_empty() and site.get("signal_light",false) and fog_active:label="Signal lamp"
   if label.is_empty():continue
-  opening_sites[tile]=label
+  if not opening_sites.has(tile):opening_sites[tile]=label
 
 func _get_tooltip(point: Vector2) -> String:
  if cell_size<=0 or not map_rect.has_point(point):return ""
  var tile=map_area.position+Vector2i((point-map_rect.position)/cell_size)
- if not opening_moves.has(tile):return ""
+ if not opening_moves.has(tile):return objective_labels.get(tile,"")
  var cost=opening_moves[tile]
  var text="Movement cost %d"%cost
  if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
@@ -341,12 +353,15 @@ func _draw():
   var point=map_position(tile)+Vector2.ONE*cell_size*.5
   draw_circle(point,cell_size*.15,Color("8c3c3e"));draw_arc(point,cell_size*.15,0,TAU,16,Color("f2c9a4"),1,true)
  var objective_color=Color("63cca9") if preview_rules.Evac.active(preview_rules) else Color("f0d180")
- for objective in preview_rules.mission_tiles():
+ var objectives=preview_rules.mission_tiles()
+ for tile in objective_labels:
+  if tile not in objectives:objectives.append(tile)
+ for objective in objectives:
   if not map_area.has_point(objective):continue
   var center=map_position(objective)+Vector2.ONE*cell_size*.5
   var radius=cell_size*.30
   draw_colored_polygon(PackedVector2Array([center+Vector2(0,-radius),center+Vector2(radius,0),center+Vector2(0,radius),center+Vector2(-radius,0)]),objective_color)
-  if objective==inspected_exit:
+  if objective==inspected_objective:
    draw_arc(center,cell_size*.66,0,TAU,24,Color("1b3438"),4,true)
    draw_arc(center,cell_size*.66,0,TAU,24,Color("fff2bf"),2,true)
 

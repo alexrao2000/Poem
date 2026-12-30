@@ -309,6 +309,7 @@ const SETUPS=[
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"cinderford_reposition","title":"Room on the towpath","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["reposition","tactical_rewind"],"rules":"The Ropewalk bow has a clear view of the approach. Oren can make room for Sera to shoot from the towpath.","steps":"Select Oren and choose Assist an ally → Reposition for Sera. Oren holds his square. Confirm the landing, select Sera, then shoot the Ropewalk bow two tiles east."},
  {"id":"cinderford_art_training","title":"One stroke from ready","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","art_training","tactical_rewind"],"rules":"Lyra has three Sword practice points. One more strike opens Slip the Guard. Weapon proficiency bonuses are off.","steps":"Select Lyra and target the Ropewalk bow one tile east. Read the locked art, make an ordinary attack, then end the phase and forecast the new art. Phase Recall before ending the phase returns Lyra to three practice points."},
+ {"id":"windscar_dispatch_start","title":"The embassy packet at dawn","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","hard_campaign","fog","fog_walls","forecast_snow","contested_signals","reserve_pause","high_ground","tactical_rewind"],"rules":"Silas starts on the packet. Bram is beside him. The carters, dockhands and last pilot have each offered a route for the company.","steps":"Open Positions. Locate the pickup and receiving station. Compare the three routes, then deploy. Collect the packet with Silas or swap Bram into slot two first. Only one recall can be sent."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_snow","title":"Below the snow line","chapter":6,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_snow","tactical_rewind"],"rules":"Snow has filled the upper stair. Una’s guides are keeping the sheep track below the rocks open.","steps":"Select Bram at the fork and inspect the upper stair at (7, 2). Compare his reach with Snowdrifts off. Select Lyra on the ridge and attack the arcanist one tile east to see the same snow in close-up."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
@@ -1234,6 +1235,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Windscar Pass" or level.map.size()<27 or level.deployment<4 or not level.has("dispatch"):return false
   if not ["silas","bram","vela"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="ravine_waylamp" and site.get("signal_contestable",false) and game.Winch.point(site.position)==Vector2i(11,21)):return false
+ if id=="windscar_dispatch_start":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Windscar Pass" or level.deployment!=6 or not game.Courier.required(level):return false
+  if not ["lyra","silas","bram","ivo","una","sera"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if game.Courier.pickup(level)!=Vector2i(1,5) or game.Winch.point(level.dispatch.destination)!=Vector2i(20,14):return false
+  var tokens=["bonded_freight","salt_pier_windbreak","@late_visit_mole_watch_signal"].map(func(event):return game.Outcomes.token(setup.chapter-1,event))
+  if game.forward_approaches(level,tokens).size()!=3:return false
  if id=="windscar_pilot_stair":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Windscar Pass" or level.deployment!=FLOUR_TRACK_COMPANY.size():return false
@@ -1516,6 +1524,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_SEAM.id:
   game.deployed.assign(COVER_COMPANY.keys())
   game.story_seen.append(game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription"))
+  return game.set_formation_order(game.deployed)
+ if id=="windscar_dispatch_start":
+  game.deployed=["lyra","silas","bram","ivo","una","sera"]
+  for event in ["bonded_freight","salt_pier_windbreak","@late_visit_mole_watch_signal"]:
+   game.story_seen.append(game.Outcomes.token(game.chapter-1,event))
+  game.story_seen.append("opening_"+str(game.chapter))
   return game.set_formation_order(game.deployed)
  if id=="windscar_pilot_stair":
   game.deployed.assign(FLOUR_TRACK_COMPANY)

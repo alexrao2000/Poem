@@ -45,6 +45,39 @@ func check_kingsroad_routes(app,viewport):
  app.game=original
  print("PASS: three Kingsroad approaches, movement costs and visible sites, lamp reach, eastern crossings, and private formation preview at two sizes")
 
+func check_dispatch_planning(app,viewport):
+ var original=app.game
+ var game=Rules.new()
+ assert(Debug.start(game,"windscar_dispatch_start",Rules.DEFAULT_COMBAT_SEED))
+ app.game=game
+ var saved=canonical(game.save_data("camp"))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ var pickup=Vector2i(1,5);var station=Vector2i(20,14)
+ assert(game.valid_save(saved) and game.forward_approaches(game.info(),game.story_seen).size()==3)
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions
+  app.show_formation();await process_frame;await process_frame
+  var board=app.ui.find_child("FormationBoard",true,false)
+  var choice=app.ui.find_child("FormationDispatchChoice",true,false)
+  assert(choice.get_item_text(1)=="Pickup · Silas" and choice.get_item_text(2)=="Receiving station")
+  assert(choice.get_item_metadata(1)==pickup and choice.get_item_metadata(2)==station)
+  assert(not board.opening_sight.has(station))
+  var contacts=board.enemy_markers.duplicate(true)
+  choice.select(2);choice.item_selected.emit(2)
+  assert(board.inspected_objective==station and board.enemy_markers==contacts)
+  assert(board._get_tooltip(board.map_position(station)+Vector2.ONE*board.cell_size*.5)=="Receiving station")
+  board.slots[1].pressed.emit()
+  assert(board.opening_sites[pickup]=="Collect embassy packet")
+  board.slots[2].pressed.emit()
+  assert(choice.get_item_text(1)=="Pickup · Bram" and board.opening_moves.is_empty())
+  assert(board.preview_rules.Courier.action(board.preview_rules,board.preview_rules.at(pickup))=="collect")
+  choice.select(1);choice.item_selected.emit(1)
+  assert(board.inspected_objective==pickup and "Packet pickup" in board.slots[1].tooltip_text)
+  assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(choice.get_global_rect()))
+ assert(canonical(game.save_data("camp"))==saved and FileAccess.get_file_as_string(app.save_path)==disk)
+ app.game=original
+ print("PASS: the Windscar packet and station can be located in fog, carrier swaps match real pickup, and the private draft preserves both live saves")
+
 func check_exit_planning(app,viewport):
  var draft=Draft.new();draft.load_last_margin_template()
  var compiled=draft.compile()
@@ -67,11 +100,11 @@ func check_exit_planning(app,viewport):
   focus.button_pressed=true
   assert(not board.map_area.has_point(exits[1]))
   picker.select(2);picker.item_selected.emit(2);await process_frame
-  assert(not focus.button_pressed and board.map_area.has_point(exits[1]) and board.inspected_exit==exits[1])
+  assert(not focus.button_pressed and board.map_area.has_point(exits[1]) and board.inspected_objective==exits[1])
   picker.select(1);picker.item_selected.emit(1)
-  assert(board.inspected_exit==exits[0] and board.enemy_markers==contacts)
+  assert(board.inspected_objective==exits[0] and board.enemy_markers==contacts)
   picker.select(0);picker.item_selected.emit(0)
-  assert(board.inspected_exit==Vector2i(-1,-1))
+  assert(board.inspected_objective==Vector2i(-1,-1))
  assert(board.draft==game.deployment_slots() and canonical(game.save_data("camp"))==before and FileAccess.get_file_as_string(app.save_path)==disk)
  game.trials.flags.evacuation=false
  app.show_formation();await process_frame
@@ -324,6 +357,7 @@ func run():
  await check_opening_fog(app,viewport)
  await check_exit_planning(app,viewport)
  await check_kingsroad_routes(app,viewport)
+ await check_dispatch_planning(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()
