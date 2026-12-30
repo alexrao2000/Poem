@@ -982,6 +982,24 @@ func verify_enemy_group_switch(app):
  assert(app.field_audio.requested_theme.is_empty())
  print("PASS: preview a Hard-only enemy’s equipped model and return to the same encounter without touching saves or the draft")
 
+func verify_late_action(app):
+ var editor=app.campaign_editor
+ var prior=editor.draft.data
+ var chapter=editor.selected;var tab=editor.active_tab;var dirty=editor.dirty
+ editor.draft.load_roads_between_template()
+ editor.select_chapter(5)
+ await editor.open_tile_event(Vector2i(33,19))
+ var field=editor.find_child("EditorLateActionLabel",true,false)
+ assert(field.is_visible_in_tree() and field.text=="Help the pilot")
+ field.text="Relight the wick";field.text_changed.emit(field.text)
+ var restored=Draft.new()
+ assert(restored.decode(editor.draft.encode()).is_empty() and restored.playtest_problem().is_empty())
+ var sites=restored.compile().content.chapters[5].site_scenes
+ var marker=sites.filter(func(site):return site.id=="mole_watch_signal")[0]
+ assert(marker.action_label=="Raise storm flag" and marker.late_action_label=="Relight the wick")
+ editor.draft.data=prior;editor.selected=chapter;editor.active_tab=tab;editor.dirty=dirty;editor.rebuild()
+ print("PASS: the signal’s two commands remain separate through the campaign editor and draft transfer")
+
 func verify_withdrawal_picker(app):
  var editor=app.campaign_editor
  var prior=editor.draft.data
@@ -4435,6 +4453,7 @@ func run():
  await verify_moving_placements(app)
  await verify_enemy_group_switch(app)
  await verify_patrol_controls(app)
+ await verify_late_action(app)
  await verify_withdrawal_picker(app)
  await verify_reserve_landing_picker(app)
  await verify_multiple_standards(app)

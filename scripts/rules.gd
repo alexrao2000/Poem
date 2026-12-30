@@ -402,9 +402,11 @@ func site_visitor(scene: Dictionary,preview=false):
 
 func site_action_label(scene: Dictionary) -> String:
 	var label=scene.get("action_label","").strip_edges()
+	if scene.has("stop_reserve") and not enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
+		label=scene.get("late_action_label","").strip_edges()
+		if not label.is_empty() and not ReserveOrders.late_visit_available(self,scene):return ""
 	if label.is_empty() or site_visitor(scene,true)==null:return ""
 	if scene.get("signal_light",false) and (not Fog.active(self) or Fog.signal_lit(self,scene)):return ""
-	if scene.has("stop_reserve") and not enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):return ""
 	return label
 
 func pending_site_scenes() -> Array:

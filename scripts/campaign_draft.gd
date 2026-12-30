@@ -1061,7 +1061,7 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if scene.has(Rules.InkSeals.FIELD) and not scene[Rules.InkSeals.FIELD] is bool:return false
-  for key in ["name","action_label"]:
+  for key in ["name","action_label","late_action_label"]:
    var label=scene.get(key,"")
    if not valid_text(label,SITE_NAME_LIMIT) or label.contains("\n") or label.contains("\r"):return false
   if scene.has("personal_visit"):
