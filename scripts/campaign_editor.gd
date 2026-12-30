@@ -3707,6 +3707,12 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  if not Draft.Rules.personal_visits(scene).is_empty() or not ["escort","chest","armory","barrier","siege","floodgate",Draft.Rules.Ferries.FIELD,Draft.Rules.Anchors.FIELD].any(func(field):return scene.has(field)):
   build_personal_visit(panel,scene,revisit)
  heading(late_panel,"Dialogue after the reserve arrives",17)
+ var late_action=line_edit(scene.get("late_action_label",""),"Optional · e.g. Help the pilot",Draft.SITE_NAME_LIMIT,func(value):
+  if value.strip_edges().is_empty():scene.erase("late_action_label")
+  else:scene.late_action_label=value.strip_edges()
+  changed())
+ late_action.name="EditorLateActionLabel"
+ field_label(late_panel,"Action after arrival",late_action)
  dialogue_editor(late_panel,"EditorLateReserveLines",132,func():return scene.get(late_field,[]),func(lines):
   if lines.is_empty():scene.erase(late_field)
   else:scene[late_field]=lines

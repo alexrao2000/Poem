@@ -1818,12 +1818,16 @@
         },
         {
           "id": "market_quay_lamp",
+          "name": "Market quay lamp",
+          "action_label": "Light market lamp",
           "position": [9, 4],
           "signal_light": true,
           "lines": []
         },
         {
           "id": "bonded_quay_lamp",
+          "name": "Bonded quay lamp",
+          "action_label": "Light bonded lamp",
           "position": [24, 13],
           "signal_light": true,
           "lines": []
@@ -1839,6 +1843,8 @@
         },
         {
           "id": "bonded_freight",
+          "name": "Bonded freight",
+          "action_label": "Release the flour",
           "position": [24, 16],
           "refill_tonics": true,
           "lines": [
@@ -1857,13 +1863,16 @@
         },
         {
           "id": "mole_watch_signal",
+          "name": "Mole signal",
+          "action_label": "Raise storm flag",
+          "late_action_label": "Help the pilot",
           "position": [33, 19],
           "stop_reserve": "Mole relief",
           "lines": [
             {"speaker": "dax", "expression": "resolute", "text": "Stand the storm flag out over the water. The next watch has orders to turn back if they see it. Leave the harbor lamp burning for the boats behind them.", "when_absent": [{"speaker": "lyra", "text": "Set the storm flag. The relief watches this mast before they set foot on the pier. Keep the harbor lamp lit."}]}
           ],
           "late_lines": [
-            {"speaker": "narrator", "text": "The relief has already passed the tower. The watch bell is still ringing, but the harbor lamp has been put out. A pilot on the landing asks if she can light it."}
+            {"speaker": "narrator", "text": "The relief has already passed the tower. The watch bell is still ringing, but the harbor lamp has been put out. A pilot asks for a flame. “My brother’s boat is still out there. I’ll wait here till he answers.”"}
           ]
         }
       ],
@@ -2161,6 +2170,7 @@
           "id": "ravine_waylamp",
           "position": [11, 21],
           "name": "Ravine waylamp",
+          "action_label": "Light ravine lamp",
           "signal_light": true,
           "signal_range": 6,
           "signal_contestable": true,

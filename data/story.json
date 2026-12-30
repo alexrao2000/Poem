@@ -812,6 +812,12 @@
         {"at": "opening", "chapter": "chapter_06", "event": "mole_watch_signal", "seen": true, "signal": "ravine_waylamp", "lines": [
           {"speaker": "vela", "expression": "relieved", "text": "The carter saw Dax’s signal and lit the post below the ravine. It’s the lamp with two notches. Tell the wagon drivers to keep it on their right.", "when_absent": [{"speaker": "lyra", "text": "The carter answered the signal from the mole. Her lamp marks the low track by the sheepfold."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_06", "event": "@late_visit_mole_watch_signal", "seen": true, "approach": {"name": "Pilot’s stair", "positions": [[9, 21]]}, "lines": [
+          {"speaker": "narrator", "text": "The last pilot comes up the pass with a coil of wet rope. She has tied a blue rag to the end, the same color as the strip on the wagon lamp."},
+          {"speaker": "dax", "expression": "reflective", "text": "I thought you’d be halfway home by now.", "when_absent": [{"speaker": "lyra", "text": "You’ve walked all this way with a wet rope?"}]},
+          {"speaker": "narrator", "text": "“My father used to take me up here to count the ships,” she says. “I can lower one of you to the sheep track. Mind the loose stone below the third step.”"},
+          {"speaker": "una", "expression": "resolute", "text": "One of us can climb down and light the ravine post. The rest will have to hold the western road.", "when_absent": [{"speaker": "lyra", "text": "Send one scout down the pilot’s stair to light the post. We’ll hold the western road."}]}
+        ]},
         {"at": "closing", "event": "@exchange_commander_vela", "seen": true, "lines": [
           {"speaker": "vela", "expression": "resolute", "text": "Put in the lamp keeper’s account. He wrote down the time they came for his spare wick and the name of the soldier who carried it up the ravine.", "when_absent": [{"speaker": "lyra", "text": "Keep the lamp keeper’s account with Vela’s notes. She found the name of the soldier who carried the false light up the ravine."}]}
         ]},
