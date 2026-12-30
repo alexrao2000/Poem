@@ -2632,6 +2632,8 @@
         },
         {
           "id": "east_grille",
+          "name": "East grille",
+          "action_label": "Raise east grille",
           "position": [22, 6],
           "opens_tile": [22, 4],
           "lines": [
@@ -2641,6 +2643,8 @@
         },
         {
           "id": "mirror_log",
+          "name": "Mirror log",
+          "action_label": "Read mirror log",
           "position": [23, 3],
           "lines": [
             {"speaker": "noor", "expression": "somber", "text": "Here are the nights the mirror stayed warm. Sen signed them as lens calibrations. The column beside them gives the names and shift hours of the workers at Reddeep.", "when_absent": [{"speaker": "lyra", "text": "These entries record furnace shifts beside the dates of the calibration. Copy every worker’s name."}]},
@@ -2649,6 +2653,8 @@
         },
         {
           "id": "dispatch_gate",
+          "name": "Dispatch gate",
+          "action_label": "Raise dispatch gate",
           "position": [28, 11],
           "opens_tile": [29, 11],
           "lines": [
@@ -2657,6 +2663,8 @@
         },
         {
           "id": "dispatch_register",
+          "name": "Dispatch register",
+          "action_label": "Read dispatch register",
           "position": [33, 12],
           "lines": [
             {"speaker": "noor", "expression": "somber", "text": "I grew up in Larch Hollow. Here’s the receipt for their last dispatch. The post marked it delivered six days before the palace said our village had stopped writing.", "when_absent": [{"speaker": "lyra", "text": "Here’s the receipt for Larch Hollow’s last dispatch. The post marked it delivered six days before the palace said the village had stopped writing."}]},

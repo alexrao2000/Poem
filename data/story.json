@@ -1012,11 +1012,14 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_08", "event": "inspection_mark", "seen": true, "lines": [
-          {"speaker": "noor", "expression": "reflective", "text": "Those hours match the nights the telescope stayed warm. I thought the instrument was overheating. They were testing the engine below us.", "when_absent": [{"speaker": "lyra", "text": "The gauge hours match the observatory’s warm nights. The Crown has used this place to test the engine before."}]}
+        {"at": "opening", "chapter": "chapter_08", "event": "inspection_mark", "seen": true, "approach": {"name": "Lens stair", "positions": [[21, 5], [21, 6]]}, "lines": [
+          {"speaker": "noor", "expression": "reflective", "text": "Those hours match the nights the telescope stayed warm. I thought the instrument was overheating. They were testing the engine below us.", "when_absent": [{"speaker": "lyra", "text": "The gauge hours match the observatory’s warm nights. The Crown has used this place to test the engine before."}]},
+          {"speaker": "galen", "expression": "reflective", "text": "The lens porters climbed the east stair on those nights. I carried the oil. Two of us could follow that path up to the grille.", "when_absent": [{"speaker": "narrator", "text": "The porter’s copy gives the time of the oil delivery. The east stair reaches the grille. There’s room for two between the carts."}]}
         ]},
-        {"at": "opening", "chapter": "chapter_08", "event": "basin_ledger", "seen": true, "lines": [
-          {"speaker": "noor", "expression": "somber", "text": "They charged the observatory for every hour in this book. Every hour charged to us was one the millers lost. I want both accounts read aloud before anyone seals the archive.", "when_absent": [{"speaker": "lyra", "text": "Read the millers’ hours beside the observatory’s. Leave the cabinet open until both copies have gone down the hill."}]}
+        {"at": "opening", "chapter": "chapter_08", "event": "basin_ledger", "seen": true, "approach": {"name": "Millers’ road", "positions": [[26, 11], [26, 12]]}, "lines": [
+          {"speaker": "noor", "expression": "somber", "text": "They charged the observatory for every hour in this book. Every hour charged to us was one the millers lost. I want both accounts read aloud before anyone seals the archive.", "when_absent": [{"speaker": "lyra", "text": "Read the millers’ hours beside the observatory’s. Leave the cabinet open until both copies have gone down the hill."}]},
+          {"speaker": "narrator", "text": "A miller opens the ledger at the back. Beneath the charges she’s drawn a road between two garden walls. That’s where she walked to ask why her wheel had stopped."},
+          {"speaker": "lyra", "expression": "resolute", "text": "Send two by the millers’ road. If we get the postmarks, we can tell her how long her letters sat in the dispatch office."}
         ]},
         {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
           {"speaker": "narrator", "requires": ["noor"], "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it.", "when_absent": [{"speaker": "narrator", "text": "The company rang the calibration bell again to bring the messengers up. The first copy went to the valleys whose names were in it."}]}
