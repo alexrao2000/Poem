@@ -1061,8 +1061,9 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if scene.has(Rules.InkSeals.FIELD) and not scene[Rules.InkSeals.FIELD] is bool:return false
-  var site_name=scene.get("name","")
-  if not valid_text(site_name,SITE_NAME_LIMIT) or site_name.contains("\n") or site_name.contains("\r"):return false
+  for key in ["name","action_label"]:
+   var label=scene.get(key,"")
+   if not valid_text(label,SITE_NAME_LIMIT) or label.contains("\n") or label.contains("\r"):return false
   if scene.has("personal_visit"):
    var personal=scene.personal_visit
    if not personal is Dictionary or not valid_text(personal.get("recruit"),40) or not personal.recruit.is_valid_identifier() or not dialogue_valid(personal.get("lines")):return false
@@ -1570,7 +1571,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var tile=Rules.InkSeals.point(site)
    if level.get("field_setting","")!="storybook" or not walkable(level,site.position) or not route_from_deployment(level,tile) or ink_seal_tiles.has(tile):
     return "Give each ink seal a reachable tile on a storybook battlefield."
-   if not site.lines.is_empty() or site.keys().any(func(key):return key not in ["id","position","name","lines",Rules.InkSeals.FIELD]):
+   if not site.lines.is_empty() or site.keys().any(func(key):return key not in ["id","position","name","action_label","lines",Rules.InkSeals.FIELD]):
     return "Give each ink seal its own tile scene."
    ink_seal_tiles[tile]=true
   if site.has(Rules.ReserveOrders.BLOCK_DECK):

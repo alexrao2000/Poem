@@ -100,7 +100,7 @@ static func reveals_ink(level: Dictionary,site: Dictionary) -> bool:
 
 static func clue_sites(level: Dictionary,site: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(clue):
-  return clue.id!=site.id and point(clue.position)!=point(site.position) and not clue.lines.is_empty() and clue.keys().all(func(field):return field in ["id","position","name","lines"]))
+  return clue.id!=site.id and point(clue.position)!=point(site.position) and not clue.lines.is_empty() and clue.keys().all(func(field):return field in ["id","position","name","action_label","lines"]))
 
 static func ink_landmarks(game) -> Dictionary:
  var landmarks={}

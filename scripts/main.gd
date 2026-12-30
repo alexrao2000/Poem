@@ -3367,24 +3367,37 @@ func update_side(presentation_sight=null):
 			if not listeners.is_empty():
 				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
 			var at_primary=selected.id=="lyra" and game.primary_requires_leader(game.pos(selected))
+			var sites=game.site_events_at(game.pos(selected))
 			var archive_lamps=[]
 			if game.info().get("field_setting","")=="print_room" and game.Fog.active(game):
-				archive_lamps=game.site_events_at(game.pos(selected)).filter(func(site):return site.get("signal_light",false))
+				archive_lamps=sites.filter(func(site):return site.get("signal_light",false))
 			var wait_label="Wait / secure position"
+			var field_command=""
+			for site in sites:
+				field_command=game.site_action_label(site)
+				if not field_command.is_empty():
+					wait_label=field_command
+					break
 			if not archive_lamps.is_empty():
 				wait_label="Reopen shutter lamp" if game.Fog.signal_snuffed(game,archive_lamps[0]) else "Open shutter lamp"
 			var alarm=""
 			var alarm_site={}
-			for site in game.site_events_at(game.pos(selected)):
+			for site in sites:
 				if not site.get("signal_light",false) and (not site.has("opens_tile") or game.Winch.paper_door(game.info(),site)):continue
 				alarm=game.site_reserve_warning(site,game.site_reserve_approaches(site))
 				if not alarm.is_empty():
 					alarm_site=site
 					break
 			if not alarm.is_empty() and archive_lamps.is_empty():
-				wait_label="Light signal lamp" if alarm_site.get("signal_light",false) else "Open "+alarm_site.id.replace("_"," ")
+				if alarm_site.get("signal_light",false):wait_label="Light signal lamp"
+				elif field_command.is_empty():wait_label="Open gate"
 			if at_primary:wait_label="Claim primary standard"
 			var wait_button=button_in(side,wait_label,wait_action,busy)
+			if not field_command.is_empty() and not at_primary:
+				wait_button.name="FieldSiteAction"
+				wait_button.clip_text=true
+				wait_button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+				wait_button.tooltip_text=field_command
 			if not archive_lamps.is_empty() and not at_primary:
 				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
 			if not alarm.is_empty():

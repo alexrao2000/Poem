@@ -383,7 +383,7 @@ func available_site_scenes() -> Array:
 func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
-func site_visitor(scene: Dictionary):
+func site_visitor(scene: Dictionary,preview=false):
 	if scene.has(Anchors.FIELD):return null
 	if Winch.paper_door(info(),scene):return null
 	if scene.has("chest") or scene.has(Treasure.BURIED_CACHE) or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
@@ -392,11 +392,19 @@ func site_visitor(scene: Dictionary):
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
 	if scene.has(Fog.REFLECTOR) and unit.get("airborne",false):return null
 	if scene.id==Crosswinds.stop_scene(info()) and unit.get("airborne",false):return null
-	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
+	if preview:
+		if not can_act(unit):return null
+	elif not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	var has_dialogue=not scene.lines.is_empty() or not personal_visit_lines(scene,unit.id).is_empty()
 	if not has_dialogue and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
 	return unit
+
+func site_action_label(scene: Dictionary) -> String:
+	var label=scene.get("action_label","").strip_edges()
+	if label.is_empty() or site_visitor(scene,true)==null:return ""
+	if scene.has("stop_reserve") and not enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):return ""
+	return label
 
 func pending_site_scenes() -> Array:
 	if phase!="player":return []

@@ -14,7 +14,7 @@ static func buried_caches(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.has(BURIED_CACHE))
 
 static func can_bury_at(site: Dictionary) -> bool:
- return site.keys().all(func(field):return field in ["id","name","position","lines",BURIED_CACHE])
+ return site.keys().all(func(field):return field in ["id","name","action_label","position","lines",BURIED_CACHE])
 
 static func known_searches(game) -> Array[Dictionary]:
  var searches: Array[Dictionary]=[]

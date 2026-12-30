@@ -91,6 +91,19 @@ func verify_approach_preview(content):
  game.complete_site_scene(scene)
  app.highlight()
  assert(not app.markers.has_node("ReserveApproachPreview") and app.markers.has_node("CrossingReserveApproaches"))
+ var roll=Vector2i(23,16)
+ var esme=unit(game,"esme")
+ assert(game.move_unit(esme,roll))
+ app.click_tile(roll)
+ assert(app.terrain_card.place.text=="Attendance roll" and app.terrain_card.dialogue.text=="Read on action")
+ assert(app.side.get_node("FieldSiteAction").text=="Read attendance roll")
+ assert(game.pending_site_scenes().is_empty())
+ assert(game.wait_unit(esme))
+ var event=game.pending_site_scenes()[0]
+ assert(event.id=="attendance_roll")
+ game.complete_site_scene(event)
+ app.update_side()
+ assert(not app.side.has_node("FieldSiteAction"))
  await Shutdown.dispose(app)
 
 func verify_gallery(game,edition):

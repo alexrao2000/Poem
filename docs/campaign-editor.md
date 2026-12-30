@@ -38,6 +38,8 @@ At the Sun Engine, combine the two conversations from The Last Oath with **Night
 
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 
+In **Story → Tile events**, use **Site name** for the terrain card and **Action button** for the command a standing ally can use. For example, name a desk “Toll register” and give it the command “Read toll register”. The command spends the same action as waiting on that tile. Leave the field blank to use the ordinary command. Dedicated controls such as floodgates and sieges have their own buttons.
+
 Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.
 
 Company shows the recruit’s portrait and tactical sprite as you change appearance or class. Use Starting equipment to assign any weapon compatible with their class. The recruit arrives with it equipped. Chapter and legacy unlocks govern later choices from the shared arsenal. Preview 3D model opens the selected recruit with their equipped weapon. Choose a combat action to see the animation, then use Return to editor to resume editing the same recruit.
