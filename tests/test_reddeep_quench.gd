@@ -57,11 +57,55 @@ func run():
  assert("detained shift" in game.Outcomes.lines(edition.story,9,"closing",game.story_seen)[-1].text)
  assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).all(func(line):return "lay the service planks" not in line.text))
  assert(copy.import_code(game.export_code("battle"))=="battle" and game.Civilians.taken(9,site.id) in copy.story_seen)
+ verify_post_road({})
+ verify_post_road(edition.content)
  verify_vent_crew(edition)
  await verify_east_yard(edition)
  verify_pressure_schedule(edition)
  print("PASS: expanded Reddeep with the original quench escort, Starfall’s vent crew crossing, two refuge routes, patrol recall and portable outcomes")
  quit()
+
+func verify_post_road(content):
+ for warned in [false,true]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"reddeep_post_road",472019))
+  var register=game.Outcomes.token(8,"dispatch_register")
+  var mirror=game.Outcomes.token(8,"mirror_log")
+  if not warned:game.story_seen.erase(mirror)
+  var routes=game.forward_approaches(game.info(),game.story_seen)
+  assert(routes.size()==2 and routes[1].token==register)
+  assert(game.forward_approaches(game.info(),[mirror]).is_empty())
+  assert(game.forward_approaches(game.info(),[register]).size()==1)
+  var camp=game.export_code("camp")
+  for route in routes:
+   assert(game.import_code(camp)=="camp")
+   game.forward_deployment=true
+   game.forward_approach_token=route.token
+   game.start_battle()
+   assert(game.Flood.due_phase(game)==(6 if warned else 4))
+   assert(game.terrain(Vector2i(25,16))==("=" if warned else "~"))
+   var hale=game.at(game.Winch.point(route.positions[0]))
+   var yuna=game.at(game.Winch.point(route.positions[1]))
+   assert(hale.id=="hale" and yuna.id=="yuna")
+   if route.token==register:
+    var bell=Vector2i(24,14)
+    var clapper=game.site_events_at(bell)[0]
+    assert(game.move_unit(hale,bell) and game.site_action_label(clapper)=="Muffle bell")
+    assert(game.wait_unit(hale) and game.complete_site_scene(clapper).intercepted=="Slag-yard patrol")
+    assert(game.move_unit(yuna,Vector2i(26,16))==warned)
+    assert(game.Civilians.guide_orders(game,yuna).size()==int(warned))
+   else:
+    assert(game.move_unit(hale,Vector2i(15,11)))
+    assert(game.Anchors.release(game,hale).id=="furnace_anchor")
+   var restored=Rules.new(content)
+   assert(restored.import_code(game.export_code("battle"))=="battle")
+   assert(restored.deployment_approach().token==route.token)
+   assert(restored.at(game.pos(hale)).acted)
+   assert(restored.rewind.use(restored))
+   assert(not restored.at(game.Winch.point(route.positions[0])).acted)
+   assert(restored.enemy_waves.any(func(wave):return wave.unit.name=="Slag-yard patrol"))
+   assert(not restored.Anchors.released(restored,restored.Anchors.sites(restored.info())[0]))
+ print("PASS: the post road reaches the shift bell, the stair reaches the anchor, and only the mirror log admits Yuna to the vent crew on turn one")
 
 func verify_east_yard(edition):
  var game=Rules.new(edition.content)
