@@ -128,7 +128,9 @@ func run():
  root.size=Vector2i(1440,900)
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-permadeath-ui.json"
  root.add_child(app);await process_frame
- press(app,"Begin the chronicle");assert(app.screen=="campaign_rules")
+ # This scenario exercises the original campaign’s optional fallen kit.
+ app.show_campaign_rules()
+ assert(app.screen=="campaign_rules")
  app.ui.find_child("ChronicleChoice",true,false).select(0)
  app.ui.find_child("Permadeath",true,false).button_pressed=true
  press(app,"Begin the chronicle");assert(app.game.permadeath and app.screen=="dialogue")

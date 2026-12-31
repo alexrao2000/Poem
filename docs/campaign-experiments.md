@@ -148,6 +148,8 @@ A paired nine-run heuristic survey compared three seeds across ordinary, hard re
 
 The war council marks recovering recruits and previews their actual starting HP; their dossier explains the reduced tonic supply. These previews use the same rules as deployment and disappear when the cost expires or its switch is disabled.
 
+In the release campaign, ending a phase opens the loss review when a permanent casualty or Lyra’s defeat is imminent. Choose an ally’s rescue, stabilization or revival order to see where they can help. **Return to battle** preserves the countdown. The explicit phase-ending command commits the outcome. The same review appears when automatic phase ending would cause the loss.
+
 Gold target tiles identify adjacent allies a selected non-staff unit can rescue; staff targets remain green. The end-phase button warns how many uncarried allies will bleed out, with their names on hover. Carrying or healing them clears the warning. No extra confirmation is added.
 
 With a ready healer selected, point to a green tile or move the map cursor there to see the patient’s HP after treatment. The terrain card marks a downed patient with **Revive**, including when an ally is carrying them.
