@@ -156,12 +156,15 @@ const MERET_REVIVAL=[
  [.74,Vector3(.068,-.16,.28),Vector3(-.10,.42,.87),Vector3(.07,.89,-.43),Vector3(.09,-.05,.02),.92],
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
+# Linnet reaches past the staff toward the patient. The lifting hand
+# stays below the eyes as the palm turns out and the seal opens.
 const LINNET_REVIVAL=[
  [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
  [.17,Vector3(.048,-.225,.245),Vector3(-.44,.74,.42),Vector3(.56,-.13,.80),Vector3(.07,.08,-.025),.75],
- [PREPARED,Vector3(.09,-.025,.257),Vector3(-.39,.87,.29),Vector3(.43,-.14,.90),Vector3(.06,.10,-.035),1.0],
- [RELEASED,Vector3(.18,.165,.273),Vector3(.12,.98,.16),Vector3(.13,-.15,.98),Vector3(-.12,.12,-.055),1.0],
- [.76,Vector3(.135,.07,.253),Vector3(-.08,.88,.45),Vector3(.20,-.43,.89),Vector3(-.06,.09,-.025),.88],
+ [PREPARED,Vector3(.065,-.075,.31),Vector3(-.37,.82,.42),Vector3(.42,-.20,.89),Vector3(.06,.10,-.035),1.0],
+ [.44,Vector3(.047,.02,.39),Vector3(-.14,.92,.36),Vector3(.25,-.22,.94),Vector3(-.023,.10,-.045),1.0],
+ [RELEASED,Vector3(.06,.125,.445),Vector3(.06,.96,.28),Vector3(.13,-.20,.98),Vector3(-.075,.10,-.055),1.0],
+ [.76,Vector3(.075,.035,.34),Vector3(-.08,.88,.45),Vector3(.20,-.43,.89),Vector3(-.06,.09,-.025),.88],
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
 const IVO_REVIVAL=[

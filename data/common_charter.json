@@ -2172,7 +2172,7 @@
         }
       ],
       "exchanges": [
-        {"recruit": "recruit_linnet", "kind": "heal", "expression": "somber", "line": "The ink hasn’t dried where Ada signed. Hold still a moment. I need both hands for the bandage.", "reply": "I’ll hold still. Tell me where she put her mark."}
+        {"recruit": "recruit_linnet", "kind": "heal", "expression": "somber", "line": "The ink hasn’t dried where Ada signed. Hold still a moment. I’ll lift the pain first.", "reply": "I’ll hold still. Tell me where she put her mark."}
       ],
       "opening": [
         {"speaker": "recruit_linnet", "text": "The miller has put flour on the clean copy. The boat captain has read the ferry clause four times. Ada still has her thumb over the place where we want her mark.", "when_absent": [{"speaker": "narrator", "text": "The clerk calls for the third signature. Ada folds the paper back over the first two."}]},

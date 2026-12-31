@@ -202,6 +202,28 @@ func verify_charcoal_guard_migration(content: Dictionary):
    assert((guard!=null and guard.name=="Charcoal guard")==harder)
  print("PASS: older Greywood transfers preserve the original active units and reserves in both rulesets and editions; fresh Hard starts with the guarded shelter")
 
+func verify_recent_charter_save(content: Dictionary):
+ # Reddeep’s post road was the last release before Linnet’s revised line.
+ var older=content.duplicate(true)
+ older.authoring_signature="7c4d810bdd662c5ce16f146662b30b917483c4779cfcc66544bf584734561b55"
+ var game=Rules.new(older)
+ game.chapter=9
+ game.trials.flags.tactical_rewind=true
+ game.story_seen.append(game.Outcomes.token(8,"dispatch_register"))
+ game.forward_deployment=true
+ game.forward_approach_token=game.story_seen.back()
+ game.start_battle()
+ assert(game.wait_unit(game.living("player")[0]))
+ var saved=game.export_code("battle")
+ var restored=Rules.new(content)
+ assert(restored.import_code(saved)=="battle")
+ assert(restored.deployment_approach().name=="Post road")
+ assert(restored.save_data("battle").campaign_id==content.authoring_signature)
+ assert(restored.living("player")[0].acted)
+ assert(restored.rewind.use(restored) and restored.deployment_tiles()==game.deployment_tiles())
+ assert(not restored.living("player")[0].acted)
+ print("PASS: the pre-revival Reddeep save retains the Post road and Phase Recall")
+
 func verify_release_rules(content: Dictionary):
  var permanent=Rules.new(content)
  Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
@@ -319,6 +341,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)
+ verify_recent_charter_save(expanded.content)
  verify_campaign_expansion(expanded,old_chronicle)
  verify_prior_ending(expanded,old_chronicle,app.save_path+".old-ending")
  var late=Rules.new(old_chronicle.content)

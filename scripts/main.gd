@@ -1752,6 +1752,17 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("1322d1dcfd4cfac340fca37eb02d85d5a3ba845bd8c93fb63321abf830da17c4")
 		roads_between_template.content.prior_charter_signatures.push_front("4efb03232edf44835693f6915b9063570510764f84305a73a2a6b836f227d84e")
 		roads_between_template.content.prior_charter_signatures.push_front("dbb3985aa50dcd350e6bf3755881cfbd205430596c2f8964c803386655972f9a")
+		# The Greywood shelter through the Reddeep post road, before Linnet’s revised line.
+		roads_between_template.content.prior_charter_signatures.append_array([
+			"9e4c11c2044c17f6f07a8205fd9a45f45dc84afa7515af13ffae5272f2e5c309",
+			"f34997124e1a7e5c9ceadd4e7ad14a7c724a9e89b5f376aad5055fd42b0901dd",
+			"8cf88ada8638c31cd08867b124aac106b30b2d6aeeb0c2e66c2e077fc58d7636",
+			"5b20f142820a78b96eb5254f475aafc0b034c9b7b8b5dd771f1a3a6ac3f8daea",
+			"bb2bae82cf0d571d499099dd5d0596b0b4312b85cd40cbd32d9f62e35bd8970f",
+			"70f494692ca4910fec5bbedd95236c9fe4cfe8ff4c75703bd67ec59829a1113b",
+			"aaccf128c14c98e0bce20faed10c48a6c9299f4575739f2d19bb70b49e273196",
+			"7c4d810bdd662c5ce16f146662b30b917483c4779cfcc66544bf584734561b55",
+		])
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
