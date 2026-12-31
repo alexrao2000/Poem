@@ -31,6 +31,7 @@ var preview_rules
 var preview_order=[]
 var fog_active=false
 var opening_sight: Dictionary
+var diverted_reserves: Dictionary
 var contacts: Array
 var enemy_markers=[]
 var foes: Array[Button]=[]
@@ -135,6 +136,7 @@ func deployment_area(dimensions: Vector2i) -> Rect2i:
 func refresh_contacts():
  fog_active=preview_rules.Fog.active(preview_rules)
  opening_sight=preview_rules.Fog.sight(preview_rules)
+ diverted_reserves=preview_rules.ReserveOrders.diverted_approaches(preview_rules)
  var previous_ids=contacts.map(func(unit):return unit.id)
  contacts=preview_rules.living("enemy")
  if fog_active:contacts=contacts.filter(func(unit):return opening_sight.has(preview_rules.pos(unit)))
@@ -224,6 +226,10 @@ func _get_tooltip(point: Vector2) -> String:
  if opening_moves.has(tile):
   text="Movement cost %d"%opening_moves[tile]
   if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
+ if diverted_reserves.has(tile):
+  if not text.is_empty():text+="\n"
+  var wave=diverted_reserves[tile]
+  text+=wave.unit.name+" · "+preview_rules.ReserveOrders.arrival_text(wave)
  if show_hazard and tile in hazard_tiles:
   if not text.is_empty():text+="\n"
   text+=hazard_text
@@ -363,6 +369,14 @@ func _draw():
   var badge=Rect2(center-size_value*.5,size_value)
   draw_rect(badge,Color("143e52"))
   draw_rect(badge,Color("e4fff4"),false,1.5)
+ for tile in diverted_reserves:
+  if not map_area.has_point(tile):continue
+  var center=map_position(tile)+Vector2.ONE*cell_size*.5
+  var radius=cell_size*.36
+  var pennant=PackedVector2Array([center+Vector2.UP*radius,center+Vector2(radius,radius*.75),center+Vector2(-radius,radius*.75)])
+  draw_colored_polygon(pennant,PATROL_GOLD)
+  pennant.append(pennant[0])
+  draw_polyline(pennant,PATROL_EDGE,1.4,true)
  for tile in patrol_stops:
   if map_area.has_point(tile):draw_patrol_stop(tile,patrol_stops[tile])
  for enemy in enemy_markers:

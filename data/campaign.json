@@ -3175,6 +3175,8 @@
       "site_scenes": [
         {
           "id": "scullery_shutter",
+          "name": "Scullery shutter",
+          "action_label": "Raise shutter",
           "position": [24, 13],
           "opens_tile": [25, 11],
           "lines": [
@@ -3184,6 +3186,8 @@
         },
         {
           "id": "night_larder",
+          "name": "Night larder",
+          "action_label": "Visit larder",
           "position": [25, 9],
           "refill_tonics": true,
           "lines": [

@@ -1763,6 +1763,7 @@ func roads_between_campaign() -> Dictionary:
 			"aaccf128c14c98e0bce20faed10c48a6c9299f4575739f2d19bb70b49e273196",
 			"7c4d810bdd662c5ce16f146662b30b917483c4779cfcc66544bf584734561b55",
 		])
+		roads_between_template.content.prior_charter_signatures.push_front("aef74e84108ec63d5bfacce2ec44a0bdde6a1914ae3dade5c3925c4c93baee13")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2299,6 +2300,10 @@ func show_formation():
 			legend.text=board.hazard_text
 			legend.tooltip_text=board.hazard_text
 		else:legend.tooltip_text=""
+		if not board.diverted_reserves.is_empty() and (hazard==null or not board.show_hazard):
+			legend.text="Amber triangle: redirected reserve"
+			if not board.opening_moves.is_empty():legend.text+=" · Blue: move · Square: site"
+			if board.show_all_reach:legend.text+=" · Red: enemy reach"
 		if not board.patrol_stops.is_empty():
 			legend.text="Small diamonds mark patrol stops."
 			if true in board.patrol_stops.values():legend.text+=" Filled marks the next stop."
@@ -2323,10 +2328,15 @@ func show_formation():
 		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Inspect a foe from the list."
 		if not inspecting and board.selected<0 and ids.is_empty():hint.text="Swap allies to scout."
 		if not board.opening_sites.is_empty():
-			hint.text="In reach · "+", ".join(board.opening_sites.values())
+			var sites=board.opening_sites.values()
+			hint.text="In reach · "+", ".join(sites)
+			hint.tooltip_text=hint.text
+			if sites.size()==2 and " " in sites[0] and sites[0].get_slice(" ",0)==sites[1].get_slice(" ",0):
+				var prefix=sites[0].get_slice(" ",0)+" "
+				hint.text=sites[0]+" and "+sites[1].trim_prefix(prefix)
 			if board.preview_rules.Courier.pending(board.preview_rules) and board.opening_sites.has(board.preview_rules.Courier.position(board.preview_rules)):
 				hint.text=board.opening_sites[board.preview_rules.Courier.position(board.preview_rules)]
-			hint.tooltip_text=hint.text
+				hint.tooltip_text=hint.text
 		else:hint.tooltip_text=""
 		if previous_view!=inspecting:scroll.scroll_vertical=0
 	board.changed.connect(refresh);refresh.call()
