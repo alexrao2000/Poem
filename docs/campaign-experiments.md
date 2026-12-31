@@ -38,6 +38,10 @@ With **Enemies prepare after resets** on, each pressure point normally advances 
 
 With a ready staff user selected, a carrier’s tile turns green when their passenger can be healed. Click the carrying badge above the carrier to open triage for that patient. **Heal carried** confirms the action. Escape returns to the map with the staff user still selected.
 
+**The last round at Hallow** uses the release rules on Hard with Permadeath on. Finish the fight immediately with Lyra to carry both patients out. To test the first rally, heal Ivo or Sera with Esme, end the phase and finish Prior Ash next turn. The victory record shows who will join at Kingsroad. Tovin arrives if Sera died and Maelin arrives if Ivo died. Both can arrive together. The company still needs the role at the rally and receives no legacy credits.
+
+**The last round at Hallow with recovery** starts with the same positions and seed with Permadeath off. Both patients can return at Kingsroad even if their countdowns expire. Try Phase Recall before the fight ends to recover the opening position.
+
 **Choose an experiment setup → Who answers the loss** places Ivo and Sera at Hallow Abbey with one phase ending left. Select Esme and heal Ivo to test Tovin’s arrival, or heal Sera to test Maelin’s arrival. Lyra can move beside the other patient and rescue them before the phase ends. Save an experiment checkpoint to try both choices from the same position and seed. Return to the war council to read the earned arrival scenes.
 
 In Quick map battles, a lethal hit that leaves an ally at death’s door keeps their figure visible in the wounded pose and shows the countdown immediately. A fallen carrier’s carrying badge clears when the passenger is released. Ordinary defeated units still fade away.
