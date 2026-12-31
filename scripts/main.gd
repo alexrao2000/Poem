@@ -7602,6 +7602,12 @@ func draw_victory_record(panel: VBoxContainer):
 		var ink=Color("783f39") if lost or unit.has("left_behind") else GOLD if unit.hp<=0 else Color("443e36")
 		label_in(row,"%s · Lv %d\n%s"%[unit.name,unit.level,status],16,ink).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 
+	if next_chapter<game.content.chapters.size():
+		var relief=game.trials.role_relief(game,next_chapter)
+		if not relief.is_empty():
+			var names=relief.map(func(recruit):return recruit.name+" ("+recruit.job+")")
+			label_in(panel,"Joining at the rally · "+", ".join(names),18,GOLD).name="VictoryRoleRelief"
+
 func show_battle_result(outcome: String):
 	screen="result";reset_ui()
 	var frame=menu_panel(1000,false,690.0 if outcome=="victory" else INF)
@@ -9859,7 +9865,7 @@ func start_debug_setup(setup: Dictionary,edition: Dictionary):
 		var previous=debug_session
 		enter_campaign_preview(experiment,edition.story,title_campaign_path(edition),"title")
 		campaign_preview.debug_catalog=true
-		debug_session.begin(game,"title")
+		debug_session.begin(game,"title",false,setup.get("release_rules",false))
 		debug_session.combat_seed=previous.combat_seed
 		for flag in DebugSession.MODEL_FLAGS:debug_session.set(flag,previous.get(flag))
 	select_score_theme()

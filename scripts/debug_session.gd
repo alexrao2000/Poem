@@ -26,12 +26,12 @@ var experiment_checkpoint: Dictionary:
 var return_screen="title"
 var trace=preload("res://scripts/debug_trace.gd").new()
 
-func begin(game,screen: String,revised_models=false):
+func begin(game,screen: String,revised_models=false,keep_release_rules=false):
  if active:return
  return_screen=screen;combat_seed=Rules.DEFAULT_COMBAT_SEED
  for field in MODEL_FLAGS:set(field,revised_models)
  checkpoint=game.save_data("battle" if screen=="battle" else "camp").duplicate(true)
- game.trials.release_rules=false
+ if not keep_release_rules:game.trials.release_rules=false
  active=true
  trace.begin(game,"battle" if screen=="battle" else "camp")
 

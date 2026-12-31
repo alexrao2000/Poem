@@ -334,14 +334,25 @@ func arrive(game):
   log_event("A new section begins. "+relief+"The company carries its losses forward.")
  if release_rules:relieve_missing_roles(game)
 
-func relieve_missing_roles(game):
+# Count the roles that will actually be available at this rally, including
+# regular recruits and those already assigned to a relief column.
+func role_relief(game,chapter: int) -> Array:
+ if not release_rules or not game.permadeath or not flags.section_restarts or not section_starts.has(chapter):return []
+ var available=game.roster.filter(func(member):
+  return not member.get("fallen",false) and (int(member.join)<=chapter or member.id in volunteers or member.id in game.content.get("section_relief",{}).get(chapter,[])))
+ var arrivals=[]
  for legacy in game.content.legacy_recruits:
   var recruit=legacy.unit
   if recruit.id in volunteers:continue
   var job=legacy.after_loss_job
-  var lost_role=memorial_losses.keys().any(func(id):return game.recruit_templates[id].job==job)
-  if not lost_role:continue
-  if game.available().filter(func(member):return member.job==job).size()>=2:continue
+  if not memorial_losses.keys().any(func(id):return game.recruit_templates[id].job==job):continue
+  if available.filter(func(member):return member.job==job).size()>=2:continue
+  arrivals.append(recruit)
+  available.append(recruit)
+ return arrivals
+
+func relieve_missing_roles(game):
+ for recruit in role_relief(game,game.chapter):
   volunteers.append(recruit.id)
   game.enlist_legacy_recruit(recruit)
   queue_scene("volunteer_"+recruit.id)

@@ -408,6 +408,8 @@ const SETUPS=[
  {"id":"rescue","title":"Rescue at death’s door","chapter":0,"permadeath":true,"action_saves":true,"death_door":true,"flags":[],"rules":"Chapter 1 · Permadeath, action saves and death’s door ON. Lyra, Oren and Ivo begin together for rescue practice. Other experiments OFF.","steps":"In Debug, test Oren falling. Select Lyra, then Oren to rescue him. Select Ivo and heal the carried Oren. Carrying pauses the two-phase countdown; healing returns Oren to the field with his action spent."},
  {"id":"last_rescue","title":"Last chance rescue","chapter":0,"permadeath":true,"action_saves":true,"death_door":true,"flags":[],"rules":"Chapter 1 · Permadeath, action saves and death’s door ON. Oren is already down with one countdown tick left; Ivo has spent his action. Other experiments OFF.","steps":"Select Lyra, then adjacent Oren, and rescue him before ending the phase. Carrying pauses the countdown. Next turn, move Lyra west beside Ivo and heal Oren while he is carried. Restart this setup and end the first phase without rescuing him to compare the permanent loss."},
  {"id":"wounded_bridge","title":"One pace short of the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["wounded_movement","tactical_rewind"],"rules":"Oren has 8 of 32 HP. With Wounded movement on, he can reach the west bank but falls one tile short of the upper bridge. Ivo is next to him.","steps":"Select Oren to inspect his reach. Have Ivo heal him, then select Oren and move onto the upper bridge. Use Phase recall to compare saving the staff action and stopping at the bank."},
+ {"id":"abbey_relief","title":"The last round at Hallow","chapter":3,"permadeath":true,"action_saves":true,"death_door":true,"release_rules":true,"flags":["hard_campaign","section_restarts"],"rules":"Hard with Permadeath on. Ivo and Sera have one phase left. Esme has time for one treatment. Lyra can finish the fight now and the company will carry both patients out.","steps":"Heal one patient with Esme, then end the phase. Finish Prior Ash with Lyra next turn. Check the memorial and the new recruit at Kingsroad. Compare with winning immediately."},
+ {"id":"abbey_recovery","title":"The last round at Hallow with recovery","chapter":3,"permadeath":false,"action_saves":false,"death_door":true,"release_rules":true,"flags":["hard_campaign","tactical_rewind"],"rules":"Hard with Permadeath off. Ivo and Sera have one phase left. The same battle begins with Esme beside both patients and Lyra beside Prior Ash.","steps":"End the phase, then finish Prior Ash with Lyra. Check the company at Kingsroad. Compare the two patients’ return with The last round at Hallow."},
  {"id":"legacy_recruits","title":"Who answers the loss","chapter":3,"permadeath":true,"action_saves":true,"death_door":true,"flags":["section_restarts","death_legacies"],"rules":"Hallow Abbey · Permadeath, action saves, death’s door and death legacies ON. Ivo and Sera each have one phase ending left.","steps":"Select Esme and heal one patient before ending the phase. Move Lyra beside the other patient if you want to rescue both. Return to the war council to read any arrival scenes."},
  {"id":"sacrifice","title":"Sacrifice & recovery","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["hard_campaign","sacrifice_cost"],"rules":"Cinderford · Permadeath OFF. Action saves, Hard forces and sacrifice costs ON. Oren starts at 1 HP and the Ash guard is wounded.","steps":"End the phase. After Oren withdraws, move Sera to (4, 5) and target the Ash guard at (5, 6). The opening raises her forecast from 5 to 7 damage. Retreat and deploy to see Oren return with 4 HP missing and one tonic. Start this setup again and turn off Sacrifice costs & openings before ending the phase to compare."},
  {"id":"aqueduct_retry","title":"Rescue or retry at Old Aqueduct","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","reset_pressure","sacrifice_cost"],"rules":"Old Aqueduct · Permadeath OFF. Hard forces, action saves, death’s door, reset preparation and sacrifice costs ON. Pressure starts at one.","steps":"Lyra and Tarin each have one phase ending left. Have Ivo heal Lyra and Oren carry Tarin to save both. To test the other outcome, end the phase and choose Regroup and retry. Deploy at Old Aqueduct again with injuries, pressure two, no enemy tonics and further raider movement."}
@@ -1313,6 +1315,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="windscar_canvas":
    var canvas=game.forward_approach(level,[game.Outcomes.token(setup.chapter-1,"salt_pier_windbreak")])
    if canvas.is_empty() or canvas.positions.map(game.Winch.point)!=[Vector2i(5,5),Vector2i(6,5)]:return false
+ if id in ["abbey_relief","abbey_recovery"]:
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Hallow Abbey" or level.objective!="boss" or game.Winch.point(level.objective_position)!=Vector2i(12,4):return false
+  if not ["lyra","ivo","sera","esme"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if game.content.chapters.size()<=4 or game.content.chapters[4].place!="Kingsroad" or not 4 in game.trials.section_starts:return false
+  if not ["maelin","tovin"].all(func(member):return game.recruit_templates.has(member)):return false
  if id in ["hallow_granary_screen","hallow_attendance_roll","hallow_infirmary"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Hallow Abbey" or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
@@ -2053,6 +2061,15 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="last_edge":
   var leader=game.roster[0]
   game.equip(leader,"dueling_sword");leader.weapon_uses={"dueling_sword":1}
+ if id in ["abbey_relief","abbey_recovery"]:
+  var settings=preload("res://scripts/campaign_settings.gd").release_preset(setup.permadeath,true)
+  for flag in settings:
+   if flag in game.trials.flags:game.trials.flags[flag]=settings[flag]
+  game.trials.release_rules=true
+  game.deployed=["lyra","ivo","sera","esme"]
+  game.Supply.add(game,game.roster[0],{"id":"dueling_sword"})
+  if not game.equip(game.roster[0],"dueling_sword"):return false
+  game.award_xp(game.roster[0],500)
  if id=="legacy_recruits":game.deployed=["lyra","sera","ivo","esme"]
  if id=="growth_study":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -3470,6 +3487,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    elif unit.id=="oren":
     unit.hp=0;game.DeathDoor.fall(game,unit);unit.bleed_turns=1
   if id=="field_stabilize":game.rewind.begin_phase(game)
+ elif id in ["abbey_relief","abbey_recovery"]:
+  var positions={"lyra":Vector2i(11,4),"ivo":Vector2i(1,3),"sera":Vector2i(3,3),"esme":Vector2i(2,3)}
+  game.turn=3
+  game.at(game.objective_position()).hp=1
+  for unit in game.living("player"):
+   var tile=positions[unit.id]
+   unit.x=tile.x;unit.y=tile.y
+   if unit.id in ["ivo","sera"]:
+    unit.hp=0;game.DeathDoor.fall(game,unit);unit.bleed_turns=1
+  game.rewind.begin_phase(game)
  elif id=="legacy_recruits":
   var positions={"lyra":Vector2i(2,4),"ivo":Vector2i(1,3),"sera":Vector2i(3,3),"esme":Vector2i(2,3)}
   for unit in game.living("player"):

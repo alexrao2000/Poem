@@ -224,6 +224,41 @@ func verify_recent_charter_save(content: Dictionary):
  assert(not restored.living("player")[0].acted)
  print("PASS: the pre-revival Reddeep save retains the Post road and Phase Recall")
 
+func verify_abbey_relief(content: Dictionary):
+ var debug=preload("res://scripts/debug_experiments.gd")
+ for branch in ["ivo","sera","both","neither","recovery"]:
+  var game=Rules.new(content)
+  var permanent=branch!="recovery"
+  assert(debug.start(game,"abbey_relief" if permanent else "abbey_recovery",472019))
+  assert(game.trials.release_rules and game.trials.flags.hard_campaign and game.permadeath==permanent)
+  assert(game.valid_save(game.save_data("battle")))
+  var lyra=game.at(Vector2i(11,4))
+  var esme=game.at(Vector2i(2,3))
+  var prior=game.at(game.objective_position())
+  if branch in ["ivo","sera"]:
+   assert(game.heal(esme,game.at(Vector2i(1,3) if branch=="ivo" else Vector2i(3,3))))
+  if branch!="both":
+   game.begin_enemy_phase()
+   game.next_player_turn()
+  var expected={"ivo":["tovin"],"sera":["maelin"],"neither":["maelin","tovin"],"both":[],"recovery":[]}[branch]
+  var before=canonical(game.save_data("battle"))
+  assert(game.trials.role_relief(game,4).map(func(recruit):return recruit.id)==expected)
+  assert(canonical(game.save_data("battle"))==before)
+  assert(not game.combat(lyra,prior).is_empty() and game.result()=="victory")
+  assert(game.finish_chapter() and game.chapter==4)
+  var restored=Rules.new(content)
+  assert(restored.import_code(game.export_code("camp"))=="camp")
+  assert(restored.trials.credits==0 and restored.trials.role_relief(restored,4).is_empty())
+  for id in ["maelin","tovin"]:
+   assert(restored.available().any(func(member):return member.id==id)==(id in expected))
+   assert(("volunteer_"+id in restored.trials.earned_scenes)==(id in expected))
+  for id in ["ivo","sera"]:
+   assert((id in restored.lost_ids())==(permanent and branch not in ["both",id]))
+  restored.start_battle()
+  assert(restored.trials.restart(restored) and restored.valid_save(restored.save_data("camp")))
+  assert(restored.lost_ids()==game.lost_ids() and restored.trials.volunteers==game.trials.volunteers)
+ print("PASS: all five Hallow outcomes predict the exact rally arrivals, preserve the memorial and survive a section restart")
+
 func verify_release_rules(content: Dictionary):
  var permanent=Rules.new(content)
  Draft.prepare_playtest(permanent,Settings.release_preset(true,true),0,73,0)
@@ -306,6 +341,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  var general_brief=hard_brief.get_parent().get_children().filter(func(control):return control is Label and control.text==app.mission_brief(app.game.info()))[0]
  assert(hard_brief.get_index()<general_brief.get_index())
  verify_release_rules(app.roads_between_campaign().content)
+ verify_abbey_relief(app.roads_between_campaign().content)
  verify_mill_watch_migration(app.roads_between_campaign().content)
  verify_toll_relief_migration(app.roads_between_campaign().content)
  verify_charcoal_guard_migration(app.roads_between_campaign().content)
