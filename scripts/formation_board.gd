@@ -44,6 +44,7 @@ var show_all_reach=false
 var all_danger={}
 var opening_moves={}
 var opening_sites={}
+var site_effects={}
 var hazard_tiles: Array[Vector2i]=[]
 var hazard_text=""
 var show_hazard=true
@@ -201,6 +202,7 @@ func refresh():
 func refresh_opening_moves():
  opening_moves.clear()
  opening_sites.clear()
+ site_effects.clear()
  if selected<0 or draft[selected].is_empty():return
  var actor=preview_rules.at(Rules.Winch.point(start_tiles[selected]))
  if actor==null or not preview_rules.can_act(actor):return
@@ -215,9 +217,17 @@ func refresh_opening_moves():
   var tile=Rules.Winch.point(site.position)
   if not opening_moves.has(tile):continue
   var label=site.get("name","").strip_edges()
+  if label.is_empty() and site.has(preview_rules.Anchors.FIELD):label=site.engine_anchor.name.capitalize()
   if label.is_empty() and site.get("signal_light",false) and fog_active:label="Signal lamp"
   if label.is_empty():continue
   if not opening_sites.has(tile):opening_sites[tile]=label
+  if site.has(preview_rules.Anchors.FIELD):
+   site_effects[tile]="Release for −%d commander attack"%preview_rules.Anchors.MIGHT
+  elif site.has("stop_reserve"):
+   for wave in preview_rules.enemy_waves:
+    if wave.unit.name==site.stop_reserve:
+     site_effects[tile]=preview_rules.ReserveOrders.interception_text(preview_rules,wave)
+     break
 
 func _get_tooltip(point: Vector2) -> String:
  if cell_size<=0 or not map_rect.has_point(point):return ""
@@ -226,6 +236,7 @@ func _get_tooltip(point: Vector2) -> String:
  if opening_moves.has(tile):
   text="Movement cost %d"%opening_moves[tile]
   if opening_sites.has(tile):text=opening_sites[tile]+" · "+text
+ if site_effects.has(tile):text+="\n"+site_effects[tile]
  if diverted_reserves.has(tile):
   if not text.is_empty():text+="\n"
   var wave=diverted_reserves[tile]

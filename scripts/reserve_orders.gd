@@ -104,6 +104,13 @@ static func diverted_approaches(game) -> Dictionary:
 static func arrival_text(schedule: Dictionary) -> String:
 	return "%s phase %d"%[schedule.phase.capitalize(),schedule.turn]
 
+static func interception_text(game,wave: Dictionary) -> String:
+	var arrival="Before the crossing response arrives" if wave.has("arrival_site") else "Before the standards are held" if wave.get("arrive_on_defense",false) else "Before %s phase %d"%[wave.phase,wave.turn]
+	if wave.get("arrival_on_schedule",false):
+		var trigger="signal response" if game.reserve_signal(game.info(),wave.arrival_site) else "crossing response"
+		arrival="Before the next enemy phase" if game.reserve_site_triggered(wave) else "Before the %s or enemy phase %d"%[trigger,wave.turn]
+	return "Stop "+wave.unit.name+"\n"+arrival
+
 static func site_deadline(game,scene: Dictionary) -> float:
 	var next_enemy: int=2*game.turn+1
 	if scene.has("supply_post") and game.SupplyPosts.pending(game,scene) and game.SupplyPosts.threat_available(game,scene):
