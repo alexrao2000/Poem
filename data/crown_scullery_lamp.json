@@ -1,5 +1,7 @@
 {
   "id": "scullery_lamp",
+  "name": "Scullery lamp",
+  "action_label": "Light scullery lamp",
   "position": [24, 12],
   "signal_light": true,
   "signal_range": 5,

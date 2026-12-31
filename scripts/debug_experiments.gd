@@ -200,6 +200,8 @@ const SETUPS=[
  {"id":"reddeep_buried_cache","title":"The shift’s buried pay","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","forging","tactical_rewind"],"rules":"The lower yard holds the shift’s pay. There is no chest marker. A chalk mark on the loading post tells you where to search.","steps":"Move Hale one tile south and wait to read the chalk mark. Try Search ground from Lyra’s square, or use Nell’s wider search from one tile north of the buried pay. Recall the phase to compare both routes."},
  {"id":"reddeep_wage_ledger","title":"The names in the ash","chapter":10,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","fog","fog_walls","hard_campaign","tactical_rewind"],"rules":"The company brought the wage sheet out of Reddeep. A palace porter has offered to lead two allies to the garden side of the moat.","steps":"Open Positions and choose Gardeners’ walk. Hale and Sera are in the last two slots. Apply and deploy. In The Roads Between, send Sera one tile south to use the garden reflector."},
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
+ {"id":"crown_west_road","title":"The cooks’ false orders","chapter":10,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","fog_walls","engineering","civilians","reserve_pause","tactical_rewind"],"rules":"The vent crew reached the west shelter. The cooks lit the scullery lamp and sent the palace relief to the west road. The quench workers laid the service planks.","steps":"Choose Gardeners’ walk in Positions. Look for the amber triangle west of Hale. Compare it with the main road, then send Sera across the service moat."},
+ {"id":"crown_coal_cart","title":"The last coal wagon","chapter":10,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","fog_walls","engineering","civilians","reserve_pause","tactical_rewind"],"rules":"The vent crew reached the washhouse. Their coal wagon gets two allies into the kitchen court. The palace relief still takes the east stair. The quench workers laid the service planks.","steps":"Choose Coal cart lane in Positions. Send Hale to raise the scullery shutter and Sera to light the lamp. Compare the larder approach with The cooks’ false orders."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","fog","fog_walls","reserve_pause","tactical_rewind"],"rules":"The vent crew’s warning reached the cooks. Rhea is by the scullery release and Lyra needs tonics. In The Roads Between, the cooks’ lamp reveals the larder guard and their decoy sends the relief to the west road.","steps":"Have Rhea open the shutter. Move Lyra through and take tonics from the larder. End the phase to see the relief arrive near Elian on the west road in The Roads Between."},
  {"id":"crown_reflector","title":"A light the gate can see","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind","scouting_reports"],"rules":"The quench workers laid their bridge and trained the garden lantern on the moat. Rhea is at the reflector.","steps":"Select Rhea. Hover over Light the palace gate to see where fog will lift or return. Turn the reflector to reveal the guard, then recall the phase to put the beam back over the bridge."},
@@ -827,6 +829,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Reddeep" or level.deployment<4:return false
   if not ["lyra","nell","hale","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not game.Treasure.buried_caches(level).any(func(cache):return cache.id=="ash_yard_pay" and game.Winch.point(cache.position)==Vector2i(10,18)):return false
+ if id in ["crown_west_road","crown_coal_cart"]:
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Crown Approach" or level.deployment!=GARDEN_COMPANY.size() or not level.get("fog_enabled",false):return false
+  if not GARDEN_COMPANY.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var crossing=game.Outcomes.token(9,"quench_workers")
+  if game.Outcomes.promised_bridge_at(level,[crossing],Vector2i(8,12)).is_empty():return false
+  var event="vent_crew" if id=="crown_west_road" else "@refuge_vent_crew"
+  var tokens=[game.Outcomes.token(9,"ash_yard_pay"),game.Outcomes.token(9,event)]
+  if game.forward_approaches(level,tokens).size()!=(1 if id=="crown_west_road" else 2):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="scullery_lamp"):return false
+  if game.ReserveOrders.alternate_arrival(level,"Outer palace relief",tokens).is_empty()!=(id=="crown_coal_cart"):return false
  if id=="reddeep_wage_ledger":
   var level=game.content.chapters[setup.chapter]
   var token=game.Outcomes.token(setup.chapter-1,"ash_yard_pay")
@@ -1602,6 +1615,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="steps_clerks_entrance":
   game.deployed.assign(["lyra","oren","sera","ivo","recruit_arden","recruit_tem"])
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"@ally_talk_watch_signature"))
+  return game.set_formation_order(game.deployed)
+ if id in ["crown_west_road","crown_coal_cart"]:
+  game.deployed.assign(GARDEN_COMPANY)
+  var crew="vent_crew" if id=="crown_west_road" else "@refuge_vent_crew"
+  if id=="crown_coal_cart":game.story_seen.append(game.Civilians.guided(9,"vent_crew"))
+  for event in ["ash_yard_chalk","ash_yard_pay","quench_workers",crew]:game.story_seen.append(game.Outcomes.token(9,event))
+  game.story_seen.append("opening_"+str(game.chapter))
   return game.set_formation_order(game.deployed)
  if id=="reddeep_wage_ledger":
   game.deployed.assign(GARDEN_COMPANY)

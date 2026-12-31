@@ -139,6 +139,55 @@ func check_reddeep_planning(app,viewport):
  app.game=original
  print("PASS: Reddeep’s first steam forecast, footboards, anchor and shift bell in both formation sizes")
 
+func check_crown_relief(app,viewport):
+ var original=app.game
+ var content=app.roads_between_campaign().content
+ var west=Vector2i(4,8)
+ var guard=Vector2i(26,9)
+ for id in ["crown_west_road","crown_coal_cart"]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,id,Rules.DEFAULT_COMBAT_SEED))
+  app.game=game
+  var saved=canonical(game.save_data("camp"))
+  assert(game.valid_save(saved))
+  for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+   viewport.size=dimensions;app.show_formation();await process_frame;await process_frame
+   var board=app.ui.find_child("FormationBoard",true,false)
+   var legend=app.ui.find_child("FormationMapLegend",true,false)
+   assert(board.fog_active and board.terrain_at(Vector2i(8,12))=="=")
+   if id=="crown_west_road":
+    app.ui.find_child("FormationForwardApproach",true,false).button_pressed=true
+    assert(board.opening_sight.has(guard) and board.diverted_reserves.has(west))
+    assert("Amber triangle" in legend.text)
+    board.slots[4].pressed.emit()
+    var tip=board._get_tooltip(board.map_position(west)+Vector2.ONE*board.cell_size*.5)
+    assert("Outer palace relief" in tip and "Enemy phase 6" in tip and "Movement cost" in tip)
+    assert(board.contacts.all(func(foe):return foe.name!="Outer palace relief"))
+    # Put the redirected arrival beyond the garden’s sight in the private preview.
+    var wave=board.diverted_reserves[west]
+    var hidden=Vector2i(30,7)
+    var alternate=board.preview_rules.info().reserve_routes[wave.unit.name]
+    alternate.position=[hidden.x,hidden.y]
+    wave.unit.x=hidden.x;wave.unit.y=hidden.y
+    board.refresh_contacts()
+    assert(not board.opening_sight.has(hidden) and board.diverted_reserves.is_empty())
+    assert("Outer palace relief" not in board._get_tooltip(board.map_position(hidden)+Vector2.ONE*board.cell_size*.5))
+   else:
+    var picker=app.ui.find_child("FormationApproachChoice",true,false)
+    picker.select(1);picker.item_selected.emit(1)
+    assert(board.preview_rules.deployment_approach().name=="Coal cart lane")
+    assert(not board.opening_sight.has(guard) and board.diverted_reserves.is_empty())
+    board.slots[5].pressed.emit()
+    assert(board.opening_sites[Vector2i(24,12)]=="Scullery lamp")
+    assert(board.opening_sites[Vector2i(24,13)]=="Scullery shutter")
+    var hint=app.ui.find_child("FormationHint",true,false)
+    assert(hint.text=="Scullery shutter and lamp")
+    assert("Scullery lamp" in hint.tooltip_text and "Scullery shutter" in hint.tooltip_text)
+    assert("Amber triangle" not in legend.text)
+  assert(canonical(game.save_data("camp"))==saved)
+ app.game=original
+ print("PASS: Reddeep’s two shelter outcomes show distinct palace arrivals, approaches and lights in private formation previews")
+
 func check_exit_planning(app,viewport):
  var draft=Draft.new();draft.load_last_margin_template()
  var compiled=draft.compile()
@@ -421,6 +470,7 @@ func run():
  await check_dispatch_planning(app,viewport)
  await check_aqueduct_planning(app,viewport)
  await check_reddeep_planning(app,viewport)
+ await check_crown_relief(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

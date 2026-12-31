@@ -858,7 +858,11 @@ Visit the kiln lamp at Greywood before the Kiln relief arrives to recover Esme�
 
 When a gate, winch or lamp can bring reserves forward, inspect it to see their approaches. The map marks only tiles in sight. A hidden approach still gives a warning without revealing its location.
 
-Escort the vent crew to shelter at Reddeep to start Crown Approach with the **Scullery lamp** lit. It reveals the Larder guard and the route to the tonics. On Hard, the cooks’ message sends the Outer palace relief to the west road on enemy phase six. If the crew stays behind, the relief uses the east stair. An ally can still light the scullery lamp by hand. Try **A room above the kitchen** in Debug.
+Escort the vent crew to the western shelter at Reddeep to start Crown Approach with the **Scullery lamp** lit. It reveals the Larder guard and the route to the tonics. On Hard, the cooks’ message sends the Outer palace relief to the west road on enemy phase six. If the crew stays behind, the relief uses the east stair. An ally can still light the scullery lamp by hand. Try **A room above the kitchen** in Debug.
+
+Compare **The cooks’ false orders** and **The last coal wagon** in Debug. Both start on Hard at Crown Approach with the quench workers’ bridge and the wage sheet. In **Positions**, choose **Gardeners’ walk** in the first setup. The amber triangle at (4, 8) marks the redirected relief. Hover to check the arrival phase. The marker appears only in starting sight.
+
+In the second setup, the crew reached the washhouse. Choose **Coal cart lane** and send Hale to raise the shutter at (24, 13). Sera can light the scullery lamp at (24, 12) on the same turn. The Larder guard comes into view and the relief still takes the east stair.
 
 Windscar’s two runners share **Kest’s recall**. Finish an action at (4, 5) before enemy phase three to turn back the South road patrol and give the wagons time. Send the recall from (6, 10) before enemy phase four to turn back the Ravine patrol instead. The guides then offer **Cistern stair** under **Positions** at Old Aqueduct. Its last two deployment slots begin within reach of the old gatekeeper’s tally.
 
