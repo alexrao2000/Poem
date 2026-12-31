@@ -5645,9 +5645,14 @@ func free_civilian(site: Dictionary):
 	show_notice("%s is free. Cover the road to shelter."%site.escort.name).name="CivilianFreed"
 	await finish_action()
 
-func end_turn(resuming=false):
+func end_turn(resuming=false,losses_reviewed=false):
 	if busy or screen!="battle" or (game.phase!="player" and not resuming) or not action_save_ready():return
 	if not resuming and select_pending_rider():return
+	if not resuming and not losses_reviewed and game.trials.release_rules:
+		var patients=allies_bleeding_out(downed_allies())
+		if not patients.is_empty() and (game.permadeath or patients.any(func(unit):return unit.id=="lyra")):
+			show_phase_losses()
+			return
 	pending_ally_entries.clear()
 	cancel_selection();busy=true
 	var pending_opening=game.enemy_waves.duplicate()
@@ -11102,6 +11107,14 @@ func show_phase_losses():
 			guide.tooltip_text="Select %s and point to a tile for this action."%option.name
 	if leader_lost and game.trials.restart_preview(game).chapter<game.chapter:
 		button_in(frame,"Preview rally company",show_rally_company).name="PreviewRallyCompany"
+	if game.trials.release_rules and (game.permadeath or leader_lost):
+		var caption="End phase · Defeat" if leader_lost else "End phase · %d permanent loss%s"%[patients.size(),"" if patients.size()==1 else "es"]
+		var commit=button_in(frame,caption,func():
+			if screen!="phase_losses":return
+			show_battle()
+			end_turn(false,true))
+		commit.name="ConfirmPhaseLosses"
+		commit.add_theme_color_override("font_color",Color("793635"))
 	button_in(frame,"Return to battle [Esc]",close_phase_losses).grab_focus()
 
 func close_phase_losses():

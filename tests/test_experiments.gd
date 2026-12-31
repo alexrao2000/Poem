@@ -219,6 +219,43 @@ func close_loss_review(app):
  var event=InputEventKey.new();event.keycode=KEY_ESCAPE;event.pressed=true;root.push_input(event,true)
  assert(app.screen=="battle" and app.side.get_node("ReviewPhaseLosses").has_focus())
 
+func verify_release_loss_review(app):
+ var original=app.game
+ var game=Rules.new()
+ app.game=game
+ for permanent in [true,false]:
+  game.new_campaign(permanent)
+  game.death_door=true;game.action_saves=permanent;game.trials.release_rules=true
+  game.start_battle()
+  var patient=game.units[1 if permanent else 0]
+  casualty(game,patient)
+  patient.bleed_turns=1
+  app.selected=null;app.target=null;app.origin=null
+  app.make_map();app.show_battle()
+  var before=game.export_code("battle")
+  app.side.get_node("EndPlayerPhase").pressed.emit()
+  assert(app.screen=="phase_losses" and game.export_code("battle")==before)
+  var confirm=app.ui.find_child("ConfirmPhaseLosses",true,false)
+  assert(confirm!=null and ("permanent loss" if permanent else "Defeat") in confirm.text)
+  assert(app.ui.find_child("PhaseAid_"+patient.id+"_ivo_revive",true,false)!=null)
+  close_loss_review(app)
+  assert(game.export_code("battle")==before and app.screen=="battle")
+  var event=InputEventKey.new();event.keycode=KEY_SPACE;event.pressed=true
+  root.push_input(event,true)
+  assert(app.screen=="phase_losses" and game.export_code("battle")==before)
+  if permanent:
+   app.ui.find_child("ConfirmPhaseLosses",true,false).pressed.emit()
+   var copy=Rules.new()
+   assert(copy.load_game(app.save_path)=="battle" and copy.phase=="enemy")
+   assert("oren" in copy.lost_ids() and copy.trials.memorial_losses=={"oren":0})
+   assert(copy.trials.commit_revision==game.trials.commit_revision)
+   while app.busy:
+    app.skip_combat=true
+    await process_frame
+  else:close_loss_review(app)
+ app.game=original
+ print("PASS: a release phase ending reviews permanent casualties and leader defeat before committing. Cancel preserves the order and the confirmed loss survives reload.")
+
 func verify_authored_sacrifice_feedback(app):
  var draft=Draft.new();draft.data=draft.new_document(false)
  draft.data.settings.death_door=true
@@ -518,6 +555,7 @@ func run():
  root.size=Vector2i(1440,900);await process_frame
  await verify_drop_controls(app)
  await verify_bleed_warning(app)
+ await verify_release_loss_review(app)
  app.game.new_campaign(true);app.game.death_door=true;app.game.action_saves=true;app.game.start_battle()
  var leader=app.game.units[0];casualty(app.game,leader);leader.bleed_turns=1
  var companion=app.game.units.filter(func(unit):return unit.id=="sera")[0]
