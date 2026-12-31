@@ -63,24 +63,23 @@ func run():
 		assert(game.supports.complete_scene(ferry.id,ferry.chapters[rank]))
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	# Preserve the original save headers when later chapters or dialogue change.
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
 	previous_draft.data.chapters[previous_draft.index_for("pale_weir")].level.erase("ally_talks")
 	var previous_witness=previous_draft.data.chapters[previous_draft.index_for("witness")]
 	previous_witness.outcomes=previous_witness.outcomes.filter(func(beat):return beat.event!="@ally_talk_lead_patch")
-	assert(previous_draft.data.bonds.pop_back().id==LOW_PERCH and previous_draft.save_signature()==PRIOR_LOW_PERCH_SIGNATURE)
-	verify_low_perch(app,previous_draft.compile().content)
-	assert(previous_draft.data.bonds.pop_back().id==LANDING_ROLL and previous_draft.save_signature()==PRIOR_LANDING_ROLL_SIGNATURE)
-	await verify_landing_roll(app,previous_draft.compile().content)
+	assert(previous_draft.data.bonds.pop_back().id==LOW_PERCH)
+	verify_low_perch(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_LOW_PERCH_SIGNATURE},true))
+	assert(previous_draft.data.bonds.pop_back().id==LANDING_ROLL)
+	await verify_landing_roll(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_LANDING_ROLL_SIGNATURE},true))
 	previous_draft.data.chapters[previous_draft.index_for("needle")].level.erase("nightfall_turn")
-	assert(previous_draft.data.bonds.pop_back().id==SIGNAL_BOOK and previous_draft.save_signature()==PRIOR_SIGNAL_BOOK_SIGNATURE)
-	verify_signal_book(app,previous_draft.compile().content)
+	assert(previous_draft.data.bonds.pop_back().id==SIGNAL_BOOK)
+	verify_signal_book(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_SIGNAL_BOOK_SIGNATURE},true))
 	assert(previous_draft.data.bonds.pop_back().id==RESCUE_LINE)
 	verify_rescue_line(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_RESCUE_LINE_SIGNATURE},true))
 	assert(previous_draft.data.bonds.pop_back().id==POTTERY)
 	verify_pottery_bond(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_POTTERY_SIGNATURE},true))
 	previous_draft.data.bonds=previous_draft.data.bonds.filter(func(bond):return bond.id!=HARBOR)
-	# Replay historical save headers without hashing unrelated chapter edits
-	# that have landed since these friendship fixtures were introduced.
 	await verify_harbor_bond(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_HARBOR_SIGNATURE},true))
 	assert(previous_draft.data.bonds.pop_back().id==ORCHARD)
 	var previous_orchard=Rules.new(previous_draft.compile().content.merged({"authoring_signature":PRIOR_ORCHARD_SIGNATURE},true))

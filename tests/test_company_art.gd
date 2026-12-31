@@ -6,6 +6,7 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
+const CombatCamera=preload("res://scripts/combat_camera.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
@@ -591,6 +592,9 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   var lowered=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
   assert(raised.y-lowered.y>.15 and raised.z>.21)
   assert(lowered.y<-.37 and palm.y>.78 if id=="recruit_meret" else raised.y>.11 and palm.z>.75)
+  if id=="recruit_linnet":
+   assert(raised.z-lowered.z>.10)
+   check_linnet_revival_sightline(actor,rig)
  elif binding:
   assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
  else:
@@ -599,6 +603,24 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   var recovering=rig.get_bone_global_pose(hand)
   var toward=rig.get_bone_global_pose(shoulder).origin
   assert(recovering.basis.x.y<-.66 if id=="recruit_meret" else recovering.origin.x-toward.x<.02 and recovering.origin.y-toward.y>-.18)
+
+func check_linnet_revival_sightline(actor,rig: Skeleton3D):
+ var original=actor.rotation
+ var neck=rig.find_bone("neck_01")
+ var tip=rig.find_bone("index_04_leaf_l")
+ for direction in [-1,1]:
+  actor.rotation.y=-direction*PI/2
+  var patient=actor.position+Vector3.RIGHT*4*direction
+  var frame=CombatCamera.staff_frame(actor.position,patient,"revival_gesture",false)
+  var eye: Vector3=frame.anchor
+  for tick in range(18,28):
+   actor.player.seek(tick*.02,true,true)
+   actor.refresh_skeleton()
+   var face=rig.to_global(rig.get_bone_global_pose(neck).origin)+Vector3.UP*.14
+   var finger=rig.to_global(rig.get_bone_global_pose(tip).origin)
+   var clearance=eye.direction_to(face).angle_to(eye.direction_to(finger))
+   assert(clearance>.042,"Linnet’s hand must clear their face through the lift at %.2f, got %.3f radians"%[tick*.02,clearance])
+ actor.rotation=original
 
 func check_staff_recoil(actor,rig: Skeleton3D,id: String):
  var hit=actor.poses.braced_hit
