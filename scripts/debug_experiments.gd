@@ -206,6 +206,7 @@ const SETUPS=[
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","fog","fog_walls","reserve_pause","tactical_rewind"],"rules":"The vent crew’s warning reached the cooks. Rhea is by the scullery release and Lyra needs tonics. In The Roads Between, the cooks’ lamp reveals the larder guard and their decoy sends the relief to the west road.","steps":"Have Rhea open the shutter. Move Lyra through and take tonics from the larder. End the phase to see the relief arrive near Elian on the west road in The Roads Between."},
  {"id":"crown_reflector","title":"A light the gate can see","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind","scouting_reports"],"rules":"The quench workers laid their bridge and trained the garden lantern on the moat. Rhea is at the reflector.","steps":"Select Rhea. Hover over Light the palace gate to see where fog will lift or return. Turn the reflector to reveal the guard, then recall the phase to put the beam back over the bridge."},
  {"id":"crown_ash_stair","title":"Rhea’s name in the book","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"The company has reached the stable arch. Lyra and Sera are at the main gate. The wounded Regent’s Guard still holds the standard.","steps":"Move Elian two tiles east to the marked arch and talk to Rhea. Have Lyra defeat the guard and send Sera to the standard. At the Sun Engine, use Positions to start two allies at the foot of the Ash stair."},
+ {"id":"sun_two_stairs","title":"The last two needles","chapter":12,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","steam_vents","engine_anchors","reserve_pause","tactical_rewind"],"rules":"Hale cut the furnace feed. The cooks laid a bridge and the larder guard sent the Boiler relief to the south rail. Two anchors still feed Vael.","steps":"Compare the stairs in Positions. From the Bakehouse stair, have Noor release the gallery anchor. From the Ash stair, have Rhea sound the evacuation before the Anchor detail arrives."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"sun_engine_anchors","title":"Cut the engine’s feed","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engine_anchors","tactical_rewind"],"rules":"The furnace feed from Reddeep is still live. The other two anchors are inside the Sun Engine, where Rhea and Oren are ready at the collars.","steps":"Have Lyra inspect Vael’s counter first. Cancel the forecast. Release either of the other two anchors, then compare the same forecast. Use Phase recall to restore the feed and repeat."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
@@ -649,7 +650,7 @@ static func has_endpaper_seam(game) -> bool:
  return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
 
 static func chapter_for(game,setup: Dictionary) -> int:
- if setup.id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
+ if setup.id in ["sun_two_stairs","sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   return 11
  return int(setup.chapter)
 
@@ -859,6 +860,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="crown_ash_stair" and not level.get("ally_talks",[]).any(func(talk):
    var place=talk.get("rendezvous",{})
    return talk.id=="ash_stair" and talk.members==["elian","rhea"] and not place.is_empty() and game.Winch.point(place.position)==Vector2i(8,5)):return false
+ if id=="sun_two_stairs":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="The Sun Engine" or level.deployment!=6 or not game.Flood.is_steam(level):return false
+  if not ["lyra","ivo","oren","sera","rhea","noor"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if game.content.chapters[10].place!="Crown Approach" or game.content.chapters[9].place!="Reddeep":return false
+  var tokens=["night_larder","@ally_talk_ash_stair","@exchange_commander_rhea","@safe_conduct_larder_guard"].map(func(event):return game.Outcomes.token(10,event))
+  if game.forward_approaches(level,tokens).size()!=2 or game.Anchors.sites(level).size()!=2:return false
+  if game.Outcomes.promised_bridge_at(level,tokens,Vector2i(25,17)).is_empty():return false
+  if game.ReserveOrders.alternate_arrival(level,"Boiler relief",tokens).is_empty():return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="drainage_signal" and site.get("stop_reserve")=="Anchor detail"):return false
  if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Sun Engine" or level.deployment<4:return false
@@ -1774,6 +1785,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id!="lyra":continue
    if member.level<12:game.award_xp(member,100*(12-int(member.level))-int(member.xp))
    if not game.equip(member,"tempered_sword"):return false
+ if id=="sun_two_stairs":
+  game.deployed=["lyra","ivo","oren","sera","rhea","noor"]
+  for event in ["night_larder","@ally_talk_ash_stair","@exchange_commander_rhea","@safe_conduct_larder_guard"]:game.story_seen.append(game.Outcomes.token(10,event))
+  game.story_seen.append(game.Outcomes.token(9,"furnace_anchor"))
+  game.story_seen.append("opening_"+str(game.chapter))
+  return game.set_formation_order(game.deployed)
  if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"]:game.deployed=["lyra","rhea","oren","noor"]
  if id=="sun_service_steam":game.story_seen.append(game.Outcomes.token(10,"night_larder"))
  if id=="valley_abbey_horn":

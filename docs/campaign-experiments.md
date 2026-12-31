@@ -770,6 +770,10 @@ At Mill Gate, have Tem and Arden talk about the order that shut the mill after d
 
 At Crown Approach, Rhea and Elian need to meet at the **Stable arch** (8, 5). Put either one on the tile and bring the other beside them. Rhea offers her seal to clear the ash workers’ stair. After victory, **Ash stair** under **Positions** sends the last two slots below the Sun Engine’s drainage bell. Turn the signal there to recall the Anchor detail before enemy phase four. Try **Rhea’s name in the book** in Debug.
 
+In **The last two needles** on Hard, the company has both stairs, the larder crossing and the guard’s pass. The pass sends Boiler relief to (27, 21) on enemy phase seven. The first steam burst is due after phase five. The furnace feed at Reddeep is already cut, so Vael starts with two live anchors.
+
+Choose **Bakehouse stair** in **Positions** and select Noor. Hover over the gallery anchor at (10, 1) to check its effect. Release it on turn one to reduce Vael’s attack bonus from six to three. Choose **Ash stair** instead and select Rhea. The drainage signal at (5, 11) shows the deadline for stopping the Anchor detail. **Sound evacuation** recalls it before enemy phase four and gives the pump crew a way out.
+
 ## Recruiting an opponent
 
 Enable **Battlefield conversations** before deployment in *The Roads Between*. In chapter 15, keep Sable near the north road when the mounted courier arrives on enemy turn three. In chapter 21, take Tem to the beacon guard. A speech bubble marks the opponent. Select the named ally on an adjacent tile and choose **Talk**. The opponent joins on that square with their remaining health proportion and both units spend their actions. Killing a prospective recruit can cost the company that person permanently when permadeath is enabled. Surviving recruits who never spoke still have their later scheduled arrival.

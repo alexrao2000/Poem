@@ -55,10 +55,47 @@ func run():
  assert(game.enemy_waves.is_empty() and not game.available_site_scenes().has(site))
  assert(game.Outcomes.lines(edition.story,12,"closing",game.story_seen).all(func(line):return "anchor crew" not in line.text))
  world.queue_free();await process_frame
+ verify_stairs({})
+ verify_stairs(edition.content)
  verify_steam(edition)
  verify_anchors(edition)
  print("PASS: wider Sun Engine in both campaigns, original signal recall, larder bridge, independent steam option, nonlethal losses, turned bleeder and save recovery")
  quit()
+
+func verify_stairs(content):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"sun_two_stairs",472019))
+ var camp=game.export_code("camp")
+ var routes=game.forward_approaches(game.info(),game.story_seen)
+ assert(routes.size()==2 and game.valid_save(game.save_data("camp")))
+ for route in routes:
+  assert(game.import_code(camp)=="camp")
+  game.forward_deployment=true
+  game.forward_approach_token=route.token
+  game.start_battle()
+  var vael=game.at(game.objective_position())
+  assert(game.Anchors.bonus(game,vael)==6 and game.Flood.due_phase(game)==5)
+  assert(game.terrain(Vector2i(25,17))=="=")
+  var boiler=game.ReserveOrders.diverted_approaches(game)[Vector2i(27,21)]
+  assert(boiler.turn==7 and boiler.unit.name=="Boiler relief")
+  assert("Without the larder guard’s pass" in game.info().hard_brief)
+  if route.name=="Bakehouse stair":
+   var noor=game.at(Vector2i(9,1))
+   assert(noor.id=="noor" and game.move_unit(noor,Vector2i(10,1)))
+   assert(game.Anchors.release(game,noor).id=="gallery_anchor")
+   assert(game.Anchors.bonus(game,vael)==3 and game.enemy_waves.size()==2)
+  else:
+   var rhea=game.at(Vector2i(5,12))
+   var bell=game.site_events_at(Vector2i(5,11))[0]
+   assert(rhea.id=="rhea" and game.move_unit(rhea,Vector2i(5,11)))
+   assert(game.site_action_label(bell)=="Sound evacuation" and game.wait_unit(rhea))
+   assert(game.complete_site_scene(bell).intercepted=="Anchor detail")
+   assert(game.Anchors.bonus(game,vael)==6 and game.enemy_waves.size()==1)
+  var copy=Rules.new(content)
+  assert(copy.import_code(game.export_code("battle"))=="battle")
+  assert(copy.enemy_waves.size()==game.enemy_waves.size() and copy.Anchors.state(copy)==game.Anchors.state(game))
+  assert(copy.rewind.use(copy) and copy.enemy_waves.size()==2 and copy.Anchors.state(copy).live==2)
+ print("PASS: both Sun Engine stairs, their opening actions, the independent bridge and relief, imports and Phase Recall")
 
 func verify_anchors(edition):
  var stock=Rules.new()

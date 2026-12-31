@@ -188,6 +188,31 @@ func check_crown_relief(app,viewport):
  app.game=original
  print("PASS: Reddeep’s two shelter outcomes show distinct palace arrivals, approaches and lights in private formation previews")
 
+func check_engine_stairs(app,viewport):
+ var original=app.game
+ var game=Rules.new(app.roads_between_campaign().content)
+ assert(Debug.start(game,"sun_two_stairs",Rules.DEFAULT_COMBAT_SEED))
+ app.game=game
+ var saved=canonical(game.save_data("camp"))
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions;app.show_formation();await process_frame;await process_frame
+  var board=app.ui.find_child("FormationBoard",true,false)
+  var picker=app.ui.find_child("FormationApproachChoice",true,false)
+  assert(board.diverted_reserves[Vector2i(27,21)].turn==7 and "phase 5" in board.hazard_text)
+  for index in [1,2]:
+   picker.select(index);picker.item_selected.emit(index)
+   board.slots[5 if index==1 else 4].pressed.emit()
+   var tile=Vector2i(10,1) if index==1 else Vector2i(5,11)
+   var tip=board._get_tooltip(board.map_position(tile)+Vector2.ONE*board.cell_size*.5)
+   assert("Movement cost 1" in tip)
+   if index==1:assert("Gallery Anchor" in tip and "−3 commander attack" in tip)
+   else:assert("Drainage signal" in tip and "Stop Anchor detail" in tip and "Before enemy phase 4" in tip)
+   board.slots[5 if index==1 else 4].pressed.emit()
+   assert(board.site_effects.is_empty())
+ assert(canonical(game.save_data("camp"))==saved)
+ app.game=original
+ print("PASS: both engine approaches show the actual attack reduction or interception deadline and leave the camp untouched")
+
 func check_exit_planning(app,viewport):
  var draft=Draft.new();draft.load_last_margin_template()
  var compiled=draft.compile()
@@ -471,6 +496,7 @@ func run():
  await check_aqueduct_planning(app,viewport)
  await check_reddeep_planning(app,viewport)
  await check_crown_relief(app,viewport)
+ await check_engine_stairs(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

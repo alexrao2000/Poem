@@ -3426,6 +3426,8 @@
         },
         {
           "id": "drainage_signal",
+          "name": "Drainage signal",
+          "action_label": "Sound evacuation",
           "position": [5, 11],
           "stop_reserve": "Anchor detail",
           "lines": [
@@ -3435,6 +3437,8 @@
         },
         {
           "id": "bleeder_wheel",
+          "name": "Bleeder wheel",
+          "action_label": "Turn bleeder wheel",
           "position": [26, 17],
           "lines": [
             {"speaker": "oren", "expression": "resolute", "text": "The old foreman taught me to count to four before touching a valve. We were allowed to turn this one only if a keeper signed the book.", "when_absent": [{"speaker": "lyra", "text": "The foreman’s mark is still cut into the valve. His men weren’t allowed to open it without the keeper’s name in the book."}]},
@@ -3443,6 +3447,8 @@
         },
         {
           "id": "workshop_roll",
+          "name": "Workshop roll",
+          "action_label": "Read workshop roll",
           "position": [30, 9],
           "lines": [
             {"speaker": "noor", "expression": "somber", "text": "The repair roll goes back eleven winters. Each time a pipe failed, someone signed for one more season. These are the foremen’s names. Take the roll and leave the keys on their hook.", "when_absent": [{"speaker": "lyra", "text": "The repair roll says who kept each pump running. They can collect their keys when it’s safe to come back."}]}
@@ -3473,7 +3479,7 @@
         },
         {"name": "Boiler relief", "position": [32, 18], "job": "Arcanist", "ai": "pursue", "item": "thunder", "arrival_turn": 6, "arrival_phase": "enemy"}
       ],
-      "hard_brief": "A field Warden tends Vael’s guard. Boiler relief enters the service ring on enemy phase six."
+      "hard_brief": "A field Warden tends Vael’s guard. Without the larder guard’s pass, Boiler relief enters the service ring on enemy phase six."
     }
   ],
   "classes": {

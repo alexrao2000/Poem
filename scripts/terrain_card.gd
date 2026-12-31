@@ -327,11 +327,7 @@ func inspect(game,point: Vector2i,selected=null):
   var waves=game.enemy_waves.filter(func(wave):return wave.unit.name==reserve)
   if not waves.is_empty():
    var wave=waves[0]
-   var arrival="Before the crossing response arrives" if wave.has("arrival_site") else "Before the standards are held" if wave.get("arrive_on_defense",false) else "Before %s phase %d"%[wave.phase,wave.turn]
-   if wave.get("arrival_on_schedule",false):
-    var trigger="signal response" if game.reserve_signal(game.info(),wave.arrival_site) else "crossing response"
-    arrival="Before the next enemy phase" if game.reserve_site_triggered(wave) else "Before the %s or enemy phase %d"%[trigger,wave.turn]
-   dialogue.text="Stop "+reserve+"\n"+arrival
+   dialogue.text=game.ReserveOrders.interception_text(game,wave)
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
    var deck_field=game.ReserveOrders.BLOCK_DECK
    if deadline[0].has(deck_field):
