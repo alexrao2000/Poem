@@ -35,6 +35,9 @@ const PREPARATIONS={
  },
 }
 
+# The Ranger’s raised bow arm clears her cheek while the string settles below her jaw.
+const SERA_SIGHT_OFFSET=Vector3(0,.090,.020)
+const SERA_ELBOW_TURN=2.25
 const SERA_RECOIL="SeraTurnsTheBow"
 const SERA_STAGGER="SeraBracesBehindTheBow"
 const SERA_RECOIL_PEAK=.15
@@ -66,6 +69,7 @@ var cant=0.0
 var lift=0.0
 var sight_offset=Vector3.ZERO
 var sight_elbow_turn=0.0
+var anchor_at_jaw=false
 var finish=0.0
 var recovery_carry=1.0
 var draw=0.0:
@@ -224,6 +228,9 @@ func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -
  return ""
 
 func install_sera_recoil(player: AnimationPlayer,rig: Skeleton3D,poses: Dictionary) -> String:
+ sight_offset=SERA_SIGHT_OFFSET
+ sight_elbow_turn=SERA_ELBOW_TURN
+ anchor_at_jaw=true
  var source=player.get_animation("BowDraw")
  var pelvis=rig.find_bone("pelvis")
  var chest=rig.find_bone("spine_02")
