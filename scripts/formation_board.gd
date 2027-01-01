@@ -240,7 +240,7 @@ func _get_tooltip(point: Vector2) -> String:
  if diverted_reserves.has(tile):
   if not text.is_empty():text+="\n"
   var wave=diverted_reserves[tile]
-  text+=wave.unit.name+" · "+preview_rules.ReserveOrders.arrival_text(wave)
+  text+=wave.unit.name+" · "+preview_rules.ReserveOrders.arrival_forecast(preview_rules,wave.unit.name,wave)
  if show_hazard and tile in hazard_tiles:
   if not text.is_empty():text+="\n"
   text+=hazard_text

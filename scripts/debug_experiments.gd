@@ -291,6 +291,8 @@ const SETUPS=[
  {"id":"pale_shield_escort","title":"A shield beside the sluice","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_guard_pairs","tactical_rewind"],"rules":"The Winch guard shares the Sluice spark’s square and blocks the first landed hit.","steps":"Have Sera shoot two squares east to spend the ready guard. Send Lyra or Tarin after the mage. Phase Recall restores the ready guard."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign","tactical_rewind"],"rules":"Bram and Sera are on the low causeway. The incoming current flows east. Meret has reached the spillway brake.","steps":"Move Meret one tile south and have her wait to set the brake. End the phase to keep the crossing dry. Restart this setup and leave the brake untouched to see who the water carries."},
+ {"id":"measures_pella","title":"Pella’s buttons at the scales","chapter":18,"stage":"camp","permadeath":false,"action_saves":false,"death_door":true,"release_rules":true,"flags":["hard_campaign","civilians"],"rules":"Pella reached the cooling shed. The quarry families can name the missing workers, and the relief clerk holds the escort’s papers.","steps":"Open Positions and inspect the amber triangle south of the company. The Late escort arrives on enemy phase six. Compare the same entrance with Pella still in the pen."},
+ {"id":"measures_pella_held","title":"Pella’s buttons in the tally pen","chapter":18,"stage":"camp","permadeath":false,"action_saves":false,"death_door":true,"release_rules":true,"flags":["hard_campaign","civilians"],"rules":"Quartermaster Olt fell with Pella still in the pen. The quarry families have a bill for her confiscated apron. The Late escort arrives on enemy phase four.","steps":"Compare Positions with the cooling shed outcome. Guard the west road while a runner brings the scales ledger back to the receiving desk."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy the Solace or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
  {"id":"measures_records_stair","title":"The seal at the stair","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_withdrawal","tactical_rewind"],"rules":"The House of Measures · Pell is close to the records stair with the seal. Sable can reach the exit in one step.","steps":"End the phase to see Pell withdraw. Restart this setup and move Sable one tile west onto the stair to make him fight for the exit."},
@@ -1189,12 +1191,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="pale_tailrace_brake":
    if level.map.size()!=24 or level.map[0].length()!=36:return false
    if game.Flood.stop_scene(level)!="tail_brake":return false
- if id in ["measures_south_court","measures_delivery_yard","measures_records_stair"]:
+ if id in ["measures_south_court","measures_delivery_yard","measures_records_stair","measures_pella","measures_pella_held"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="House of Measures" or level.deployment<4:return false
   var sites=level.get("site_scenes",[])
   var company=["lyra","sera","recruit_jory","recruit_meret"] if id=="measures_south_court" else ["lyra","recruit_sable","recruit_jory","recruit_meret"]
   if not company.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id in ["measures_pella","measures_pella_held"]:
+   if level.deployment!=6 or not ["oren","sera"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+   var saved=game.Outcomes.token(setup.chapter-2,"pella")
+   var route=game.ReserveOrders.alternate_arrival(level,"Late escort",[saved])
+   if route.is_empty() or route.turn!=6 or game.Winch.point(route.position)!=Vector2i(2,8):return false
   if id=="measures_south_court" and not sites.any(func(site):return site.id=="erased_roster"):return false
   if id=="measures_delivery_yard":
    if level.map.size()!=23 or level.map[0].length()!=36:return false
@@ -1552,6 +1559,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   for flag in settings:
    if flag in game.trials.flags:game.trials.flags[flag]=settings[flag]
   game.trials.release_rules=true
+ if id in ["measures_pella","measures_pella_held"]:
+  game.deployed=["lyra","oren","recruit_jory","recruit_sable","sera","recruit_meret"]
+  for member in game.available():
+   if member.id in game.deployed and member.level<15:game.award_xp(member,100*(15-int(member.level))-int(member.xp))
+  var kiln=setup.chapter-2
+  game.story_seen.append(game.Civilians.taken(kiln,"pella"))
+  if id=="measures_pella":
+   game.story_seen.append(game.Civilians.freed(kiln,"pella"))
+   game.story_seen.append(game.Outcomes.token(kiln,"pella"))
+  game.story_seen.append("opening_"+str(game.chapter))
+  return game.set_formation_order(game.deployed)
  if id in ["kiln_night_watch","quay_grain_landing"]:
   game.deployed=["lyra","recruit_sable","sera","recruit_meret"] if id=="kiln_night_watch" else ["lyra","oren","recruit_jory","recruit_sable","sera","recruit_meret"]
   for member in game.available():

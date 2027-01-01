@@ -129,7 +129,7 @@ func verify_lease_relief(draft):
  assert(game.result()=="victory" and game.finish_chapter() and game.chapter==steps)
  assert(token in game.story_seen)
  assert(Draft.Outcomes.lines(edition.story,steps,"opening",game.story_seen).any(func(line):return "two turns" in line.text))
- var preparation="Watch relief · Enemy phase 5 at (2, 7)"
+ var preparation="Watch relief · Enemy phase 5 at (2, 7) · Delayed from phase 3"
  assert(preparation in Settings.preparation_lines(game))
  var council=game.export_code("camp")
  for earned in [false,true]:

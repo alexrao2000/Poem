@@ -188,6 +188,37 @@ func check_crown_relief(app,viewport):
  app.game=original
  print("PASS: Reddeep’s two shelter outcomes show distinct palace arrivals, approaches and lights in private formation previews")
 
+func check_pella_testimony(app,viewport):
+ var original=app.game
+ var entrance=Vector2i(2,8)
+ for id in ["measures_pella","measures_pella_held"]:
+  var game=Rules.new(app.roads_between_campaign().content)
+  assert(Debug.start(game,id,Rules.DEFAULT_COMBAT_SEED))
+  var before=canonical(game.save_data("camp"))
+  assert(game.valid_save(before) and game.trials.release_rules)
+  var notes=app.CampaignSettings.preparation_lines(game)
+  assert(("Late escort · Enemy phase 6 at (2, 8) · Delayed from phase 4" in notes)==(id=="measures_pella"))
+  app.game=game
+  for dimensions in [Vector2i(720,640),Vector2i(1088,680),Vector2i(1440,900)]:
+   viewport.size=dimensions;app.show_camp();await process_frame;await process_frame
+   if id=="measures_pella":
+    var report=app.ui.find_child("CampaignPreparation",true,false)
+    assert(report.get_child(0).text in notes and report.size.x>0)
+   app.show_formation();await process_frame;await process_frame
+   var board=app.ui.find_child("FormationBoard",true,false)
+   var tip=board._get_tooltip(board.map_position(entrance)+Vector2.ONE*board.cell_size*.5)
+   var wave=board.preview_rules.enemy_waves.filter(func(entry):return entry.unit.name=="Late escort")[0]
+   assert(board.preview_rules.pos(wave.unit)==entrance)
+   if id=="measures_pella":
+    assert(wave.turn==6 and board.diverted_reserves.has(entrance))
+    assert("Late escort · Enemy phase 6 · Delayed from phase 4" in tip)
+   else:
+    assert(wave.turn==4 and not board.diverted_reserves.has(entrance))
+    assert("Delayed" not in tip)
+  assert(canonical(game.save_data("camp"))==before)
+ app.game=original
+ print("PASS: Pella’s testimony changes the arrival phase at the same entrance in both private formation sizes")
+
 func check_engine_stairs(app,viewport):
  var original=app.game
  var game=Rules.new(app.roads_between_campaign().content)
@@ -497,6 +528,7 @@ func run():
  await check_reddeep_planning(app,viewport)
  await check_crown_relief(app,viewport)
  await check_engine_stairs(app,viewport)
+ await check_pella_testimony(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

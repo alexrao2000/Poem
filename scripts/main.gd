@@ -1766,6 +1766,8 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("aef74e84108ec63d5bfacce2ec44a0bdde6a1914ae3dade5c3925c4c93baee13")
 		roads_between_template.content.prior_charter_signatures.push_front("8122e8b2efc5736557f69252c83575f7db7bc07c54fef76e2c1df330b29ab040")
 		roads_between_template.content.prior_charter_signatures.push_front("6f191651edfe8d3bf895d36c92d7b427914cd3c0d53c41bbc1126f499c29801f")
+		roads_between_template.content.prior_charter_signatures.push_front("d6ec5b5f1e23aa44f566021523600d65e1aad615ba309decf05916b0b5111fb8")
+		roads_between_template.content.prior_charter_signatures.push_front("08ad53d6b0c1f44cc1ac7fd8882e2f40432c6a88bb08752b63c9698d441ecffe")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2017,6 +2019,8 @@ func show_camp():
 	label_in(left,game.info().place.to_upper(),17,Color("79755f"))
 	left.add_child(InterfaceSkin.Divider.new())
 	var briefing=scrolling_column(left)
+	# A wrapped report can otherwise toggle the scrollbar and reflow the column repeatedly.
+	briefing.get_parent().vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
 	label_in(briefing,game.info().intro,21)
 	button_in(briefing,"Field Reports",show_field_reports).name="OpenFieldReports"
 	var approaches=game.forward_approaches(game.info(),game.story_seen)
@@ -2303,7 +2307,7 @@ func show_formation():
 			legend.tooltip_text=board.hazard_text
 		else:legend.tooltip_text=""
 		if not board.diverted_reserves.is_empty() and (hazard==null or not board.show_hazard):
-			legend.text="Amber triangle: redirected reserve"
+			legend.text="Amber triangle: changed arrival"
 			if not board.opening_moves.is_empty():legend.text+=" · Blue: move · Square: site"
 			if board.show_all_reach:legend.text+=" · Red: enemy reach"
 		if not board.patrol_stops.is_empty():

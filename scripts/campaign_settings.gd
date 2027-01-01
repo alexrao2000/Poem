@@ -237,8 +237,8 @@ static func preparation_lines(game) -> Array[String]:
    var alternate=game.ReserveOrders.alternate_arrival(game.info(),reserve.get("name",""),game.story_seen)
    if not alternate.is_empty():
     var tile=alternate.position
-    var arrival=game.ReserveOrders.arrival_text(game.reinforcement_schedule(reserve,game.info()))
-    lines.append("%s · %s at (%d, %d)"%[reserve.name,arrival,tile[0],tile[1]])
+    var arrival=game.ReserveOrders.arrival_forecast(game,reserve.name,game.reinforcement_schedule(reserve,game.info()),tile)
+    lines.append("%s · %s"%[reserve.name,arrival])
  return lines
 
 static func raid_orders(game,from_camp=false) -> Array[Dictionary]:
