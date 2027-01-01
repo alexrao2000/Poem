@@ -532,6 +532,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equippe
  var prayer=author_clip(ready,opened,rig,arm,chest,neck,GESTURES[id])
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
  var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
+ if id=="recruit_meret":
+  var staff=revival.add_track(Animation.TYPE_VALUE)
+  revival.track_set_path(staff,NodePath("Armature/Skeleton3D/StaffSupport:revival_lift"))
+  for key in [[0.0,0.0],[.16,.54],[PREPARED,1.0],[RELEASED,1.0],[.74,.83],[FINISH,0.0]]:
+   revival.track_insert_key(staff,key[0],key[1])
  var ward=author_clip(ready,opened,rig,arm,chest,neck,WARDS[id])
  var gathering=author_clip(ready,opened,rig,arm,chest,neck,GATHERINGS[id])
  var recoil=author_clip(ready,opened,rig,arm,chest,neck,RECOILS[id],hips,legs)

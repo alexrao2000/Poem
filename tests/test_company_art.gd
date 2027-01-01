@@ -594,7 +594,7 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   assert(lowered.y<-.37 and palm.y>.78 if id=="recruit_meret" else raised.y>.11 and palm.z>.75)
   if id=="recruit_linnet":
    assert(raised.z-lowered.z>.10)
-   check_linnet_revival_sightline(actor,rig)
+  check_revival_sightline(actor,rig,id)
  elif binding:
   assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
  else:
@@ -604,7 +604,7 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   var toward=rig.get_bone_global_pose(shoulder).origin
   assert(recovering.basis.x.y<-.66 if id=="recruit_meret" else recovering.origin.x-toward.x<.02 and recovering.origin.y-toward.y>-.18)
 
-func check_linnet_revival_sightline(actor,rig: Skeleton3D):
+func check_revival_sightline(actor,rig: Skeleton3D,id: String):
  var original=actor.rotation
  var neck=rig.find_bone("neck_01")
  var tip=rig.find_bone("index_04_leaf_l")
@@ -619,7 +619,19 @@ func check_linnet_revival_sightline(actor,rig: Skeleton3D):
    var face=rig.to_global(rig.get_bone_global_pose(neck).origin)+Vector3.UP*.14
    var finger=rig.to_global(rig.get_bone_global_pose(tip).origin)
    var clearance=eye.direction_to(face).angle_to(eye.direction_to(finger))
-   assert(clearance>.042,"Linnet’s hand must clear their face through the lift at %.2f, got %.3f radians"%[tick*.02,clearance])
+   assert(clearance>.042,"%s’s hand must clear the face through the lift at %.2f, got %.3f radians"%[id,tick*.02,clearance])
+   if id=="recruit_meret":
+    var crown=actor.socket_position("projectile")
+    var shaft=actor.socket_node("projectile").get_parent()
+    var base=shaft.to_global(Vector3(0,-.625,0))
+    var nearest=Geometry3D.get_closest_point_to_segment(face,base,crown)
+    assert(eye.direction_to(face).angle_to(eye.direction_to(nearest))>.028,"Meret’s staff clears her face through the lift.")
+    assert(eye.direction_to(face).angle_to(eye.direction_to(crown))>.04,"Meret’s crystal stays visible above her hood.")
+    var hold=rig.get_node("StaffSupport")
+    assert(hold.revival_lift>.99 and hold.target_pose().origin.distance_to(rig.get_node("WeaponHand").position)<.001)
+ if id=="recruit_meret":
+  actor.player.seek(CharterStaff.FINISH,true,true);actor.refresh_skeleton()
+  assert(is_zero_approx(rig.get_node("StaffSupport").revival_lift))
  actor.rotation=original
 
 func check_staff_recoil(actor,rig: Skeleton3D,id: String):
