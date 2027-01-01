@@ -3,7 +3,8 @@ const DISTRICT=preload("res://assets/art/kiln-district.webp")
 const MASONRY=[Color("785847"),Color("865f4d"),Color("926957"),Color("865e4b"),Color("9e7963")]
 const OAK=Color("655544")
 const Fortification=preload("res://scripts/fortification.gd")
-const ArenaRidges=preload("res://scripts/arena_ridges.gd")
+const Surface=preload("res://scripts/map_surface.gd")
+const RiverBank=preload("res://scripts/river_bank.gd")
 const CartWheel=preload("res://scripts/cart_wheel.gd")
 const OVEN_PROFILE=[Vector2(1.34,.06),Vector2(1.44,1.06),Vector2(1.51,1.65),
  Vector2(1.31,2.39),Vector2(.97,3.02),Vector2(.59,3.67),Vector2(.58,4.04),
@@ -110,8 +111,32 @@ static func brick_handcart(scenery,parent: Node3D,at: Vector3):
      Vector3(.210,.108,.282),MASONRY[posmod(column+2*row+layer,5)])
     brick.name="LoadBrick";brick.rotation.y=row*(column+layer)*.037
 
+# A broad crest holds the archer and their shadow. The ash slopes back
+# to the yard before reaching the cart, brick stacks and oven foundations.
+static func bank_height(side: float,x: float,z: float=0.0) -> float:
+ var distance=side*x
+ var crest=smoothstep(.3,2.5,distance)*(1.0-smoothstep(6.6,9.0,distance))
+ return Surface.RIDGE_HEIGHT*crest*(1.0-smoothstep(2.5,3.9,absf(z)))
+
+static func loading_floor(scenery,room: Node3D,side: float,paint: Material):
+ var columns=[-30.0,-9.0,-7.8,-6.6,-2.5,-1.4,-.3,.3,1.4,2.5,6.6,7.8,9.0,30.0]
+ var rows=[-30.0,-3.9,-3.2,-2.5,2.5,3.2,3.9,30.0]
+ var vertices=PackedVector3Array()
+ var uv=PackedVector2Array()
+ for z in rows:
+  for x in columns:
+   vertices.append(Vector3(x,bank_height(side,x,z),z))
+   uv.append(Vector2(x,z))
+ var floor=RiverBank.grid_mesh(vertices,uv,columns.size()-1,rows.size()-1)
+ scenery.mesh(room,floor,Vector3(0,-.015,0),Vector3.ONE,paint).name="WorkroomFloor"
+
 static func loading_ovens(scenery,parent):
- ArenaRidges.build(parent,Vector3.ZERO,"road")
+ var trees=[
+  [Vector3(-13.4,0,-12.5),7,2.45],[Vector3(-9.8,0,-14.0),19,2.9],
+  [Vector3(-1.6,0,-14.5),31,2.5],[Vector3(1.9,0,-15.1),43,2.9],
+  [Vector3(8.9,0,-14.7),53,2.4],[Vector3(12.9,0,-12.2),65,2.8],
+ ]
+ scenery.arena_grove(parent,trees,"village")
  for position in [Vector3(-15.8,-.015,-14.0),Vector3(-6.8,-.015,-17.0),Vector3(5.0,-.015,-17.9),Vector3(14.8,-.015,-13.3)]:
   scenery.house(parent,position,1.35,-1,true)
  var brick=Fortification.wall_paint(Color("a26e56"))

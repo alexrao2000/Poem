@@ -1191,6 +1191,9 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
  if context.field_setting=="grain_yard" and not tabletop:
   context.kiln_loading_yard=game.info().get("ridges",[]).any(func(tile):
    return midpoint.distance_squared_to(Vector2(tile[0],tile[1]))<=9.0)
+  # Only a stationary bow exchange keeps both combatants on their map footing.
+  if context.kiln_loading_yard and a.get("weapon","")=="bow" and b.get("weapon","")=="bow":
+   context.kiln_bank=-screen_direction*game.elevation_advantage(a,b)
   var nearest_desk=4.0
   for station in KilnYard.delivery_points(game):
    var offset=Vector2(station)-midpoint
