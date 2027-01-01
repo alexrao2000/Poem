@@ -28,6 +28,9 @@ func configure_equipment(kind: String,item: String) -> String:
   hold.fit_prop(anchor,get_node("Weapon"))
  return ""
 
+func combat_pose(key: String):
+ if hold!=null and key not in ["cast_windup","cast","cast_recover"]:hold.revival_lift=0.0
+
 func configure_animations(player: AnimationPlayer) -> String:
  var result=preload("res://scripts/authored_hand_pose.gd").configure(player,get_parent().get_parent(),.2,.1,grip_rotations)
  if result.error.is_empty():
