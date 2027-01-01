@@ -59,7 +59,7 @@ func verify_grain_barge(edition: Dictionary,draft):
   for commander in game.standing_commanders():commander.hp=0
   assert(game.result()=="victory" and game.finish_chapter() and game.chapter==harbor)
   assert((book in game.story_seen)==read_book)
-  var notice="Contract swords · Enemy phase 5 at (21, 5)"
+  var notice="Contract swords · Enemy phase 5 at (21, 5) · Delayed from phase 3"
   assert((notice in Settings.preparation_lines(game))==read_book)
   var lines=Rules.Outcomes.lines(edition.story,harbor,"opening",game.story_seen)
   assert(lines.any(func(line):return "fifth bell" in line.text)==read_book)
