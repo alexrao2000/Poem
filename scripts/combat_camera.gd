@@ -446,7 +446,8 @@ static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted
   aim+=(caster-middle)*.15+Vector3.UP*.12
   angle=.39
  elif phase=="revival_gesture":
-  aim=caster.lerp(recipient,.37)+Vector3.UP*.86
+  # Keep the patient’s outstretched arm in the shot as the caster leans in.
+  aim=caster.lerp(recipient,.45)+Vector3.UP*.86
   radius=maxf(5.12,caster.distance_to(recipient)*1.29)
   angle=.46;lens_angle=44.0
  elif phase=="blessing":
@@ -664,7 +665,8 @@ func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
    # A fallen patient can lie beyond the standing body envelope.
    for socket in ["gaze","projectile"] if subject.get("kind")=="staff" else ["gaze"]:
     var point: Vector3=subject.socket_position(socket)-shot_anchor
-    clearance=maxf(clearance,maxf(left.dot(point),right.dot(point))+.18)
+    var margin=.48 if socket=="gaze" and subject.get("pose_name")=="down" else .18
+    clearance=maxf(clearance,maxf(left.dot(point),right.dot(point))+margin)
   pullback=maxf(pullback,clearance*weight)
  return shot_anchor+axes.z*pullback
 

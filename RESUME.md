@@ -1,6 +1,6 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-31
+## Active checkpoint · 2027-01-01
 
 The sole checkout is `/Users/alexr/Poem`.
 
@@ -8,12 +8,14 @@ Use feature branches in the main Poem checkout. The browser and macOS packages a
 
 ### Work to pick up next
 
-- Review the next combat presentation issue with the live models. Review Meret’s revival of Sera at Scribe’s Close, including the hand, staff and patient framing through the seal. Keep human difficulty feedback open, especially for permadeath, relief and recovery.
+- Review the next combat presentation issue with the live models. Check Meret’s staff and free hand against the camera during a revival. Compare her low gesture with Linnet’s lift and the two field treatments. Keep human difficulty feedback open, especially for permadeath, relief and recovery.
 - Review the remaining model, animation and arena presentation issues with the actual game, especially individual gestures, bow hand placement, camera continuity, and distinctive environments. Use the recorded complete exchanges as references.
 - Keep strengthening story, map objectives and campaign editor authoring within the 26-chapter release scope. The experimental rule set stays available in Debug and custom drafts for comparison.
 - Finish release validation on the local browser and macOS packages and maintain the compact showcase archive. Avoid additional worktrees and automated campaign playthroughs.
 
 **Release rules are now playable through the normal title screen.** Use the [1.0 release scope](docs/release-scope.md) to guide the remaining work. The curated staff roster is also playable. Recall now brings fallen allies within reach of rescue without pausing their countdown. The revised sword approach now plants the rear foot before Lyra’s strike. The first Hard battle now adds a guarded mill signal and interceptable reinforcement. Arden now lands in his own sword and estoc stances before ordinary and critical attacks. Sable now enters her shielded thrust with a slower grounded step, and the landing cue follows the correct rear boot. Reed Crossing now gives the company a choice between the permanent toll lamp and Ivo’s temporary staff light before the Tollhouse relief arrives. Standing patients now lower their guard during adjacent treatment and respond when the seal opens. Jory’s mounted approach now sets the mare’s diagonal pairs before the thrust, and the adjacent archer uses the closer mounted shot. Tem’s ordinary bows now show the close draw and a deliberate Watchtower release across the full lane. Greywood now has a guarded shelter on Hard, an editable approach-to-blocked-shelter rule, and visible feedback for an escort waiting at the door. Human difficulty feedback is still open.
+
+- **Meret revives Sera at Scribe’s Close.** The base Ranger, Pathfinder and Sharpshooter now have separate measured fall curves for the revised portrait models. Sera rests close to the floor and the camera keeps her hands in view. I checked the actual revival and return in the browser. The clip and before and after frames are in `build/review/meret-revival/`.
 
 - **Pella’s buttons.** Two Hard setups compare the Late escort’s arrival at the same entrance on enemy phase four or six. The council, Positions and the tactical terrain card now show the previous phase for a changed arrival. The council reserves room for the scrollbar so the wrapped report stays stable. I checked the two outcomes in the browser and kept the comparison in `build/review/pella-timing/`.
 
