@@ -1290,4 +1290,7 @@ func check_fall(actor,id: String):
   actor.player.seek(lerpf(mapping.from,mapping.to,fraction),true,true)
   actor.player.pause()
   actor.refresh_skeleton()
-  assert(Vertices.minimum(actor,surfaces)-actor.global_position.y>.01,id+" keeps the rebuilt outfit above the floor throughout the fall")
+  var floor=Vertices.minimum(actor,surfaces)-actor.global_position.y
+  assert(floor>.01,id+" keeps the rebuilt outfit above the floor throughout the fall")
+  if id=="sera" and fraction==1.0:
+   assert(floor<.035,"Sera rests on the ground before the seal opens, clearance %f m"%floor)

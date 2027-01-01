@@ -171,6 +171,7 @@ func run():
  assert(rise_sides.size()==2,"Actual revivals place the patient on both sides of the healer")
  assert(cast_modes.all.size()==4 and cast_modes.map.size()==4,"Actual staff actions use all four crystal colors on the map and in close-up")
  await exercise_charter_rise(app,viewport)
+ await check_bridge_revival(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: thirteen real healing flows including a portrait carried revival with the carrier framed on the map, actual patient in the close-up, wounded-to-rising poses, followed light, caption bounds, committed recovery and exact RNG/checkpoints")
  quit()
@@ -217,3 +218,34 @@ func exercise_charter_rise(app,viewport: SubViewport):
   assert(not app.busy and canonical(game.save_data("battle"))==committed)
   assert(skipped if id=="recruit_linnet" else peak>.95)
  print("PASS: Scribe’s Close uses both Wardens’ authored rises after a normal staff action, keeps the patient in close-up, and returns a committed revival on Skip")
+
+func check_bridge_revival(app,viewport: SubViewport):
+ var game=app.game
+ assert(Debug.start(game,"charter_triage",472019))
+ viewport.size=Vector2i(1088,680)
+ app.make_map();app.show_battle();await process_frame
+ var healer=unit(game,"recruit_meret")
+ var patient=unit(game,"sera")
+ app.click_tile(game.pos(healer));app.click_tile(game.pos(patient))
+ assert(app.busy and patient.hp>0 and healer.acted)
+ var deadline=Time.get_ticks_msec()+12000
+ var saw_gesture=false
+ var saw_rise=false
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var directors=app.stage.get_children().filter(func(node):return node is Director)
+  if directors.is_empty():continue
+  var director=directors[0]
+  var ranger=director.subjects[1]
+  if ranger.pose_name=="revive":
+   saw_rise=true
+   assert(ranger.poses.revive.clip==Recovery.RANGER_CLIP)
+  if ranger.pose_name!="down" or director.subject_coverage!=Vector2.ONE:continue
+  var rig=ranger.model.get_node("Rig/Armature/Skeleton3D")
+  for joint in ["index_04_leaf_r","index_04_leaf_l","Head"]:
+   var point=rig.to_global(rig.get_bone_global_pose(rig.find_bone(joint)).origin)
+   var pixel=app.camera.unproject_position(point)
+   assert(pixel.x>18 and pixel.x<viewport.size.x-18,"The bridge revival keeps Sera’s %s inside the shot at %s"%[joint,pixel])
+  if director.subjects[0].pose_name=="cast":saw_gesture=true
+ assert(not app.busy and saw_gesture and saw_rise)
+ print("PASS: Meret’s bridge revival keeps Sera’s hands and head visible through the seal, then plays her braced rise")
