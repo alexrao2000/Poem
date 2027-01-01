@@ -37,10 +37,7 @@ func run():
         sample(actor,key,step/128.0);var original=arms.solve();var rotations=[]
         for bone in arms.chain:rotations.append(rig.get_bone_pose_rotation(bone))
         if id=="sera" and key in ["windup","critical_windup"] and step==128:
-         var head=rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
-         var elbow=rig.to_global(rig.get_bone_global_pose(rig.find_bone("lowerarm_r")).origin)
-         var clearance=head.y-elbow.y
-         assert(clearance>.12,"Sera’s bow elbow must clear her face by at least 12 cm, got %f m"%clearance)
+         check_sightline(rig,weapon,bow.draw_length())
         if not previous.is_empty():
          for index in range(rotations.size()):
           var angle=previous[index].angle_to(rotations[index]);worst_step=maxf(worst_step,angle);assert(angle<.13,"Joint continuity: %s %s %s height %s %s step %s %s angle %s"%[id,promotion,item,height,key,step,rig.get_bone_name(arms.chain[index]),angle])
@@ -48,9 +45,6 @@ func run():
         for index in range(arms.chain.size()):rig.set_bone_pose_rotation(arms.chain[index],original[index])
         rig.force_update_all_bone_transforms()
         var nock=weapon.to_global(Vector3(0,0,.22+(.36 if critical else .30)*bow.draw))
-        if id=="sera" and key in ["windup","critical_windup"] and step==128:
-         var jaw_height=rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin).y-nock.y
-         assert(jaw_height>.025 and jaw_height<.11,"Sera’s string should settle at her jaw, got %f m"%jaw_height)
         if id=="sera" and key=="windup" and step==48:
          assert(bow.lift>.43 and is_zero_approx(bow.draw) and bow.cant<-.226,"Sera raises the tilted bow before drawing the string")
         if id=="sera" and key=="windup" and step==116:
@@ -81,6 +75,14 @@ func run():
  print("PASS: ",count," critical" if critical else " ordinary", " bow draw/release/recovery samples, twelve outfits, three bows, both directions/heights, connected fingertips gap ",finger_gap," m, floor ",lowest," m, maximum joint step ",worst_step," rad, aimed arrows, ordinary reset and clear aim")
  quit()
 
+func check_sightline(rig: Skeleton3D,weapon: Node3D,depth: float):
+ var head=rig.to_global(rig.get_bone_global_pose(rig.find_bone("Head")).origin)
+ var elbow=rig.to_global(rig.get_bone_global_pose(rig.find_bone("lowerarm_r")).origin)
+ var clearance=head.y-elbow.y
+ assert(clearance>.12,"The bow elbow must clear the face by at least 12 cm, got %f m"%clearance)
+ var jaw_height=head.y-weapon.to_global(Vector3(0,0,.22+depth)).y
+ assert(jaw_height>.025 and jaw_height<.11,"The string should settle at the jaw, got %f m"%jaw_height)
+
 func verify_imperial_draw(world: Node3D,rules):
  var models=load("res://scripts/revised_enemy_models.gd").new()
  var unit=rules.roster.filter(func(member):return member.id=="sera")[0].duplicate(true)
@@ -106,6 +108,10 @@ func verify_imperial_draw(world: Node3D,rules):
      sample(actor,"windup",step/60.0)
      if step==20:assert(bow.lift>.45 and is_zero_approx(bow.draw) and bow.cant<-.2)
      if step>=54:assert(is_equal_approx(bow.draw,1.0) and is_equal_approx(bow.lift,1.0) and is_zero_approx(bow.cant))
+    var original=bow.arms.solve()
+    check_sightline(rig,weapon,bow.draw_length())
+    for index in bow.arms.chain.size():rig.set_bone_pose_rotation(bow.arms.chain[index],original[index])
+    rig.force_update_all_bone_transforms()
     var nock=weapon.to_global(Vector3(0,0,.52))
     assert(BowFit.draw_pad(rig).distance_to(nock)<.001)
     assert((-arrow.global_basis.z.normalized()).dot((target-arrow.global_position).normalized())>.999999)
