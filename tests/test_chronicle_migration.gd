@@ -224,6 +224,22 @@ func verify_recent_charter_save(content: Dictionary):
  assert(not restored.living("player")[0].acted)
  print("PASS: the pre-revival Reddeep save retains the Post road and Phase Recall")
 
+func verify_prior_granary(content: Dictionary):
+ var prior=content.duplicate(true)
+ prior.authoring_signature="6f191651edfe8d3bf895d36c92d7b427914cd3c0d53c41bbc1126f499c29801f"
+ var old=Rules.new(prior)
+ old.chapter=16
+ old.trials.flags.hard_campaign=true
+ old.trials.flags.tactical_rewind=true
+ old.start_battle()
+ var visitor=old.living("player")[0]
+ assert(old.wait_unit(visitor))
+ var restored=Rules.new(content)
+ assert(restored.import_code(old.export_code("battle"))=="battle")
+ assert(restored.living("player")[0].acted and restored.rewind.use(restored))
+ assert(not restored.living("player")[0].acted and restored.turn==1)
+ print("PASS: the previous Warm Granary battle and its recall point reopen with the new delivery book")
+
 func verify_abbey_relief(content: Dictionary):
  var debug=preload("res://scripts/debug_experiments.gd")
  for branch in ["ivo","sera","both","neither","recovery"]:
@@ -378,6 +394,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)
  verify_recent_charter_save(expanded.content)
+ verify_prior_granary(expanded.content)
  verify_campaign_expansion(expanded,old_chronicle)
  verify_prior_ending(expanded,old_chronicle,app.save_path+".old-ending")
  var late=Rules.new(old_chronicle.content)

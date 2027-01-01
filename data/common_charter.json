@@ -667,7 +667,7 @@
         "route_position": [0.270833, 0.71875],
         "route_note": "Drying sheds overlook the wash channel and the east kiln road.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary or the wash channel. With Escort civilians enabled, cover Pella’s route to the cooling shed. If the Ward takes her, reach the tally pen by the delivery book to free her before taking the granary. The Bent Mile’s warrants bring a shortcut to the east wash valve. With Steam vents enabled, the firing floor vents after enemy phase five. Turn the wash valve to divert the discharge. The earlier delivery book can still turn back the Night Watch.",
+        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary or the wash channel. With Escort civilians enabled, cover Pella’s route to the cooling shed. If the Ward takes her, reach the tally pen by the delivery book to free her before taking the granary. The Bent Mile’s warrants bring a shortcut to the east wash valve. With Steam vents enabled, the firing floor vents after enemy phase five. Turn the wash valve to divert the discharge. Send the delivery book before enemy phase four to turn back the Night watch. After they march, a copy of the cargo list can still earn the company a landing at Lantern Quay.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
           ".###..###.......ff..hh......hh..fff.",
@@ -767,9 +767,15 @@
             "id": "kiln_deliveries",
             "position": [9, 7],
             "stop_reserve": "Night watch",
+            "action_label": "Send the book",
+            "late_action_label": "Copy the cargo list",
             "lines": [
               {"speaker": "narrator", "text": "The night watch’s orders are tucked under the delivery book. Every guard has signed twice, once for a shift and once for a sack to take home."},
               {"speaker": "lyra", "text": "Send them to the wagons for their grain. Ask the night captain to take our copy to Lantern Quay. The skippers should know what they’re being paid to carry."}
+            ],
+            "late_lines": [
+              {"speaker": "narrator", "text": "The watch has gone. A porter opens the delivery book at the last page. The sacks are numbered in the order the boats will take them. He taps the blank space beside each number."},
+              {"speaker": "recruit_meret", "text": "Write the families’ names there. I’ll take the copy down to the water. A captain who knows where the grain is going might carry two of us along with it.", "when_absent": [{"speaker": "lyra", "text": "Write the families’ names beside their sacks. Take the copy to the boats and ask for two places at the grain landing."}]}
             ]
           },
           {
@@ -966,7 +972,7 @@
             {"speaker": "recruit_jory", "expression": "concerned", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
           ]}
         ],
-        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The kiln’s delivery book delays the Contract swords from enemy phase three to five and sends them around to the east gangway. In fog, the hooded lamp scouts the north gangway or the far ferry berth. Turn it toward the berth before crossing. The delivery book also gets the hooded lamp lit before deployment.",
+        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The Contract swords land on the inner pier on enemy phase three. If the Night watch took the book, the swords land at the east gangway on phase five and the hooded lamp starts lit. A late cargo copy gives two allies the Grain landing instead. In fog, turn the lamp toward the far berth before crossing.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
           "~~~~~~......~~~~ppp~~~~~~~~~~~~~~~~~",
@@ -1134,6 +1140,14 @@
             {"speaker": "recruit_meret", "text": "Those sacks have names on them. Make a copy for every boat. If a sack goes missing, the family can ask the next captain for it.", "when_absent": [{"speaker": "narrator", "text": "The deckhands make a copy for every boat. If a sack goes missing, the family can ask the next captain for it."}]},
             {"speaker": "narrator", "text": "The grain barge casts off with the sacks. The hired swords pay a ferryman to take them round to the east gangway. He holds up five fingers. His punt won’t be back before the fifth bell."},
             {"speaker": "narrator", "text": "The ferryman gives his spare oil to the deck watch. They light the hooded lamp and aim it at the planks where the swords are due."}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "kiln", "event": "@late_visit_kiln_deliveries", "seen": true,
+          "approach": {"name": "Grain landing", "positions": [[15, 8], [16, 9]]},
+          "lines": [
+            {"speaker": "narrator", "text": "A skipper reads the names on the copied cargo list. Her brother’s is halfway down. She sends a boy to tell him his flour is coming and takes two places on the grain boat out of the freight account."},
+            {"speaker": "lyra", "text": "Put us ashore by the storm bell. The hired swords have already bought passage. We’ll have to hold the inner pier while we get the manifest across."}
           ]
         },
         {
