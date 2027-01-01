@@ -62,7 +62,12 @@ func target_pose() -> Transform3D:
  var settle=smoothstep(0,1,bow.finish)
  goal+=Vector3(-.03,.04,-.03)*settle
  var forward=Vector3.BACK;var basis=Basis.IDENTITY
- for step in range(3):
+ var level=goal.y
+ for step in range(5 if bow.anchor_at_jaw else 3):
+  # Turning the shaft toward a higher target lowers the nock behind the grip.
+  # Raise the grip by that same amount so the string stays beside the jaw.
+  if bow.anchor_at_jaw:
+   goal.y=level+forward.y*(.22+bow.draw_length())*smoothstep(.60,1,bow.lift)
   var horizontal=Vector3.UP.cross(forward).normalized();var up=forward.cross(horizontal).normalized()
   # Bow +Y follows wrist +Z; its arrow -Z follows wrist +Y.
   basis=Basis(-horizontal,forward,up)
