@@ -35,9 +35,11 @@ const PREPARATIONS={
  },
 }
 
-# The Ranger’s raised bow arm clears her cheek while the string settles below her jaw.
-const SERA_SIGHT_OFFSET=Vector3(0,.090,.020)
-const SERA_ELBOW_TURN=2.25
+# The archer sets the string beside the jaw with the bow elbow below the cheek.
+const SIGHTED_DRAWS={
+ "sera":{"offset":Vector3(0,.090,.020),"elbow":2.25},
+ "imperial_ranger":{"offset":Vector3(0,.096,.014),"elbow":2.06},
+}
 const SERA_RECOIL="SeraTurnsTheBow"
 const SERA_STAGGER="SeraBracesBehindTheBow"
 const SERA_RECOIL_PEAK=.15
@@ -202,6 +204,11 @@ func additional_poses() -> Dictionary:
 func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -> String:
  if not player.has_animation("BowDraw"):return "The bow preparation for "+id+" needs the ordinary draw."
  var profile=PREPARATIONS[id]
+ if SIGHTED_DRAWS.has(id):
+  var fit=SIGHTED_DRAWS[id]
+  sight_offset=fit.offset
+  sight_elbow_turn=fit.elbow
+  anchor_at_jaw=true
  var draw_clip=player.get_animation("BowDraw").duplicate(true)
  var tracks={}
  for name_value in ["lift","draw","hand_draw","cant"]:
@@ -228,9 +235,6 @@ func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -
  return ""
 
 func install_sera_recoil(player: AnimationPlayer,rig: Skeleton3D,poses: Dictionary) -> String:
- sight_offset=SERA_SIGHT_OFFSET
- sight_elbow_turn=SERA_ELBOW_TURN
- anchor_at_jaw=true
  var source=player.get_animation("BowDraw")
  var pelvis=rig.find_bone("pelvis")
  var chest=rig.find_bone("spine_02")

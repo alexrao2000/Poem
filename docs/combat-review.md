@@ -56,7 +56,7 @@ At Cinderford on Hard, send Oren and Lyra toward the upper bridge and Sera to th
 
 Tem’s ordinary Scout bow and Watchtower bow preparations now move in on his planted stance and follow the draw toward his sight line. The three-tile Watchtower shot holds for another 0.11 seconds at full draw, accompanied by the bow strain sound, then pulls out across the 8.94 m arena as he releases. The fitted arrow continues from the string through the complete lane. At Weights and Measures, Tem’s Watchtower bow dealt 19 damage and the Weights office bow replied with 12. [Watch the exchange from the forecast to the map return](../build/review/tem-sighted-preparation/tem-at-the-weights-office.mp4). Capture audio gain increased by 10 dB.
 
-With revised models, an Imperial Ranger’s ordinary counter opens on the archer as they lift and draw their bow. The camera returns to the full lane for flight and stays on the same side of the exchange. **Five arrows on the roof** shows the counter between Sable’s two spear throws.
+In **A shot across the loading yard**, target the Ash-bank watch with Sera. The watch raises the bow at a cant, straightens it and lowers the elbow clear of the hood before shooting downhill. With revised models, an Imperial Ranger’s ordinary counter opens on the archer as they lift and draw their bow. The camera returns to the full lane for flight and stays on the same side of the exchange. **Five arrows on the roof** shows the counter between Sable’s two spear throws.
 
 On soft ground or the Glass Harbor decks, a missed arrow drops past the defender and settles point-first. Its fletching trembles briefly on impact. At the harbor, an arrow can lodge only where the pier has planks. The miss and counterattack keep their original timing.
 
