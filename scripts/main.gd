@@ -1765,6 +1765,7 @@ func roads_between_campaign() -> Dictionary:
 		])
 		roads_between_template.content.prior_charter_signatures.push_front("aef74e84108ec63d5bfacce2ec44a0bdde6a1914ae3dade5c3925c4c93baee13")
 		roads_between_template.content.prior_charter_signatures.push_front("8122e8b2efc5736557f69252c83575f7db7bc07c54fef76e2c1df330b29ab040")
+		roads_between_template.content.prior_charter_signatures.push_front("6f191651edfe8d3bf895d36c92d7b427914cd3c0d53c41bbc1126f499c29801f")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:

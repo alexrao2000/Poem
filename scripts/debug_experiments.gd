@@ -305,6 +305,8 @@ const SETUPS=[
  {"id":"kiln_renewal","title":"The two dressings","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["renewal","tactical_rewind"],"rules":"Meret has stopped beside the delivery book to wrap her burned hand. The Granary surgeon is wounded too, and Sera has the room in her sights.","steps":"Select Sera and target the surgeon two tiles west. Cancel the forecast and end the phase to see the surgeon dress their wound. Meret recovers on the company’s next phase. Then compare Sera’s forecast against the surgeon’s new health."},
  {"id":"kiln_surgeon_pass","title":"The surgeon’s pass","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["surrender","convoy","renewal","tactical_rewind"],"rules":"Meret and Sable have cornered the wounded Granary surgeon. The surgeon will recover if you give her time. Olt is one blow from defeat.","steps":"Select Meret and offer terms to the surgeon one tile west. Grant safe conduct, then have Lyra defeat Olt and continue to Lantern Quay. Use the opening save to compare what happens if you impound the staff."},
  {"id":"kiln_drive_back","title":"Make room at the kiln","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","civilians","durability","tactical_rewind"],"rules":"Sable has a Kiln pike. The guard is between Meret and Pella. Drive Back costs 4 HP and moves a surviving foe if the blow deals damage and both fighters are still standing.","steps":"Select Sable and target the Kiln door guard. Choose Drive Back to mark his landing in amber. Once he gives ground, send Meret into the open lane."},
+ {"id":"kiln_night_watch","title":"The watch and the cargo list","chapter":16,"permadeath":false,"action_saves":false,"death_door":true,"release_rules":true,"flags":["hard_campaign","civilians","tactical_rewind"],"rules":"The Night watch marches this enemy phase. Pella is in the tally pen beside the delivery book.","steps":"Move Sable one tile north and choose Send the book. Free Pella with Meret. To compare, restart and let the watch arrive. Sable can Copy the cargo list next turn to earn a landing at Lantern Quay."},
+ {"id":"quay_grain_landing","title":"The watch and the cargo list at Lantern Quay","chapter":17,"stage":"camp","permadeath":false,"action_saves":false,"death_door":true,"release_rules":true,"flags":["hard_campaign","fog","courier","field_ferries"],"rules":"The cargo copy earned two places on the grain boat. The Contract swords still land on the inner pier in enemy phase three.","steps":"Open Positions and choose Grain landing. Put Sera and Meret on the outer pier. Compare their routes to the manifest and storm bell with the company’s main approach."},
  {"id":"kiln_tally_pen","title":"The tally pen","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"The Ward took Pella while the company was on the loading road. Meret has reached her pen by the delivery book.","steps":"Select Meret and choose Free Pella. Keep an ally near Pella on the road back to the cooling shed before you defeat Quartermaster Olt."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
@@ -1200,7 +1202,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="measures_records_stair":
    var withdrawal=level.get("commander_withdrawal",{})
    if withdrawal.is_empty() or game.Winch.point(withdrawal.exit)!=Vector2i(18,0):return false
- if id in ["lantern_outer_berths","quay_pilots_seal","quay_grain_barge"]:
+ if id in ["lantern_outer_berths","quay_pilots_seal","quay_grain_barge","quay_grain_landing"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.deployment<4:return false
   var sites=level.get("site_scenes",[])
@@ -1209,6 +1211,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id in ["quay_pilots_seal","quay_grain_barge"]:
    if level.map.size()!=23 or level.map[0].length()!=36:return false
    if not ["inner_chain_order","outer_berth_order"].all(func(id_value):return sites.any(func(site):return site.id==id_value and site.has("shared_order"))):return false
+  if id=="quay_grain_landing":
+   if level.deployment!=6 or not ["recruit_jory","recruit_sable"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+   var token=game.Outcomes.token(setup.chapter-1,"@late_visit_kiln_deliveries")
+   var approach=game.forward_approach(level,[token],token)
+   if approach.is_empty() or approach.positions.map(game.Winch.point)!=[Vector2i(15,8),Vector2i(16,9)]:return false
   if id=="quay_grain_barge":
    var route=level.get("reserve_routes",{}).get("Contract swords",{})
    if route.is_empty() or game.Winch.point(route.position)!=Vector2i(21,5) or route.get("turn")!=5:return false
@@ -1228,7 +1235,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Lantern Quay" or level.deployment<4 or not level.has("dispatch"):return false
   if not ["lyra","recruit_sable","recruit_meret","recruit_jory"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not game.Fog.reflectors(level).any(func(site):return site.id=="quay_hooded_lamp" and game.Winch.point(site.position)==Vector2i(18,8)):return false
- if id in ["kiln_ash_yard","kiln_renewal","kiln_surgeon_pass","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen"]:
+ if id in ["kiln_ash_yard","kiln_renewal","kiln_surgeon_pass","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen","kiln_night_watch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
   if id=="kiln_ash_yard" and (not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges")):return false
@@ -1237,7 +1244,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.enemies.any(func(enemy):
     return enemy.name=="Granary surgeon" and enemy.job=="Warden" and game.Winch.point(enemy.position)==Vector2i(12,4)):return false
   if id=="kiln_surgeon_pass" and (not level.enemies.any(func(enemy):return enemy.get(game.Surrender.PASS_KEY)=="granary_surgeon") or level.enemies[0].get("name","")!="Quartermaster Olt"):return false
-  if id=="kiln_tally_pen" and not game.Civilians.holding_sites(level).any(func(site):return site.id=="pella" and game.Winch.point(site.escort.holding.position)==Vector2i(10,7)):return false
+  if id=="kiln_night_watch":
+   if not level.site_scenes.any(func(site):return site.id=="kiln_deliveries" and site.has("late_lines")):return false
+   if not ["lyra","sera","recruit_sable","recruit_meret"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if id in ["kiln_tally_pen","kiln_night_watch"] and not game.Civilians.holding_sites(level).any(func(site):return site.id=="pella" and game.Winch.point(site.escort.holding.position)==Vector2i(10,7)):return false
   if id=="kiln_firing_floor":
    if level.map.size()!=23 or level.map[0].length()!=36 or not game.Flood.is_steam(level):return false
    if game.Flood.stop_position(level)!=Vector2i(26,17):return false
@@ -1537,6 +1547,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if setup.get("release_rules",false):
+  var settings=preload("res://scripts/campaign_settings.gd").release_preset(setup.permadeath,true)
+  for flag in settings:
+   if flag in game.trials.flags:game.trials.flags[flag]=settings[flag]
+  game.trials.release_rules=true
+ if id in ["kiln_night_watch","quay_grain_landing"]:
+  game.deployed=["lyra","recruit_sable","sera","recruit_meret"] if id=="kiln_night_watch" else ["lyra","oren","recruit_jory","recruit_sable","sera","recruit_meret"]
+  for member in game.available():
+   if member.id in game.deployed and member.level<14:game.award_xp(member,100*(14-int(member.level))-int(member.xp))
+  if id=="quay_grain_landing":
+   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@late_visit_kiln_deliveries"))
+   game.story_seen.append("opening_"+str(game.chapter))
+   return game.set_formation_order(game.deployed)
  if id=="kingsroad_approaches":
   game.deployed=["lyra","ivo","faye","cassian","sera","bram"]
   game.set_formation_order(game.deployed)
@@ -2062,10 +2085,6 @@ static func start(game,id: String,seed_value: int) -> bool:
   var leader=game.roster[0]
   game.equip(leader,"dueling_sword");leader.weapon_uses={"dueling_sword":1}
  if id in ["abbey_relief","abbey_recovery"]:
-  var settings=preload("res://scripts/campaign_settings.gd").release_preset(setup.permadeath,true)
-  for flag in settings:
-   if flag in game.trials.flags:game.trials.flags[flag]=settings[flag]
-  game.trials.release_rules=true
   game.deployed=["lyra","ivo","sera","esme"]
   game.Supply.add(game,game.roster[0],{"id":"dueling_sword"})
   if not game.equip(game.roster[0],"dueling_sword"):return false
@@ -3387,13 +3406,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   guard.max_hp=maxi(guard.max_hp,int(game.forecast(sable,guard,true).damage)*3+1)
   guard.hp=guard.max_hp
   game.rewind.begin_phase(game)
- elif id=="kiln_tally_pen":
+ elif id in ["kiln_tally_pen","kiln_night_watch"]:
   var positions={"lyra":Vector2i(4,7),"recruit_sable":Vector2i(9,7),"sera":Vector2i(10,8),"recruit_meret":Vector2i(10,7)}
+  if id=="kiln_night_watch":
+   positions.lyra=Vector2i(8,8)
+   positions.recruit_sable=Vector2i(9,8)
   for unit in game.living("player"):
    var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
   for unit in game.living("enemy"):unit.ai="guard"
   game.Civilians.advance(game)
-  game.turn=2
+  game.turn=4 if id=="kiln_night_watch" else 2
+  if id=="kiln_night_watch":
+   game.bring_in_enemy_waves()
+   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="kiln_renewal":
   var placements={"lyra":Vector2i(13,7),"recruit_sable":Vector2i(14,7),"sera":Vector2i(14,4),"recruit_meret":Vector2i(10,7)}
