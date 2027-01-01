@@ -545,10 +545,13 @@ static func archive_long_view(scenery,room: Node3D,art: Texture2D) -> MeshInstan
  paint.set_shader_parameter("archive",true)
  return scenery.painted_horizon(room,Vector3.ZERO,paint)
 
-static func kiln_long_view(scenery,room: Node3D):
+static func kiln_long_view(scenery,room: Node3D,loading_yard: bool):
  var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
  paint.set_shader_parameter("skyline",KILN_SKYLINE)
- scenery.painted_horizon(room,Vector3.ZERO,paint)
+ if loading_yard:
+  paint.set_shader_parameter("horizon",.49)
+  paint.set_shader_parameter("vertical_span",1.18)
+ scenery.painted_horizon(room,Vector3.ZERO,paint,25.0 if loading_yard else 18.0)
 
 static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"
@@ -558,7 +561,9 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
  var crossing=context.get("archive_crossing",{})
- if crossing.is_empty():scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
+ var bank=context.get("kiln_bank",0.0)
+ if loading_yard and bank!=0.0:KilnYard.loading_floor(scenery,room,bank,surface)
+ elif crossing.is_empty():scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
  else:gallery_crossing(scenery,room,crossing.x)
  var stack=context.get("archive_counterproof",{})
  if archive and not stack.is_empty():
@@ -569,8 +574,10 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
   plate_vault(scenery,room,terrain,vault)
   return
  if archive:archive_long_view(scenery,room,ARCHIVE)
- elif loading_yard:KilnYard.loading_ovens(scenery,room)
- else:kiln_long_view(scenery,room)
+ else:
+  # The loading yard’s outer sheds sit beyond the normal court panorama.
+  kiln_long_view(scenery,room,loading_yard)
+  if loading_yard:KilnYard.loading_ovens(scenery,room)
  if archive:
   var crossing_x=crossing.get("x",0.0)
   press(scenery,room,Vector3(minf(-7.2,crossing_x-3.2),.01,-5.5),1.38)

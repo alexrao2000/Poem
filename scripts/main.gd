@@ -6181,7 +6181,8 @@ func place_combat_fighter(unit: Dictionary,position: Vector3,prepared: Dictionar
 	return fighter
 
 func add_arena_contact_shadow(fighter: Node3D,unit: Dictionary):
-	ArenaContactShadow.new().configure(fighter,stage.global_position.y,game.Riding.mounted(unit),
+	var floor_height=stage.global_position.y if unit.get("airborne",false) else fighter.global_position.y
+	ArenaContactShadow.new().configure(fighter,floor_height,game.Riding.mounted(unit),
 		stage.get_meta("environment","village"),unit.get("airborne",false))
 
 func can_show_exchange(a: Dictionary,b: Dictionary) -> bool:
@@ -6425,8 +6426,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
 		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,solo_art)
 		return
-	var actor=place_combat_fighter(a,Vector3(35+feet.x,0,0),prepared)
-	var defender=place_combat_fighter(b,Vector3(35+feet.y,0,0),prepared)
+	var bank=arena_context.get("kiln_bank",0.0)
+	var actor=place_combat_fighter(a,Vector3(35+feet.x,scenery.KilnYard.bank_height(bank,feet.x),0),prepared)
+	var defender=place_combat_fighter(b,Vector3(35+feet.y,scenery.KilnYard.bank_height(bank,feet.y),0),prepared)
 	release_prepared_fighters(prepared)
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
 	var contact_terrain=arena_context.terrain
